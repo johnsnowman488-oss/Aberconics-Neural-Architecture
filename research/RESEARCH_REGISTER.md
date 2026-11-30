@@ -94,3 +94,11 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 - N-07 passed direct-step versus augmented-matrix agreement. N-08 found rho(M)<1 through gain 1024 and rho(M)>1 at 2048 and 4096 for the declared one-feature, one-channel map. The transition is sampled between 1024 and 2048; a Jury-bound derivation gives a candidate marginal gain 1516.98 for these exact h, leak and gamma values. This is not a general gain limit.
 - Stage A: IMPLEMENTATION_PASS for listed cases. Stage B: N-07 IMPLEMENTATION_PASS; N-08 EXPLORATORY/DIAGNOSTIC with a parameter-specific stability transition. Full ANA-0.4 envelope remains open.
 - v0.1 artifacts/run remain retained; v0.2 corrects the nine-step metric labels and extends the gain range. No prior evidence was erased.
+
+
+### CI lineage and early test-harness correction — 2026-11-30
+
+- The first three workflow runs (run numbers 1–3; IDs 46451829309, 46451829372, 46451831473) had Stage B pass but Stage A fail. This was an assertion defect in the test harness: the alternating Euler multiplier was checked after an even number of iterations, when the sign had flipped back positive. It was not a memory-equation failure. The test was corrected to use nine iterations and the output labels/configuration were aligned.
+- Runs 4–21 all completed successfully. Run IDs: 46451857968, 46451867816, 46451903169, 46451909205, 46451939189, 46452085163, 46452096612, 46452100518, 46452101126, 46452114639, 46452134853, 46452143608, 46452150849, 46452198824, 46452212333, 46452429049, 46452441657, 46452452382.
+- Final authoritative PR run: 46452452382, pull_request event, final head 1730809556724d2bfe9ae91834472233e59a9e02, SUCCESS. Final push run: 46452441657, same head, SUCCESS.
+- The 21 runs include redundant push/PR executions caused by sequentially committing the initial files and later amendments. This consumed avoidable CI capacity. Future repository updates should be batched into a single tree/commit before pushing where possible. All early failed runs and their correction lineage remain visible; no results were deleted.
