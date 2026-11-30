@@ -27,6 +27,7 @@ The project is currently in **ANA-0: Research Foundation**. No complete architec
 - [Research governance](AGENTS.md)
 - [Decision register](DECISIONS.md)
 - [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
+- [ANA-0.3 architecture specification](research/ANA_0_3_ARCHITECTURE_SPECIFICATION.md)
 - [Research register](research/RESEARCH_REGISTER.md)
 - [Branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md)
 - [Component reuse ledger](research/COMPONENT_REUSE_LEDGER.md)
@@ -39,11 +40,13 @@ The project is currently in **ANA-0: Research Foundation**. No complete architec
 
 | Area | Status |
 |---|---|
-| Repository foundation | In progress |
-| Research governance | Initial v0.1 drafted |
-| Upstream evidence audit | Partial; branch inventory started |
-| Formal architecture specification | Not frozen |
-| C++ integration | Not started |
+| Repository foundation | Established; ANA-0.1 merged |
+| Research governance | v0.1 established |
+| Upstream evidence audit | ANA-0.2 complete and merged |
+| Formal architecture specification | ANA-0.3 proposed; alternatives and contracts documented |
+| Mathematical audit | ANA-0.4 next |
+| C++ integration | Not started; no dependency pinned |
+| Experiment harness | Not started |
 | ANA-E1 | Not authorised |
 
 ## Upstream research sources
@@ -51,4 +54,4 @@ The project is currently in **ANA-0: Research Foundation**. No complete architec
 - [Aberconics Framework](https://github.com/johnsnowman488-oss/aberconics-framework)
 - [Relational Grassmannian / HLG research](https://github.com/johnsnowman488-oss/relational-grassmannian-research)
 
-See the [branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md) for pinned snapshots and limitations, and the [ANA-0.2 upstream audit](research/ANA_0_2_UPSTREAM_AUDIT.md) for the detailed evidence and component reuse decisions. These upstream repositories remain independently governed; ANA does not merge or modify them.
+See the [branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md) for pinned snapshots and limitations, and the [ANA-0.2 upstream audit](research/ANA_0_2_UPSTREAM_AUDIT.md) for the detailed evidence and component reuse decisions. These upstream repositories remain independently governed. HLG PR #67 proposes GPL-3.0 licensing alignment; until merged, treat the HLG licence status as pending and do not import HLG source.
