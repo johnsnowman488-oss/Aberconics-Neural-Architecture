@@ -1,6 +1,6 @@
 # ANA-0.4 Numerical Core — Stage A/B Protocol
 
-- **Protocol:** ANA-04-NUMCORE-v0.1
+- **Protocol:** ANA-04-NUMCORE-v0.2
 - **Parent objective:** ANA-0.4 mathematical/numerical audit
 - **Branch:** `research/ana-0-4-numerical-core`
 - **Evidence:** implementation, diagnostic and exploratory; not confirmatory
@@ -49,7 +49,7 @@ M=egin{bmatrix}1-hlambda-h^2w&-hwA\\h&Aend{bmatrix}.
 ]
 
 - N-07: compare direct implementation step with multiplication by this matrix.
-- N-08: exploratory gain sweep (w=[0,0.05,0.2,0.5,1,2,4,8]), recording (ho(M)) and whether (ho(M)<1). No universal gain limit is predeclared.
+- N-08: exploratory gain sweep (w=[0,0.05,0.2,0.5,1,2,4,8,16,32,64,128,512,1024,2048,4096]), recording (ho(M)) and whether (ho(M)<1). No universal gain limit is predeclared. The initial v0.1 sweep ended at 8 and did not leave the stable complex-eigenvalue regime; v0.2 extends the range to locate whether this exact map crosses the unit spectral-radius boundary.
 
 ## CI and outputs
 
@@ -60,3 +60,4 @@ Stage A and Stage B run as independent concurrent GitHub Actions jobs. Each buil
 Passing establishes only implementation consistency for the listed equations and numerical cases. N-02/N-03 are isolated scalar recurrences. N-07/N-08 cover a one-feature, one-channel, linear negative-feedback map only. They do not certify multi-channel, multi-feature, nonlinear, hierarchical or time-varying systems. The gain sweep is exploratory.
 
 The provisional horizon (T_{ref}=5/gamma_{min}) and timestep candidate (hgamma_{max}leq0.1) remain provisional; this campaign does not task-calibrate absolute simulation time. No task accuracy, learning, prediction, generalisation, architecture superiority or ANA-E1 claim is in scope.
+\n\n## Protocol amendment v0.2 — 2026-11-30\n\nThe first CI run (46451939189) passed both test jobs. Inspection of its raw CSV exposed two corrections before treating the sweep as informative: the isolated recurrences execute nine steps, so their output metric labels now say nine; and the N-08 gain range ending at 8 did not reach a stability transition for the selected map. The initial v0.1 artifacts are retained as historical implementation evidence. v0.2 extends the exploratory gain sweep through 4096 and creates a new run lineage. No previous result is erased or retroactively reclassified as a failure.\n
