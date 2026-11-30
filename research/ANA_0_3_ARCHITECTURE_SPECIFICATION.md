@@ -42,7 +42,7 @@ Input contract:
 - optional source and modality metadata.
 
 Output contract:
-- feature vector (x_t in mathbb{R}^{D_x});
+- feature vector (x_t ∈ ℝ^(D_x));
 - encoder/version identifier;
 - validity mask or explicit encoding failure;
 - provenance linking the vector to the observation identifier.
@@ -73,7 +73,7 @@ ANA-0.3 does not mandate a particular network family. The first no-learning refe
 **Responsibility:** evolve vector state and time-dependent channel traces and provide a bounded read interface.
 
 Candidate state:
-- feature/state vector (u_t in mathbb{R}^{D});
+- feature/state vector (u_t ∈ ℝ^D);
 - memory traces (chi_t in mathbb{R}^{C 	imes D});
 - channel parameters (decay rates, weights and input/feedback configuration);
 - step counter and time metadata.
