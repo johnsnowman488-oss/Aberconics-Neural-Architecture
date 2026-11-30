@@ -86,3 +86,14 @@ Decisions are append-only records. A superseding decision links to the earlier e
 - **Decision:** The first reference path is deterministic and learning-disabled. Do not introduce HJB, TD error, predictive coding, consolidation, pruning/growth or adaptive hierarchy until separate evidence shows that each mechanism is needed.
 - **Rationale:** ANA must distinguish observed-state retrieval and structured composition from acquisition, prediction and generalisation. Combining mechanisms too early would obscure causal attribution and increase computational demand.
 - **Consequences:** The first experiment, if later authorised, measures structured execution without claiming learned capability. Learning and structural adaptation require separate protocols and ablations.
+
+
+## D-0011 — Preserve temporal-memory semantics and constrain kernel parameters
+
+- **Date:** 2026-11-30
+- **Status:** Accepted architectural constraints; numerical envelope remains provisional/open
+- **Decision:** Preserve the established Aberconics input-driven and negative-feedback temporal-memory modes, including their update ordering. Enforce non-negative kernel weights and strictly positive decay rates at the parameter boundary. Neural representations may remain signed, but neural transformations may not bypass the constrained kernel-parameter interface. Hold total kernel gain fixed for primary channel/timescale comparisons; test gain variation separately. Begin hierarchy work with bounded additive vector coupling and common pre-step snapshots.
+- **Rationale:** This preserves continuity with the established memory behaviour while preventing neural parameter transformations from violating the intended positive-kernel boundary. Separating total gain from channel distribution keeps comparisons interpretable. Bounded vector coupling allows hierarchy to be tested without importing unverified dynamic kernel modulation.
+- **Consequences:** The complete operating envelope must still derive and test timestep, decay, gain, state/trace and coupling limits. Positive weights and decay rates do not by themselves guarantee coupled-system stability. Numerical values remain open until the reference simulation-time horizon and actual discrete update have been verified.
+- **Detailed record:** `research/ANA_0_4_NUMERICAL_DECISION_LEDGER.md`.
+- **Alternatives considered:** Restrict all neural activations to non-negative values; rejected because kernel positivity is a parameter/impulse-response constraint, not a restriction on all signals. Allow unconstrained neural writes to kernel arrays; rejected because it can violate invariants. Change the established memory update into a hybrid; rejected because it would break behavioural continuity.
