@@ -69,3 +69,20 @@ Decisions are append-only records. A superseding decision links to the earlier e
 - **Decision:** Treat the current upstream compute path as CPU-reference only until an implemented backend is verified.
 - **Rationale:** CPU BLAS, CUDA, HIP and SYCL are declared but reported as scaffolded/unimplemented by the backend selector.
 - **Consequences:** ANA scaling projections must use measured CPU performance. Do not forecast GPU speedups from enum names or planned backends.
+
+
+## D-0009 — Preserve flat and hierarchical vector-memory alternatives
+
+- **Date:** 2026-11-30
+- **Status:** Accepted for specification; architecture selection deferred
+- **Decision:** Specify both a flat vector-memory architecture and a hierarchical vector-memory architecture under the same component interfaces, state contracts and evaluation rules. Use flat memory as the first integration spike, not as a declaration of scientific superiority.
+- **Rationale:** The flat design isolates the vector-valued memory adapter and offers the lowest-complexity starting point. Hierarchy may provide useful timescale/role separation but adds coupling, compute and stability obligations. Upstream evidence does not establish a universal hierarchy advantage.
+- **Consequences:** Keep the alternatives comparable under matched information access, total memory capacity and compute accounting. A scalar ABERSOE path remains a distinct comparator, not a dimension-matched vector architecture.
+
+## D-0010 — Keep neural learning and adaptive structure out of the first baseline
+
+- **Date:** 2026-11-30
+- **Status:** Accepted for initial prototype planning
+- **Decision:** The first reference path is deterministic and learning-disabled. Do not introduce HJB, TD error, predictive coding, consolidation, pruning/growth or adaptive hierarchy until separate evidence shows that each mechanism is needed.
+- **Rationale:** ANA must distinguish observed-state retrieval and structured composition from acquisition, prediction and generalisation. Combining mechanisms too early would obscure causal attribution and increase computational demand.
+- **Consequences:** The first experiment, if later authorised, measures structured execution without claiming learned capability. Learning and structural adaptation require separate protocols and ablations.
