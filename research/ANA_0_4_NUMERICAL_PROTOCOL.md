@@ -2,9 +2,9 @@
 
 - **Protocol:** ANA-04-NUMCORE-v0.2
 - **Parent objective:** ANA-0.4 mathematical/numerical audit
-- **Branch:** `research/ana-0-4-numerical-core`
+- **Branch:** research/ana-0-4-numerical-core
 - **Evidence:** implementation, diagnostic and exploratory; not confirmatory
-- **Status:** frozen for this implementation pass (2026-11-30)
+- **Status:** executed; v0.2 CI run completed successfully (2026-11-30)
 
 ## Question
 
@@ -12,12 +12,12 @@ Does an independently authored C++17 reference reproduce the audited vector-memo
 
 ## Pinned source contract
 
-Equation source is Aberconics Framework commit `48228f8c326c0e8546855eb898d374453d705b77`:
-- `code/c++ core/src/gfe_digital_memory.cpp`
-- `code/c++ core/include/gfe/gfe_digital_memory.hpp`
-- `docs/VECTORIZED_DIGITAL_ABI.md`
+Equation source is Aberconics Framework commit 48228f8c326c0e8546855eb898d374453d705b77:
+- code/c++ core/src/gfe_digital_memory.cpp
+- code/c++ core/include/gfe/gfe_digital_memory.hpp
+- docs/VECTORIZED_DIGITAL_ABI.md
 
-The pinned source confirms: input-driven traces use forcing; negative-feedback traces use the previous state; state feedback is computed from updated traces; input-driven adds feedback and negative-feedback subtracts it. ANA code is independently authored; no upstream code is copied. The source repository declares GPL-3.0; this campaign does not introduce it as a dependency.
+The pinned source confirms: input-driven traces use forcing; negative-feedback traces use the previous state; state feedback is computed from updated traces; input-driven adds feedback and negative-feedback subtracts it. ANA code is independently authored; no upstream source is copied. The source repository declares GPL-3.0; this campaign does not introduce it as a dependency.
 
 ## Update equations
 
@@ -34,30 +34,49 @@ The positive sign is input-driven; the negative sign is negative-feedback. ANA a
 ## Stage A — isolated dynamics (N-01 to N-06)
 
 - N-01: hand-calculated one-step results for both modes.
-- N-02: isolated trace Euler regimes (hgamma=0.5,1.5,2.1).
-- N-03: isolated state leakage regimes (hlambda=0.25,1.25,2.05).
-- N-04: (h,h/2,h/4) refinement over equal duration against analytic exponential; first-order convergence.
-- N-05: kernel positivity for (tgeq0) and (K(0)=sum w_c).
+- N-02: isolated trace Euler regimes h*gamma = 0.5, 1.5, 2.1, observed over nine steps.
+- N-03: isolated state leakage regimes h*lambda = 0.25, 1.25, 2.05, observed over nine steps.
+- N-04: h, h/2, h/4 refinement over equal duration against the analytic exponential; first-order convergence.
+- N-05: kernel positivity for t >= 0 and K(0) = sum(weights).
 - N-06: reject zero timestep/rate, negative weight, non-finite state and malformed kernel shape.
 
 ## Stage B — coupled dynamics (N-07 to N-08)
 
-For one feature and one channel in homogeneous negative-feedback mode, (A=1-hgamma):
+For one feature and one channel in homogeneous negative-feedback mode, define A = 1 - h*gamma:
 
-[
-M=egin{bmatrix}1-hlambda-h^2w&-hwA\\h&Aend{bmatrix}.
-]
+`M = [[1-h*lambda-h^2*w, -h*w*A], [h, A]]`
 
 - N-07: compare direct implementation step with multiplication by this matrix.
-- N-08: exploratory gain sweep (w=[0,0.05,0.2,0.5,1,2,4,8,16,32,64,128,512,1024,2048,4096]), recording (ho(M)) and whether (ho(M)<1). No universal gain limit is predeclared. The initial v0.1 sweep ended at 8 and did not leave the stable complex-eigenvalue regime; v0.2 extends the range to locate whether this exact map crosses the unit spectral-radius boundary.
+- N-08: exploratory gain sweep w = [0, 0.05, 0.2, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 512, 1024, 2048, 4096], recording spectral radius rho(M) and whether rho(M) < 1. No universal gain limit is implied.
 
-## CI and outputs
+## CI and raw artifacts
 
-Stage A and Stage B run as independent concurrent GitHub Actions jobs. Each builds C++17, runs its own test group, and uploads raw CSV output even on failure. No stochastic seeds are needed; all cases are deterministic.
+- Run: 46452198824
+- Commit: 94afe5723020d3b58322c46aaf2cc66752d6b0b7
+- Workflow: ANA-0.4 Numerical Core — Stage A and B
+- Result: both independent jobs completed successfully.
+- Stage A artifact: ana-04-stage-a-raw, artifact ID 15394462495, SHA-256 e04229afe622a5a61bcea87ac4a1b7218c85ce2f6da1d6cf0bde5ff052995435.
+- Stage B artifact: ana-04-stage-b-raw, artifact ID 15394956299, SHA-256 eff0b625ad417d43c201d8bc7b659ef56a414927063b33551cbb4fd0bcb74aec.
+
+## Results and interpretation
+
+- N-01 matched the hand calculations: input-driven u_next = 0.4504 and negative-feedback u_next = 0.4341 for the declared one-dimensional case.
+- N-02/N-03 produced the expected monotone-stable, alternating-stable and unstable Euler regimes.
+- N-04 absolute errors were 0.0241084, 0.011777 and 0.00582201 for h = 0.1, 0.05 and 0.025. Each timestep halving approximately halved the error, consistent with first-order Euler convergence.
+- N-05 returned non-negative kernel values at all six tested times; K(0) = 1.0, matching total gain.
+- N-06 rejected all five declared invalid cases.
+- N-07 direct update matched the augmented map for the declared state. The recorded matrix was [[0.964125, -0.016275], [0.05, 0.93]]; resulting state and trace were 0.58173 and -0.156.
+- N-08 remained below rho = 1 through gain 1024 (rho = 0.947338 from gain 0.2 through 1024 for this sweep), then crossed into instability by gain 2048 (rho = 2.91738); at gain 4096 rho = 8.23603. The sampled transition is bracketed between 1024 and 2048 for this exact parameter set.
+- For this one-channel map, the determinant is independent of w: det(M) = (1-h*gamma)*(1-h*lambda). The trace changes with w. This explains why the complex-conjugate eigenvalue modulus remained constant over much of the sweep before the real-eigenvalue instability boundary was reached.
+- Applying the 2x2 Jury boundary to this exact map gives a candidate critical gain w_crit = [4 - 2*h*(lambda+gamma) + h^2*lambda*gamma]/h^2 = 1516.98 for h = 0.05, lambda = 0.7 and gamma = 1.4. This value is derived for this map; the numerical sweep only brackets the transition and does not yet test the exact marginal point.
 
 ## Claim boundaries
 
-Passing establishes only implementation consistency for the listed equations and numerical cases. N-02/N-03 are isolated scalar recurrences. N-07/N-08 cover a one-feature, one-channel, linear negative-feedback map only. They do not certify multi-channel, multi-feature, nonlinear, hierarchical or time-varying systems. The gain sweep is exploratory.
+Passing establishes implementation consistency only for the listed equations and numerical cases. N-02/N-03 are isolated scalar recurrences. N-07/N-08 cover a one-feature, one-channel, linear negative-feedback map only. They do not certify multi-channel, multi-feature, nonlinear, hierarchical or time-varying systems. The gain boundary is parameter-specific.
 
-The provisional horizon (T_{ref}=5/gamma_{min}) and timestep candidate (hgamma_{max}leq0.1) remain provisional; this campaign does not task-calibrate absolute simulation time. No task accuracy, learning, prediction, generalisation, architecture superiority or ANA-E1 claim is in scope.
-\n\n## Protocol amendment v0.2 — 2026-11-30\n\nThe first CI run (46451939189) passed both test jobs. Inspection of its raw CSV exposed two corrections before treating the sweep as informative: the isolated recurrences execute nine steps, so their output metric labels now say nine; and the N-08 gain range ending at 8 did not reach a stability transition for the selected map. The initial v0.1 artifacts are retained as historical implementation evidence. v0.2 extends the exploratory gain sweep through 4096 and creates a new run lineage. No previous result is erased or retroactively reclassified as a failure.\n
+The provisional horizon T_ref = 5/gamma_min and timestep candidate h*gamma_max <= 0.1 remain provisional; this campaign does not task-calibrate absolute simulation time. No task accuracy, learning, prediction, generalisation, architecture superiority or ANA-E1 claim is in scope.
+
+## Amendment history
+
+- v0.1: initial N-01 to N-08 implementation and sweep ending at gain 8. Run 46451939189 passed, but the first N-08 range did not reach a stability transition and its isolated recurrence labels incorrectly said ten steps.
+- v0.2: corrected the recurrence labels/configuration to nine steps and extended N-08 through gain 4096. Run 46452198824 completed successfully. v0.1 artifacts remain retained as historical evidence.
