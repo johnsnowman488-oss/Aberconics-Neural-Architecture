@@ -61,3 +61,15 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 
 - D-0012 records the provisional five-slowest-timescale reference horizon \(T_{ref}=5/\gamma_{min}\), its isolated-trace residual interpretation, the separate state-leak timescale and the provisional \(h\gamma_{max}\leq0.1\) timestep candidate.
 - The horizon convention is not an absolute physical-time choice or task-level retention claim. Final \(T_{ref}\), decay-rate bounds and timestep margin remain open pending task-scale specification and numerical verification.
+
+
+## ANA-0.4 numerical core implementation — Stage A/B (2026-11-30)
+
+- Branch: `research/ana-0-4-numerical-core` (branched from main after PR #4 merge).
+- Protocol: `research/ANA_0_4_NUMERICAL_PROTOCOL.md`, version `ANA-04-NUMCORE-v0.1`.
+- Configurations: `research/ANA_0_4_NUMERICAL_CONFIGURATIONS.json`.
+- Independently authored C++17 reference update and Stage A/B tests are present; no upstream source is copied or vendored.
+- Stage A covers N-01 through N-06; Stage B covers N-07 and N-08. CI defines separate concurrent jobs and raw CSV artifact uploads.
+- Evidence status: implementation has been authored; numerical verification is PENDING actual CI execution/results. Do not mark tests passed or the operating envelope verified until the jobs and artifacts are inspected.
+- The protocol is implementation/diagnostic/exploratory, not confirmatory. No task-level performance or architecture-selection claim is in scope.
+- ANA-0.4 remains IN_PROGRESS; ANA-0.5 remains blocked pending completion of the mathematical/numerical audit; ANA-E1 remains NOT_AUTHORISED.
