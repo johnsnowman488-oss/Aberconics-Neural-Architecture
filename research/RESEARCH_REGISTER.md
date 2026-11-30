@@ -7,9 +7,9 @@
 |---|---|---|---|---|
 | ANA-0.1 | Establish governance and evidence lineage | IN_PROGRESS | Policy, decision register, branch/evidence registers | Approve operating rules |
 | ANA-0.2 | Audit HLG and Aberconics source evidence | COMPLETE | Detailed audit, pinned branch inventory, component reuse and licence status | Proceed to architecture contracts |
-| ANA-0.3 | Specify architecture responsibilities and interfaces | NEXT | Architecture specification and competing alternatives | Freeze minimum interface contract |
-| ANA-0.4 | Audit mathematics required by initial implementation | PLANNED | Equation-level audit and tests | Identify safe implementation domain |
-| ANA-0.5 | Establish minimal C++ engineering substrate | NOT_STARTED | Build, tests, diagnostics, pinned integration | Authorise prototype |
+| ANA-0.3 | Specify architecture responsibilities and interfaces | COMPLETE (proposed contract) | Architecture specification, alternatives, ownership and interface contracts | Proceed to mathematical audit; retain architecture choice as open |
+| ANA-0.4 | Audit mathematics required by initial implementation | NEXT | Discrete update derivation, parameter domain, numerical tests and coupling bounds | Define safe flat-memory envelope and hierarchy coupling obligations |
+| ANA-0.5 | Establish minimal C++ engineering substrate | BLOCKED ON ANA-0.4 | C++17 build, tests, diagnostics, minimal pinned integration spike | Verify adapter contract before dependency pin |
 | ANA-0.6 | Establish reproducible experiment harness | NOT_STARTED | Task/config schema, runner, artifacts, metrics | Authorise E1 protocol |
 | ANA-E1 | Evaluate structured execution and capability boundaries | NOT_AUTHORISED | Frozen experiment and report | Decide whether to introduce learning |
 
@@ -37,3 +37,15 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 - Decision: HLG code is not reusable absent a licence/permission; its evidence and design lessons remain attributable research inputs.
 - No upstream code was imported, no source dependency pinned, and no performance benchmark executed.
 - ANA-0.3 is now the next active objective.
+
+
+## ANA-0.3 completion record — 2026-11-30
+
+- Architecture specification: `research/ANA_0_3_ARCHITECTURE_SPECIFICATION.md`.
+- Defined separate responsibilities for observation encoding, neural processing, temporal memory, relational evidence storage and orchestration.
+- Defined identity, dimensionality, event/observation/processing clocks, state ownership, transaction and data-flow contracts.
+- Specified flat vector-memory and hierarchical vector-memory alternatives under common interfaces; neither is declared the winner.
+- Retained scalar ABERSOE as a distinct comparator.
+- Set deterministic, learning-disabled structured execution as the initial reference path; learning, prediction and adaptive structure remain separate future questions.
+- No implementation, dependency pin, benchmark, experiment or CI run is claimed by this stage.
+- ANA-0.4 mathematical audit is next; ANA-E1 remains unauthorised.
