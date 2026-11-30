@@ -20,7 +20,7 @@ HLG provides important architectural and experimental evidence for typed relatio
 
 | Repository | Snapshot | Licence | Reuse position |
 |---|---|---|---|
-| ANA | `main`: `3812e636a0c2077ae2a7036c06563be28e4f8a3b` | GPL-3.0 | ANA's current licence |
+| ANA | Initial `main` at audit start: `3812e636a0c2077ae2a7036c06563be28e4f8a3b`; foundation merged as `1192acbccc8c1834fd41b0cb095db978a0b0597f` | GPL-3.0 | ANA foundation PR #1 merged before this follow-up PR |
 | Aberconics Framework | `main`: `48228f8c326c0e8546855eb898d374453d705b77` | GPL-3.0 | Licence-compatible candidate; preserve notices and GPL-3.0 obligations |
 | HLG / Relational Grassmannian Research | `main`: `1d0197253cb1c0215d6094a27be82ab04a88541d` | No licence declared; no root LICENSE/COPYING file found | Do not copy or vendor source code without permission |
 
