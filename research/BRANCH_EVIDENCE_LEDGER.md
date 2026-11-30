@@ -56,3 +56,45 @@ The upstream C++ core describes GFE, ABERSOE, hierarchical MIN, C ABI, tests and
 - HLG code-reuse licence status was not established in this inspection. Do not copy HLG implementation code until verified.
 - Aberconics M4 branch-reported benchmark claims require independent audit before adoption.
 - Next audit: read branch-specific ledgers, protocol freezes, CI artifacts and relevant implementation diffs for only the components ANA may need in ANA-1.
+
+
+---
+
+## ANA-0.2 refresh — current component and branch status (2026-11-30)
+
+### Aberconics mainline correction
+
+Current Aberconics main is pinned at `48228f8c326c0e8546855eb898d374453d705b77`. It includes both:
+- vector-valued `gfe::digital` memory and its C ABI (`gfe_c_digital_step`, `gfe_c_digital_run_sequence`);
+- persistent scalar custom-chain `HierarchicalMIN` handles (`gfe_c_hierarchy_create/step/get_state/restore`).
+
+The HLG H1 campaign's pinned Aberconics commit `2539df6bda7ef3c9dd7c707abe26eff8bdbb59de` already includes the persistent hierarchy handle API. Current main is four commits ahead of that pin; the comparison changes are in `hierarchical_min.cpp` and its unit tests.
+
+PR #11 remains open/draft, but it is based on an older main SHA. A current main-to-PR-head comparison shows the remaining branch-only change is a documentation update; the persistent runtime implementation is already present in main. Do not describe PR #11 as the only source of the implementation.
+
+### Aberconics experimental branches
+
+| Branch | Pinned HEAD | Relation to main | Evidence treatment |
+|---|---|---|---|
+| `f/vectorized-cpp-digital-abi` | `4076101a304f43c4ccec52bf3242aa3bb0500b48` | 27 commits ahead, 50 behind | Independent/diverged vector-hierarchy orchestration work; not mainline |
+| `g4.2/adaptive-hierarchy-depth-sweep` | `698984885e199ed22b5fd12cd24567bc1a888ef7` | 26 ahead, 50 behind | Independent G4.2 branch; not mainline |
+| `g42/longer-epoch-candidate-checks` | `1f2adf9f3cca5f279b400d368f7e6aa406e784c2` | 32 ahead, 50 behind; 5 commits ahead of the vectorized branch | Stacked/diverged follow-up; 12-epoch static candidate check, not an accepted mainline component |
+| `fix/bounded-top-down-modulation` | `e84fac73eb5f63cd27c940730681e0f450bfc9ad` | 3 ahead, 49 behind | Old divergent fix branch; inspect its exact patch before cherry-pick |
+| `m4/persistent-hierarchy-abi-contract` | `93bb57259500cac9c76d954cc233ca60af1cab7f` | PR #11 open/draft; implementation now in main | Remaining PR delta is documentation against stale base |
+
+The G4.2 corrected campaign is reported in its Step_Context as an 18-job concurrent H×C×D validation screen. Its adaptive follow-up recorded 24 births and zero deaths; accuracy was effectively neutral and compute increased. A newer code path has an explicit 1% relative prune-candidate condition, but the recorded campaign did not demonstrate a death. The longer-epoch branch runs three static candidates to 12 epochs and disables prune/grow.
+
+### HLG licence and stacked branch reminder
+
+The HLG repository metadata reports no declared licence, and the inspected root tree has no LICENSE/COPYING file. Do not copy HLG source code into ANA absent permission.
+
+The H0/H1/Task 11 branches remain independent unmerged work. PR #47 → #48 → #49/#50 → #52 is a stacked hierarchy/learning chain; PR #50 currently reports `mergeable=false`. Task 11 PR #62 → #63 → #64 is a separate stacked chain. PR #66 is an open evidence-ledger PR against main. Their results can inform ANA only with branch, commit, protocol and claim boundaries recorded.
+
+### Vector-memory versus hierarchy distinction
+
+The current mainline vector-valued digital memory is a single-level step/sequence API. The persistent hierarchy handle is a separate scalar custom-chain API. The N-level vectorized director and its G4.2 campaign live on diverged branches. ANA must not assume that current main already offers a unified persistent vector-valued hierarchy.
+
+
+### ANA integration state update
+
+ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095db978a0b0597f`. The ANA-0.2 audit and ledger refinements are carried separately on `research/ana-0-2-upstream-audit`, proposed by draft PR #2. The original merged foundation history is preserved.
