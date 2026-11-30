@@ -74,7 +74,7 @@ ANA-0.3 does not mandate a particular network family. The first no-learning refe
 
 Candidate state:
 - feature/state vector (u_t ∈ ℝ^D);
-- memory traces (chi_t in mathbb{R}^{C 	imes D});
+- memory traces (χ_t ∈ ℝ^(C×D));
 - channel parameters (decay rates, weights and input/feedback configuration);
 - step counter and time metadata.
 
