@@ -60,3 +60,10 @@ All numerical values remain provisional or open until the reference horizon, exa
 The ANA-0.4 working convention is \(T_{ref}=5/\gamma_{min}=5\tau_{slow}\). For an isolated unforced exponential trace, the residual at this observation horizon is \(e^{-5}\approx0.0067379\). This quantifies decay of an isolated trace amplitude only; it does not imply a task-level retention/erasure guarantee under continued input, feedback, multiple channels or coupling.
 
 The convention fixes the relationship between \(T_{ref}\) and \(\gamma_{min}\), not their absolute values. The task-calibrated simulation-time scale and units remain open. The fastest configured rate determines the timestep refinement requirement. \(h\gamma_{max}\leq0.1\) is a provisional conservative candidate, not a coupled stability proof. The state-leak timescale \(1/\lambda\) is tracked separately. See [A04-D07 in the numerical decision ledger](ANA_0_4_NUMERICAL_DECISION_LEDGER.md#a04-d07--reference-simulation-time-horizon) for equations, update-count implications and evidence requirements.
+
+
+## Stage A/B numerical core implementation — 2026-11-30
+
+The first numerical implementation pass is recorded in `research/ANA_0_4_NUMERICAL_PROTOCOL.md`. It adds an independently authored C++17 reference for the pinned vector-memory equations and separates Stage A (N-01–N-06) from Stage B (N-07–N-08) in independent CI jobs. The equation lineage is pinned to Aberconics Framework commit `48228f8c326c0e8546855eb898d374453d705b77`.
+
+**Status:** implementation authored; CI numerical verification is pending. The isolated Euler tests and one-feature negative-feedback map are narrow checks, not a general stability certificate. No final timestep, gain, decay-rate or absolute horizon values are frozen by this implementation pass.
