@@ -6,15 +6,15 @@
 
 1. **0.1 Governance:** policy, decision register, research register, branch evidence ledger.
 2. **0.2 Upstream audit:** branch-aware HLG and Aberconics evidence inventory, component provenance and licence review.
-3. **0.3 Architecture specification:** define responsibilities, interfaces and competing hypotheses.
-4. **0.4 Mathematical audit:** verify only the equations and numerical properties required by the first prototype.
+3. **0.3 Architecture specification:** define responsibilities, interfaces and competing hypotheses. Proposed flat and hierarchical vector-memory alternatives are documented in [ANA-0.3](../research/ANA_0_3_ARCHITECTURE_SPECIFICATION.md); no winner is selected.
+4. **0.4 Mathematical audit:** verify the actual discrete memory update, parameter domain, finite-step behavior and any coupling bounds required by the first prototype.
 5. **0.5 Engineering substrate:** minimal C++ build, tests, diagnostics and pinned upstream integration decision.
 6. **0.6 Experiment harness:** deterministic task generator, protocol/config schema, artifact capture and CI.
 7. **0.7 E1 freeze:** approve a controlled first experiment only after implementation and measurement are ready.
 
 ## ANA-1 — Minimal flat architecture
 
-Establish a minimal execution path joining explicit temporal memory, relational organisation and a neural processing interface. Begin with known structured inputs and no adaptive learning. Do not assume a particular component arrangement is superior.
+Establish a minimal execution path joining explicit temporal memory, relational organisation and a neural processing interface. Begin with known structured inputs and a deterministic, learning-disabled reference. Use flat vector memory for the first integration spike while preserving a matched hierarchical alternative for later testing. Do not assume either arrangement is scientifically superior.
 
 Candidate tests: temporal association, interruption/recovery, retrieval, multi-hop composition, fact revision and provenance.
 
