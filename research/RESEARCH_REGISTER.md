@@ -73,3 +73,13 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 - Evidence status: implementation has been authored; numerical verification is PENDING actual CI execution/results. Do not mark tests passed or the operating envelope verified until the jobs and artifacts are inspected.
 - The protocol is implementation/diagnostic/exploratory, not confirmatory. No task-level performance or architecture-selection claim is in scope.
 - ANA-0.4 remains IN_PROGRESS; ANA-0.5 remains blocked pending completion of the mathematical/numerical audit; ANA-E1 remains NOT_AUTHORISED.
+
+
+### Stage A/B first-run analysis and protocol amendment — 2026-11-30
+
+- CI run 46451939189 completed successfully: both independent jobs passed, and both raw CSV artifacts were uploaded.
+- N-01 matched the hand calculations for both modes: input-driven u1=0.4504, negative-feedback u1=0.4341.
+- N-02/N-03 matched the expected qualitative explicit-Euler regimes; N-04 errors decreased from 0.0241084 to 0.011777 to 0.00582201 under timestep halving; N-05 remained non-negative; N-06 rejected all five invalid cases.
+- N-07 matched the direct step to the one-feature augmented matrix. The initial N-08 sweep through gain 8 remained below rho=1, so it did not locate a gain boundary. This is a limited sweep, not evidence of a universal stable gain range.
+- Artifact inspection also found a metric-label mismatch (the scalar recurrence runs nine iterations, while the first artifact said ten). Protocol v0.2 corrects the labels/configuration and extends N-08 through gain 4096. The v0.1 artifacts remain retained as historical evidence; a new CI run is required for v0.2.
+- Current numerical status: Stage A first run IMPLEMENTATION_PASS for the tested cases; Stage B N-07 IMPLEMENTATION_PASS; Stage B N-08 PARTIAL pending the extended sweep. No operating-envelope limit is frozen.
