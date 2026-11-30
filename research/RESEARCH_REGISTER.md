@@ -8,7 +8,7 @@
 | ANA-0.1 | Establish governance and evidence lineage | IN_PROGRESS | Policy, decision register, branch/evidence registers | Approve operating rules |
 | ANA-0.2 | Audit HLG and Aberconics source evidence | COMPLETE | Detailed audit, pinned branch inventory, component reuse and licence status | Proceed to architecture contracts |
 | ANA-0.3 | Specify architecture responsibilities and interfaces | COMPLETE (proposed contract) | Architecture specification, alternatives, ownership and interface contracts | Proceed to mathematical audit; retain architecture choice as open |
-| ANA-0.4 | Audit mathematics required by initial implementation | IN_PROGRESS — decision ledger drafted; numerical verification outstanding | Discrete update derivation, parameter domain, operating-envelope decisions, numerical tests and coupling bounds | Define reference simulation-time horizon; verify exact update and derive tested numerical limits |
+| ANA-0.4 | Audit mathematics required by initial implementation | IN_PROGRESS — horizon convention recorded; numerical verification outstanding | Discrete update derivation, parameter domain, operating-envelope decisions, numerical tests and coupling bounds | Calibrate absolute reference duration to task cadence; verify exact update and derive tested numerical limits |
 | ANA-0.5 | Establish minimal C++ engineering substrate | BLOCKED ON ANA-0.4 | C++17 build, tests, diagnostics, minimal pinned integration spike | Verify adapter contract before dependency pin |
 | ANA-0.6 | Establish reproducible experiment harness | NOT_STARTED | Task/config schema, runner, artifacts, metrics | Authorise E1 protocol |
 | ANA-E1 | Evaluate structured execution and capability boundaries | NOT_AUTHORISED | Frozen experiment and report | Decide whether to introduce learning |
@@ -57,3 +57,7 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 - Append-only architectural decision D-0011 records the agreed memory-mode preservation, kernel positivity boundary, fixed-gain comparison policy and bounded additive vector-coupling direction.
 - The reference simulation-time horizon and all final numerical values remain open. The ledger distinguishes accepted invariants, provisional operating rules and deferred mechanisms.
 - ANA-0.4 remains in progress pending source-level equation verification and numerical tests. ANA-0.5 remains blocked on completion of its required audit; ANA-E1 remains not authorised.
+
+
+- D-0012 records the provisional five-slowest-timescale reference horizon \(T_{ref}=5/\gamma_{min}\), its isolated-trace residual interpretation, the separate state-leak timescale and the provisional \(h\gamma_{max}\leq0.1\) timestep candidate.
+- The horizon convention is not an absolute physical-time choice or task-level retention claim. Final \(T_{ref}\), decay-rate bounds and timestep margin remain open pending task-scale specification and numerical verification.
