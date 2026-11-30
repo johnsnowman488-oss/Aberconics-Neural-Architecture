@@ -86,3 +86,25 @@ Decisions are append-only records. A superseding decision links to the earlier e
 - **Decision:** The first reference path is deterministic and learning-disabled. Do not introduce HJB, TD error, predictive coding, consolidation, pruning/growth or adaptive hierarchy until separate evidence shows that each mechanism is needed.
 - **Rationale:** ANA must distinguish observed-state retrieval and structured composition from acquisition, prediction and generalisation. Combining mechanisms too early would obscure causal attribution and increase computational demand.
 - **Consequences:** The first experiment, if later authorised, measures structured execution without claiming learned capability. Learning and structural adaptation require separate protocols and ablations.
+
+
+## D-0011 — Preserve temporal-memory semantics and constrain kernel parameters
+
+- **Date:** 2026-11-30
+- **Status:** Accepted architectural constraints; numerical envelope remains provisional/open
+- **Decision:** Preserve the established Aberconics input-driven and negative-feedback temporal-memory modes, including their update ordering. Enforce non-negative kernel weights and strictly positive decay rates at the parameter boundary. Neural representations may remain signed, but neural transformations may not bypass the constrained kernel-parameter interface. Hold total kernel gain fixed for primary channel/timescale comparisons; test gain variation separately. Begin hierarchy work with bounded additive vector coupling and common pre-step snapshots.
+- **Rationale:** This preserves continuity with the established memory behaviour while preventing neural parameter transformations from violating the intended positive-kernel boundary. Separating total gain from channel distribution keeps comparisons interpretable. Bounded vector coupling allows hierarchy to be tested without importing unverified dynamic kernel modulation.
+- **Consequences:** The complete operating envelope must still derive and test timestep, decay, gain, state/trace and coupling limits. Positive weights and decay rates do not by themselves guarantee coupled-system stability. Numerical values remain open until the reference simulation-time horizon and actual discrete update have been verified.
+- **Detailed record:** `research/ANA_0_4_NUMERICAL_DECISION_LEDGER.md`.
+- **Alternatives considered:** Restrict all neural activations to non-negative values; rejected because kernel positivity is a parameter/impulse-response constraint, not a restriction on all signals. Allow unconstrained neural writes to kernel arrays; rejected because it can violate invariants. Change the established memory update into a hybrid; rejected because it would break behavioural continuity.
+
+
+## D-0012 — Adopt a provisional five-timescale reference horizon
+
+- **Date:** 2026-11-30
+- **Status:** Provisional numerical convention; absolute task-time scale remains open
+- **Decision:** Define the reference memory-trace observation horizon as \(T_{ref}=5/\gamma_{min}=5\tau_{slow}\). For an isolated unforced exponential trace this corresponds to residual amplitude \(e^{-5}\approx0.0067379\). Treat this as an observation convention, not a guarantee of task-relevant information retention or erasure. Keep the state-leak timescale \(1/\lambda\) separate. Use \(h\gamma_{max}\leq0.1\) only as a conservative initial timestep candidate for numerical refinement, not as a proven coupled-system stability bound.
+- **Rationale:** A five-e-fold horizon provides a transparent, reproducible reference for observing slow-channel decay while making the fastest/slowest rate ratio and resulting computational demand explicit.
+- **Consequences:** The convention fixes the relationship between horizon and slowest decay rate, but the absolute simulation-time duration, physical units (if any), final decay-rate range and timestep margin remain open until task cadence, source equations and numerical refinement tests justify them. Record \(N_{ref}=\lceil T_{ref}/h\rceil\); under the candidate timestep cap, \(N_{ref}\) scales approximately as \(50\gamma_{max}/\gamma_{min}\).
+- **Detailed record:** research/ANA_0_4_NUMERICAL_DECISION_LEDGER.md, section A04-D07.
+- **Alternatives considered:** Define \(\gamma_{min}=1/T_{ref}\), which leaves one e-fold (about 36.8% residual) at the nominal horizon; rejected for the reference observation convention because five e-folds gives a clearer near-decay endpoint. Selecting absolute seconds or a task-independent numerical rate now was rejected because no reference task cadence has yet been frozen.
