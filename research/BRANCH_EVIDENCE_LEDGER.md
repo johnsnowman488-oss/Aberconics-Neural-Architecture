@@ -98,3 +98,24 @@ The current mainline vector-valued digital memory is a single-level step/sequenc
 ### ANA integration state update
 
 ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095db978a0b0597f`. The ANA-0.2 audit and ledger refinements are carried separately on `research/ana-0-2-upstream-audit`, proposed by draft PR #2. The original merged foundation history is preserved.
+
+
+---
+
+## ANA-0.3 lineage and licence update — 2026-11-30
+
+### ANA mainline
+
+- ANA-0.2 PR #2 merged to `main` as `20354341d62a1329a45d024c07163e53bf748133`.
+- ANA-0.3 architecture specification is proposed on branch `research/ana-0-3-architecture-spec`, initially based on that merge commit.
+- ANA-0.3 specification commit: `8226f593db1bdc0baab42777acafce41cfbd9c5c`.
+- This branch contains documentation/specification only; no implementation, dependency pin or experiment.
+
+### HLG licence proposal
+
+- HLG `main` snapshot used for the licence change: `1d0197253cb1c0215d6094a27be82ab04a88541d`.
+- Branch: `governance/gpl-3.0-license`.
+- PR #67 adds the canonical GNU GPL-3.0 text as a one-file governance change.
+- PR #67 is open and not merged as of this ledger update. Do not describe HLG as already GPL-3.0 licensed until merge is confirmed.
+- Repository-level licence alignment does not by itself prove that every third-party contribution is controlled by the repository owner. Review contribution provenance/authority where relevant.
+- Until the licence change is merged and the rights position is clear, do not copy HLG source into ANA. ANA-0.3 does not import HLG code.

@@ -61,3 +61,19 @@ Persistent `HierarchicalMIN` C ABI is already in current Aberconics main and was
 - HLG: no source licence found; code reuse prohibited pending permission.
 
 **Initial reuse choice:** evaluate `gfe::digital` first, compare against ABERSOE, and keep the persistent scalar hierarchy as a separate reference. No dependency is pinned until ANA-0.3 defines the interface contract and ANA-0.5 passes the integration spike.
+
+
+---
+
+## ANA-0.3 architecture disposition — 2026-11-30
+
+The architecture contract is documented in `research/ANA_0_3_ARCHITECTURE_SPECIFICATION.md`.
+
+- **First integration spike:** a narrow ANA-owned adapter around Aberconics `gfe::digital`, pending ANA-0.4 numerical review and ANA-0.5 build/API validation.
+- **Flat alternative:** one vector-valued temporal-memory bank, explicit ANA-owned relational evidence store and replaceable neural-processing interface.
+- **Hierarchical alternative:** multiple vector-memory banks with common pre-step snapshots, explicit bounded vector coupling and measurable cross-level influence. This is an architecture proposal; no unified persistent vector hierarchy is claimed to exist upstream.
+- **Relational layer:** ANA-owned minimal typed/provenance-bearing store. HLG informs requirements only; no HLG source imported.
+- **ABERSOE:** retained as a scalar-channel comparator, not treated as a dimension-matched vector-memory alternative.
+- **Learning/adaptation:** excluded from the initial deterministic baseline.
+
+No dependency is pinned and no benchmark has been run. HLG GPL-3.0 alignment is proposed in HLG PR #67; licence status remains pending merge and contributor-rights review.
