@@ -27,3 +27,37 @@
 ## Initial implementation recommendation
 
 Investigate GFE and ABERSOE first. Define a minimal temporal-memory adapter and test it against upstream behavior. Treat HLG as the source for a relational contract and evidence review, not yet as a code dependency. Defer hierarchical MIN, M4 persistent hierarchy and H1 learning mechanisms until the flat architecture has a clear need for them.
+
+
+---
+
+## ANA-0.2 audit disposition — 2026-11-30
+
+### Vector-valued digital memory added to candidate set
+
+Aberconics main provides `gfe::digital`:
+- `u` has dimension D;
+- `chi` is row-major `[C,D]`;
+- each channel has its own decay rate and weight;
+- input-driven and negative-feedback forms;
+- C++ `step`/`run_sequence` and C ABI step/sequence functions.
+
+**Disposition:** preferred first memory candidate for ANA's vector-valued feature representation, subject to a small integration test. It is not a learner, relation store or persistent hierarchy.
+
+### Clarify separate scalar ABERSOE path
+
+ABERSOE uses scalar `chi[C]` and aggregates `sum(w_i * chi_i)` into one selected state coordinate. Its generic operator callbacks and SOE fitting remain useful, but it is not a drop-in replacement for per-feature vector memory. Optional Oja/Hebbian weight adaptation is not a semantic learning system.
+
+### Persistent hierarchy status correction
+
+Persistent `HierarchicalMIN` C ABI is already in current Aberconics main and was present in the HLG H1 pinned source revision. It provides native-owned scalar-chain state, addressed feedback, state inspection and restore. It has fixed shared `dt`, constrained chain specs, and scalar top-down modulation in the C ABI. It is a baseline/reference, not the final ANA vector hierarchy.
+
+### Compute and adaptation boundaries
+
+- Backend selector: CPU reference available; BLAS/CUDA/HIP/SYCL are scaffolded/unavailable.
+- C++ hierarchy renormalisation: kernel convolution/fitting/pruning and diagnostics, not learned structural growth.
+- F0: PRUNE/GROW are non-mutating proposals.
+- G4.2 branch: vector coupling and adaptive capacity code exist in independent branches; the recorded adaptive campaign produced births but no deaths and no accuracy gain.
+- HLG: no source licence found; code reuse prohibited pending permission.
+
+**Initial reuse choice:** evaluate `gfe::digital` first, compare against ABERSOE, and keep the persistent scalar hierarchy as a separate reference. No dependency is pinned until ANA-0.3 defines the interface contract and ANA-0.5 passes the integration spike.
