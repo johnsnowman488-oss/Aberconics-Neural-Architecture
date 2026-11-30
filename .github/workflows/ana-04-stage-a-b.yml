@@ -1,0 +1,38 @@
+name: ANA-0.4 Numerical Core — Stage A and B
+on:
+  push:
+    branches: [research/ana-0-4-numerical-core]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stage-a:
+    name: Stage A — isolated dynamics (N-01 to N-06)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_A --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-04-stage-a-raw
+          path: build/stage_a.csv
+          if-no-files-found: warn
+  stage-b:
+    name: Stage B — coupled stability/gain (N-07 to N-08)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_B --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-04-stage-b-raw
+          path: build/stage_b.csv
+          if-no-files-found: warn
