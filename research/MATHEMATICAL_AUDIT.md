@@ -53,3 +53,10 @@ The audit now explicitly covers:
 - sequence trajectory retention, streaming/output policy and adapter overhead.
 
 All numerical values remain provisional or open until the reference horizon, exact upstream equations and numerical tests are complete. The ledger does not certify stability, select an architecture winner, authorise ANA-E1 or claim benchmark results.
+
+
+### Reference simulation-time horizon — 2026-11-30
+
+The ANA-0.4 working convention is \(T_{ref}=5/\gamma_{min}=5\tau_{slow}\). For an isolated unforced exponential trace, the residual at this observation horizon is \(e^{-5}\approx0.0067379\). This quantifies decay of an isolated trace amplitude only; it does not imply a task-level retention/erasure guarantee under continued input, feedback, multiple channels or coupling.
+
+The convention fixes the relationship between \(T_{ref}\) and \(\gamma_{min}\), not their absolute values. The task-calibrated simulation-time scale and units remain open. The fastest configured rate determines the timestep refinement requirement. \(h\gamma_{max}\leq0.1\) is a provisional conservative candidate, not a coupled stability proof. The state-leak timescale \(1/\lambda\) is tracked separately. See [A04-D07 in the numerical decision ledger](ANA_0_4_NUMERICAL_DECISION_LEDGER.md#a04-d07--reference-simulation-time-horizon) for equations, update-count implications and evidence requirements.
