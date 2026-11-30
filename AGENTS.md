@@ -1,0 +1,106 @@
+# ANA Research Operating Policy
+
+**Policy version:** 0.1  
+**Status:** Initial operating policy; amend through a recorded decision  
+**Applies to:** All ANA research, implementation, benchmarks, and CI campaigns
+
+## 1. Objective-driven work
+
+Every workstream must identify the research or engineering question it resolves, the evidence motivating it, and the decision that its result can inform. Avoid work that does not advance an active objective or remove a demonstrated blocker.
+
+## 2. Research lineage
+
+Every experiment has a stable identifier, parent objective, protocol version, source commit, configuration, dataset identity, seeds, outputs, and conclusion. Dependent branches must record their parent branch and base commit. A branch must not silently rely on changes that exist only in another unmerged branch.
+
+## 3. Evidence classes
+
+Classify evidence as one or more of:
+- **Implementation:** build, API, test, numerical or runtime correctness.
+- **Diagnostic:** mechanism inspection, profiling, failure analysis or ablation.
+- **Exploratory:** hypothesis-generating observations; not confirmatory.
+- **Confirmatory:** evidence from a frozen protocol and designated independent evaluation data.
+- **External replication:** independently reproduced evidence, with environment and deviations recorded.
+
+A CI pass alone does not establish a scientific claim.
+
+## 4. Frozen protocols and changes
+
+Before confirmatory execution, freeze the research question, hypotheses, variants, dataset and split identities, seeds, metrics, acceptance criteria, resource budget, and analysis plan. Any material post-freeze change creates a new protocol version and a new run lineage. Do not retrospectively change acceptance criteria to fit observed results.
+
+Exploratory work may iterate, but must be labelled exploratory and must not be reported as confirmatory.
+
+## 5. Data integrity and leakage
+
+Record data provenance, licence, generation procedure, split construction, transformations, and checksums where practical. Keep training, validation, and confirmatory/test partitions distinct. Hidden labels, generator state, future observations, and answer keys must not leak into model inputs or selection decisions. Confirmatory data must not be used for tuning.
+
+## 6. Capability separation
+
+Report observed-state retention/retrieval, structured reasoning, representation learning, prediction, adaptation, and out-of-distribution generalisation separately. Success on known structured facts does not establish the ability to learn facts from raw or noisy observations. Prediction performance must use genuinely future or otherwise held-out targets.
+
+## 7. Fair comparisons
+
+Comparators must receive equivalent information and evaluation opportunities. State differences in pretraining, parameter count, data access, memory budget, compute, tuning effort, and external tools. Report both controlled comparisons and practical-system comparisons separately; do not conflate them.
+
+## 8. Reproducibility and artifacts
+
+Record source commit, dirty-tree status where relevant, compiler and dependency versions, build flags, hardware/runtime environment, configuration, random seeds, run IDs, logs, raw predictions, metrics, and artifact identifiers. Preserve sufficient artifacts to independently recompute reported metrics.
+
+## 9. Negative and superseded evidence
+
+Never erase failed, invalid, partial, or superseded experiments. Record why a run is invalid or superseded and link its replacement. Distinguish a scientific failure from an implementation failure and from an invalid execution.
+
+## 10. Mathematical and numerical honesty
+
+Classify claims as formally derived/proved, numerically verified under stated conditions, empirically observed, engineering assumption, or open hypothesis. State parameter domains and assumptions. Do not generalise a stability or positivity result beyond the equations and conditions actually checked.
+
+## 11. Computational accounting
+
+Measure research execution cost separately from deployed/operational cost. Where relevant report wall time, CPU/GPU time, peak RAM/VRAM, storage, throughput, latency distribution, energy/cost if available, and scaling with workload size. Include failed/retried compute in campaign accounting.
+
+## 12. Branch independence and upstream reuse
+
+An unmerged HLG or Aberconics branch is not part of upstream `main` and is not an accepted ANA dependency. Record exact commit, branch, PR/base relationship, validation evidence, known limitations, licence status, and integration decision. Use immutable commit pins for dependencies. Do not copy upstream implementation code until its licence and attribution requirements are verified.
+
+## 13. Parallel work
+
+Parallelise independent investigations and experiment variants when they share frozen interfaces and protocols. Define file ownership and branch dependencies first. Avoid parallel edits to the same files and avoid bundling unrelated work into one integration. Parallel CI jobs must represent distinct, identifiable variants—not repeated executions disguised as independent evidence.
+
+## 14. Claim boundaries
+
+Every report states:
+1. what was measured;
+2. what the result supports;
+3. what it does not support;
+4. limitations and unresolved confounds;
+5. the next decision.
+
+Do not use broad terms such as "learns", "generalises", "adaptive", or "hierarchical reasoning" unless the experiment operationally tests that capability.
+
+## 15. Progress without procedural deadlock
+
+Policies exist to protect evidence, not to create unnecessary gates. Once the predeclared objective and acceptance criteria are met, record the decision and proceed. Do not add new retrospective gates. If a criterion proves irrelevant or impossible to measure, document a protocol amendment and rationale before the next confirmatory run.
+
+## Result vocabulary
+
+Use these labels consistently:
+- `IMPLEMENTATION_PASS`
+- `DIAGNOSTIC`
+- `EXPLORATORY`
+- `SCIENTIFIC_PASS`
+- `SCIENTIFIC_FAIL`
+- `PARTIAL`
+- `INCONCLUSIVE`
+- `INVALID_RUN`
+- `SUPERSEDED`
+
+## Required review before a confirmatory campaign
+
+- [ ] Research question and claim boundary are explicit.
+- [ ] Protocol and analysis plan are versioned/frozen.
+- [ ] Dataset provenance and split integrity are recorded.
+- [ ] Variants and comparator information access are fair.
+- [ ] Seeds and replication unit are defined.
+- [ ] Metrics and acceptance criteria are predeclared.
+- [ ] Resource budget and failure handling are defined.
+- [ ] Artifact and raw-output retention are specified.
+- [ ] Branch/source dependencies are pinned.
