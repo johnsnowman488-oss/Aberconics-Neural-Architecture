@@ -36,3 +36,36 @@ Decisions are append-only records. A superseding decision links to the earlier e
 - **Decision:** Evaluate observed-state retrieval, structured reasoning, learning, prediction and generalisation as separate outcomes.
 - **Rationale:** HLG's cross-generation evidence demonstrates that high observed-state/query accuracy can coexist with weak learned forecasting.
 - **Consequences:** ANA experiments must report capability-specific metrics and cannot infer learning from retrieval accuracy.
+
+
+## D-0005 — Prefer vector-valued digital memory as the first memory candidate
+
+- **Date:** 2026-11-30
+- **Status:** Accepted as a candidate, not as a final dependency selection
+- **Decision:** Evaluate Aberconics `gfe::digital` first for ANA's vector-valued per-feature memory primitive. Retain GFE/ABERSOE as a comparator/specialised dynamical substrate.
+- **Rationale:** The current Aberconics main branch has vector-valued `chi[channel, feature]` state and C++/C ABI step/sequence functions. ABERSOE's memory feedback is scalar-pooled and injected at one selected state coordinate.
+- **Consequences:** ANA-0.5 must test the vector memory interface before pinning it. Do not assume it provides learning, relation storage or a persistent N-level hierarchy.
+
+## D-0006 — Persistent scalar hierarchy is available in Aberconics main
+
+- **Date:** 2026-11-30
+- **Status:** Accepted
+- **Decision:** Treat the persistent `HierarchicalMIN` C ABI as an existing upstream baseline. Do not treat PR #11's open state as meaning the implementation is absent from main.
+- **Rationale:** Current main and the HLG H1 pinned revision contain the opaque-handle API; the open PR's remaining delta is documentation against an older base.
+- **Consequences:** Audit its scalar-chain, fixed-timestep, top-down modulation and checkpoint/restore boundaries before reuse. Do not confuse it with the vector-valued digital memory API.
+
+## D-0007 — HLG source code is not cleared for reuse
+
+- **Date:** 2026-11-30
+- **Status:** Accepted
+- **Decision:** Do not copy or vendor HLG source code into ANA unless a licence or explicit reuse permission is obtained.
+- **Rationale:** HLG repository metadata reports no licence and the inspected root tree contains no LICENSE/COPYING file.
+- **Consequences:** HLG research findings may inform independently authored ANA designs with attribution. HLG branch code remains outside ANA's dependency graph.
+
+## D-0008 — No GPU backend is currently available in Aberconics main
+
+- **Date:** 2026-11-30
+- **Status:** Accepted
+- **Decision:** Treat the current upstream compute path as CPU-reference only until an implemented backend is verified.
+- **Rationale:** CPU BLAS, CUDA, HIP and SYCL are declared but reported as scaffolded/unimplemented by the backend selector.
+- **Consequences:** ANA scaling projections must use measured CPU performance. Do not forecast GPU speedups from enum names or planned backends.
