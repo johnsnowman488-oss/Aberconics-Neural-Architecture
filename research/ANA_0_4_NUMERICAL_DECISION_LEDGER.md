@@ -240,7 +240,7 @@ For explicit Euler, use the fastest configured trace rate to set the timestep. T
 h\gamma_{\max}\leq0.1
 \]
 
-This is a PROVISIONAL accuracy-oriented engineering candidate for the isolated trace recurrence, not a proof of coupled-system stability and not yet an experimentally validated universal limit. The less conservative 0.1–0.2 range may be included in a refinement sweep; the final accepted margin must follow error and stability evidence. For non-negative initial trace and non-negative source, \(0<h\gamma\leq1\) also avoids a negative homogeneous decay multiplier; this does not constrain signed forcing or guarantee non-negative trace states.
+This is a PROVISIONAL accuracy-oriented engineering candidate for the isolated trace recurrence, not a proof of coupled-system stability and not yet an experimentally validated universal limit. A timestep-margin comparison spanning 0.1–0.2 may be included in a refinement sweep; the final accepted margin must follow error and stability evidence. For non-negative initial trace and non-negative source, \(0<h\gamma\leq1\) also avoids a negative homogeneous decay multiplier; this does not constrain signed forcing or guarantee non-negative trace states.
 
 The number of updates required to cover the reference horizon is:
 
