@@ -2,7 +2,7 @@
 
 ANA is a research programme for a C++-native computational architecture combining learned neural processing, explicit temporal-dynamical memory, and structured relational organisation.
 
-The project is currently in **ANA-0: Research Foundation**. No complete architecture or learning system is claimed to exist yet.
+The project has completed its initial research foundation and upstream audit. ANA-0.3 now specifies the competing architecture contracts; no complete architecture or learning system is claimed to exist yet.
 
 ## Current priorities
 
