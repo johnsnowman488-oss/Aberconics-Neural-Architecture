@@ -36,3 +36,20 @@ For each item:
 ## Priority for ANA-0
 
 The first prototype needs a bounded flat SOE memory path. Prioritise M-001 through M-004 and only the coupling properties required by the chosen interface. Full hierarchy, compression and learning-horizon audits can wait until those mechanisms enter an authorised experiment.
+
+
+## ANA-0.4 numerical operating-envelope decision companion — 2026-11-30
+
+The working decisions, candidate constraints, open numerical values and verification plan are recorded in [ANA-0.4 Numerical Decision Ledger](ANA_0_4_NUMERICAL_DECISION_LEDGER.md).
+
+The audit now explicitly covers:
+- preservation and parity verification of the established input-driven and negative-feedback discrete updates;
+- non-negative kernel weights, strictly positive decay rates and constrained neural parameter interfaces;
+- timestep constraints relative to the fastest trace decay and state leakage;
+- reference simulation-time horizon and slowest decay selection;
+- fixed total kernel gain for primary comparisons and mode-specific coupled stability analysis;
+- state/trace magnitude monitoring and failure semantics;
+- bounded additive vector hierarchy coupling, projection norms and finite-horizon perturbation tests;
+- sequence trajectory retention, streaming/output policy and adapter overhead.
+
+All numerical values remain provisional or open until the reference horizon, exact upstream equations and numerical tests are complete. The ledger does not certify stability, select an architecture winner, authorise ANA-E1 or claim benchmark results.
