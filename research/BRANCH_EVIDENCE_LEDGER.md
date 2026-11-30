@@ -93,3 +93,8 @@ The H0/H1/Task 11 branches remain independent unmerged work. PR #47 → #48 → 
 ### Vector-memory versus hierarchy distinction
 
 The current mainline vector-valued digital memory is a single-level step/sequence API. The persistent hierarchy handle is a separate scalar custom-chain API. The N-level vectorized director and its G4.2 campaign live on diverged branches. ANA must not assume that current main already offers a unified persistent vector-valued hierarchy.
+
+
+### ANA integration state update
+
+ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095db978a0b0597f`. The ANA-0.2 audit and ledger refinements are carried separately on `research/ana-0-2-upstream-audit`, proposed by draft PR #2. The original merged foundation history is preserved.
