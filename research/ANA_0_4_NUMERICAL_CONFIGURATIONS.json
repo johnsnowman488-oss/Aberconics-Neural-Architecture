@@ -5,7 +5,7 @@
   "deterministic": true,
   "stage_a": {
     "N-01": {"dimension": 1, "channels": 2, "dt": 0.1, "leak": 0.2, "gamma": [1.0, 2.0], "weights": [0.3, 0.2], "u0": [0.4], "chi0": [0.1, 0.2], "forcing": [0.5]},
-    "N-02": {"h_gamma": [0.5, 1.5, 2.1], "steps": 10},
+    "N-02": {"h_gamma": [0.5, 1.5, 2.1], "steps": 9},
     "N-03": {"h_lambda": [0.25, 1.25, 2.05], "steps": 10},
     "N-04": {"gamma": 1.3, "duration": 1.0, "dt": [0.1, 0.05, 0.025]},
     "N-05": {"gamma": [0.1, 0.7, 2.0], "weights": [0.2, 0.3, 0.5], "times": [0.0, 0.01, 0.1, 1.0, 5.0, 20.0]},
