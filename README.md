@@ -51,4 +51,4 @@ The project is currently in **ANA-0: Research Foundation**. No complete architec
 - [Aberconics Framework](https://github.com/johnsnowman488-oss/aberconics-framework)
 - [Relational Grassmannian / HLG research](https://github.com/johnsnowman488-oss/relational-grassmannian-research)
 
-See the branch evidence ledger for pinned snapshots and limitations. These upstream repositories remain independently governed; ANA does not merge or modify them.
+See the [branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md) for pinned snapshots and limitations, and the [ANA-0.2 upstream audit](research/ANA_0_2_UPSTREAM_AUDIT.md) for the detailed evidence and component reuse decisions. These upstream repositories remain independently governed; ANA does not merge or modify them.
