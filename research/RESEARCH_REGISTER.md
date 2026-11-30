@@ -83,3 +83,14 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 - N-07 matched the direct step to the one-feature augmented matrix. The initial N-08 sweep through gain 8 remained below rho=1, so it did not locate a gain boundary. This is a limited sweep, not evidence of a universal stable gain range.
 - Artifact inspection also found a metric-label mismatch (the scalar recurrence runs nine iterations, while the first artifact said ten). Protocol v0.2 corrects the labels/configuration and extends N-08 through gain 4096. The v0.1 artifacts remain retained as historical evidence; a new CI run is required for v0.2.
 - Current numerical status: Stage A first run IMPLEMENTATION_PASS for the tested cases; Stage B N-07 IMPLEMENTATION_PASS; Stage B N-08 PARTIAL pending the extended sweep. No operating-envelope limit is frozen.
+
+
+### Stage A/B v0.2 numerical results — 2026-11-30
+
+- Final v0.2 CI run: 46452198824; commit 94afe5723020d3b58322c46aaf2cc66752d6b0b7; both independent jobs SUCCESS.
+- Stage A artifact: ID 15394462495; SHA-256 e04229afe622a5a61bcea87ac4a1b7218c85ce2f6da1d6cf0bde5ff052995435.
+- Stage B artifact: ID 15394956299; SHA-256 eff0b625ad417d43c201d8bc7b659ef56a414927063b33551cbb4fd0bcb74aec.
+- N-01 through N-06 passed. N-04 refinement errors: 0.0241084, 0.011777, 0.00582201 for dt 0.1, 0.05, 0.025. N-05 kernel values were non-negative at all tested times. N-06 rejected five invalid cases.
+- N-07 passed direct-step versus augmented-matrix agreement. N-08 found rho(M)<1 through gain 1024 and rho(M)>1 at 2048 and 4096 for the declared one-feature, one-channel map. The transition is sampled between 1024 and 2048; a Jury-bound derivation gives a candidate marginal gain 1516.98 for these exact h, leak and gamma values. This is not a general gain limit.
+- Stage A: IMPLEMENTATION_PASS for listed cases. Stage B: N-07 IMPLEMENTATION_PASS; N-08 EXPLORATORY/DIAGNOSTIC with a parameter-specific stability transition. Full ANA-0.4 envelope remains open.
+- v0.1 artifacts/run remain retained; v0.2 corrects the nine-step metric labels and extends the gain range. No prior evidence was erased.
