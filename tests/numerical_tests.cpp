@@ -40,7 +40,7 @@ void stage_b(std::ofstream&o){
  emit(o,"N-07","M00",m00,"augmented discrete map");emit(o,"N-07","M01",m01,"augmented discrete map");emit(o,"N-07","M10",m10,"augmented discrete map");emit(o,"N-07","M11",m11,"augmented discrete map");emit(o,"N-07","step_u",n.u[0],"direct step matches M*[u,chi]");emit(o,"N-07","step_chi",n.chi[0],"direct step matches M*[u,chi]");
  // N-08: exploratory total-gain sweep; no universal threshold is asserted.
  bool stable_seen=false,unstable_seen=false;
- for(double gain:{0.,.05,.2,.5,1.,2.,4.,8.}){double rho=ana::negative_feedback_rho(h,l,g,gain);req(std::isfinite(rho),"N-08 finite spectral radius");bool stable=rho<1;stable_seen|=stable;unstable_seen|=!stable;emit(o,"N-08","total_gain",gain,"exploratory one-channel gain sweep");emit(o,"N-08","spectral_radius",rho,"rho(M) for one-feature linear negative-feedback map");emit(o,"N-08","rho_less_than_one",stable?1:0,"stability only for this exact tested map");}
+ for(double gain:{0.,.05,.2,.5,1.,2.,4.,8.,16.,32.,64.,128.,512.,1024.,2048.,4096.}){double rho=ana::negative_feedback_rho(h,l,g,gain);req(std::isfinite(rho),"N-08 finite spectral radius");bool stable=rho<1;stable_seen|=stable;unstable_seen|=!stable;emit(o,"N-08","total_gain",gain,"exploratory one-channel gain sweep");emit(o,"N-08","spectral_radius",rho,"rho(M) for one-feature linear negative-feedback map");emit(o,"N-08","rho_less_than_one",stable?1:0,"stability only for this exact tested map");}
  req(stable_seen,"N-08 includes stable gain");emit(o,"N-08","unstable_case_observed",unstable_seen?1:0,"whether selected sweep crossed rho=1");
 }
 }
