@@ -42,7 +42,7 @@ No illustrative value in this ledger is a frozen experimental constant unless it
 | A04-D04 | Neural transformations | Neural outputs may be signed, but may not bypass constrained kernel-parameter interfaces | ACCEPTED |
 | A04-D05 | Total kernel gain | Hold total gain fixed in primary channel/timescale comparisons; vary it only in a separate controlled study | PROVISIONAL |
 | A04-D06 | Timestep | Derive timestep limits from fastest decay and state leakage; test accuracy by refinement | PROVISIONAL |
-| A04-D07 | Temporal horizon | Define the reference horizon in simulation time before selecting numerical decay limits | OPEN |
+| A04-D07 | Temporal horizon | Adopt a five-slowest-timescale reference-horizon convention; absolute task-time scale remains open | PROVISIONAL |
 | A04-D08 | State/trace magnitudes | Measure, monitor and validate magnitudes; do not silently clamp the initial dynamics | PROVISIONAL |
 | A04-D09 | Hierarchy coupling | Begin with bounded additive vector context, explicit projections and common pre-step snapshots | PROVISIONAL |
 | A04-D10 | Dynamic kernel adaptation | Keep learned decay/weight modulation outside the first baseline and initial hierarchy comparison | DEFERRED |
@@ -194,31 +194,88 @@ The discussion proposed testing candidate margins around 0.1–0.2 as an initial
 - test the complete discrete update, not only isolated decay;
 - for hierarchy comparisons, use a common declared cycle boundary and timestep unless a separately justified protocol says otherwise.
 
-### A04-D07 — Reference horizon remains open
+### A04-D07 — Reference simulation-time horizon
 
-The slowest rate is to be derived from a declared target temporal horizon, not chosen arbitrarily.
+**Working reference convention (PROVISIONAL):**
 
-For a channel with characteristic timescale \\(\\tau_c\\):
+Let the slowest configured memory decay rate be \(\gamma_{\min}>0\), with characteristic timescale:
 
-[
-\tau_c=\frac{1}{\gamma_c}
-]
+\[
+\tau_{\mathrm{slow}}=\frac{1}{\gamma_{\min}}
+\]
 
-A candidate slowest rate may be related to a target horizon (T_{ref}) by:
+Define the reference memory-trace observation horizon as five slowest-channel e-folding times:
 
-[
-\gamma_{\min}\approx\frac{1}{T_{ref}}
-]
+\[
+\boxed{T_{\mathrm{ref}}=5\tau_{\mathrm{slow}}=\frac{5}{\gamma_{\min}}}
+\]
 
-This is a timescale convention, not a guarantee of exact fact retention for (T_{ref}). Effective retention depends on the complete update, input, state leakage, mode, channel weights and interference.
+For an isolated, unforced exponential trace, the residual amplitude at this horizon is:
 
-**Open decision:** define the reference horizon in simulation time (e.g. a specified number of update steps or an equivalent simulated duration), then define shorter and longer comparison horizons.
+\[
+\frac{|\chi(T_{\mathrm{ref}})|}{|\chi(0)|}=e^{-5}\approx0.0067379
+\]
 
-**Required evidence:**
-- show the chosen horizon and its interpretation;
-- ensure experiments run long enough to observe meaningful change in the slowest channel;
-- test retention and decay over the declared horizon;
-- avoid selecting a \\(\\gamma_{min}\\) so small that the experiment cannot distinguish its behaviour from a nearly constant trace.
+Thus approximately 99.326% of the initial isolated trace amplitude has decayed. This is a transparent observation convention, not a claim that task-relevant information is erased, retained, or retrieved with a particular accuracy at this time. Under continued forcing, signed inputs, state feedback, multiple channels or coupling, the full trajectory need not follow this isolated-decay interpretation.
+
+**How the horizon and slowest rate are selected:**
+
+The five-timescale convention fixes their relationship, not their absolute numerical values. A reference task or explicitly declared simulation-time scale must first establish the target duration. Then:
+
+\[
+\gamma_{\min}=\frac{5}{T_{\mathrm{ref}}}
+\]
+
+Conversely, if a supported \(\gamma_{\min}\) is selected from task evidence, the reference horizon follows as \(5/\gamma_{\min}\). Do not silently assign seconds or equate simulation time with event time or wall-clock time. The absolute reference duration and final rate bounds remain OPEN until the reference task cadence and temporal requirements are specified.
+
+**Fastest timescale and computational consequence:**
+
+\[
+\tau_{\mathrm{fast}}=\frac{1}{\gamma_{\max}}
+\]
+
+For explicit Euler, use the fastest configured trace rate to set the timestep. The discussion's conservative initial candidate is:
+
+\[
+h\gamma_{\max}\leq0.1
+\]
+
+This is a PROVISIONAL accuracy-oriented engineering candidate for the isolated trace recurrence, not a proof of coupled-system stability and not yet an experimentally validated universal limit. The less conservative 0.1–0.2 range may be included in a refinement sweep; the final accepted margin must follow error and stability evidence. For non-negative initial trace and non-negative source, \(0<h\gamma\leq1\) also avoids a negative homogeneous decay multiplier; this does not constrain signed forcing or guarantee non-negative trace states.
+
+The number of updates required to cover the reference horizon is:
+
+\[
+N_{\mathrm{ref}}=\left\lceil\frac{T_{\mathrm{ref}}}{h}\right\rceil
+\]
+
+Under the candidate \(h\gamma_{\max}\leq0.1\), the idealised lower-bound relationship is approximately:
+
+\[
+N_{\mathrm{ref}}\geq50\frac{\gamma_{\max}}{\gamma_{\min}}
+\]
+
+(up to integer rounding). This exposes the compute cost of a wide decay-rate ratio. It is a planning estimate for fixed-step explicit Euler, not a measured runtime prediction.
+
+**Keep state leakage separate:**
+
+The state-leak timescale is:
+
+\[
+\tau_u=\frac{1}{\lambda}
+\]
+
+Do not identify it with the slowest kernel timescale. If useful for diagnostics, report a separate isolated state-leak observation horizon \(T_{u,\mathrm{ref}}=5/\lambda\); this is not a replacement for the memory-trace horizon and does not describe the coupled system by itself.
+
+**Required evidence and controls:**
+- state the reference task, temporal scale, units (if any), and whether time is event, simulation, or wall-clock time;
+- record \(\gamma_{\min}\), \(\gamma_{\max}\), \(\lambda\), \(h\), \(T_{\mathrm{ref}}\), and the resulting update count for every configuration;
+- inspect trace decay at multiple points through and beyond the reference horizon;
+- run timestep refinement over equal simulated durations (for example \(h,h/2,h/4\));
+- test both memory modes and distinguish unforced decay from continued forcing and feedback;
+- evaluate the complete augmented update; the isolated condition \(h\gamma<2\) is not a coupled stability guarantee;
+- report compute cost as the rate ratio and sequence length vary.
+
+**Boundary:** the five-timescale horizon is now the provisional reference convention. The absolute horizon, supported decay-rate range, timestep margin, state-leakage range, gain and coupled stability envelope remain open pending task specification, source-level verification and numerical tests.
 
 ## 6. Total kernel gain
 
@@ -401,7 +458,7 @@ No absolute latency or maximum stream count is promised by ANA-0.4.
 
 ## 11. What is deliberately not decided in ANA-0.4
 
-- The numerical value of the reference simulation-time horizon.
+- The absolute task-calibrated value and physical units (if any) of the reference simulation-time horizon; the provisional five-slowest-timescale convention is recorded in A04-D07.
 - Final (h), \\(\\gamma_{min}\\), \\(\\gamma_{max}\\), \\(\\lambda\\), (W), state/trace limits or coupling gains.
 - A universal gain bound or universal nonlinear stability guarantee.
 - The final flat-versus-hierarchical architecture selection.
@@ -420,7 +477,7 @@ ANA-0.4 can be marked complete when:
 - [ ] Exact upstream equations, signs, update order and source revision are recorded.
 - [ ] Both memory modes have explicit parameter domains and one-step parity tests.
 - [ ] Isolated Euler stability and accuracy constraints are derived and numerically checked.
-- [ ] Reference simulation-time horizon is declared, or explicitly recorded as a blocker to selecting numerical values.
+- [ ] Reference horizon convention is recorded and the absolute task-calibrated duration/units are specified before final decay-rate values are frozen.
 - [ ] Kernel weight non-negativity and positive decay-rate boundaries are specified and tested.
 - [ ] Total-gain comparison policy is specified; any tested gain range is mode-specific.
 - [ ] Negative-feedback coupled stability derivation is independently checked.
