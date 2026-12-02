@@ -84,7 +84,7 @@ No uniform approximation theorem or convergence certificate is claimed. Validati
 - alpha alternates deterministically between 0.15 and 1.10 every 250 updates; h=0.01; 50,000 steps.
 - Initial state/trace scales={1,10,100}.
 - Record peak/final magnitude and peak amplification.
-- Both frozen coupling values are below the selected continuous-time symmetric-mode threshold. The switched product can nevertheless exhibit transient amplification; report it, do not assume frozen-matrix stability implies arbitrary switching stability.
+- Both frozen coupling values are below the selected continuous-time +1 modal crossing threshold. The switched product can nevertheless exhibit transient amplification; report it, do not assume frozen-matrix stability implies arbitrary switching stability.
 
 ## Interpretation and acceptance
 
@@ -93,7 +93,7 @@ No uniform approximation theorem or convergence certificate is claimed. Validati
 - Finite trajectories over 50,000 updates are finite-horizon observations only.
 - Peak amplification is not itself asymptotic instability.
 - No universal coupling, gain, timestep, magnitude or hierarchy-depth limit is frozen by this campaign.
-- The three-level model is still linear and uses a fixed symmetric coupling matrix. Nonlinear, learned, asymmetric, delayed and adaptive coupling remain open.
+- The three-level model is still linear and uses a fixed directed, non-normal coupling matrix. Nonlinear, learned, asymmetric, delayed and adaptive coupling remain open.
 - No ANA-0.5 or ANA-E1 authorization follows automatically.
 
 
