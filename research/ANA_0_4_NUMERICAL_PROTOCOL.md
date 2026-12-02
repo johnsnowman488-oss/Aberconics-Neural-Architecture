@@ -96,3 +96,8 @@ The provisional horizon T_ref = 5/gamma_min and timestep candidate h*gamma_max <
 - N-11 input-driven errors at h={0.05,0.025,0.0125}: 0.000168629, 0.0000847622, 0.0000424932; error ratios 1.98944 and 1.99472. Negative-feedback errors: 0.0000233303, 0.0000117540, 0.00000589929; ratios 1.98488 and 1.99245. Both show the expected approximately first-order trend against the independent RK4 reference for this case.
 - N-12 both modes completed 16,000 steps over 800 simulation-time units (40 T_ref). Input-driven peak absolute state/trace magnitude was 0.48; negative-feedback peak was 0.498701. No clipping or reset was used.
 - Evidence classification: N-09 IMPLEMENTATION_PASS for the enumerated parity cells; N-10 horizon arithmetic/diagnostic; N-11 NUMERICALLY_VERIFIED first-order refinement for the declared case; N-12 selected-case long-run diagnostic. No general multi-channel stability proof or global boundedness claim is established. No timestep/gain operating-envelope limit is frozen.
+
+
+## Stage D campaign — 2026-12-02
+
+See `research/ANA_0_4_STAGE_D_PROTOCOL.md` and `research/ANA_0_4_STAGE_D_CONFIGURATIONS.json` for N-13 through N-17. Stage D adds magnitude, gain, bounded two-level vector coupling and resource investigations. Existing memory equations are unchanged. Two independent CI jobs retain raw CSV artifacts. Status pending CI/artifact review; no numerical limits are frozen.

@@ -22,5 +22,6 @@
     "N-10": {"gamma_min": 0.25, "gamma_max": 2.0, "T_ref": 20.0, "isolated_trace_residual": 0.006737946999085467},
     "N-11": {"channels": 4, "features": 4, "modes": ["input_driven", "negative_feedback"], "dt": [0.05, 0.025, 0.0125], "reference_integrator": "RK4", "reference_dt": 0.000390625, "duration": 20.0},
     "N-12": {"channels": 4, "features": 4, "modes": ["input_driven", "negative_feedback"], "dt": 0.05, "steps": 16000, "duration": 800.0, "diagnostic_abs_bound": 100.0}
-  }
+  },
+  "stage_d_protocol": "research/ANA_0_4_STAGE_D_CONFIGURATIONS.json"
 }

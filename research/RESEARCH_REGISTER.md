@@ -123,3 +123,10 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 - N-11 errors decreased by approximately a factor of two under each timestep halving for both modes, consistent with first-order convergence against the independent RK4 ODE reference for the declared configuration.
 - N-12 remained finite and below the selected absolute-magnitude diagnostic bound for both modes across 16,000 steps / 40 reference horizons without clipping or reset.
 - These results extend implementation and numerical diagnostics, but do not prove general multi-channel spectral stability, global boundedness, or a universal safe timestep/gain. The operating envelope remains open. ANA-0.4 remains IN_PROGRESS; ANA-0.5 remains BLOCKED; ANA-E1 remains NOT_AUTHORISED.
+
+
+### ANA-0.4 Stage D submitted — 2026-12-02
+
+N-13/D-01 measures input-amplitude response; N-14/D-02 varies initial state/trace scale; N-15/D-03 sweeps total gain in both memory modes. N-16/D-04 defines a two-level bounded additive vector-coupling experiment with identity and signed-Hadamard projections, three directions, six alpha values, four fixed total gains and both modes. Its homogeneous one-step matrix is assembled from basis responses and checked against a deterministic direct-update probe. q<1 in the induced infinity norm is sufficient contraction in that coordinate norm; q>=1 is inconclusive. N-17/D-05 measures streaming runtime and payload memory over 36 feature/channel/level combinations, retained-history payload and process peak RSS.
+
+Existing memory equations and production reference implementation are unchanged; coupling is isolated to the experiment harness. CI/artifact review pending. No universal magnitude, gain or coupling limits are claimed.

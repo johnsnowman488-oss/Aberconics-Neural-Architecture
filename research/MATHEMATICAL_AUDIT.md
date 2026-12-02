@@ -81,3 +81,12 @@ N-10 records the provisional reference horizon relative to the slowest configure
 The v0.3 campaign passed in both branch push and pull-request CI. N-09 passed 72 deterministic parity cells spanning C={1,2,4,8}, D={1,4,16}, three decay-rate layouts and both memory modes at fixed W=0.8. N-11 exhibited approximately first-order error reduction under timestep halving for both modes against an independent RK4 reference over T_ref. N-12 remained finite and below the selected diagnostic bound over 40 T_ref in both modes.
 
 **Interpretation boundary:** these results verify the implemented update against the tested component equations, demonstrate convergence for the declared coupled examples, and document selected long-run behaviour. They do not establish a general multi-channel spectral-radius bound, a global Lyapunov/boundedness result, task-level retention, or universal numerical operating limits. M-005 remains open for a general coupled stability analysis; the final timestep/gain envelope remains unfrozen.
+
+
+## Stage D — magnitude, gain, vector coupling and resources (2026-12-02)
+
+N-13/N-14 examine amplitude response under both modes; no absolute state/trace threshold is universal because units and feature scaling remain task-dependent. N-15 measures finite-run response over a fixed-total-gain sweep.
+
+N-16 defines a bounded two-level additive context c_l=alpha P_(l<-j)u_j, ||P||_infinity<=1, computed from a common pre-step snapshot. Effective forcing is x_l+c_l. Input-driven mode uses it as trace source and state forcing; negative-feedback mode preserves the previous-local-state trace source and adds context only to state forcing. The homogeneous one-step matrix is assembled by basis evaluation and checked against direct update. Its induced infinity norm below one is sufficient contraction in the selected coordinate norm; a norm at or above one is inconclusive.
+
+N-17 records measured throughput, current state/trace payload, kernel/input payload, retained-history payload and process peak RSS over declared C/D/L configurations. Runtime is runner-dependent; RSS is cumulative process peak; payload estimates exclude allocator/object overhead. Stage D is exploratory/diagnostic and does not establish global boundedness or a universal operating envelope. M-005 remains open.
