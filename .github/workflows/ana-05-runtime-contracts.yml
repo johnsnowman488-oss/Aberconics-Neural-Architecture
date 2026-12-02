@@ -4,9 +4,21 @@ on:
   push:
     branches:
       - research/ana-0-5-roadmap-and-runtime
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/**'
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/ana-05-runtime-contracts.yml'
   pull_request:
     branches:
       - main
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/**'
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/ana-05-runtime-contracts.yml'
 
 permissions:
   contents: read
