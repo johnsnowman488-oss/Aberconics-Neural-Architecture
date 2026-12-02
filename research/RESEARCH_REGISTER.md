@@ -183,3 +183,14 @@ Pinned source reviewed: Aberconics Framework commit `48228f8c326c0e8546855eb898d
 - Directed/non-normal three-level discrete map first spectral crossing alpha=1.06518772 through a complex pair. At alpha=1.05, rho<1 but finite-horizon basis amplification was 1.1544.
 - The +1 crossing at alpha=1.4666667 is not the first stability boundary. The selected switched schedule's finite-horizon results do not establish arbitrary switched stability.
 - M-002 and M-005 remain PARTIALLY_CLOSED; M-001 remains OPEN; M-006 remains BLOCKED. ANA-0.4 IN_PROGRESS. ANA-0.5 entry is pending explicit reassessment; ANA-E1 NOT_AUTHORISED.
+
+
+### ANA-0.4 engineering disposition and progression decision — 2026-12-02
+
+- Decision: do not hold engineering progression until every scientific question is closed. Accept the negative-feedback memory reference as a bounded engineering baseline for its tested equations/configurations, subject to explicit guardrails and change-triggered revalidation.
+- Engineering progression on the ANA-0.5 track is authorised within scope: deterministic learning-disabled structured execution, C++-native integration/interface work, component influence and ablation checks, and task-facing engineering requirements. This is not a universal stability, retention, accuracy, or generalisation claim.
+- Preserve both memory modes and established negative-feedback update order; require finite non-negative SOE weights and finite positive rates; prohibit silent clipping/reset and convolution-based CM renormalisation.
+- Keep h*gamma_max<=0.1 and T_ref=5/gamma_min provisional. The three-level first discrete crossing near alpha=1.06518772 is configuration-specific; engineering settings must retain margin and each changed coupling configuration requires its own parity/stability checks.
+- M-001 remains OPEN; M-002 remains PARTIALLY_CLOSED and includes a fitter restart/objective-history audit; M-004 remains PARTIALLY_CLOSED; M-005 remains PARTIALLY_CLOSED; M-006 remains BLOCKED; M-007/M-008 remain DEFERRED. Task-scale calibration, approximation-error budgeting, general switched/nonlinear/multilevel stability and integrated resource/accuracy evidence remain explicit research boundaries.
+- ANA-0.5 is no longer blocked solely by the existence of these open research questions; it may proceed as a bounded engineering track with feature-level gates. ANA-E1 remains NOT_AUTHORISED. See ANA_0_4_EVIDENCE_CONSOLIDATION.md, section “Engineering disposition and forward decision”.
+
