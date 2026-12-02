@@ -83,7 +83,7 @@ std::vector<RelationFact> Store::Retrieve(const RetrievalQuery& q) const {
         if (q.as_of) {
             const bool superseded = std::any_of(facts_.begin(), facts_.end(), [&](const RelationFact& later) {
                 return later.supersedes && *later.supersedes == f.id &&
-                       activation_.at(later.id) && valid_at(later, *q.as_of);
+                       valid_at(later, *q.as_of);
             });
             if (superseded) continue;
         }
