@@ -1,0 +1,165 @@
+name: ANA-0.5 Contracts and Runtime — Acceptance Campaigns
+on:
+  push:
+    branches: [research/ana-0-5-contracts-runtime]
+    paths: ['CMakeLists.txt','include/**','src/**','tests/**','docs/**','research/**','.github/workflows/ana-05-contracts-runtime.yml','THIRD_PARTY_NOTICES.md','LICENSE']
+  pull_request:
+    branches: [main]
+    paths: ['CMakeLists.txt','include/**','src/**','tests/**','.github/workflows/ana-05-contracts-runtime.yml','THIRD_PARTY_NOTICES.md','LICENSE']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ci-01-contracts-build:
+    name: CI-01 — C++17 contracts and complete build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Record build environment
+        run: |
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "runner_os=$RUNNER_OS"
+            uname -a
+            cmake --version
+            c++ --version
+          } > build/ana_build_environment.txt
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-build-environment
+          path: |
+            build/ana_build_environment.txt
+            build/Testing/Temporary/LastTest.log
+  ci-02-soe-regression:
+    name: CI-02 — SOE adapter regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target ana_temporal_adapter_tests --parallel 2
+      - run: ctest --test-dir build -R ANA_SOE_Adapter_Regression --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-soe-adapter-report
+          path: build/ana_soe_adapter.csv
+  ci-03-relational:
+    name: CI-03 — HLG-derived relational contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target ana_relational_tests --parallel 2
+      - run: ctest --test-dir build -R ANA_Relational_Contracts --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-relational-report
+          path: |
+            build/ana_relational_report.csv
+            build/ana_relational_fixture.csv
+  ci-04-neural:
+    name: CI-04 — frozen residual-MLP processor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target ana_neural_tests --parallel 2
+      - run: ctest --test-dir build -R ANA_Neural_Contracts --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-neural-report
+          path: build/ana_neural_report.csv
+  ci-05-checkpoint-replay:
+    name: CI-05 — checkpoint and deterministic replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target ana_runtime_tests --parallel 2
+      - run: ctest --test-dir build -R ANA_Runtime_Contracts --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-checkpoint-replay
+          path: |
+            build/ana_checkpoint.json
+            build/ana_checkpoint.hash
+            build/ana_conflict_checkpoint.json
+            build/ana_failed_checkpoint.json
+  ci-06-full-runtime:
+    name: CI-06 — integrated learning-disabled runtime
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R 'ANA_Runtime_Contracts|ANA_SOE_Adapter_Regression|ANA_Relational_Contracts|ANA_Neural_Contracts' --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-integrated-runtime
+          path: |
+            build/ana_checkpoint.json
+            build/ana_checkpoint.hash
+            build/ana_soe_adapter.csv
+            build/ana_relational_report.csv
+            build/ana_neural_report.csv
+  ci-07-influence:
+    name: CI-07 — seven-condition component influence and ablation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target ana_ablation_tests --parallel 2
+      - run: ctest --test-dir build -R ANA_Seven_Condition_Ablation --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-ablation-report
+          path: build/ana_ablation.csv
+  ci-08-resources:
+    name: CI-08 — C/D resource measurements
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target ana_resource_probe --parallel 2
+      - run: ./build/ana_resource_probe build/ana_resources.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-resource-report
+          path: build/ana_resources.csv
+  ci-09-hardening:
+    name: CI-09 — sanitizers, install/package and licence audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Licence and notice presence
+        run: test -s LICENSE && test -s THIRD_PARTY_NOTICES.md && grep -q 'GPL-3.0' THIRD_PARTY_NOTICES.md
+      - name: Configure sanitizers
+        run: cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=address,undefined'
+      - name: Build and test under sanitizers
+        run: cmake --build build-asan --parallel 2 && ctest --test-dir build-asan -R 'ANA_Runtime_Contracts|ANA_SOE_Adapter_Regression|ANA_Relational_Contracts|ANA_Neural_Contracts|ANA_Seven_Condition_Ablation' --output-on-failure
+      - name: Install package
+        run: cmake -S . -B build-package -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PWD/stage && cmake --build build-package --parallel 2 && cmake --install build-package
+      - name: Verify installed headers and libraries
+        run: test -s stage/include/ana_orchestrator.hpp && test -s stage/include/ana_temporal.hpp && test -n "$(find stage/lib -type f)"
+      - name: Record build and dependency manifest
+        run: |
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "runner_os=$RUNNER_OS"
+            uname -a
+            cmake --version
+            c++ --version
+            echo "runtime dependencies: C++17 standard library; no external runtime package linked"
+            echo "HLG semantics reference: 2e484b162e00ca2d99a9352093c69ddcd136f5f3"
+            echo "Aberconics vector-memory reference: 48228f8c326c0e8546855eb898d374453d705b77"
+            cmake -LA -N build-package
+          } > stage/ANA_BUILD_MANIFEST.txt
+          find stage -type f -print | sort > stage/ANA_INSTALL_MANIFEST.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-install-manifest
+          path: |
+            stage/
+            build-asan/Testing/Temporary/LastTest.log

@@ -119,3 +119,47 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - PR #67 is open and not merged as of this ledger update. Do not describe HLG as already GPL-3.0 licensed until merge is confirmed.
 - Repository-level licence alignment does not by itself prove that every third-party contribution is controlled by the repository owner. Review contribution provenance/authority where relevant.
 - Until the licence change is merged and the rights position is clear, do not copy HLG source into ANA. ANA-0.3 does not import HLG code.
+
+
+---
+
+## ANA-0.5 HLG licence and source update — 2026-12-02
+
+- HLG PR #67 (governance/gpl-3.0-license) merged on 2026-11-30; merge commit 2e484b162e00ca2d99a9352093c69ddcd136f5f3.
+- HLG main repository metadata reports GPL-3.0; root LICENSE contains GNU GPL v3. The old entries above are historical snapshots and are superseded on licence status by this update.
+- HLG source selected for the first relational port: src/rgm/relations/graph.py, schema.py and temporal.py; concepts include typed directed facts, event IDs, provenance, append-only revisions/supersession, schema-declared composition and half-open temporal validity.
+- HLG leptograph/m0.py–m2.py are later routing/operator candidates, not required runtime dependencies for the first flat reference.
+- Reuse is authorised under GPL-3.0 for material whose contributors have authority to license it. Preserve attribution and notices; repository-level licensing does not cure third-party provenance issues.
+- ANA implementation remains C++17 and CPU-first. The first port does not import HLG Python experiment tooling.
+- ANA-0.5 branch research/ana-0-5-contracts-runtime is the active contract/runtime implementation branch, based on research/ana-0-5-integrated-architecture at 09b5e696f0a666e1ea9b2281f72707e4b77d1d79.
+
+
+## ANA-0.5 runtime branch update — 2026-12-02
+
+- Active branch: research/ana-0-5-contracts-runtime; pre-runtime CI head f09b8dc43cc9a179a4241a14de26a32fb9eee649.
+- CI run 46891758538: CI-01, CI-03 and CI-04 all SUCCESS. CI-02 and CI-05–CI-09 have not yet run.
+- WP-01/WP-02/WP-05 initial implementation commit: e47c5fc44d1fb15b7ebe889e483708afd853f76e. New tests are pending CI; no acceptance is implied.
+- Aberconics gfe::digital source audited at 48228f8c326c0e8546855eb898d374453d705b77; ANA temporal adapter wraps ANA's own ana_memory implementation, not a linked upstream library.
+- HLG GPL-3.0 authorisation is current for scoped source; preserve older no-licence entries above as historical snapshots only.
+
+
+## ANA-0.5 contracts/runtime acceptance evidence — 2026-12-02
+
+- Branch: `research/ana-0-5-contracts-runtime`.
+- Acceptance checkpoint SHA: `15869919a08a191995b0097ed9e7a492bb3d8f29`.
+- Integrated CI run `46900853301`: CI-01–CI-09 all SUCCESS.
+- WP-01/WP-02/WP-05 initial code and tests; WP-06 checkpoint/replay core; WP-07 seven-condition ablation; WP-08 resource/sanitizer/package evidence.
+- Sanitizer-discovered relational fix: predecessor facts remain superseded after a later revision is deactivated. Tests no longer rely on `assert`, so Release builds execute the checks.
+- Resource artifact covers D={1,4,16}, C={1,2,4}, 20,000 SOE steps/cell.
+- CI-09 targeted ASan/UBSan component/runtime tests and CMake install smoke passed. HLG contributor provenance and exact source pin remain open; no blanket legal or capability claim is made.
+- ANA-0.6 is not authorised: WP-03 full semantics, WP-05 richer relational context contract, WP-06 complete trace/hash contract and remaining acceptance reviews remain open.
+
+
+## ANA-0.5 current branch evidence — 2026-12-02
+
+- PR #7: `https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/7`; open, draft, mergeable, base `main`.
+- Actual PR head branch: `research/ana-0-5-contracts-runtime`; final PR head `0d2a79b81931f7d86b7eb9511e60a5aee1be8449`; implementation commit `18f26c856df9ccc15b5bf7762a0ff33ffef781ab`.
+- `research/ana-0-5-roadmap-and-runtime` is a separate branch and is not PR #7's head. `research/ana-0-5-integrated-architecture` is also a distinct branch in the development lineage.
+- Push run #67 (`46911413033`) and PR run #68 (`46911429699`) both completed all nine ANA-0.5 campaigns successfully.
+- Final retained artifact set is listed in the ANA-0.5 integration plan section 8.3.
+- PR remains draft; no merge was performed. ANA-0.6 has not been started.

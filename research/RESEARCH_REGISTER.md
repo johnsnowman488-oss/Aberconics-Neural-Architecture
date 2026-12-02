@@ -1,17 +1,38 @@
 # ANA Research Register
 
 **Snapshot:** 2026-12-02  
-**Register version:** 0.1
+**Register version:** 0.2
 
 | ID | Objective | Current status | Required output | Next decision |
 |---|---|---|---|---|
-| ANA-0.1 | Establish governance and evidence lineage | IN_PROGRESS | Policy, decision register, branch/evidence registers | Approve operating rules |
-| ANA-0.2 | Audit HLG and Aberconics source evidence | COMPLETE | Detailed audit, pinned branch inventory, component reuse and licence status | Proceed to architecture contracts |
-| ANA-0.3 | Specify architecture responsibilities and interfaces | COMPLETE (proposed contract) | Architecture specification, alternatives, ownership and interface contracts | Proceed to mathematical audit; retain architecture choice as open |
-| ANA-0.4 | Audit mathematics required by initial implementation | IN_PROGRESS — Stages A–D.1 passed for declared reference systems; M-001 remains open; M-002 partially closed; M-006 blocked pending a corrected renormalisation proof; M-007/M-008 deferred | Consolidated derivations, tested two-level stability boundary, scoped operating-envelope decision and remaining prerequisites | Resolve M-001 projection/closure, M-002 fit-error guarantees, M-006 convolution claim and task-time calibration before broad integration |
-| ANA-0.5 | Establish minimal C++ engineering substrate | BLOCKED ON ANA-0.4 | C++17 build, tests, diagnostics, minimal pinned integration spike | Verify adapter contract before dependency pin |
-| ANA-0.6 | Establish reproducible experiment harness | NOT_STARTED | Task/config schema, runner, artifacts, metrics | Authorise E1 protocol |
-| ANA-E1 | Evaluate structured execution and capability boundaries | NOT_AUTHORISED | Frozen experiment and report | Decide whether to introduce learning |
+| ANA-0.1 | Governance and evidence lineage | ESTABLISHED | Policy, decisions, branch/evidence registers | Maintain append-only |
+| ANA-0.2 | HLG/Aberconics source audit | COMPLETE; HLG GPL-3.0 merged | Source/API inventory, branch lineage, licence disposition | Pin only used components |
+| ANA-0.3 | Architecture responsibilities and contracts | COMPLETE; amended neural default | Component contracts and flat/hierarchical alternatives | Implement bounded flat reference |
+| ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
+| ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — bounded engineering acceptance passed at 5407add | WP-01–WP-08, interfaces, implementation, CI-01–CI-09 and artifact evidence | Formal ANA-0.6 entry-gate decision |
+| ANA-0.6 | Reproducible experiment harness | NOT_STARTED — entry gate defined | Task/config schemas, runner, artifact registry, metrics and controlled task environments | Start only after ANA-0.5 gate |
+| ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation after ANA-0.6 |
+
+## ANA-0.5 work-package status
+
+| WP | Work package | Initial status | Acceptance evidence |
+|---|---|---|---|
+| WP-01 | Shared contracts/runtime skeleton | PASS — bounded runtime contract | Shared IDs/clocks/dimensions, typed errors, invalid dimension/clock rejection and failed-cycle rollback; CI-01/06 pass |
+| WP-02 | SOE temporal adapter | PASS — tested adapter envelope | Both memory modes, parity, snapshot/restore, timestep guardrail and deterministic state fingerprints; CI-02 pass |
+| WP-03 | HLG relational integration | PASS — bounded flat relational subset | Typed facts, declared composition, negative composition, revision lineage, half-open validity, activation, ancestry/descendants, and explicit no-result/unique/ambiguous/conflict outcomes; full leptograph M0–M2 operators remain deferred |
+| WP-04 | Residual-MLP neural interface | PASS — frozen reference processor | Replaceable interface, deterministic forward pass, residual path, availability mask, finite/shape checks and parameter version; no learning |
+| WP-05 | Learning-disabled orchestrator | PASS — read-only baseline | Temporal advance, relational query/status propagation, count-based neural context, conflict rejection and rollback on conflict/downstream error; semantic fact encoder and relational writes deferred |
+| WP-06 | Observability and state control | PASS — in-memory checkpoint/replay | Successful/conflict/failed cycle traces, canonical checkpoint JSON, SOE and relational state/schema metadata, neural version, FNV-1a fingerprint and identical replay; JSON import/cross-process restore and cross-toolchain hash proof deferred |
+| WP-07 | Influence and ablation tests | PASS — seven declared conditions | Seven subsystem conditions, temporal/relational influence measures, state-isolation checks and retained CSV artifact; mechanism evidence only |
+| WP-08 | Hardening and research records | PASS — declared engineering scope | C++/CMake/runner manifest, D/C and relation-count resource report, ASan/UBSan, package/install manifest, notices and pinned HLG source blobs; no formal legal opinion or large-scale performance claim |
+
+## ANA-0.5 CI campaigns
+
+CI-01 contracts/build; CI-02 SOE memory regression; CI-03 HLG relational semantics; CI-04 neural processor; CI-05 deterministic replay and checkpoint/restore; CI-06 integrated runtime; CI-07 component influence/ablation; CI-08 resource accounting; CI-09 dependency/licence/build reproducibility. Independent tests/jobs run concurrently where inputs and outputs are disjoint. Full acceptance rules are in ANA_0_5_INTEGRATION_PLAN.md.
+
+## ANA-0.6 entry gate
+
+All nine conditions in docs/DEVELOPMENT_ROADMAP.md must be satisfied and evidenced at one identifiable commit: integrated C++ build/tests; deterministic learning-disabled runtime; SOE guardrails; HLG relation semantics and lineage; replaceable residual-MLP interface; component influence/ablation; reproducible configs/state/traces/artifacts; CI-01–CI-09 and resource/sanitizer evidence; synchronized research and licence ledgers. Passing CI is implementation evidence, not scientific validation.
 
 ## Open research questions
 
@@ -161,3 +182,113 @@ Pinned source reviewed: Aberconics Framework commit `48228f8c326c0e8546855eb898d
 - The D2C negative-feedback stability condition `lambda > sum(w_c/gamma_c)` is not valid for the stated Formulation B. The scalar one-channel matrix is Hurwitz for all positive lambda, gamma and w; the correct Lyapunov function uses coefficient w (not w/gamma). See `research/ANA_0_4_UPSTREAM_MATH_AUDIT.md`.
 - The claim that time convolution of completely monotone kernels preserves complete monotonicity is false in general; `e^{-t}*e^{-t}=t e^{-t}` is a counterexample. The renormalisation/convolution operation is blocked pending a corrected formulation and proof.
 - GFE's NNLS projection enforces nonnegative weights at each iteration, and positive log-spaced rates follow when positive rate bounds are supplied. But the fixed-step solver has no general approximation-error guarantee; the returned reconstruction is formed before pruning and therefore does not necessarily correspond to returned pruned weights/rates. M-002 is PARTIALLY_CLOSED only for the positivity mechanism.
+
+
+## ANA-0.4 negative-feedback foundations extension — 2026-12-02
+
+- Work branch: research/ana-04-negative-feedback-foundations, parented from research/ana-0-4-numerical-core at 679823e076aa81ff117c4f6067c92b43b81d0898.
+- Protocol: research/ANA_0_4_NEGATIVE_FEEDBACK_FOUNDATIONS_PROTOCOL.md, ANA-04-NF-v0.1.
+- Scope deliberately prioritises negative-feedback memory; input-driven coupling is excluded from the new campaign.
+- Added an ANA-native C++17 positive-SOE fitting reference and deterministic synthetic test. The fitter recomputes training/validation errors from the returned post-pruning parameters; it does not claim a universal approximation guarantee.
+- Added a three-level directed/non-normal linear coupling campaign with independent RK4 timestep-refinement reference, constant coupling sweep, and deterministic time-varying coupling stress. It records peak/final amplification and finite status without clipping/reset.
+- These new jobs are pending CI execution and artifact inspection. They are exploratory/implementation evidence only. M-001 remains open; M-002 remains partial; M-005 remains partial; M-006 remains blocked. ANA-0.4 remains IN_PROGRESS, ANA-0.5 remains BLOCKED pending reassessment, and ANA-E1 remains NOT_AUTHORISED.
+
+
+### ANA-0.4 negative-feedback foundations — final integrated result — 2026-12-02
+
+- Branch: research/ana-04-negative-feedback-foundations, stacked on research/ana-0-4-numerical-core.
+- Protocol: research/ANA_0_4_NEGATIVE_FEEDBACK_FOUNDATIONS_PROTOCOL.md.
+- Final integrated run #80 (46797243803), commit 210d4708fc6c18f3888b00a7f45b531feead4ada: all 12 independent jobs SUCCESS.
+- Corrected positive-SOE fitter: monotone accelerated projected gradient, KKT stopping; 8,204 iterations on the synthetic target; post-pruning train RMSE 1.1306e-4 and held-out validation RMSE 1.1527e-4.
+- Three-level negative-feedback Euler refinement ratios 1.9880 and 1.9940 against RK4.
+- Directed/non-normal three-level discrete map first spectral crossing alpha=1.06518772 through a complex pair. At alpha=1.05, rho<1 but finite-horizon basis amplification was 1.1544.
+- The +1 crossing at alpha=1.4666667 is not the first stability boundary. The selected switched schedule's finite-horizon results do not establish arbitrary switched stability.
+- M-002 and M-005 remain PARTIALLY_CLOSED; M-001 remains OPEN; M-006 remains BLOCKED. ANA-0.4 IN_PROGRESS. ANA-0.5 entry is pending explicit reassessment; ANA-E1 NOT_AUTHORISED.
+
+
+### ANA-0.4 engineering disposition and progression decision — 2026-12-02
+
+- Decision: do not hold engineering progression until every scientific question is closed. Accept the negative-feedback memory reference as a bounded engineering baseline for its tested equations/configurations, subject to explicit guardrails and change-triggered revalidation.
+- Engineering progression on the ANA-0.5 track is authorised within scope: deterministic learning-disabled structured execution, C++-native integration/interface work, component influence and ablation checks, and task-facing engineering requirements. This is not a universal stability, retention, accuracy, or generalisation claim.
+- Preserve both memory modes and established negative-feedback update order; require finite non-negative SOE weights and finite positive rates; prohibit silent clipping/reset and convolution-based CM renormalisation.
+- Keep h*gamma_max<=0.1 and T_ref=5/gamma_min provisional. The three-level first discrete crossing near alpha=1.06518772 is configuration-specific; engineering settings must retain margin and each changed coupling configuration requires its own parity/stability checks.
+- M-001 remains OPEN; M-002 remains PARTIALLY_CLOSED and includes a fitter restart/objective-history audit; M-004 remains PARTIALLY_CLOSED; M-005 remains PARTIALLY_CLOSED; M-006 remains BLOCKED; M-007/M-008 remain DEFERRED. Task-scale calibration, approximation-error budgeting, general switched/nonlinear/multilevel stability and integrated resource/accuracy evidence remain explicit research boundaries.
+- ANA-0.5 is no longer blocked solely by the existence of these open research questions; it may proceed as a bounded engineering track with feature-level gates. ANA-E1 remains NOT_AUTHORISED. See ANA_0_4_EVIDENCE_CONSOLIDATION.md, section “Engineering disposition and forward decision”.
+
+
+
+---
+
+## ANA-0.5 authoritative progression record — 2026-12-02
+
+### ANA-0.4 engineering disposition
+
+The former register status "ANA-0.5 BLOCKED ON ANA-0.4" is superseded by the inspected engineering disposition on the ANA-0.5 working branch. ANA-0.5 is authorised as a bounded engineering track. This does not close M-001, M-002, M-004, M-005 or M-006 globally and does not authorise confirmatory task experiments. Preserve the scoped negative-feedback baseline and its change-triggered guardrails.
+
+### Neural processing decision
+
+Adopt a small residual MLP as the first concrete neural processor behind an architecture-independent NeuralProcessor interface. Use explicit dimensions and deterministic fixed parameters. No training, optimiser, parameter update or online adaptation is enabled in ANA-0.5. GRU/LSTM, GNN, Transformer and neural state-space models are later comparator candidates, not defaults.
+
+### HLG reuse authorisation
+
+HLG PR #67, which adds the repository-level GNU GPL-3.0 licence, was merged on 2026-11-30 (merge commit 2e484b162e00ca2d99a9352093c69ddcd136f5f3). HLG repository metadata and root LICENSE now report GPL-3.0. ANA also declares GPL-3.0. HLG-derived code reuse is authorised within GPL-3.0 obligations, subject to checking provenance/rights of individual contributions and retaining copyright/licence notices. Initial ANA integration is narrow and C++-native: typed relation events, schema-governed composition, append-only revisions, provenance and lineage. Python experiment tooling and unreviewed branch-only capabilities are not imported.
+
+### Initial implementation evidence
+
+Branch research/ana-0-5-integrated-architecture contains the SOE fitter and negative-feedback foundations work and records the 12-job ANA-0.4 integrated run #80 (46797243803) as successful. Branch research/ana-0-5-contracts-runtime begins the relational and residual-MLP interface implementation. These are engineering implementation/diagnostic evidence only; no ANA-1 task accuracy or ANA-E1 result is claimed.
+
+### Progression gate
+
+ANA-0.6 remains NOT_STARTED until the full ANA-0.5 entry gate is satisfied at a single identifiable commit. E1 remains NOT_AUTHORISED.
+
+
+### ANA-0.5 reconciliation and implementation increment — 2026-12-02
+
+- CI-01 run 46891758538 completed SUCCESS: C++17 configure, all-target build and current regression suite. CI-03 and CI-04 also SUCCESS on head f09b8dc43cc9a179a4241a14de26a32fb9eee649.
+- Upstream vector-memory source audited at Aberconics Framework commit 48228f8c326c0e8546855eb898d374453d705b77 (code/c++ core/include/gfe/gfe_digital_memory.hpp and code/c++ core/src/gfe_digital_memory.cpp). ANA's ana_memory is an independently maintained C++17 implementation of the same discrete vector update structure with ANA-specific non-negative-weight validation. WP-02 wraps this ANA-owned implementation; no upstream library is linked or vendored.
+- Initial WP-01/WP-02/WP-05 code adds shared identity/clock validation, a temporal adapter with capture/restore and provisional dt*gamma_max<=0.1 guardrail, and a learning-disabled read-only orchestrator. Its first relational-to-neural context is a bounded numeric summary (retrieval count and active fact count), not a semantic embedding of fact contents.
+- Reference cycle visibility: relational queries see the committed pre-cycle store; the current cycle performs no fact writes. Temporal state is rolled back if downstream neural inference fails. Cross-store atomic writes remain out of scope until designed and tested.
+- Implementation commit e47c5fc44d1fb15b7ebe889e483708afd853f76e is not accepted until its CI passes. No WP completion or ANA-0.6 entry is claimed.
+
+
+### ANA-0.5 integrated implementation and acceptance checkpoint — 2026-12-02
+
+- Active branch `research/ana-0-5-contracts-runtime`; acceptance commit `15869919a08a191995b0097ed9e7a492bb3d8f29`.
+- Integrated CI run `46900853301`: CI-01 through CI-09 all SUCCESS at this commit.
+- CI-01: complete C++17 build and full current regression suite.
+- CI-02: SOE adapter parity/restore regression across input-driven and negative-feedback modes.
+- CI-03: relational contracts, now using build-mode-independent checks. The sanitizer campaign exposed and corrected immutable supersession visibility: deactivating a replacement no longer resurrects its predecessor.
+- CI-04: frozen residual-MLP contract tests.
+- CI-05: checkpoint/restore and deterministic continuation/replay test.
+- CI-06: integrated learning-disabled runtime and rollback test.
+- CI-07: all seven subsystem configurations plus temporal/relational influence probes and state-isolation checks.
+- CI-08: resource CSV uploaded for D={1,4,16}, C={1,2,4}, 20,000 steps per configuration. Measurements are CI-runner diagnostics, not general hardware-performance claims.
+- CI-09: targeted ASan/UBSan tests passed; CMake install/package smoke and licence/notice presence checks passed. This is not an exhaustive legal/provenance review.
+
+WP-01/WP-02/WP-05 remain initial implementation increments pending full acceptance review. WP-06 checkpoint/replay core passes, but complete per-cycle trace coverage and cross-toolchain stable hashing are still open. WP-03 full relational acceptance, WP-08 source provenance/exact HLG source pin, and the remaining WP-specific acceptance evidence are open. ANA-0.6 remains NOT_STARTED; E1 remains NOT_AUTHORISED.
+
+
+## ANA-0.5 final integrated checkpoint — 2026-12-02
+
+- PR #7 remains open and draft on `research/ana-0-5-contracts-runtime`; current implementation commit: `18f26c856df9ccc15b5bf7762a0ff33ffef781ab`.
+- Push acceptance run #67 (`46911413033`) and PR acceptance run #68 (`46911429699`) completed CI-01 through CI-09 successfully on that commit.
+- CI evidence artifacts now include build environment and CTest logs, SOE state diagnostics/fingerprints, relational report and fixture, neural inputs/outputs and parameter version, successful/conflict/failed checkpoint JSON plus hash, integrated runtime traces, seven-condition ablation, D/C and relational-count resource measurements, and install/dependency manifests with sanitizer test log.
+- The bounded WP-01 through WP-08 acceptance scope is recorded in the table above. Deferred research extensions are not silently promoted to completed work: full HLG leptograph M0–M2 operators, semantic relational encoding, relational write transactions, portable JSON checkpoint import, cross-toolchain hash guarantees and task-level accuracy/learning campaigns remain future work.
+- ANA-0.6 is **ready for an entry-gate review**, not automatically started. The first 0.6 work should focus on experiment harness/artifact replay and dataset/task interfaces; no learning or task-accuracy claim follows from ANA-0.5 CI.
+
+
+## ANA-0.5 final freeze and artifact audit — 2026-12-02
+
+**Authoritative commit:** `5407add28817f26403fae0b5b4c82f8fd9dc7e3f`  
+**Branch / review:** `research/ana-0-5-contracts-runtime`, PR #7  
+**CI:** push run #69 (`46912231021`) and PR run #70 (`46912248886`) both completed with CI-01–CI-09 successful. PR workflow run #120 (`46912248864`) also succeeded. Release CTest retained 17/17 passing tests; the scoped CI-09 ASan/UBSan log retained 5/5 passing tests.
+
+The nine artifacts from run #69 were downloaded and inspected. They include the build environment and CTest log; SOE adapter states/fingerprints; relational outcome report and provenance/time fixture; neural input/output/masking report; successful, conflict and failed checkpoint snapshots plus fingerprint; integrated runtime evidence; seven-condition ablation; D/C and relational-count resource measurements; and install/dependency manifest with sanitizer log.
+
+WP-01–WP-08 are PASS within the bounded ANA-0.5 scope. WP-06 specifically passes typed in-memory checkpoint/restore, canonical JSON export, successful/conflict/failed-cycle trace retention, deterministic replay and FNV-1a fingerprint. Portable JSON import/cross-process restore and cross-toolchain hash guarantees are explicitly deferred. FNV-1a is a reproducibility fingerprint, not a cryptographic checksum.
+
+The build manifest records GNU C++ 15.2.0, CMake 4.5.1, Linux x86_64, C++17 and no external linked runtime dependency. It records HLG semantics source pin `2e484b162e00ca2d99a9352093c69ddcd136f5f3` and Aberconics vector-memory source pin `48228f8c326c0e8546855eb898d374453d705b77`.
+
+Resource measurements cover 20,000 SOE steps at D={1,4,16}, C={1,2,4}, and relational counts 10/100/1000. Observed SOE wall time was about 0.63–1.67 ms and relational insert/retrieve about 0.011–0.656 ms on the recorded runner. Payload/RSS caveats remain as stated in the roadmap. No task-accuracy, generalisation, learning-efficacy or large-scale performance claim follows from these measurements or passing CI.
+
+ANA-0.5 is COMPLETE for its bounded engineering acceptance scope. ANA-0.6 is READY FOR FORMAL ENTRY-GATE REVIEW only; it is not started or automatically authorised. ANA-E1 and learning-enabled work remain NOT AUTHORISED pending separate protocol and approval. PR #7 is the review vehicle and remains unmerged until the review/merge action.

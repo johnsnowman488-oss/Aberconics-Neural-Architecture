@@ -1,0 +1,55 @@
+#include "ana_orchestrator.hpp"
+#include "ana_checkpoint.hpp"
+#include <cmath>
+#include <iostream>
+#include <fstream>
+#include <stdexcept>
+namespace {
+void require(bool b,const char*m){if(!b)throw std::runtime_error(m);}
+class ThrowingProcessor final:public ana::neural::NeuralProcessor{
+public:ana::neural::NeuralOutput process(const ana::neural::NeuralInput&)const override{throw std::runtime_error("deliberate downstream failure");}
+ std::size_t input_dimension()const noexcept override{return 4;}std::size_t output_dimension()const noexcept override{return 1;} const std::string& parameter_version()const noexcept override{static const std::string v="throw-v1";return v;}
+};
+ana::neural::ResidualMlp mlp(){ana::neural::ResidualMlpParameters p;p.input_dim=4;p.hidden_dim=2;p.output_dim=2;p.version="ana-0.5-fixed-test-v1";p.w1.assign(8,0);p.b1.assign(2,0);p.w2.assign(4,0);p.b2.assign(2,0);p.residual_projection={1,0,0,0,0,1,0,0};return ana::neural::ResidualMlp(std::move(p));}
+}
+int main(){try{
+ ana::Config c{1,1,0.01,0.2,ana::Mode::InputDriven};ana::Kernel k{{2.0},{0.5}};ana::State s{{0.0},{0.0},0.0};
+ ana::temporal::SoeTemporalAdapter memory(c,k,s);const auto initial=memory.snapshot();memory.advance({1.0});require(memory.state().time>0,"adapter did not advance");memory.restore(initial);require(memory.state().time==0&&memory.state().u[0]==0,"snapshot restore mismatch");require(std::fabs(memory.reference_horizon()-2.5)<1e-12,"reference horizon mismatch");
+ bool guard=false;try{ana::temporal::SoeTemporalAdapter bad({1,1,0.1,0.2,ana::Mode::InputDriven},k,s);}catch(const std::invalid_argument&){guard=true;}require(guard,"dt*gamma guardrail not enforced");
+ ana::relational::RelationSchema schema;schema.inverses["knows"]="known_by";schema.compositions[{"knows","knows"}]="connected_by";schema.functional_predicates={"born_in"};
+ ana::relational::Store store(schema);store.insert({"f1","entity-a","knows","entity-b","evidence-1",0,0,10.0,std::nullopt});auto processor=mlp();
+ ana::runtime::LearningDisabledOrchestrator orchestrator(memory,store,processor,1);
+ ana::runtime::ExecutionContext ctx{"cycle-1",{{0.0},1.0,1.0},"cfg-v1",7};ana::runtime::Observation obs{"obs-1","source-1",{{0.0},1.0,1.0},{0.25}};ana::relational::RetrievalQuery q;q.subject="entity-a";
+ auto initial_checkpoint=orchestrator.checkpoint();
+ auto result=orchestrator.process(ctx,obs,q);require(result.cycle_id=="cycle-1"&&result.retrieved_facts.size()==1,"orchestrator result mismatch");require(result.neural_output.parameter_version=="ana-0.5-fixed-test-v1","neural version missing");
+ require(result.trace.cycle_id=="cycle-1"&&result.trace.observation_id=="obs-1"&&result.trace.seed==7,"cycle trace identity missing");
+ require(result.trace.observation_features.size()==1&&result.trace.temporal_readout.size()==1&&result.trace.neural_input.size()==4&&result.trace.neural_output.size()==2,"cycle trace component values missing");
+ require(result.trace.retrieved_fact_ids.size()==1&&result.trace.retrieved_fact_ids[0]=="f1","cycle trace evidence IDs missing");require(result.retrieval_status==ana::relational::RetrievalStatus::Unique,"orchestrator did not preserve unique retrieval status");require(result.trace.relational_query.subject&&*result.trace.relational_query.subject=="entity-a","cycle trace omitted relational query input");
+ auto final_checkpoint=orchestrator.checkpoint();require(final_checkpoint.has_last_trace,"checkpoint omitted last cycle trace");const auto final_bytes=ana::runtime::canonical_checkpoint(final_checkpoint);
+ require(final_bytes.find("\"valid_until\":10")!=std::string::npos&&final_bytes.find("\"known_by\"")!=std::string::npos,"canonical checkpoint omitted relation validity/schema");
+ const auto final_hash=ana::runtime::checkpoint_hash(final_checkpoint);require(final_hash.size()==16&&final_hash==ana::runtime::checkpoint_hash(final_checkpoint),"checkpoint hash is not deterministic or malformed");require(final_bytes.find("\"relational_query\":{\"subject\":\"entity-a\"")!=std::string::npos,"canonical checkpoint omitted relational query trace");
+ std::ofstream checkpoint_file("ana_checkpoint.json");require(bool(checkpoint_file),"cannot open checkpoint artifact");checkpoint_file<<final_bytes<<"\n";checkpoint_file.flush();require(bool(checkpoint_file),"checkpoint artifact write failed");
+ std::ofstream hash_file("ana_checkpoint.hash");require(bool(hash_file),"cannot open checkpoint hash artifact");hash_file<<final_hash<<"\n";hash_file.flush();require(bool(hash_file),"checkpoint hash artifact write failed");
+ store.insert({"f2","entity-c","knows","entity-d","evidence-2",0,0,std::nullopt,std::nullopt});
+ orchestrator.restore(initial_checkpoint);require(store.Inspect().fact_count==1,"relational checkpoint did not restore store");
+ auto replay=orchestrator.process(ctx,obs,q);require(replay.neural_output.representation==result.neural_output.representation,"replay output mismatch");
+ require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"canonical replay checkpoint mismatch");
+ require(ana::runtime::checkpoint_hash(orchestrator.checkpoint())==final_hash,"replay checkpoint hash mismatch");
+ bool bad_dimension=false;try{ana::runtime::LearningDisabledOrchestrator invalid(memory,store,processor,2);}catch(const ana::runtime::Error&){bad_dimension=true;}require(bad_dimension,"orchestrator accepted mismatched feature dimension");
+ const auto before_bad_clock=memory.snapshot();bool bad_clock=false;try{orchestrator.process({"cycle-backwards",{{0.0},0.8,0.9},"cfg-v1",7},{"obs-backwards","source-1",{{0.0},0.8,0.8},{0.25}},q);}catch(const ana::runtime::Error&){bad_clock=true;}require(bad_clock,"orchestrator accepted a backwards processing clock");require(memory.state().time==before_bad_clock.state.time,"invalid clock changed temporal state");
+ bool bad_observation_dimension=false;try{orchestrator.process({"cycle-bad-dim",{{0.0},1.5,1.5},"cfg-v1",7},{"obs-bad-dim","source-1",{{0.0},1.5,1.5},{0.25,0.5}},q);}catch(const ana::runtime::Error&){bad_observation_dimension=true;}require(bad_observation_dimension,"orchestrator accepted mismatched observation features");require(memory.state().time==before_bad_clock.state.time,"invalid observation dimension changed temporal state");
+ store.insert({"f3","entity-z","born_in","accra","evidence-3",1,1,std::nullopt,std::nullopt});
+ store.insert({"f4","entity-z","born_in","kumasi","evidence-4",2,2,std::nullopt,std::nullopt});
+ const auto before_conflict=memory.snapshot();ana::relational::RetrievalQuery conflict_query;conflict_query.subject="entity-z";conflict_query.predicate="born_in";conflict_query.as_of=3.0;
+ bool conflict_failed=false;try{orchestrator.process({"cycle-conflict",{{1.0},2.0,2.0},"cfg-v1",7},{"obs-conflict","source-1",{{1.0},2.0,2.0},{0.5}},conflict_query);}catch(const ana::runtime::Error&){conflict_failed=true;}
+ require(conflict_failed,"orchestrator silently accepted a relational conflict");require(memory.state().time==before_conflict.state.time,"conflicting cycle did not roll back temporal state");
+ const auto conflict_checkpoint=orchestrator.checkpoint();require(conflict_checkpoint.has_last_trace&&conflict_checkpoint.last_trace.retrieval_status==ana::relational::RetrievalStatus::Conflict&&conflict_checkpoint.last_trace.relational_conflicts.size()==1,"conflict status was not retained in cycle trace");require(ana::runtime::canonical_checkpoint(conflict_checkpoint).find("\"retrieval_status\":3")!=std::string::npos,"canonical checkpoint omitted relational conflict status");
+ std::ofstream conflict_file("ana_conflict_checkpoint.json");require(bool(conflict_file),"cannot open conflict checkpoint artifact");conflict_file<<ana::runtime::canonical_checkpoint(conflict_checkpoint)<<"\n";conflict_file.flush();require(bool(conflict_file),"conflict checkpoint artifact write failed");
+ const auto before=memory.snapshot();ThrowingProcessor throwing;ana::runtime::LearningDisabledOrchestrator failing(memory,store,throwing,1);bool failed=false;
+ try{failing.process({"cycle-fail",{{0.0},2.0,2.0},"cfg-v1",7},{"obs-fail","source-1",{{0.0},2.0,2.0},{0.5}},q);}catch(const std::runtime_error&){failed=true;}
+ require(failed,"expected downstream failure not raised");require(memory.state().time==before.state.time&&memory.state().u==before.state.u&&memory.state().chi==before.state.chi,"failed cycle did not roll back temporal state");
+ const auto failed_checkpoint=failing.checkpoint();require(failed_checkpoint.has_last_trace&&!failed_checkpoint.last_trace.error.empty(),"failed cycle diagnostic trace missing");require(ana::runtime::canonical_checkpoint(failed_checkpoint).find("deliberate downstream failure")!=std::string::npos,"canonical checkpoint omitted failure diagnostic");
+ std::ofstream failed_file("ana_failed_checkpoint.json");require(bool(failed_file),"cannot open failed checkpoint artifact");failed_file<<ana::runtime::canonical_checkpoint(failed_checkpoint)<<"\n";failed_file.flush();require(bool(failed_file),"failed checkpoint artifact write failed");
+
+ std::cout<<"ANA runtime contracts passed\n";return 0;
+}catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
