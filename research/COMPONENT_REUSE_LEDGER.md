@@ -114,3 +114,11 @@ At the time of the 2026-11-30 ANA-0.3 entry, HLG PR #67 was still pending. That 
 | `src/rgm/leptograph/m3/revision.py` | Drift detection and two-phase candidate promotion with incumbent preservation |
 
 HLG M3 online learning/adaptation remains disabled in ANA-0.5's initial deterministic baseline. The M3 smoke experiment is not task-scale validation.
+
+
+### HLG port implementation status — 2026-12-02
+
+- First C++17 port slice completed: HLG typed temporal relation-event layer (schema, inverse/composition, temporal validity, append-only events, revision/supersession, functional-predicate conflict detection and read views).
+- ANA files: `include/ana_hlg_relations.hpp`, `src/ana_hlg_relations.cpp`; tests: `tests/hlg_relation_port_tests.cpp`.
+- Source pin: HLG `2e484b162e00ca2d99a9352093c69ddcd136f5f3`; license: GPL-3.0; CI run #46891305154 SUCCESS.
+- This is not the full leptograph port. M0 operator routing, M1 heterogeneous/Grassmannian geometry, M2 multiroute algebra and M3 context/activation/revision remain outstanding. ANA runtime remains C++17-native; no Python runtime dependency.
