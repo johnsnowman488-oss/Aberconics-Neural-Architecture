@@ -26,3 +26,7 @@ target_link_libraries(ana_stage_d1 PRIVATE ana_memory)
 add_test(NAME ANA_Stage_D1_Spectral COMMAND ana_stage_d1 spectral ${CMAKE_BINARY_DIR}/stage_d1_spectral.csv)
 add_test(NAME ANA_Stage_D1_Trajectory COMMAND ana_stage_d1 trajectory ${CMAKE_BINARY_DIR}/stage_d1_trajectory.csv)
 add_test(NAME ANA_Stage_D1_Refinement COMMAND ana_stage_d1 refine ${CMAKE_BINARY_DIR}/stage_d1_refinement.csv)
+
+add_executable(ana_soe_fit_tests tests/soe_fit_tests.cpp)
+target_include_directories(ana_soe_fit_tests PRIVATE include)
+add_test(NAME ANA_SOE_Fit COMMAND ana_soe_fit_tests)
