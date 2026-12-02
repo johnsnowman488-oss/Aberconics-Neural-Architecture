@@ -26,7 +26,7 @@
 
 ## Initial implementation recommendation
 
-Investigate GFE and ABERSOE first. Define a minimal temporal-memory adapter and test it against upstream behavior. Treat HLG as the source for a relational contract and evidence review, not yet as a code dependency. Defer hierarchical MIN, M4 persistent hierarchy and H1 learning mechanisms until the flat architecture has a clear need for them.
+Historical ANA-0.2 recommendation (superseded by the current ANA-0.5 disposition below): investigate GFE/ABERSOE first and treat HLG as a requirements source only while licensing was pending. Current plan: HLG is an authorized GPL-3.0 source dependency and the leptograph is a first-class relational subsystem. Defer HLG learning mechanisms and experimental hierarchy until their specific ANA work packages require them.
 
 
 ---
