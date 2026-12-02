@@ -21,3 +21,7 @@ add_test(NAME ANA_Stage_D_Dynamics COMMAND ana_stage_d_dynamics ${CMAKE_BINARY_D
 add_executable(ana_stage_d_resources tests/stage_d_resources.cpp)
 target_link_libraries(ana_stage_d_resources PRIVATE ana_memory)
 add_test(NAME ANA_Stage_D_Resources COMMAND ana_stage_d_resources ${CMAKE_BINARY_DIR}/stage_d_resources.csv)
+add_executable(ana_stage_d1 tests/stage_d1.cpp)
+target_link_libraries(ana_stage_d1 PRIVATE ana_memory)
+add_test(NAME ANA_Stage_D1_Spectral COMMAND ana_stage_d1 spectral ${CMAKE_BINARY_DIR}/stage_d1_spectral.csv)
+add_test(NAME ANA_Stage_D1_Trajectory COMMAND ana_stage_d1 trajectory ${CMAKE_BINARY_DIR}/stage_d1_trajectory.csv)

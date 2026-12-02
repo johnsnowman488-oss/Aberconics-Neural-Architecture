@@ -1,0 +1,9 @@
+{
+ "protocol":"ANA-04-D1-v0.1","evidence_class":"diagnostic_exploratory","standard":"C++17",
+ "dimensions":{"levels":2,"features_per_level":4,"channels_per_level":4,"homogeneous_map_dimension":40},
+ "kernel":{"gamma":[0.25,0.5,1.0,2.0],"total_gain":[0.8,1.6,2.4,3.2],"weights":"equal W/C"},
+ "integration":{"dt":0.01,"leak":0.4},
+ "coupling":{"alpha":[0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8],"projections":["identity","signed_hadamard_over_4"],"directions":["lower_to_upper","upper_to_lower","bidirectional"],"both_modes":true},
+ "N-18":{"method":"complex shifted QR; report convergence and lower-triangle residual","weighted_norms":["diagonal Perron scaling of |M| induced infinity norm","weighted Euclidean induced norm"],"extra_cells":"input-driven identity one-way directions included"},
+ "N-19":{"alpha":[0.2,0.4,0.6,0.8,1.0],"total_gain":[1.6,2.4,3.2,4.0],"projections":["identity","signed_hadamard_over_4"],"modes":["input_driven","negative_feedback"],"direction":"bidirectional","steps":50000,"forcing":0,"initial_state":"fixed nonzero mixed deterministic vector","clipping":false,"reset":false}
+}

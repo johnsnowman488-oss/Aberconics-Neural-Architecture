@@ -1,0 +1,43 @@
+#include "ana_memory.hpp"
+#include <algorithm>
+#include <cmath>
+#include <complex>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <string>
+#include <vector>
+namespace {
+using Z=std::complex<double>;using Mat=std::vector<std::vector<double>>;using CM=std::vector<std::vector<Z>>;
+void ck(bool x,const char*m){if(!x)throw std::runtime_error(m);}
+double maxabs(const std::vector<double>&v){double a=0;for(double x:v)a=std::max(a,std::fabs(x));return a;}
+struct Pair{ana::State s[2];};
+std::vector<double> flat(const Pair&p){std::vector<double>v;for(int l=0;l<2;++l){v.insert(v.end(),p.s[l].u.begin(),p.s[l].u.end());v.insert(v.end(),p.s[l].chi.begin(),p.s[l].chi.end());}return v;}
+Pair unflat(const std::vector<double>&v){Pair p;int z=0;for(int l=0;l<2;++l){p.s[l].u.assign(v.begin()+z,v.begin()+z+4);z+=4;p.s[l].chi.assign(v.begin()+z,v.begin()+z+16);z+=16;}return p;}
+Mat projection(bool dense){Mat p(4,std::vector<double>(4));if(!dense){for(int i=0;i<4;++i)p[i][i]=1;}else{int h[4][4]={{1,1,1,1},{1,-1,1,-1},{1,1,-1,-1},{1,-1,-1,1}};for(int i=0;i<4;++i)for(int j=0;j<4;++j)p[i][j]=h[i][j]/4.;}return p;}
+ana::Kernel kernel(double w){return {{.25,.5,1.,2.},{w/4,w/4,w/4,w/4}};}
+Pair step(const Pair&p,const ana::Kernel&k,double alpha,int direction,const Mat&P,ana::Mode mode,const std::vector<double>&x){
+ Pair n;for(int l=0;l<2;++l){std::vector<double>c(4);int src=1-l;bool on=direction==2||(direction==0&&l==1)||(direction==1&&l==0);if(on)for(int i=0;i<4;++i)for(int j=0;j<4;++j)c[i]+=alpha*P[i][j]*p.s[src].u[j];std::vector<double>f(4);for(int i=0;i<4;++i)f[i]=x[i]+c[i];n.s[l].u.resize(4);n.s[l].chi.resize(16);for(int ch=0;ch<4;++ch)for(int d=0;d<4;++d){int z=ch*4+d;double srcv=mode==ana::Mode::InputDriven?f[d]:p.s[l].u[d];n.s[l].chi[z]=p.s[l].chi[z]+.01*(-k.gamma[ch]*p.s[l].chi[z]+srcv);}double sign=mode==ana::Mode::InputDriven?1.:-1.;for(int d=0;d<4;++d){double fb=0;for(int ch=0;ch<4;++ch)fb+=k.weights[ch]*n.s[l].chi[ch*4+d];n.s[l].u[d]=p.s[l].u[d]+.01*(-.4*p.s[l].u[d]+f[d]+sign*fb);}}return n;
+}
+Mat assemble(double w,double alpha,int dir,const Mat&P,ana::Mode mode){Mat m(40,std::vector<double>(40));std::vector<double>x(4);for(int j=0;j<40;++j){std::vector<double>v(40);v[j]=1.;auto y=flat(step(unflat(v),kernel(w),alpha,dir,P,mode,x));for(int i=0;i<40;++i)m[i][j]=y[i];}return m;}
+CM identity(int n){CM q(n,std::vector<Z>(n));for(int i=0;i<n;++i)q[i][i]=1.;return q;}
+Z shift_wilkinson(const CM&a){int n=(int)a.size();Z aa=a[n-2][n-2],b=a[n-2][n-1],c=a[n-1][n-2],d=a[n-1][n-1];Z root=std::sqrt((aa-d)*(aa-d)+Z(4.)*b*c);Z l1=(aa+d+root)/Z(2.),l2=(aa+d-root)/Z(2.);return std::abs(l1-d)<std::abs(l2-d)?l1:l2;}
+void qr_decompose(const CM&a,CM&q,CM&r){int n=(int)a.size();r=a;q=identity(n);for(int k=0;k<n-1;++k){std::vector<Z>v(n-k);double norm=0.;for(int i=k;i<n;++i)norm+=std::norm(r[i][k]);norm=std::sqrt(norm);if(norm<1e-28)continue;Z x=r[k][k],phase=std::abs(x)>1e-28?x/std::abs(x):Z(1.);v[0]+=phase*norm;double vn=0.;for(auto z:v)vn+=std::norm(z);vn=std::sqrt(vn);if(vn<1e-28)continue;for(auto&z:v)z/=vn;
+ for(int j=k;j<n;++j){Z dot=0.;for(int i=k;i<n;++i)dot+=std::conj(v[i-k])*r[i][j];for(int i=k;i<n;++i)r[i][j]-=Z(2.)*v[i-k]*dot;}
+ for(int i=0;i<n;++i){Z dot=0.;for(int j=k;j<n;++j)dot+=q[i][j]*v[j-k];for(int j=k;j<n;++j)q[i][j]-=Z(2.)*dot*std::conj(v[j-k]);}
+ }}
+struct Eig{double rho;int iterations;bool converged;double lower_ratio;};
+Eig spectral_radius(const Mat&m){int n=(int)m.size();CM a(n,std::vector<Z>(n));double scale=0.;for(int i=0;i<n;++i)for(int j=0;j<n;++j){a[i][j]=m[i][j];scale+=m[i][j]*m[i][j];}scale=std::sqrt(scale);bool conv=false;int it=0;double low=0.;for(;it<6000;++it){double lower=0.;for(int i=1;i<n;++i)for(int j=0;j<i;++j)lower+=std::norm(a[i][j]);low=std::sqrt(lower)/std::max(1.,scale);if(low<2e-11){conv=true;break;}Z mu=shift_wilkinson(a);CM shifted=a;for(int i=0;i<n;++i)shifted[i][i]-=mu;CM q,r;qr_decompose(shifted,q,r);CM next(n,std::vector<Z>(n));for(int i=0;i<n;++i)for(int j=0;j<n;++j){Z s=0.;for(int k=0;k<n;++k)s+=r[i][k]*q[k][j];next[i][j]=s;if(i==j)next[i][j]+=mu;}a.swap(next);}double rho=0.;for(int i=0;i<n;++i)rho=std::max(rho,std::abs(a[i][i]));return {rho,it,conv,low};}
+struct Norms{double qinf,q2;int power_iterations;};
+Norms weighted_norms(const Mat&m){int n=(int)m.size();std::vector<double>s(n,1.);for(int it=0;it<10000;++it){std::vector<double>y(n);for(int i=0;i<n;++i)for(int j=0;j<n;++j)y[i]+=std::fabs(m[i][j])*s[j];double scale=*std::max_element(y.begin(),y.end());if(scale<1e-300)break;for(auto&v:y)v/=scale;double d=0.;for(int i=0;i<n;++i)d=std::max(d,std::fabs(y[i]-s[i]/std::max(1.,*std::max_element(s.begin(),s.end()))));s.swap(y);if(d<1e-13)break;}
+ double qi=0.;for(int i=0;i<n;++i){double row=0.;for(int j=0;j<n;++j)row+=std::fabs(m[i][j])*s[j]/std::max(s[i],1e-300);qi=std::max(qi,row);}
+ // Weighted Euclidean norm of D^-1 M D, estimated by power iteration on T^T T.
+ std::vector<double>v(n,1./std::sqrt(double(n)));double q2=0.;int pit=0;for(;pit<2000;++pit){std::vector<double>tv(n),z(n);for(int i=0;i<n;++i)for(int j=0;j<n;++j)tv[i]+=m[i][j]*s[j]/s[i]*v[j];for(int j=0;j<n;++j)for(int i=0;i<n;++i)z[j]+=m[i][j]*s[j]/s[i]*tv[i];double zn=0.;for(double x:z)zn+=x*x;zn=std::sqrt(zn);if(zn<1e-300)break;for(auto&x:z)x/=zn;double delta=0.;for(int i=0;i<n;++i)delta=std::max(delta,std::fabs(z[i]-v[i]));v.swap(z);if(delta<1e-12)break;}std::vector<double>tv(n);for(int i=0;i<n;++i)for(int j=0;j<n;++j)tv[i]+=m[i][j]*s[j]/s[i]*v[j];for(double x:tv)q2+=x*x;q2=std::sqrt(q2);return {qi,q2,pit};}
+double log10peak(double x){return x>0?std::log10(x):-300.;}
+struct Cell{int proj,dir,mode;double w,a;};
+std::vector<Cell> cells(){std::vector<Cell>v;double ws[]={.8,1.6,2.4,3.2};double as[]={0,.1,.2,.3,.4,.5,.6,.7,.8};for(int mode=0;mode<2;++mode){for(int p=0;p<2;++p)for(int d=0;d<3;++d)for(double w:ws)for(double a:as)v.push_back({p,d,mode,w,a});if(mode==0)for(int d=0;d<2;++d)for(double w:ws)for(double a:as)v.push_back({0,d,mode,w,a});}return v;}
+void spectral(const std::string&path){std::ofstream o(path);ck(bool(o),"cannot open spectral CSV");o<<"projection,direction,mode,total_gain,alpha,spectral_radius,qr_converged,qr_iterations,lower_triangle_ratio,weighted_inf_norm,weighted_2_norm,inf_contraction,2_contraction\n";for(const auto&c:cells()){Mat p=projection(c.proj),m=assemble(c.w,c.a,c.dir,p,c.mode?ana::Mode::NegativeFeedback:ana::Mode::InputDriven);auto e=spectral_radius(m);auto n=weighted_norms(m);o<<(c.proj?"hadamard4":"identity")<<','<<(c.dir==0?"lower_to_upper":c.dir==1?"upper_to_lower":"bidirectional")<<','<<(c.mode?"negative_feedback":"input_driven")<<','<<c.w<<','<<c.a<<','<<e.rho<<','<<(e.converged?1:0)<<','<<e.iterations<<','<<e.lower_ratio<<','<<n.qinf<<','<<n.q2<<','<<(n.qinf<1?1:0)<<','<<(n.q2<1?1:0)<<'\n';}o.flush();ck(bool(o),"spectral CSV write failed");}
+void trajectories(const std::string&path){std::ofstream o(path);ck(bool(o),"cannot open trajectory CSV");o<<"projection,direction,mode,total_gain,alpha,spectral_radius,steps,finite,peak_abs,final_abs,peak_log10,classification\n";std::vector<Cell>v;for(int mode=0;mode<2;++mode)for(int proj=0;proj<2;++proj)for(double w:{1.6,2.4,3.2,4.})for(double a:{.2,.4,.6,.8,1.})v.push_back({proj,2,mode,w,a});for(const auto&c:v){Mat p=projection(c.proj),m=assemble(c.w,c.a,c.dir,p,c.mode?ana::Mode::NegativeFeedback:ana::Mode::InputDriven);auto e=spectral_radius(m);Pair s;for(int l=0;l<2;++l){s.s[l].u.resize(4);s.s[l].chi.resize(16);for(int i=0;i<4;++i)s.s[l].u[i]=.01*(1+i+4*l);for(int i=0;i<16;++i)s.s[l].chi[i]=.01*(1+i+16*l);}std::vector<double>x(4);double peak=.0;bool finite=true;int n=0;for(;n<50000;++n){s=step(s,kernel(c.w),c.a,c.dir,p,c.mode?ana::Mode::NegativeFeedback:ana::Mode::InputDriven,x);for(int l=0;l<2;++l){peak=std::max(peak,maxabs(s.s[l].u));peak=std::max(peak,maxabs(s.s[l].chi));}if(!std::isfinite(peak)||peak>1e100){finite=false;++n;break;}}auto f=flat(s);double final=maxabs(f);const char*cl=e.rho<1.-1e-8?"spectrally_stable":e.rho>1.+1e-8?"spectrally_unstable":"near_unit_boundary";o<<(c.proj?"hadamard4":"identity")<<",bidirectional,"<<(c.mode?"negative_feedback":"input_driven")<<','<<c.w<<','<<c.a<<','<<e.rho<<','<<n<<','<<(finite?1:0)<<','<<peak<<','<<final<<','<<log10peak(peak)<<','<<cl<<'\n';}o.flush();ck(bool(o),"trajectory CSV write failed");}
+}
+int main(int argc,char**argv){try{std::string mode=argc>1?argv[1]:"spectral",path=argc>2?argv[2]:"stage_d1.csv";if(mode=="spectral")spectral(path);else if(mode=="trajectory")trajectories(path);else throw std::invalid_argument("mode must be spectral or trajectory");std::cout<<"Stage D.1 "<<mode<<" completed\n";return 0;}catch(const std::exception&e){std::cerr<<"Stage D.1 FAIL: "<<e.what()<<"\n";return 1;}}
