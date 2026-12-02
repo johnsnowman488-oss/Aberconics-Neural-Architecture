@@ -366,3 +366,12 @@ HLG PR #67 merged the GPL-3.0 licence change on 2026-11-30 (merge commit 2e484b1
 ### Initial implementation surface
 
 The first C++ spike defines relational operations Resolve, Compose, Retrieve, Revise, Trace, Activate and Inspect, plus deterministic residual-MLP execution behind NeuralProcessor. The full orchestrator, SOE adapter hardening, state capture/restore and influence campaigns remain subsequent ANA-0.5 work packages.
+
+
+---
+
+## Current ANA-0.5 implementation status — 2026-12-02
+
+This status block supersedes earlier forward-looking statements where they conflict with the implementation checkpoint. The initial C++ relational store and frozen residual MLP exist; the SOE adapter, learning-disabled orchestrator, checkpoint/replay core and ablation switches have been implemented. CI-01–CI-09 passed at ANA branch commit `15869919a08a191995b0097ed9e7a492bb3d8f29` (run `46900853301`). This is bounded engineering evidence only.
+
+The first runtime performs read-only relational retrieval and passes retrieval/activation counts as a bounded numeric summary to the MLP. It does not yet provide a semantic embedding of relation content. Checkpoint/replay core exists, but full per-cycle trace coverage and cross-toolchain stable hashing remain open. Full HLG leptograph operator parity is not claimed. ANA-0.6 remains gated on the detailed integration plan.
