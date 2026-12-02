@@ -74,3 +74,10 @@ The first numerical implementation pass is recorded in `research/ANA_0_4_NUMERIC
 N-09 extends implementation parity across channel counts, feature dimensions, decay-rate layouts and both preserved memory modes at fixed total gain. It verifies the actual partitioned update component by component. It is not a general spectral-radius/stability calculation.
 
 N-10 records the provisional reference horizon relative to the slowest configured decay rate. N-11 checks first-order convergence of the coupled discrete update against an independent RK4 integration of the corresponding continuous-time equations. N-12 observes a finite selected configuration over 40 reference horizons without clipping/reset. These are numerical diagnostics over declared configurations; they do not prove a universal coupled operating envelope, global boundedness, or task-level retention.
+
+
+### Extended coupled validation and Stage C results — 2026-12-02
+
+The v0.3 campaign passed in both branch push and pull-request CI. N-09 passed 72 deterministic parity cells spanning C={1,2,4,8}, D={1,4,16}, three decay-rate layouts and both memory modes at fixed W=0.8. N-11 exhibited approximately first-order error reduction under timestep halving for both modes against an independent RK4 reference over T_ref. N-12 remained finite and below the selected diagnostic bound over 40 T_ref in both modes.
+
+**Interpretation boundary:** these results verify the implemented update against the tested component equations, demonstrate convergence for the declared coupled examples, and document selected long-run behaviour. They do not establish a general multi-channel spectral-radius bound, a global Lyapunov/boundedness result, task-level retention, or universal numerical operating limits. M-005 remains open for a general coupled stability analysis; the final timestep/gain envelope remains unfrozen.

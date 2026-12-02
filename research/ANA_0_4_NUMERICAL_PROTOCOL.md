@@ -4,7 +4,7 @@
 - **Parent objective:** ANA-0.4 mathematical/numerical audit
 - **Branch:** research/ana-0-4-numerical-core
 - **Evidence:** implementation, diagnostic and exploratory; not confirmatory
-- **Status:** Stage A/B implementation checks completed; extended B2 and Stage C submitted for CI verification (2026-11-30).
+- **Status:** Stages A, B, B2 and C completed successfully on the current branch head in both push and pull-request CI (2026-12-02).
 
 ## Question
 
@@ -80,3 +80,19 @@ The provisional horizon T_ref = 5/gamma_min and timestep candidate h*gamma_max <
 
 - v0.1: initial N-01 to N-08 implementation and sweep ending at gain 8. Run 46451939189 passed, but the first N-08 range did not reach a stability transition and its isolated recurrence labels incorrectly said ten steps.
 - v0.2: corrected the recurrence labels/configuration to nine steps and extended N-08 through gain 4096. Run 46452198824 completed successfully. v0.1 artifacts remain retained as historical evidence.
+
+
+## v0.3 CI execution and inspected raw results — 2026-12-02
+
+- Branch-head commit: `6284347843ff8281ce83807b7f773807a1183998`.
+- Push workflow run #24: [46785495437](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/46785495437) — SUCCESS; all four independent jobs passed.
+- Pull-request workflow run #25: [46785503923](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/46785503923) — SUCCESS; all four independent jobs passed.
+- Stage A artifact ID 15559905050; SHA-256 `0bb769654c4a95eb615e6047465a9e1f1c89d3c3b18f37bb870bfcf60b5cc9cc`.
+- Stage B artifact ID 15558222523; SHA-256 `219ab2aa422ce744d27003c54f004943cc192a55bdb74bcb5be8944553b275ed`.
+- Stage B2 artifact ID 15558871460; SHA-256 `1f301f734b771c75df968c44aef5a5fe4ffe61d009dfcd9b5e0f41b0aa416bbb`.
+- Stage C artifact ID 15560050079; SHA-256 `1fbdd14d7761f90eafaed1f646730fadb83d8fad09e32b752be5544a73578508`.
+- Raw B2 CSV inspection confirmed 72 passed configuration cells across C={1,2,4,8}, D={1,4,16}, three rate layouts and both modes, with W=0.8 held fixed. This is direct-update/component-equation parity; it is not a spectral-radius result.
+- N-10 recorded gamma_min=0.25, gamma_max=2.0, T_ref=20 and isolated residual exp(-5)=0.00673795.
+- N-11 input-driven errors at h={0.05,0.025,0.0125}: 0.000168629, 0.0000847622, 0.0000424932; error ratios 1.98944 and 1.99472. Negative-feedback errors: 0.0000233303, 0.0000117540, 0.00000589929; ratios 1.98488 and 1.99245. Both show the expected approximately first-order trend against the independent RK4 reference for this case.
+- N-12 both modes completed 16,000 steps over 800 simulation-time units (40 T_ref). Input-driven peak absolute state/trace magnitude was 0.48; negative-feedback peak was 0.498701. No clipping or reset was used.
+- Evidence classification: N-09 IMPLEMENTATION_PASS for the enumerated parity cells; N-10 horizon arithmetic/diagnostic; N-11 NUMERICALLY_VERIFIED first-order refinement for the declared case; N-12 selected-case long-run diagnostic. No general multi-channel stability proof or global boundedness claim is established. No timestep/gain operating-envelope limit is frozen.

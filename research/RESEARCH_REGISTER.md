@@ -112,4 +112,14 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 - N-11 compares coupled Euler refinement at h={0.05,0.025,0.0125} against an independent RK4 ODE reference for both modes over equal T_ref.
 - N-12 runs both modes for 16,000 steps (800 simulation-time units, 40 T_ref), recording peak/final magnitudes without clipping or reset. The threshold is a selected-case diagnostic, not a global bound.
 - CI workflow is split into four independent concurrent jobs: Stage A, Stage B, extended B2, and Stage C. Raw CSV artifacts are retained separately.
-- At submission, N-09 through N-12 are protocol-defined and implementation-authored; their numerical status remains PENDING CI inspection. Do not infer success from the test definitions. ANA-0.4 remains IN_PROGRESS, ANA-0.5 remains blocked, and ANA-E1 remains NOT_AUTHORISED.
+- Push run #24 (46785495437) and PR run #25 (46785503923) both completed SUCCESS with all four jobs passing. Raw artifacts were inspected: N-09 passed all 72 declared parity cells; N-11 showed approximately 2x error reduction at each timestep halving for both modes; N-12 remained finite and below the selected diagnostic bound for both modes over 40 T_ref. Exact values, artifact IDs and SHA-256 digests are recorded in the protocol v0.3 results section. ANA-0.4 remains IN_PROGRESS, ANA-0.5 remains blocked, and ANA-E1 remains NOT_AUTHORISED.
+
+
+### ANA-0.4 v0.3 results review — 2026-12-02
+
+- Current branch-head push run #24 and PR run #25 both succeeded with Stage A, Stage B, Stage B2 and Stage C in separate concurrent jobs.
+- Raw artifacts were downloaded and inspected; artifact identifiers and SHA-256 digests are recorded in `ANA_0_4_NUMERICAL_PROTOCOL.md`.
+- N-09 passed all 72 deterministic direct-update/component-equation parity cells across channel counts, feature dimensions, rate layouts and both modes at fixed total gain.
+- N-11 errors decreased by approximately a factor of two under each timestep halving for both modes, consistent with first-order convergence against the independent RK4 ODE reference for the declared configuration.
+- N-12 remained finite and below the selected absolute-magnitude diagnostic bound for both modes across 16,000 steps / 40 reference horizons without clipping or reset.
+- These results extend implementation and numerical diagnostics, but do not prove general multi-channel spectral stability, global boundedness, or a universal safe timestep/gain. The operating envelope remains open. ANA-0.4 remains IN_PROGRESS; ANA-0.5 remains BLOCKED; ANA-E1 remains NOT_AUTHORISED.
