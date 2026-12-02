@@ -16,6 +16,7 @@ struct CycleTrace {
  double observed_time=0.0, processing_time=0.0;
  std::vector<double> observation_features, temporal_readout, neural_input, neural_output;
  std::vector<std::string> retrieved_fact_ids;
+ relational::RetrievalQuery relational_query;
  bool temporal_executed=true, relational_executed=true, neural_executed=true;
  std::string error;
 };

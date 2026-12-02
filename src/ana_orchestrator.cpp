@@ -11,7 +11,7 @@ CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const
  validate(c);validate(o);
  if(o.features.size()!=feature_dimension_)throw Error(ErrorCode::InvalidDimension,"observation feature dimension mismatch");
  if(c.clocks.observed_time!=o.clocks.observed_time||c.clocks.processing_time<last_processing_time_)throw Error(ErrorCode::InvalidClock,"cycle clocks are inconsistent or processing time moved backwards");
- CycleTrace trace;trace.cycle_id=c.cycle_id;trace.observation_id=o.observation_id;trace.source_id=o.source_id;trace.config_hash=c.config_hash;trace.seed=c.seed;trace.event_time=o.clocks.event_time;trace.observed_time=o.clocks.observed_time;trace.processing_time=c.clocks.processing_time;trace.observation_features=o.features;trace.temporal_executed=options.use_temporal;trace.relational_executed=options.use_relational;trace.neural_executed=options.use_neural;
+ CycleTrace trace;trace.cycle_id=c.cycle_id;trace.observation_id=o.observation_id;trace.source_id=o.source_id;trace.config_hash=c.config_hash;trace.seed=c.seed;trace.event_time=o.clocks.event_time;trace.observed_time=o.clocks.observed_time;trace.processing_time=c.clocks.processing_time;trace.observation_features=o.features;trace.relational_query=q;trace.temporal_executed=options.use_temporal;trace.relational_executed=options.use_relational;trace.neural_executed=options.use_neural;
  const auto before=temporal_.snapshot();
  try{
   if(options.use_temporal)temporal_.advance(o.features);
