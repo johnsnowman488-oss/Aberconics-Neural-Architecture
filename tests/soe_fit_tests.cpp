@@ -1,11 +1,14 @@
 #include "ana_soe_fit.hpp"
 #include <cmath>
 #include <iostream>
+#include <fstream>
+#include <iomanip>
+#include <string>
 #include <stdexcept>
 #include <vector>
 
 static void require(bool ok,const char* msg){if(!ok)throw std::runtime_error(msg);}
-int main(){
+int main(int argc,char**argv){
     try {
         std::vector<double> train_t,train_y,valid_t,valid_y;
         const double true_g[]={0.35,1.4,3.2}, true_w[]={0.7,0.25,0.05};
