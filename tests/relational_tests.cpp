@@ -32,5 +32,9 @@ int main(){try{
  bool rejected=false;try{store.insert({"f3","x","r","y","s",0,0,std::nullopt,std::nullopt});}catch(const std::invalid_argument&){rejected=true;}
  require(rejected,"duplicate fact ID was not rejected");
  std::ofstream report("ana_relational_report.csv");require(bool(report),"cannot open relational report");report<<"metric,value\n"<<"fact_count,"<<stats.fact_count<<"\n"<<"revision_count,"<<stats.revision_count<<"\n"<<"unique_status,"<<static_cast<int>(RetrievalStatus::Unique)<<"\n"<<"ambiguous_status,"<<static_cast<int>(RetrievalStatus::Ambiguous)<<"\n"<<"conflict_status,"<<static_cast<int>(conflict_result.status)<<"\n"<<"conflict_pairs,"<<conflict_result.conflicts.size()<<"\n";report.flush();require(bool(report),"relational report write failed");
+ std::ofstream fixture("ana_relational_fixture.csv");require(bool(fixture),"cannot open relational fixture");fixture<<"id,subject,predicate,object,evidence,event_time,observed_time,valid_until,supersedes,active\n";
+ const auto fixture_snapshot=store.snapshot();
+ for(const auto&fact:fixture_snapshot.facts){const auto active_it=fixture_snapshot.activation.find(fact.id);require(active_it!=fixture_snapshot.activation.end(),"fixture activation missing");fixture<<fact.id<<","<<fact.subject<<","<<fact.predicate<<","<<fact.object<<","<<fact.source_evidence_id<<","<<std::setprecision(17)<<fact.event_time<<","<<fact.observed_time<<",";if(fact.valid_until)fixture<<*fact.valid_until;fixture<<",";if(fact.supersedes)fixture<<*fact.supersedes;fixture<<","<<(active_it->second?1:0)<<"\n";}
+ fixture.flush();require(bool(fixture),"relational fixture write failed");
  std::cout<<"Relational contracts passed\n";return 0;
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}

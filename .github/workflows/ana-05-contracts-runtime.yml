@@ -30,7 +30,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ana-05-build-environment
-          path: build/ana_build_environment.txt
+          path: |
+            build/ana_build_environment.txt
+            build/Testing/Temporary/LastTest.log
   ci-02-soe-regression:
     name: CI-02 — SOE adapter regression
     runs-on: ubuntu-latest
@@ -54,7 +56,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ana-05-relational-report
-          path: build/ana_relational_report.csv
+          path: |
+            build/ana_relational_report.csv
+            build/ana_relational_fixture.csv
   ci-04-neural:
     name: CI-04 — frozen residual-MLP processor
     runs-on: ubuntu-latest
@@ -156,4 +160,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ana-05-install-manifest
-          path: stage/
+          path: |
+            stage/
+            build-asan/Testing/Temporary/LastTest.log
