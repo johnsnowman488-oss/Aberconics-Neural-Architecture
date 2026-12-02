@@ -67,3 +67,8 @@ add_library(ana_checkpoint src/ana_checkpoint.cpp)
 target_include_directories(ana_checkpoint PUBLIC include)
 target_link_libraries(ana_checkpoint PUBLIC ana_orchestrator)
 target_compile_options(ana_checkpoint PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(ana_temporal_adapter_tests tests/temporal_adapter_tests.cpp)
+target_link_libraries(ana_temporal_adapter_tests PRIVATE ana_temporal)
+add_test(NAME ANA_SOE_Adapter_Regression COMMAND ana_temporal_adapter_tests)
+target_link_libraries(ana_runtime_tests PRIVATE ana_checkpoint)

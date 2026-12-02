@@ -25,7 +25,7 @@ jobs:
         run: cmake --build build --parallel 2
       - name: Run current regression suite
         run: ctest --test-dir build --output-on-failure
-  ci-03-relational:
+  ci-02-soe-regression:\n    name: CI-02 — SOE adapter regression\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release\n      - run: cmake --build build --target ana_temporal_adapter_tests --parallel 2\n      - run: ctest --test-dir build -R ANA_SOE_Adapter_Regression --output-on-failure\n  ci-03-relational:
     name: CI-03 — HLG-derived relational contracts
     runs-on: ubuntu-latest
     steps:
@@ -33,7 +33,7 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --target ana_relational_tests --parallel 2
       - run: ctest --test-dir build -R ANA_Relational_Contracts --output-on-failure
-  ci-04-neural:
+  ci-05-checkpoint-replay:\n    name: CI-05 — checkpoint and deterministic replay\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release\n      - run: cmake --build build --target ana_runtime_tests --parallel 2\n      - run: ctest --test-dir build -R ANA_Runtime_Contracts --output-on-failure\n  ci-06-full-runtime:\n    name: CI-06 — integrated learning-disabled runtime\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release\n      - run: cmake --build build --parallel 2\n      - run: ctest --test-dir build -R 'ANA_Runtime_Contracts|ANA_SOE_Adapter_Regression|ANA_Relational_Contracts|ANA_Neural_Contracts' --output-on-failure\n  ci-04-neural:
     name: CI-04 — frozen residual-MLP processor
     runs-on: ubuntu-latest
     steps:
