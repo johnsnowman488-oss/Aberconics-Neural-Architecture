@@ -8,13 +8,13 @@ int main(){try{
  store.insert({"f1","alice","parent","bob","src-a",1.0,1.1,std::nullopt,std::nullopt});
  store.insert({"f2","bob","located_in","accra","src-b",1.2,1.3,5.0,std::nullopt});
  require(store.Resolve("alice")&&!store.Resolve("nobody"),"entity resolution mismatch");
- auto composed=store.Compose("f1","f2");require(composed&&composed->subject=="alice"&&composed->object=="accra","declared composition mismatch");
+ auto composed=store.Compose("f1","f2");require(composed&&composed->subject=="alice"&&composed->object=="accra","declared composition mismatch");require(!store.Compose("f2","f1"),"undeclared composition was accepted");
  RetrievalQuery q;q.subject="bob";q.as_of=4.0;require(store.Retrieve(q).size()==1,"valid fact not retrieved");
  q.as_of=5.0;require(store.Retrieve(q).empty(),"half-open validity endpoint must be excluded");
  require(store.Query(q).status==RetrievalStatus::NoResult,"no-result status missing");
  q.subject="bob";q.as_of=4.0;require(store.Query(q).status==RetrievalStatus::Unique,"unique retrieval status missing");
  auto revised=store.Revise("f1","carol",2.0,2.1,"f3");require(revised.supersedes&&*revised.supersedes=="f1","revision lineage missing");
- auto trace=store.Trace("f3");require(trace.ancestors.size()==1&&trace.ancestors[0]=="f1","lineage trace mismatch");
+ auto trace=store.Trace("f3");require(trace.ancestors.size()==1&&trace.ancestors[0]=="f1","lineage ancestor trace mismatch");auto original_trace=store.Trace("f1");require(original_trace.descendants.size()==1&&original_trace.descendants[0]=="f3","lineage descendant trace mismatch");
  q={};q.subject="alice";q.as_of=3.0;auto active=store.Retrieve(q);require(active.size()==1&&active[0].id=="f3","latest revision not selected");
  const auto snapshot=store.snapshot();store.Activate("f3",false);
  require(store.Retrieve(q).empty(),"deactivating a revision must not resurrect superseded history");
