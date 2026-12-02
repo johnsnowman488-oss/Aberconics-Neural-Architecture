@@ -1,17 +1,38 @@
 # ANA Research Register
 
 **Snapshot:** 2026-12-02  
-**Register version:** 0.1
+**Register version:** 0.2
 
 | ID | Objective | Current status | Required output | Next decision |
 |---|---|---|---|---|
-| ANA-0.1 | Establish governance and evidence lineage | IN_PROGRESS | Policy, decision register, branch/evidence registers | Approve operating rules |
-| ANA-0.2 | Audit HLG and Aberconics source evidence | COMPLETE | Detailed audit, pinned branch inventory, component reuse and licence status | Proceed to architecture contracts |
-| ANA-0.3 | Specify architecture responsibilities and interfaces | COMPLETE (proposed contract) | Architecture specification, alternatives, ownership and interface contracts | Proceed to mathematical audit; retain architecture choice as open |
-| ANA-0.4 | Audit mathematics required by initial implementation | IN_PROGRESS — Stages A–D.1 passed for declared reference systems; M-001 remains open; M-002 partially closed; M-006 blocked pending a corrected renormalisation proof; M-007/M-008 deferred | Consolidated derivations, tested two-level stability boundary, scoped operating-envelope decision and remaining prerequisites | Resolve M-001 projection/closure, M-002 fit-error guarantees, M-006 convolution claim and task-time calibration before broad integration |
-| ANA-0.5 | Establish minimal C++ engineering substrate | BLOCKED ON ANA-0.4 | C++17 build, tests, diagnostics, minimal pinned integration spike | Verify adapter contract before dependency pin |
-| ANA-0.6 | Establish reproducible experiment harness | NOT_STARTED | Task/config schema, runner, artifacts, metrics | Authorise E1 protocol |
-| ANA-E1 | Evaluate structured execution and capability boundaries | NOT_AUTHORISED | Frozen experiment and report | Decide whether to introduce learning |
+| ANA-0.1 | Governance and evidence lineage | ESTABLISHED | Policy, decisions, branch/evidence registers | Maintain append-only |
+| ANA-0.2 | HLG/Aberconics source audit | COMPLETE; HLG GPL-3.0 merged | Source/API inventory, branch lineage, licence disposition | Pin only used components |
+| ANA-0.3 | Architecture responsibilities and contracts | COMPLETE; amended neural default | Component contracts and flat/hierarchical alternatives | Implement bounded flat reference |
+| ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
+| ANA-0.5 | Integrated C++ architecture substrate | IN_PROGRESS — bounded engineering authorised | WP-01–WP-08, interfaces, implementation, CI-01–CI-09 and ANA-0.6 gate | Complete deterministic learning-disabled runtime |
+| ANA-0.6 | Reproducible experiment harness | NOT_STARTED — entry gate defined | Task/config schemas, runner, artifact registry, metrics and controlled task environments | Start only after ANA-0.5 gate |
+| ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation after ANA-0.6 |
+
+## ANA-0.5 work-package status
+
+| WP | Work package | Initial status | Acceptance evidence |
+|---|---|---|---|
+| WP-01 | Shared contracts/runtime skeleton | IN_PROGRESS | Stable IDs/clocks/dimensions, explicit errors and state ownership |
+| WP-02 | SOE temporal adapter | IN_PROGRESS | Mode parity, deterministic step, snapshot/restore, invalid-input rejection |
+| WP-03 | HLG relational integration | SPIKE IMPLEMENTED | Typed append-only facts, schema-governed composition, provenance/revision/trace tests |
+| WP-04 | Residual-MLP neural interface | SPIKE IMPLEMENTED | Replaceable interface, deterministic forward pass, residual path and validation tests |
+| WP-05 | Learning-disabled orchestrator | PLANNED | One accepted cycle, atomic failure, no parameter/state cross-ownership |
+| WP-06 | Observability and state control | PLANNED | Canonical snapshots, traces, replay and component diagnostics |
+| WP-07 | Influence and ablation tests | PLANNED | Predeclared component perturbation and ablation effects |
+| WP-08 | Hardening and research records | PLANNED | Sanitizers, resource measurements, pinned dependencies and aligned docs |
+
+## ANA-0.5 CI campaigns
+
+CI-01 contracts/build; CI-02 SOE memory regression; CI-03 HLG relational semantics; CI-04 neural processor; CI-05 deterministic replay and checkpoint/restore; CI-06 integrated runtime; CI-07 component influence/ablation; CI-08 resource accounting; CI-09 dependency/licence/build reproducibility. Independent tests/jobs run concurrently where inputs and outputs are disjoint. Full acceptance rules are in ANA_0_5_INTEGRATION_PLAN.md.
+
+## ANA-0.6 entry gate
+
+All nine conditions in docs/DEVELOPMENT_ROADMAP.md must be satisfied and evidenced at one identifiable commit: integrated C++ build/tests; deterministic learning-disabled runtime; SOE guardrails; HLG relation semantics and lineage; replaceable residual-MLP interface; component influence/ablation; reproducible configs/state/traces/artifacts; CI-01–CI-09 and resource/sanitizer evidence; synchronized research and licence ledgers. Passing CI is implementation evidence, not scientific validation.
 
 ## Open research questions
 
@@ -194,3 +215,28 @@ Pinned source reviewed: Aberconics Framework commit `48228f8c326c0e8546855eb898d
 - M-001 remains OPEN; M-002 remains PARTIALLY_CLOSED and includes a fitter restart/objective-history audit; M-004 remains PARTIALLY_CLOSED; M-005 remains PARTIALLY_CLOSED; M-006 remains BLOCKED; M-007/M-008 remain DEFERRED. Task-scale calibration, approximation-error budgeting, general switched/nonlinear/multilevel stability and integrated resource/accuracy evidence remain explicit research boundaries.
 - ANA-0.5 is no longer blocked solely by the existence of these open research questions; it may proceed as a bounded engineering track with feature-level gates. ANA-E1 remains NOT_AUTHORISED. See ANA_0_4_EVIDENCE_CONSOLIDATION.md, section “Engineering disposition and forward decision”.
 
+
+
+---
+
+## ANA-0.5 authoritative progression record — 2026-12-02
+
+### ANA-0.4 engineering disposition
+
+The former register status "ANA-0.5 BLOCKED ON ANA-0.4" is superseded by the inspected engineering disposition on the ANA-0.5 working branch. ANA-0.5 is authorised as a bounded engineering track. This does not close M-001, M-002, M-004, M-005 or M-006 globally and does not authorise confirmatory task experiments. Preserve the scoped negative-feedback baseline and its change-triggered guardrails.
+
+### Neural processing decision
+
+Adopt a small residual MLP as the first concrete neural processor behind an architecture-independent NeuralProcessor interface. Use explicit dimensions and deterministic fixed parameters. No training, optimiser, parameter update or online adaptation is enabled in ANA-0.5. GRU/LSTM, GNN, Transformer and neural state-space models are later comparator candidates, not defaults.
+
+### HLG reuse authorisation
+
+HLG PR #67, which adds the repository-level GNU GPL-3.0 licence, was merged on 2026-11-30 (merge commit 2e484b162e00ca2d99a9352093c69ddcd136f5f3). HLG repository metadata and root LICENSE now report GPL-3.0. ANA also declares GPL-3.0. HLG-derived code reuse is authorised within GPL-3.0 obligations, subject to checking provenance/rights of individual contributions and retaining copyright/licence notices. Initial ANA integration is narrow and C++-native: typed relation events, schema-governed composition, append-only revisions, provenance and lineage. Python experiment tooling and unreviewed branch-only capabilities are not imported.
+
+### Initial implementation evidence
+
+Branch research/ana-0-5-integrated-architecture contains the SOE fitter and negative-feedback foundations work and records the 12-job ANA-0.4 integrated run #80 (46797243803) as successful. Branch research/ana-0-5-contracts-runtime begins the relational and residual-MLP interface implementation. These are engineering implementation/diagnostic evidence only; no ANA-1 task accuracy or ANA-E1 result is claimed.
+
+### Progression gate
+
+ANA-0.6 remains NOT_STARTED until the full ANA-0.5 entry gate is satisfied at a single identifiable commit. E1 remains NOT_AUTHORISED.

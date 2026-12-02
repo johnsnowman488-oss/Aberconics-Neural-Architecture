@@ -77,3 +77,20 @@ The architecture contract is documented in `research/ANA_0_3_ARCHITECTURE_SPECIF
 - **Learning/adaptation:** excluded from the initial deterministic baseline.
 
 No dependency is pinned and no benchmark has been run. HLG GPL-3.0 alignment is proposed in HLG PR #67; licence status remains pending merge and contributor-rights review.
+
+
+---
+
+## ANA-0.5 reuse authorisation update — 2026-12-02
+
+### HLG leptograph: reuse authorised
+
+HLG PR #67 merged on 2026-11-30 as 2e484b162e00ca2d99a9352093c69ddcd136f5f3. HLG main now declares GNU GPL-3.0 and contains the canonical root LICENSE. ANA also declares GPL-3.0. The earlier "no licence / do not copy" disposition is superseded for HLG material covered by the repository licence. This is not a blanket guarantee over third-party contributions: preserve original notices and verify contributor rights/attribution for selected source.
+
+Initial reuse scope:
+- HLG src/rgm/relations/graph.py: append-only typed relation events, stable event IDs, supersession links and temporal validity.
+- HLG src/rgm/relations/schema.py: explicit inverse/composition rules and functional-predicate declarations.
+- HLG src/rgm/relations/temporal.py: half-open validity interval semantics.
+- HLG src/rgm/leptograph/m0.py–m2.py: directed routing/composition and operator diagnostics are relevant later; not required in the first relational-store spike.
+
+ANA implements the runtime in C++17 rather than introducing a Python runtime dependency. The first implementation uses HLG semantics as a narrow port/design basis and preserves attribution in THIRD_PARTY_NOTICES.md. Pin HLG main licence baseline at merge commit 2e484b162e00ca2d99a9352093c69ddcd136f5f3; record the exact later source commit used if implementation source changes.

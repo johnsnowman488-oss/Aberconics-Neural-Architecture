@@ -119,3 +119,16 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - PR #67 is open and not merged as of this ledger update. Do not describe HLG as already GPL-3.0 licensed until merge is confirmed.
 - Repository-level licence alignment does not by itself prove that every third-party contribution is controlled by the repository owner. Review contribution provenance/authority where relevant.
 - Until the licence change is merged and the rights position is clear, do not copy HLG source into ANA. ANA-0.3 does not import HLG code.
+
+
+---
+
+## ANA-0.5 HLG licence and source update — 2026-12-02
+
+- HLG PR #67 (governance/gpl-3.0-license) merged on 2026-11-30; merge commit 2e484b162e00ca2d99a9352093c69ddcd136f5f3.
+- HLG main repository metadata reports GPL-3.0; root LICENSE contains GNU GPL v3. The old entries above are historical snapshots and are superseded on licence status by this update.
+- HLG source selected for the first relational port: src/rgm/relations/graph.py, schema.py and temporal.py; concepts include typed directed facts, event IDs, provenance, append-only revisions/supersession, schema-declared composition and half-open temporal validity.
+- HLG leptograph/m0.py–m2.py are later routing/operator candidates, not required runtime dependencies for the first flat reference.
+- Reuse is authorised under GPL-3.0 for material whose contributors have authority to license it. Preserve attribution and notices; repository-level licensing does not cure third-party provenance issues.
+- ANA implementation remains C++17 and CPU-first. The first port does not import HLG Python experiment tooling.
+- ANA-0.5 branch research/ana-0-5-contracts-runtime is the active contract/runtime implementation branch, based on research/ana-0-5-integrated-architecture at 09b5e696f0a666e1ea9b2281f72707e4b77d1d79.

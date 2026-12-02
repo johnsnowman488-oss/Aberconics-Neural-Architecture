@@ -1,7 +1,7 @@
 # ANA-0.3 — Architecture Specification
 
 **Version:** 0.1  
-**Status:** Proposed architecture contract; not an implementation freeze  
+**Status:** Architecture contract; amended by ANA-0.5 decisions dated 2026-12-02  
 **Date:** 2026-11-30  
 **Parent:** ANA-0.2 upstream research and component audit  
 **Decision gate:** Complete interface and mathematical audits before ANA-0.5 integration
@@ -111,7 +111,7 @@ Required operations:
 - revise, retract or supersede facts without erasing historical lineage;
 - return explicit no-result/ambiguous/conflict states.
 
-The store is ANA-owned and initially minimal. It may use in-memory indexes and deterministic algorithms. It must not be represented as learned knowledge unless a separate acquisition mechanism is tested. It must not copy HLG implementation code.
+The store is ANA-owned and initially minimal. It may use in-memory indexes and deterministic algorithms. It must not be represented as learned knowledge unless a separate acquisition mechanism is tested. HLG typed-relation, provenance, revision and composition semantics may be reused/ported under GPL-3.0 with attribution; HLG Python experiment tooling is not an ANA runtime dependency.
 
 ### 3.5 Orchestrator
 
@@ -347,3 +347,22 @@ This specification does not establish:
 - GPU readiness or production-scale performance.
 
 The next decision must be based on the mathematical audit and the smallest integration spike that can falsify the current interface assumptions.
+
+
+---
+
+## ANA-0.5 architecture decisions — 2026-12-02
+
+### Neural processor selection
+
+The first concrete neural processor is a small residual multi-layer perceptron (residual MLP), behind the replaceable NeuralProcessor abstraction. It is a conservative, well-understood feed-forward baseline with bounded implementation complexity and deterministic CPU execution. Its hidden width and output width are independent of SOE feature dimension. Initial parameters are fixed and versioned. ANA-0.5 has no training, optimiser, backpropagation or parameter mutation.
+
+GRU/LSTM, GNN, Transformer and neural state-space architectures remain candidate comparators for later controlled studies. Selecting the residual MLP as the first engineering reference does not assert it is the best ANA neural architecture.
+
+### HLG relational reuse
+
+HLG PR #67 merged the GPL-3.0 licence change on 2026-11-30 (merge commit 2e484b162e00ca2d99a9352093c69ddcd136f5f3). HLG repository metadata and root LICENSE confirm GPL-3.0. ANA may reuse/port the leptograph's typed relation, append-only event, schema composition, revision and provenance/lineage semantics. Preserve source notices and record exact upstream source revision for copied implementation. ANA runtime remains C++17 and does not depend on HLG Python tooling.
+
+### Initial implementation surface
+
+The first C++ spike defines relational operations Resolve, Compose, Retrieve, Revise, Trace, Activate and Inspect, plus deterministic residual-MLP execution behind NeuralProcessor. The full orchestrator, SOE adapter hardening, state capture/restore and influence campaigns remain subsequent ANA-0.5 work packages.

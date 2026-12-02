@@ -1,22 +1,58 @@
 # ANA Development Roadmap
 
-**Status:** Research plan; stages are conditional on evidence, not guaranteed deliverables.
+**Snapshot:** 2026-12-02  
+**Status:** Active research and engineering plan. Stage progression is evidence-gated, not a promise that every hypothesis succeeds.
 
-## ANA-0 — Research foundation
+## ANA-0 — Research foundation and engineering readiness
 
-1. **0.1 Governance:** policy, decision register, research register, branch evidence ledger.
-2. **0.2 Upstream audit:** branch-aware HLG and Aberconics evidence inventory, component provenance and licence review.
-3. **0.3 Architecture specification:** define responsibilities, interfaces and competing hypotheses. Proposed flat and hierarchical vector-memory alternatives are documented in [ANA-0.3](../research/ANA_0_3_ARCHITECTURE_SPECIFICATION.md); no winner is selected.
-4. **0.4 Mathematical audit:** verify the actual discrete memory update, parameter domain, finite-step behavior and any coupling bounds required by the first prototype.
-5. **0.5 Engineering substrate:** minimal C++ build, tests, diagnostics and pinned upstream integration decision.
-6. **0.6 Experiment harness:** deterministic task generator, protocol/config schema, artifact capture and CI.
-7. **0.7 E1 freeze:** approve a controlled first experiment only after implementation and measurement are ready.
+1. **0.1 Governance:** research policy, decision register, research register and branch/evidence lineage.
+2. **0.2 Upstream audit:** source/API review, branch-aware evidence inventory, component provenance and licence review.
+3. **0.3 Architecture specification:** separate observation encoding, neural processing, temporal memory, relational evidence and orchestration; preserve flat and hierarchical alternatives.
+4. **0.4 Mathematical/numerical audit:** test declared memory equations and bounded coupling families. Tested reference cases are useful engineering evidence, not a universal operating-envelope proof.
+5. **0.5 Integrated architecture substrate:** C++17 interfaces and deterministic learning-disabled execution joining SOE temporal memory, HLG-derived typed relational organisation and a replaceable neural processor. See [ANA-0.5 integration plan](../research/ANA_0_5_INTEGRATION_PLAN.md).
+6. **0.6 Experiment harness:** task/configuration schemas, deterministic task generators, runner, artifact capture, metrics and reproducible CI. Entry is conditional on the ANA-0.5 gate below.
+7. **0.7 E1 freeze:** authorise a controlled first capability experiment only after harness validation and a frozen protocol.
+
+### ANA-0.5 engineering scope
+
+ANA-0.5 is authorised as a bounded engineering track; it is not blocked merely because all open mathematical questions are unresolved. Preserve both established memory modes and update order; finite non-negative SOE weights and finite positive rates; no silent clipping/reset; no convolution-based complete-monotonicity renormalisation; provisional h*gamma_max<=0.1 and T_ref=5/gamma_min; and configuration-specific coupled stability checks. The three-level negative-feedback boundary is not a universal limit.
+
+The neural default is a small deterministic residual MLP behind an architecture-independent interface. GRU/LSTM, GNN, Transformer and neural state-space processors remain later controlled comparators. Initial parameters are fixed and learning is disabled.
+
+HLG reuse is authorised under the HLG repository's merged GPL-3.0 licence. ANA is also GPL-3.0. Reuse is narrow and attributable: adopt typed relation, append-only event/revision, provenance, composition and lineage semantics; do not import the Python research/experiment stack or treat every HLG branch result as validated ANA capability. Pin exact HLG source revisions for any copied/ported implementation and preserve notices.
+
+### ANA-0.5 work packages
+
+- **WP-01 Contracts and runtime skeleton:** shared identifiers, clocks, dimensions, errors, state ownership and deterministic cycle boundary.
+- **WP-02 SOE temporal adapter:** wrap the tested ANA/Aberconics vector-memory contract; preserve input-driven and negative-feedback modes; validate state capture/restore and exact update order.
+- **WP-03 HLG relational integration:** ANA C++ typed relation store with Resolve, Compose, Retrieve, Revise, Trace, Activate and Inspect; retain evidence IDs and event/observation/processing times.
+- **WP-04 Neural processor:** NeuralProcessor abstraction and deterministic residual-MLP reference; no learning or parameter mutation in ANA-0.5.
+- **WP-05 Learning-disabled orchestrator:** encode -> temporal update/read -> relational query -> bounded neural context -> output; reject invalid cycles atomically.
+- **WP-06 Observability and state control:** canonical config, state snapshots, traces, component diagnostics, deterministic replay and checkpoint/restore.
+- **WP-07 Influence and ablation tests:** component-on/off and controlled perturbation tests; demonstrate each component changes only intended pathways.
+- **WP-08 Hardening and research records:** resource accounting, sanitizers, dependency/licence inventory, updated ledgers and build instructions.
+
+WP-03 and WP-04 have initial implementation spikes; WP-01/WP-02/WP-05–08 remain in progress.
+
+## ANA-0.6 — Reproducible experiment harness
+
+ANA-0.6 may begin only after all conditions are met at one identifiable commit:
+
+1. Integrated C++ runtime builds and passes contract, memory, relational, neural and end-to-end tests on the supported CPU toolchain.
+2. Default learning-disabled execution is deterministic for fixed inputs/configuration; mutable state has explicit ownership and reproducible capture/restore.
+3. SOE modes, update ordering, non-negativity/positive-rate checks and configuration-specific coupling guardrails are enforced. No unsupported universal stability claim is made.
+4. HLG-derived relation operations preserve typed composition, provenance, revision history, temporal validity and explicit ambiguity/conflict/no-result states.
+5. Neural interface is replaceable; residual MLP passes shape, finite-value, determinism and residual-path tests; learning remains disabled.
+6. Component influence/ablation tests establish non-zero, interpretable influence without leakage between stores or silent state mutation.
+7. Canonical configs, seeds, traces, metrics and artifacts are captured and replayable; build/compiler/dependency versions are recorded.
+8. CI-01–CI-09 pass; resource and sanitizer evidence is retained; no blocking correctness or licence issue remains.
+9. Roadmap, research register, component reuse ledger, branch ledger and interface contracts agree on the exact implementation commit and limitations.
+
+ANA-0.6 unlocks the experiment runner, task/config schemas, deterministic controlled task environments, metrics and artifact registry. It does not authorise ANA-E1 automatically. E1 still requires a separate frozen protocol and approval.
 
 ## ANA-1 — Minimal flat architecture
 
-Establish a minimal execution path joining explicit temporal memory, relational organisation and a neural processing interface. Begin with known structured inputs and a deterministic, learning-disabled reference. Use flat vector memory for the first integration spike while preserving a matched hierarchical alternative for later testing. Do not assume either arrangement is scientifically superior.
-
-Candidate tests: temporal association, interruption/recovery, retrieval, multi-hop composition, fact revision and provenance.
+Use the integrated runtime first with one vector-valued SOE memory bank, explicit relational store and residual-MLP reference. Keep learning disabled. Evaluate retrieval, temporal association, interruption/recovery, multi-hop composition, revision and provenance separately. Preserve the hierarchical vector-memory alternative for later matched testing.
 
 ## ANA-2 — Component contribution and architecture comparisons
 
@@ -24,15 +60,15 @@ Compare flat/distributed, recurrent, SOE-conditioned and explicit external-memor
 
 ## ANA-3 — Learning necessity and efficiency
 
-Introduce learning in controlled increments. Compare frozen/no-learning execution, selective learning and broader learning. Measure the additional capability and computational cost attributable to each mechanism.
+Introduce learning in controlled increments. Compare frozen/no-learning execution, selective learning and broader learning. Measure additional capability and computational cost attributable to each mechanism.
 
 ## ANA-4 — External validation
 
-Evaluate on selected public relational, temporal and long-context tasks after checking licence, split integrity, contamination risk, task fit and baseline availability.
+Evaluate selected public relational, temporal and long-context tasks after checking licence, split integrity, contamination risk, task fit and baseline availability.
 
 ## ANA-5 — Hierarchical dynamical-neural architecture
 
-Introduce multiple timescales and explicit cross-level coupling. Require measurable upper/lower-level influence, stability checks and ablation evidence before accepting hierarchy claims.
+Introduce multiple timescales and explicit cross-level coupling. Require measurable upper/lower-level influence, configuration-specific stability checks and ablation evidence before accepting hierarchy claims.
 
 ## ANA-6 — Learning and structural adaptation
 
@@ -44,8 +80,8 @@ Investigate adaptive hierarchy depth, conditional activation, cross-domain trans
 
 ## ANA-8 — Practical and production comparisons
 
-Compare mature ANA variants against strong conventional systems under both controlled and practical operating conditions.
+Compare mature ANA variants against strong conventional systems under controlled and practical operating conditions.
 
 ## Progression rule
 
-A stage advances when its predeclared objective is answered well enough to make a decision. A failed hypothesis can still complete a stage if the failure is valid and informs the next design. Do not require every proposed mechanism to succeed.
+A stage advances when its predeclared objective is answered well enough to make a decision. A valid negative result can complete a stage. Open mathematical questions remain visible and trigger targeted revalidation when relevant equations, parameter domains or coupling structures change; they must not become blanket blockers to unrelated bounded engineering work.
