@@ -28,6 +28,8 @@ int main(){try{
  auto final_checkpoint=orchestrator.checkpoint();require(final_checkpoint.has_last_trace,"checkpoint omitted last cycle trace");const auto final_bytes=ana::runtime::canonical_checkpoint(final_checkpoint);
  require(final_bytes.find("\"valid_until\":10")!=std::string::npos&&final_bytes.find("\"known_by\"")!=std::string::npos,"canonical checkpoint omitted relation validity/schema");
  const auto final_hash=ana::runtime::checkpoint_hash(final_checkpoint);require(final_hash.size()==16&&final_hash==ana::runtime::checkpoint_hash(final_checkpoint),"checkpoint hash is not deterministic or malformed");require(final_bytes.find("\"relational_query\":{\"subject\":\"entity-a\"")!=std::string::npos,"canonical checkpoint omitted relational query trace");
+ std::ofstream checkpoint_file("ana_checkpoint.json");require(bool(checkpoint_file),"cannot open checkpoint artifact");checkpoint_file<<final_bytes<<"\n";checkpoint_file.flush();require(bool(checkpoint_file),"checkpoint artifact write failed");
+ std::ofstream hash_file("ana_checkpoint.hash");require(bool(hash_file),"cannot open checkpoint hash artifact");hash_file<<final_hash<<"\n";hash_file.flush();require(bool(hash_file),"checkpoint hash artifact write failed");
  store.insert({"f2","entity-c","knows","entity-d","evidence-2",0,0,std::nullopt,std::nullopt});
  orchestrator.restore(initial_checkpoint);require(store.Inspect().fact_count==1,"relational checkpoint did not restore store");
  auto replay=orchestrator.process(ctx,obs,q);require(replay.neural_output.representation==result.neural_output.representation,"replay output mismatch");
@@ -39,10 +41,12 @@ int main(){try{
  bool conflict_failed=false;try{orchestrator.process({"cycle-conflict",{{1.0},2.0,2.0},"cfg-v1",7},{"obs-conflict","source-1",{{1.0},2.0,2.0},{0.5}},conflict_query);}catch(const ana::runtime::Error&){conflict_failed=true;}
  require(conflict_failed,"orchestrator silently accepted a relational conflict");require(memory.state().time==before_conflict.state.time,"conflicting cycle did not roll back temporal state");
  const auto conflict_checkpoint=orchestrator.checkpoint();require(conflict_checkpoint.has_last_trace&&conflict_checkpoint.last_trace.retrieval_status==ana::relational::RetrievalStatus::Conflict&&conflict_checkpoint.last_trace.relational_conflicts.size()==1,"conflict status was not retained in cycle trace");require(ana::runtime::canonical_checkpoint(conflict_checkpoint).find("\"retrieval_status\":3")!=std::string::npos,"canonical checkpoint omitted relational conflict status");
+ std::ofstream conflict_file("ana_conflict_checkpoint.json");require(bool(conflict_file),"cannot open conflict checkpoint artifact");conflict_file<<ana::runtime::canonical_checkpoint(conflict_checkpoint)<<"\n";conflict_file.flush();require(bool(conflict_file),"conflict checkpoint artifact write failed");
  const auto before=memory.snapshot();ThrowingProcessor throwing;ana::runtime::LearningDisabledOrchestrator failing(memory,store,throwing,1);bool failed=false;
  try{failing.process({"cycle-fail",{{0.0},2.0,2.0},"cfg-v1",7},{"obs-fail","source-1",{{0.0},2.0,2.0},{0.5}},q);}catch(const std::runtime_error&){failed=true;}
  require(failed,"expected downstream failure not raised");require(memory.state().time==before.state.time&&memory.state().u==before.state.u&&memory.state().chi==before.state.chi,"failed cycle did not roll back temporal state");
  const auto failed_checkpoint=failing.checkpoint();require(failed_checkpoint.has_last_trace&&!failed_checkpoint.last_trace.error.empty(),"failed cycle diagnostic trace missing");require(ana::runtime::canonical_checkpoint(failed_checkpoint).find("deliberate downstream failure")!=std::string::npos,"canonical checkpoint omitted failure diagnostic");
+ std::ofstream failed_file("ana_failed_checkpoint.json");require(bool(failed_file),"cannot open failed checkpoint artifact");failed_file<<ana::runtime::canonical_checkpoint(failed_checkpoint)<<"\n";failed_file.flush();require(bool(failed_file),"failed checkpoint artifact write failed");
  std::ofstream failed_file("ana_failed_checkpoint.json");require(bool(failed_file),"cannot open failed checkpoint artifact");failed_file<<ana::runtime::canonical_checkpoint(failed_checkpoint)<<"\n";
  std::cout<<"ANA runtime contracts passed\n";return 0;
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
