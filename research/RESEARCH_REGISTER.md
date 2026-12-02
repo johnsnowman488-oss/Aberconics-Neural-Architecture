@@ -190,3 +190,10 @@ Pinned source reviewed: Aberconics Framework commit `48228f8c326c0e8546855eb898d
 - Dedicated workflow `.github/workflows/ana-05-runtime-contracts.yml`; run #46889969617 completed SUCCESS in Debug configuration, including full build and CTest. Run #46889942843 also completed SUCCESS (initial Release configuration). Later documentation-only commits triggered additional runs; their builds completed and tests were still in progress at the latest inspection.
 - Not yet implemented: actual HLG source adapter/import, SOE runtime adapter, residual MLP forward implementation, full orchestrator, end-to-end fixtures, ablations and CI campaigns 02–09.
 - No ANA-0.5 exit criterion is claimed complete; ANA-0.6 remains conditional on the documented entry gate; ANA-E1 remains NOT_AUTHORISED.
+
+
+### ANA-0.5 HLG port scope and CI follow-up — 2026-12-02
+
+- HLG source inspection confirms the pinned implementation is Python/NumPy. ANA will remain C++17-native and port/adapt the HLG semantics into C++; no Python runtime dependency is introduced. Source-to-port mapping is in `research/COMPONENT_REUSE_LEDGER.md` and the ANA-0.5 plan.
+- The HLG port must preserve more than a generic graph: typed temporal relation events and algebra; heterogeneous operator routing and Grassmannian/metric invariants; multi-route sum-versus-stack semantics; metric-aware context routing and explicit abstention; evidence-based hysteretic activation; and two-phase revision. Adaptive M3 updates remain disabled in the initial no-learning baseline.
+- Runs #46890226744 and #46890244387 both completed SUCCESS after the documentation updates; configuration, all-target build and CTest passed. Run #46889969617 is the initial authoritative Debug validation of the runtime contract scaffold.
