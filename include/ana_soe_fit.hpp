@@ -97,32 +97,58 @@ inline FitResult fit_positive_soe(const std::vector<double>& train_t,
     const double L=static_cast<double>(frob2);
     if (!std::isfinite(L) || L<=0.0) throw std::runtime_error("invalid design-matrix Lipschitz bound");
 
-    std::vector<double> w(m,0.0), next(m,0.0);
-    long double previous=std::numeric_limits<long double>::infinity();
-    for (std::size_t it=0;it<max_iterations;++it) {
-        std::vector<long double> residual(n,0.0L);
-        for (std::size_t i=0;i<n;++i) {
+    std::vector<double> w(m,0.0), y(m,0.0), next(m,0.0), extrap(m,0.0);
+    double acceleration=1.0;
+    auto objective=[&](const std::vector<double>& candidate){
+        long double value=0.0L;
+        for(std::size_t i=0;i<n;++i){
             long double pred=0.0L;
-            for (std::size_t c=0;c<m;++c) pred+=static_cast<long double>(A[i*m+c])*w[c];
+            for(std::size_t c=0;c<m;++c)pred+=static_cast<long double>(A[i*m+c])*candidate[c];
+            const long double e=pred-train_y[i];
+            value+=0.5L*e*e;
+        }
+        return value;
+    };
+    for(std::size_t it=0;it<max_iterations;++it){
+        std::vector<long double> residual(n,0.0L),grad(m,0.0L);
+        for(std::size_t i=0;i<n;++i){
+            long double pred=0.0L;
+            for(std::size_t c=0;c<m;++c)pred+=static_cast<long double>(A[i*m+c])*y[c];
             residual[i]=pred-train_y[i];
         }
-        long double objective=0.0L;
-        for (auto e:residual) objective+=0.5L*e*e;
-        std::vector<long double> grad(m,0.0L);
-        for (std::size_t c=0;c<m;++c)
-            for (std::size_t i=0;i<n;++i) grad[c]+=static_cast<long double>(A[i*m+c])*residual[i];
-        for (std::size_t c=0;c<m;++c)
-            next[c]=std::max(0.0,w[c]-static_cast<double>(grad[c]/L));
-        double delta=0.0, scale=1.0;
-        for (std::size_t c=0;c<m;++c) {
-            delta=std::max(delta,std::fabs(next[c]-w[c]));
-            scale=std::max(scale,std::fabs(w[c]));
+        for(std::size_t c=0;c<m;++c)
+            for(std::size_t i=0;i<n;++i)grad[c]+=static_cast<long double>(A[i*m+c])*residual[i];
+        for(std::size_t c=0;c<m;++c)
+            next[c]=std::max(0.0,y[c]-static_cast<double>(grad[c]/L));
+
+        double next_acceleration=(1.0+std::sqrt(1.0+4.0*acceleration*acceleration))/2.0;
+        const long double old_objective=objective(w),next_objective=objective(next);
+        if(next_objective>old_objective+1e-18L*std::max(1.0L,old_objective))
+            next_acceleration=1.0;
+        const double momentum=(next_acceleration-1.0)/next_acceleration;
+        for(std::size_t c=0;c<m;++c)
+            extrap[c]=next[c]+momentum*(next[c]-w[c]);
+        if(next_acceleration==1.0)extrap=next;
+
+        std::vector<long double> next_residual(n,0.0L),next_grad(m,0.0L);
+        for(std::size_t i=0;i<n;++i){
+            long double pred=0.0L;
+            for(std::size_t c=0;c<m;++c)pred+=static_cast<long double>(A[i*m+c])*next[c];
+            next_residual[i]=pred-train_y[i];
         }
-        w.swap(next);
+        for(std::size_t c=0;c<m;++c)
+            for(std::size_t i=0;i<n;++i)next_grad[c]+=static_cast<long double>(A[i*m+c])*next_residual[i];
+        double kkt=0.0,scale=1.0;
+        for(std::size_t c=0;c<m;++c){
+            const double projected=std::max(0.0,next[c]-static_cast<double>(next_grad[c]/L));
+            kkt=std::max(kkt,std::fabs(next[c]-projected));
+            scale=std::max(scale,std::fabs(next[c]));
+        }
+        w=next;
+        y=extrap;
+        acceleration=next_acceleration;
         out.iterations=it+1;
-        if (delta<=relative_tolerance*scale) { out.converged=true; break; }
-        previous=objective;
-        (void)previous;
+        if(kkt<=relative_tolerance*scale){out.converged=true;break;}
     }
 
     double max_weight=0.0;
