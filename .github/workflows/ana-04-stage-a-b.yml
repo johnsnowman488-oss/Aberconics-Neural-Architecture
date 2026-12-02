@@ -117,3 +117,15 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build -R ANA_SOE_Fit --output-on-failure
+
+  negative-feedback-extended:
+    name: Negative feedback — timestep, multilevel and time-varying stability
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Negative_Feedback_Extended --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ana-04-negative-feedback-extended-raw, path: build/negative_feedback_extended.csv, if-no-files-found: warn}
