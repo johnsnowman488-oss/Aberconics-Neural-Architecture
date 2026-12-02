@@ -1,0 +1,26 @@
+name: ANA-0.5 Runtime Contracts
+
+on:
+  push:
+    branches:
+      - research/ana-0-5-roadmap-and-runtime
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-contracts:
+    name: ANA-0.5 core runtime contract tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure CMake (C++17)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build all targets
+        run: cmake --build build --parallel 2
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
