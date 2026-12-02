@@ -102,3 +102,42 @@ Key findings:
 - The two early modal-solver CI failures (#72/#73) were retained; the root method was corrected and the final integrated run passed.
 
 M-002 remains partial, M-005 remains partial, M-001 remains open and M-006 remains blocked. ANA-0.4 remains in progress; ANA-0.5 entry is pending reassessment, not automatically authorised.
+
+
+## Engineering disposition and forward decision — 2026-12-02
+
+**Decision class:** engineering progression decision; not scientific closure or universal validation.
+
+The team will not make completion of every open mathematical question a prerequisite for continued engineering. The evidence is sufficient to carry the negative-feedback memory reference implementation forward as a **bounded engineering baseline**, provided its declared equations and guardrails are preserved and its limits remain visible. The CI campaign is accepted as implementation/numerical evidence for the tested configurations; it is not promoted into a general stability theorem or task-performance claim.
+
+### Engineering decisions now accepted
+
+1. Preserve the established negative-feedback update semantics and both existing memory modes; do not silently substitute a different recurrence.
+2. Enforce finite non-negative SOE weights and finite strictly positive decay rates. Do not use convolution-based CM-preserving renormalisation.
+3. Keep the tested three-level negative-feedback configuration as a validated reference case, not a universal hierarchy template. For any changed coupling operator, level count, timestep or rate distribution, run the corresponding assembled-map parity and stability/trajectory checks.
+4. Use the measured three-level discrete boundary (first frozen-map crossing near alpha=1.06518772 for the exact campaign configuration) only as a configuration-specific exclusion boundary. Keep engineering settings inside a margin below the measured boundary; do not set alpha at the boundary or transfer the number to another topology.
+5. Preserve state/trace observability, finite-value rejection and explicit magnitude monitoring. No silent clipping, reset or renormalisation.
+6. Retain h*gamma_max<=0.1 and T_ref=5/gamma_min as provisional engineering defaults, not universal guarantees. Any task-scale or parameter change must be recorded and checked.
+7. Treat runtime/RSS results as reference microbenchmarks, not production capacity claims.
+
+### Engineering progression authorised
+
+Proceed with the next ANA engineering workstream using the above bounded reference as the starting point. The next work should prioritise integration and interface correctness, deterministic learning-disabled structured execution, component influence/ablation checks, and task-facing engineering requirements. Keep the implementation C++-native and preserve separate evidence for memory, relational and neural components. Do not introduce adaptive learning, arbitrary dynamic hierarchy, or unrestricted time-varying coupling as assumed-safe capabilities.
+
+This is a staged engineering progression, not an assertion that all ANA-0.4 research gates are closed. ANA-0.5 may proceed on the bounded engineering track with explicit acceptance criteria and change-triggered revalidation; any feature that depends on an unresolved mathematical claim remains gated until its own evidence is supplied. ANA-E1 remains NOT_AUTHORISED.
+
+### Scientific and technical boundaries retained as open ledger items
+
+- M-001: ANA-specific Mori–Zwanzig projection, unresolved variables and closure derivation.
+- M-002: correct monotone-restart implementation audit, objective-history diagnostics, broader target-kernel fitting and a task-horizon approximation-error budget. The synthetic fit is not parameter-identification or universal approximation evidence.
+- M-004: task-calibrated absolute time, timestep margin and refinement around relevant coupled boundaries.
+- M-005: general multi-level, nonlinear, learned and arbitrary time-varying coupling stability; the selected switched schedule is finite-horizon evidence only.
+- M-006: compression/coarsening and CM-preserving composition remain blocked; the known convolution counterexample stands.
+- M-007/M-008: neural/dynamical interface and learning-horizon questions remain deferred until those components are introduced.
+- Task-level retention, accuracy, generalisation and integrated resource performance remain unproven.
+
+### Change-control rule
+
+A change to memory equations, update order, kernel sign/rate constraints, coupling topology or direction, level count, timestep, rate distribution, gain convention, state scaling, compression, neural integration or learning behavior invalidates whichever part of this bounded evidence it touches. Re-run the relevant focused checks and update the operating notes before relying on the changed configuration. Record any out-of-envelope experiment as exploratory, with no production/generalisation claim.
+
+**Status interpretation:** engineering progression is approved within the stated scope; scientific closure remains partial/open as itemised above. This amendment supersedes the earlier blanket implication that all ANA-0.5 engineering work must wait for complete resolution of every scientific question, but it does not close those questions.
