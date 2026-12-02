@@ -527,3 +527,12 @@ For gamma={0.25,0.5,1,2}, equal weights and total gain W, the sum is 1.875W and 
 - Resource results remain microbenchmarks, not production sizing.
 
 **Decision:** the declared two-level linear model has a well-supported local stability boundary. The complete ANA operating envelope is not sufficiently supported for broad hierarchy/learning integration. ANA-0.4 remains IN_PROGRESS; ANA-0.5 remains BLOCKED; ANA-E1 remains NOT_AUTHORISED.
+
+
+## Upstream-source corrections — 2026-12-02
+
+The pinned D2C/GFE source audit changes the mathematical disposition:
+- The D2C negative-feedback condition lambda>sum(w_c/gamma_c) is rejected as written. The correct continuous-time Lyapunov function for the stated negative-feedback equations is V=0.5||u||^2+0.5 sum(w_c||chi_c||^2), giving Vdot=-lambda||u||^2-sum(w_c gamma_c||chi_c||^2). The discrete sequential Euler map still requires its own spectral test.
+- M-002 is partially closed for NNLS non-negativity, but no fit-error certificate exists and the upstream fitter's returned reconstruction is pre-pruning.
+- M-006 is OPEN/BLOCKED: time convolution does not generally preserve complete monotonicity. Example e^{-t}*e^{-t}=t e^{-t}. Do not use the upstream MIN_SOE convolution renormalisation as a positivity-preserving operation.
+- M-001 remains open because the D2C text supplies no projection/orthogonal-dynamics derivation for the ANA kernel.

@@ -8,7 +8,7 @@
 
 The numerical reference is well tested over the declared flat-memory and two-level linear coupling cases. Stage D.1 identifies and analytically explains a genuine input-driven bidirectional instability boundary. The evidence is **not sufficient to freeze a universal ANA operating envelope** or to claim stability for arbitrary hierarchy, nonlinear learned coupling or task conditions.
 
-ANA-0.4 remains IN_PROGRESS. M-003 is closed for the finite positive SOE representation; M-004 and M-005 are partially closed within declared linear reference families. M-001 and M-002 remain open; M-006–M-008 are deferred. ANA-0.5 remains BLOCKED pending the remaining task-scale and mathematical prerequisites; ANA-E1 remains NOT_AUTHORISED.
+ANA-0.4 remains IN_PROGRESS. M-003 is closed for the finite positive SOE representation; M-004 and M-005 are partially closed within declared linear reference families. M-001 remains open; M-002 is partially closed for positivity but not approximation error; M-006 is open/blocked after a counterexample to the upstream convolution-preservation claim; M-007/M-008 are deferred. ANA-0.5 remains BLOCKED pending the remaining task-scale and mathematical prerequisites; ANA-E1 remains NOT_AUTHORISED.
 
 ## Evidence by campaign
 
@@ -43,11 +43,11 @@ Full tables, raw artifact IDs and SHA-256 digests: `research/ANA_0_4_STAGE_D1_PR
 | Audit item | Status | Decision |
 |---|---|---|
 | M-001 Mori–Zwanzig derivation | OPEN | Pinned implementation equations do not identify ANA's projection/unresolved variables/closure. |
-| M-002 SOE fit positivity/error | OPEN | No target kernel, fitting method, approximation interval or error budget exists yet. |
+| M-002 SOE fit positivity/error | PARTIALLY CLOSED | NNLS enforces nonnegative iterates; positive rates require positive bounds. Fit error/convergence and post-pruning reconstruction consistency remain unproven. |
 | M-003 Complete monotonicity | CLOSED (scoped) | Any finite SOE sum with w>=0 and gamma>0 is non-negative and completely monotone. |
 | M-004 Discrete time stepping | PARTIALLY CLOSED | Isolated Euler conditions and exact finite-dimensional linear-map criterion verified; task-wide h margin remains open. |
 | M-005 Coupling stability | PARTIALLY CLOSED | Exact two-level linear additive family analysed; arbitrary hierarchy/nonlinear/time-varying coupling remains open. |
-| M-006 Compression/coarsening | DEFERRED | Not present in the initial reference path. |
+| M-006 Compression/coarsening | OPEN/BLOCKED | Upstream claim that time convolution preserves CM is false; e^{-t}*e^{-t}=t e^{-t}. Do not use that renormalisation map. |
 | M-007 Neural/dynamical interface | DEFERRED | Neural processor not yet implemented. |
 | M-008 Learning horizons | DEFERRED | Learning remains disabled. |
 
@@ -82,3 +82,8 @@ Final implementation/evidence head before this consolidation: `feee83ec86b492f21
 - Raw CSV artifacts were downloaded and inspected. No failure or counterexample was deleted or reclassified as success.
 
 **Final decision:** the local two-level linear operating envelope is sufficiently supported. The architecture-wide ANA operating envelope is not. ANA-0.4 remains IN_PROGRESS; ANA-0.5 remains BLOCKED; ANA-E1 remains NOT_AUTHORISED.
+
+
+## Upstream source audit amendment
+
+Pinned source: Aberconics Framework commit `48228f8c326c0e8546855eb898d374453d705b77`. The D2C negative-feedback stability inequality is rejected as written; the corrected continuous-time Lyapunov proof is in `research/MATHEMATICAL_AUDIT.md`. GFE NNLS positivity is recognized, but its fit-error and pruning consistency remain open. The MIN_SOE claim that time convolution preserves CM is false in general, with `e^{-t}*e^{-t}=t e^{-t}` as a counterexample. M-006 is therefore blocked, not merely deferred.

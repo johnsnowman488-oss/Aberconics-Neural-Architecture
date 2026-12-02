@@ -15,11 +15,11 @@
 | ID | Topic | Question / obligation | Required evidence | Status |
 |---|---|---|---|---|
 | M-001 | Mori–Zwanzig | Which projection, unresolved variables and closure assumptions yield the memory equation used by the chosen SOE implementation? | Exact equations, assumptions, derivation/reference | OPEN — no ANA-specific projection/closure supplied |
-| M-002 | SOE approximation | Under what conditions are fitted weights and decay rates positive, and what approximation error is controlled? | Fit constraints, domain, error metric and tests | OPEN — no target kernel/fitter/error domain specified |
+| M-002 | SOE approximation | Under what conditions are fitted weights and decay rates positive, and what approximation error is controlled? | Fit constraints, domain, error metric and tests | PARTIALLY_CLOSED — NNLS positivity identified; fit error/pruning consistency unproven |
 | M-003 | Complete monotonicity | Does the kernel representation satisfy the required positivity/complete-monotonicity conditions, and which transformations preserve them? | Theorem or explicit counterexample/domain | CLOSED for finite positive SOE representation only |
 | M-004 | Time stepping | What stability and error conditions apply to the actual discrete augmented-state update? | Discrete update derivation and numerical tests | PARTIALLY_CLOSED — exact linear-map criterion and declared cases verified; task-wide timestep margin open |
 | M-005 | Coupling stability | What bounds apply to the implemented bottom-up/top-down coupling, including normalization and forcing? | Exact coupled equations, Jacobian/spectral or Lyapunov analysis as appropriate | PARTIALLY_CLOSED — exact two-level linear additive family analysed; general hierarchy remains open |
-| M-006 | Compression/coarsening | Under which assumptions do kernel convolution, channel merging or hierarchy compression preserve positivity and approximation bounds? | Operation-specific derivation and tests | DEFERRED — no compression/coarsening in ANA-0 baseline |
+| M-006 | Compression/coarsening | Under which assumptions do kernel convolution, channel merging or hierarchy compression preserve positivity and approximation bounds? | Operation-specific derivation and tests | OPEN/BLOCKED — upstream CM-under-convolution claim has a counterexample; do not implement renormalisation yet |
 | M-007 | Neural/dynamical interface | What are the dimensions, units, normalization, gradient boundaries and update frequencies at the interface? | Interface contract and dimensional analysis | DEFERRED — neural processor/interface not yet implemented |
 | M-008 | Learning horizons | Is any proposed relation between SOE timescales and discount/TD horizons derived, empirically useful, or merely a heuristic? | Derivation or controlled experiment | DEFERRED — learning disabled in current reference path |
 
@@ -145,12 +145,31 @@ These conclusions are exact/numerically verified only for the specified two-leve
 
 ### M-001, M-002 and M-006–M-008 — remaining scope
 
-- M-001 remains open: the upstream update equation is pinned, but no ANA-specific Mori–Zwanzig projection, unresolved-state definition or closure derivation has been supplied.
-- M-002 remains open: no target kernel, SOE fitting method, approximation interval or approximation-error budget is frozen.
-- M-006 is deferred until compression/coarsening is implemented.
+- M-001 remains open: D2C asserts a general Mori–Zwanzig grounding but does not specify the projection P/Q, unresolved dynamics, orthogonal evolution or closure needed to derive the ANA equation. The broad nonlinear-to-linear-CM claim is not accepted as a proof.
+- M-002 is partially closed: the pinned GFE NNLS path projects weights to non-negative values and uses positive log-spaced rates when positive bounds are supplied. However, no general approximation-error bound is provided; the fixed-step projected-gradient method has no stated convergence certificate; and `fit_soe_kernel` reconstructs `fit=A*w` before pruning while returning pruned rates/weights. The fit therefore need not match the returned parameters. No ANA fitter is selected.
+- M-006 is OPEN/BLOCKED: the pinned MIN_SOE/D2C claim that time convolution preserves complete monotonicity is false as stated. The counterexample and correction are recorded in `research/ANA_0_4_UPSTREAM_MATH_AUDIT.md`. Do not reuse the convolution-based renormalisation map until a valid positivity-preserving alternative and error bound are derived.
 - M-007 is deferred until a neural processor and its dimensional/gradient/time interface are introduced.
 - M-008 is deferred until a learning mechanism and discount/TD horizon are in scope.
 
 ### Operating-envelope decision
 
 The evidence is sufficient to characterize and exclude unstable regions of the declared two-level linear coupling model. It is not sufficient to freeze a universal ANA operating envelope. Absolute task-time calibration, the target kernel/fitting error, a task-scaled magnitude convention, timestep-margin refinement around the coupled boundary, and general multi-level/nonlinear coupling analysis remain outstanding. Do not promote the two-level critical curve into a universal architecture constant.
+
+
+## Upstream theorem corrections and source audit — 2026-12-02
+
+The pinned upstream D2C/GFE material is reference evidence, not proof by authority. A source-level audit found:
+
+1. **D2C Formulation B stability condition.** For `dot u=-lambda*u-sum(w_c*chi_c)`, `dot chi_c=u-gamma_c*chi_c`, the scalar one-channel state matrix is `[[-lambda,-w],[1,-gamma]]`. Its characteristic polynomial is `s^2+(lambda+gamma)s+(lambda*gamma+w)`, which is Hurwitz for every positive lambda, gamma and w. The D2C condition `lambda>w/gamma` is therefore not necessary. More generally, with vector-valued u and channel traces, use
+[
+V=\tfrac12\|u\|^2+\tfrac12\sum_cw_c\|\chi_c\|^2,
+\quad
+\dot V=-\lambda\|u\|^2-\sum_cw_c\gamma_c\|\chi_c\|^2.
+]
+This is a direct continuous-time proof for the stated negative-feedback equations. The D2C proof uses w/gamma in V, which leaves uncancelled cross terms; its determinant sign is also inconsistent with the stated matrix. Do not import the condition into ANA.
+
+2. **Mori–Zwanzig/nonlinearity-memory claim.** D2C states that any Lipschitz nonlinear Markovian system projected to observables produces a linear non-Markovian system with a CM kernel. The cited text does not define the projection, unresolved subspace, orthogonal dynamics or assumptions needed for that conclusion. Generic Mori–Zwanzig identities do not by themselves imply a scalar linear CM kernel. M-001 remains open.
+
+3. **SOE fitting.** The pinned GFE implementation uses projected gradient updates `w <- max(w-lr*grad,0)`; this enforces non-negativity of the iterate. Positive log-spaced decay rates require positive `gamma_min` and `gamma_max`. The fitter does not validate these bounds, select a step from a Lipschitz constant, certify convergence, or provide a uniform approximation-error bound. It prunes weights after fitting but returns the reconstruction formed from the pre-pruned weights. Thus positivity is partially addressed, but fit quality and output consistency remain open under M-002.
+
+4. **CM under time convolution.** The claim in D2C/MIN_SOE that convolution of CM kernels is CM is false. For positive a, `e^{-a t}*e^{-a t}=t e^{-a t}`; its derivative is positive for `0<=t<1/a`, so it is not non-increasing and is not CM. The distinct-rate expression is a signed difference of exponentials, not generally a positive SOE. M-006 is OPEN/BLOCKED pending a corrected renormalisation operator and proof.

@@ -8,7 +8,7 @@
 | ANA-0.1 | Establish governance and evidence lineage | IN_PROGRESS | Policy, decision register, branch/evidence registers | Approve operating rules |
 | ANA-0.2 | Audit HLG and Aberconics source evidence | COMPLETE | Detailed audit, pinned branch inventory, component reuse and licence status | Proceed to architecture contracts |
 | ANA-0.3 | Specify architecture responsibilities and interfaces | COMPLETE (proposed contract) | Architecture specification, alternatives, ownership and interface contracts | Proceed to mathematical audit; retain architecture choice as open |
-| ANA-0.4 | Audit mathematics required by initial implementation | IN_PROGRESS — Stages A–D.1 passed for declared reference systems; M-001/M-002 remain open and M-006–M-008 deferred | Consolidated derivations, tested two-level stability boundary, scoped operating-envelope decision and remaining prerequisites | Resolve projection/SOE-fit provenance and task-time calibration before broad integration |
+| ANA-0.4 | Audit mathematics required by initial implementation | IN_PROGRESS — Stages A–D.1 passed for declared reference systems; M-001 remains open; M-002 partially closed; M-006 blocked pending a corrected renormalisation proof; M-007/M-008 deferred | Consolidated derivations, tested two-level stability boundary, scoped operating-envelope decision and remaining prerequisites | Resolve M-001 projection/closure, M-002 fit-error guarantees, M-006 convolution claim and task-time calibration before broad integration |
 | ANA-0.5 | Establish minimal C++ engineering substrate | BLOCKED ON ANA-0.4 | C++17 build, tests, diagnostics, minimal pinned integration spike | Verify adapter contract before dependency pin |
 | ANA-0.6 | Establish reproducible experiment harness | NOT_STARTED | Task/config schema, runner, artifacts, metrics | Authorise E1 protocol |
 | ANA-E1 | Evaluate structured execution and capability boundaries | NOT_AUTHORISED | Frozen experiment and report | Decide whether to introduce learning |
@@ -152,3 +152,12 @@ Existing memory equations and production reference implementation are unchanged;
 - The exact analytic boundary is restricted to the declared two-level, equal-level, linear additive coupling family. M-005 is PARTIALLY_CLOSED for that family, not closed for arbitrary hierarchy or nonlinear coupling.
 - Audit disposition: M-003 CLOSED for finite positive SOE sums; M-004 PARTIALLY_CLOSED for the tested discrete reference maps; M-005 PARTIALLY_CLOSED for the declared two-level linear family; M-001 and M-002 remain OPEN; M-006, M-007 and M-008 are DEFERRED until compression, neural interfaces and learning are introduced.
 - Decision: no universal ANA operating envelope is frozen. The local two-level linear boundary is now well supported; the full architecture envelope is not. ANA-0.4 remains IN_PROGRESS, ANA-0.5 remains BLOCKED pending remaining scope/task calibration, and ANA-E1 remains NOT_AUTHORISED.
+
+
+## Upstream mathematical source audit — 2026-12-02
+
+Pinned source reviewed: Aberconics Framework commit `48228f8c326c0e8546855eb898d374453d705b77`, especially `D2C.md`, `docs/MIN_SOE.md`, `code/julia/src/GFE.jl` and `code/julia/src/test/GFE_validation.jl`.
+
+- The D2C negative-feedback stability condition `lambda > sum(w_c/gamma_c)` is not valid for the stated Formulation B. The scalar one-channel matrix is Hurwitz for all positive lambda, gamma and w; the correct Lyapunov function uses coefficient w (not w/gamma). See `research/ANA_0_4_UPSTREAM_MATH_AUDIT.md`.
+- The claim that time convolution of completely monotone kernels preserves complete monotonicity is false in general; `e^{-t}*e^{-t}=t e^{-t}` is a counterexample. The renormalisation/convolution operation is blocked pending a corrected formulation and proof.
+- GFE's NNLS projection enforces nonnegative weights at each iteration, and positive log-spaced rates follow when positive rate bounds are supplied. But the fixed-step solver has no general approximation-error guarantee; the returned reconstruction is formed before pruning and therefore does not necessarily correspond to returned pruned weights/rates. M-002 is PARTIALLY_CLOSED only for the positivity mechanism.

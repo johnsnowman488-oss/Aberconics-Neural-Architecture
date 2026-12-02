@@ -127,3 +127,8 @@ Stage D results are recorded in `research/ANA_0_4_STAGE_D_PROTOCOL.md`; Stage D.
 Final Stage D.1 push run #54 (46791303750) and PR run #55 (46791310590) both passed nine independent jobs. N-18 covered 432 spectral cells with all eigensolver runs converged; N-19 covered 80 trajectories; N-20 refined critical alpha/gain boundaries and extended the negative-feedback gain grid. The positive symmetric-mode input-driven threshold agrees with alpha_crit=lambda/[p(1+sum(w_c/gamma_c))]. For the declared gamma set and equal weights this is 0.4/[p(1+1.875W)].
 
 The local two-level linear boundary is now supported. No universal ANA operating envelope is frozen: M-001/M-002 remain open; M-003 is closed for the positive finite SOE representation; M-004/M-005 are partially closed; M-006–M-008 are deferred. ANA-0.4 remains IN_PROGRESS; ANA-0.5 remains BLOCKED; ANA-E1 remains NOT_AUTHORISED.
+
+
+## Upstream-source audit amendment — 2026-12-02
+
+The pinned D2C/GFE sources were audited against the implemented equations. The D2C negative-feedback condition lambda>sum(w/gamma) is not necessary for its stated Formulation B; the corrected continuous-time Lyapunov function uses coefficients w, and the sequential discrete Euler map remains separately subject to rho(M)<1. GFE NNLS ensures nonnegative iterates but does not provide a general fit-error certificate; the fitter's returned reconstruction is formed before pruning. The MIN_SOE convolution-preserves-CM claim is false in general. Full findings and counterexamples are in `research/ANA_0_4_UPSTREAM_MATH_AUDIT.md`.
