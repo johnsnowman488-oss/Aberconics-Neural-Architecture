@@ -12,6 +12,13 @@ int main() {
     schema.functional_predicates = {"lives_in"};
 
     RelationalGraph graph(schema);
+
+    RelationSchema invalid_schema;
+    invalid_schema.functional_predicates.insert("");
+    bool invalid_schema_rejected = false;
+    try { RelationalGraph invalid_graph(invalid_schema); }
+    catch (const std::invalid_argument&) { invalid_schema_rejected = true; }
+    assert(invalid_schema_rejected);
     const auto parent = graph.add("alice", "parent_of", "bob", 1.0,
                                   std::nullopt, "r1", {"evidence-1"});
     const auto child = graph.add("bob", "parent_of", "cara", 2.0,
