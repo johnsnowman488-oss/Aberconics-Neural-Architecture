@@ -270,8 +270,8 @@ WP-01/WP-02/WP-05 remain initial implementation increments pending full acceptan
 
 ## ANA-0.5 final integrated checkpoint — 2026-12-02
 
-- PR #7 remains open and draft on \`research/ana-0-5-contracts-runtime\`; current implementation commit: \`18f26c856df9ccc15b5bf7762a0ff33ffef781ab\`.
-- Push acceptance run #65 (\`46910558811\`) and PR acceptance run #66 (\`46910575881\`) completed CI-01 through CI-09 successfully on that commit.
+- PR #7 remains open and draft on `research/ana-0-5-contracts-runtime`; current implementation commit: `18f26c856df9ccc15b5bf7762a0ff33ffef781ab`.
+- Push acceptance run #67 (`46911413033`) and PR acceptance run #68 (`46911429699`) completed CI-01 through CI-09 successfully on that commit.
 - CI evidence artifacts now include build environment and CTest logs, SOE state diagnostics/fingerprints, relational report and fixture, neural inputs/outputs and parameter version, successful/conflict/failed checkpoint JSON plus hash, integrated runtime traces, seven-condition ablation, D/C and relational-count resource measurements, and install/dependency manifests with sanitizer test log.
 - The bounded WP-01 through WP-08 acceptance scope is recorded in the table above. Deferred research extensions are not silently promoted to completed work: full HLG leptograph M0–M2 operators, semantic relational encoding, relational write transactions, portable JSON checkpoint import, cross-toolchain hash guarantees and task-level accuracy/learning campaigns remain future work.
 - ANA-0.6 is **ready for an entry-gate review**, not automatically started. The first 0.6 work should focus on experiment harness/artifact replay and dataset/task interfaces; no learning or task-accuracy claim follows from ANA-0.5 CI.

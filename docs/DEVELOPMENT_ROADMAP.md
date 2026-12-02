@@ -107,7 +107,7 @@ CI-09 sanitizer scope is the ANA-0.5 runtime/component test set (runtime, SOE ad
 
 ## ANA-0.5 final integrated checkpoint — 2026-12-02
 
-The active PR is #7 on \`research/ana-0-5-contracts-runtime\`, not the separate \`research/ana-0-5-roadmap-and-runtime\` branch. Implementation commit \`18f26c856df9ccc15b5bf7762a0ff33ffef781ab\` passed CI-01–CI-09 in both push run #65 (\`46910558811\`) and PR run #66 (\`46910575881\`). PR #7 is still a draft and is mergeable; it has not been merged.
+The active PR is #7 on `research/ana-0-5-contracts-runtime`, not the separate `research/ana-0-5-roadmap-and-runtime` branch. Implementation commit `18f26c856df9ccc15b5bf7762a0ff33ffef781ab` passed CI-01–CI-09 in both push run #67 (`46911413033`) and PR run #68 (`46911429699`). PR #7 is still a draft and is mergeable; it has not been merged.
 
 ### Work-package disposition
 

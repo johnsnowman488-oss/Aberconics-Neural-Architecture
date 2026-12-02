@@ -157,9 +157,9 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 
 ## ANA-0.5 current branch evidence — 2026-12-02
 
-- PR #7: \`https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/7\`; open, draft, mergeable, base \`main\`.
-- Actual PR head branch: \`research/ana-0-5-contracts-runtime\`; implementation commit \`18f26c856df9ccc15b5bf7762a0ff33ffef781ab\`.
-- \`research/ana-0-5-roadmap-and-runtime\` is a separate branch and is not PR #7's head. \`research/ana-0-5-integrated-architecture\` is also a distinct branch in the development lineage.
-- Push run #65 (\`46910558811\`) and PR run #66 (\`46910575881\`) both completed all nine ANA-0.5 campaigns successfully.
+- PR #7: `https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/7`; open, draft, mergeable, base `main`.
+- Actual PR head branch: `research/ana-0-5-contracts-runtime`; final PR head `0d2a79b81931f7d86b7eb9511e60a5aee1be8449`; implementation commit `18f26c856df9ccc15b5bf7762a0ff33ffef781ab`.
+- `research/ana-0-5-roadmap-and-runtime` is a separate branch and is not PR #7's head. `research/ana-0-5-integrated-architecture` is also a distinct branch in the development lineage.
+- Push run #67 (`46911413033`) and PR run #68 (`46911429699`) both completed all nine ANA-0.5 campaigns successfully.
 - Final retained artifact set is listed in the ANA-0.5 integration plan section 8.3.
 - PR remains draft; no merge was performed. ANA-0.6 has not been started.

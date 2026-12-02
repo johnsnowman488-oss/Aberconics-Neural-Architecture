@@ -139,10 +139,10 @@ ANA-0.6 entry is still withheld until the remaining partial WP acceptance items 
 
 ## 8.3 Final integrated evidence checkpoint — 2026-12-02
 
-Implementation commit: \`18f26c856df9ccc15b5bf7762a0ff33ffef781ab\`.
+Final PR head: `0d2a79b81931f7d86b7eb9511e60a5aee1be8449`; implementation commit: `18f26c856df9ccc15b5bf7762a0ff33ffef781ab`.
 
-- CI-01–CI-09 all passed in push run \`46910558811\` and PR run \`46910575881\`.
-- Artifact outputs: \`ana-05-build-environment\`, \`ana-05-soe-adapter-report\`, \`ana-05-relational-report\`, \`ana-05-neural-report\`, \`ana-05-checkpoint-replay\`, \`ana-05-integrated-runtime\`, \`ana-05-ablation-report\`, \`ana-05-resource-report\`, and \`ana-05-install-manifest\`.
+- CI-01–CI-09 all passed in push run `46911413033` and PR run `46911429699`.
+- Artifact outputs: `ana-05-build-environment`, `ana-05-soe-adapter-report`, `ana-05-relational-report`, `ana-05-neural-report`, `ana-05-checkpoint-replay`, `ana-05-integrated-runtime`, `ana-05-ablation-report`, `ana-05-resource-report`, and `ana-05-install-manifest`.
 - The resource campaign covers SOE D/C cells and relational fact counts 10/100/1000. Relational payload is an estimate; RSS is process-level.
 - The current checkpoint/replay contract is typed in-memory restoration plus canonical JSON export and a non-cryptographic FNV-1a fingerprint. Portable JSON import and cross-toolchain equivalence are deferred.
 - WP-01–WP-08 pass within the bounded ANA-0.5 scope described in this plan. Full leptograph routing/operator parity, semantic relation encoding and learning remain explicitly outside that scope.
