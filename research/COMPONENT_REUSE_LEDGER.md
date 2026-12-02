@@ -104,3 +104,8 @@ ANA implements the runtime in C++17 rather than introducing a Python runtime dep
 | HLG relational semantics | GPL-3.0 licence merge 2e484b162e00ca2d99a9352093c69ddcd136f5f3; selected relation source requires its own exact source pin before source copying | Scoped reuse authorised. Current relational store is an ANA C++ implementation of selected semantics, not a wholesale HLG import. Preserve attribution and provenance checks. |
 
 Older table rows are historical audit findings. This current disposition governs present work. Licence authorisation does not mean source was copied or that every HLG contributor's rights have been independently verified.
+
+
+## ANA-0.5 current implementation evidence — 2026-12-02
+
+At ANA branch commit `15869919a08a191995b0097ed9e7a492bb3d8f29`, CI-01–CI-09 passed in run `46900853301`. ANA's SOE adapter wraps ANA's own C++ implementation; it does not link or vendor the Aberconics Framework runtime. The current relational store is an ANA C++ implementation of selected HLG semantics, not a wholesale source import. HLG GPL-3.0 permission is established at repository level; exact copied-file provenance/rights review remains required before copying additional source. No additional HLG source files are copied by this implementation checkpoint.
