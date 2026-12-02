@@ -29,8 +29,12 @@ add_test(NAME ANA_Stage_D1_Refinement COMMAND ana_stage_d1 refine ${CMAKE_BINARY
 
 add_executable(ana_soe_fit_tests tests/soe_fit_tests.cpp)
 target_include_directories(ana_soe_fit_tests PRIVATE include)
-add_test(NAME ANA_SOE_Fit COMMAND ana_soe_fit_tests)
+add_test(NAME ANA_SOE_Fit COMMAND ana_soe_fit_tests ${CMAKE_BINARY_DIR}/soe_fit.csv)
 
 add_executable(ana_negative_feedback_extended tests/negative_feedback_extended.cpp)
 target_compile_options(ana_negative_feedback_extended PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME ANA_Negative_Feedback_Extended COMMAND ana_negative_feedback_extended ${CMAKE_BINARY_DIR}/negative_feedback_extended.csv)
+ 
+add_executable(ana_negative_feedback_spectral tests/negative_feedback_spectral.cpp)
+target_compile_options(ana_negative_feedback_spectral PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME ANA_Negative_Feedback_Spectral COMMAND ana_negative_feedback_spectral ${CMAKE_BINARY_DIR}/negative_feedback_spectral.csv)
