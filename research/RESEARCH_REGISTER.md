@@ -1,17 +1,20 @@
 # ANA Research Register
 
 **Snapshot:** 2026-12-02  
-**Register version:** 0.1
+**Register version:** 0.2
+
+> Current status table supersedes older stage-status statements in the append-only historical records below. Historical entries describe what was known at the time and are retained for audit lineage.
 
 | ID | Objective | Current status | Required output | Next decision |
 |---|---|---|---|---|
 | ANA-0.1 | Establish governance and evidence lineage | IN_PROGRESS | Policy, decision register, branch/evidence registers | Approve operating rules |
 | ANA-0.2 | Audit HLG and Aberconics source evidence | COMPLETE | Detailed audit, pinned branch inventory, component reuse and licence status | Proceed to architecture contracts |
 | ANA-0.3 | Specify architecture responsibilities and interfaces | COMPLETE (proposed contract) | Architecture specification, alternatives, ownership and interface contracts | Proceed to mathematical audit; retain architecture choice as open |
-| ANA-0.4 | Audit mathematics required by initial implementation | IN_PROGRESS — Stages A–D.1 passed for declared reference systems; M-001 remains open; M-002 partially closed; M-006 blocked pending a corrected renormalisation proof; M-007/M-008 deferred | Consolidated derivations, tested two-level stability boundary, scoped operating-envelope decision and remaining prerequisites | Resolve M-001 projection/closure, M-002 fit-error guarantees, M-006 convolution claim and task-time calibration before broad integration |
-| ANA-0.5 | Establish minimal C++ engineering substrate | BLOCKED ON ANA-0.4 | C++17 build, tests, diagnostics, minimal pinned integration spike | Verify adapter contract before dependency pin |
-| ANA-0.6 | Establish reproducible experiment harness | NOT_STARTED | Task/config schema, runner, artifacts, metrics | Authorise E1 protocol |
-| ANA-E1 | Evaluate structured execution and capability boundaries | NOT_AUTHORISED | Frozen experiment and report | Decide whether to introduce learning |
+| ANA-0.4 | Mathematical/numerical foundation | ENGINEERING BASELINE ACCEPTED for tested equations/configurations; research boundaries remain open/partial as itemized below | Evidence consolidation, numerical decision ledger and bounded operating rules | Reopen specific mathematical questions when a proposed feature depends on them |
+| ANA-0.5 | Integrated C++ architecture | IN_PROGRESS — bounded engineering progression authorized | Integrated HLG-derived relational organisation, SOE memory and residual-MLP neural processor; observability, ablation, resource and CI evidence | Complete the work packages and meet the ANA-0.6 entry gate |
+| ANA-0.6 | Reproducible experiment harness | PLANNED — ENTRY CONDITIONAL ON ANA-0.5 EXIT GATE | Runner, task/config schema, seeds/controls, artifact capture, metrics, resource accounting and reporting | Validate harness repeatability; then separately propose an E1 protocol |
+| ANA-E1 | First controlled capability experiment | NOT_AUTHORISED | Frozen hypothesis, task, baselines, controls, metrics, seeds, compute budget and claim boundaries | Requires separate explicit authorization |
+
 
 ## Open research questions
 
@@ -34,7 +37,8 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 - Updated branch lineage and licence status: `research/BRANCH_EVIDENCE_LEDGER.md`.
 - Updated component disposition: `research/COMPONENT_REUSE_LEDGER.md`.
 - Decision: evaluate Aberconics `gfe::digital` vector-valued memory first; retain ABERSOE and persistent Hierarchical MIN as distinct comparators/specialised candidates.
-- Decision: HLG code is not reusable absent a licence/permission; its evidence and design lessons remain attributable research inputs.
+- Historical decision at the time of the ANA-0.2 audit: HLG source reuse was held pending licensing.
+- **Superseded on 2026-11-30:** HLG repository PR #67 added the canonical GPL-3.0 license and was merged. The user approved proceeding with HLG reuse under that license. See the current reuse disposition and ANA-0.5 plan.
 - No upstream code was imported, no source dependency pinned, and no performance benchmark executed.
 - ANA-0.3 is now the next active objective.
 
@@ -161,3 +165,16 @@ Pinned source reviewed: Aberconics Framework commit `48228f8c326c0e8546855eb898d
 - The D2C negative-feedback stability condition `lambda > sum(w_c/gamma_c)` is not valid for the stated Formulation B. The scalar one-channel matrix is Hurwitz for all positive lambda, gamma and w; the correct Lyapunov function uses coefficient w (not w/gamma). See `research/ANA_0_4_UPSTREAM_MATH_AUDIT.md`.
 - The claim that time convolution of completely monotone kernels preserves complete monotonicity is false in general; `e^{-t}*e^{-t}=t e^{-t}` is a counterexample. The renormalisation/convolution operation is blocked pending a corrected formulation and proof.
 - GFE's NNLS projection enforces nonnegative weights at each iteration, and positive log-spaced rates follow when positive rate bounds are supplied. But the fixed-step solver has no general approximation-error guarantee; the returned reconstruction is formed before pruning and therefore does not necessarily correspond to returned pruned weights/rates. M-002 is PARTIALLY_CLOSED only for the positivity mechanism.
+
+
+## Current ANA-0.5 authorization and execution record — 2026-12-02
+
+- ANA-0.4 engineering progression is authorized on the bounded engineering track. Open mathematical questions remain recorded; they are not blanket blockers to ANA-0.5.
+- ANA-0.5 implementation plan: `research/ANA_0_5_IMPLEMENTATION_PLAN.md`.
+- Development roadmap: `docs/DEVELOPMENT_ROADMAP.md`.
+- Integration architecture: hybrid Option C. Relational, temporal and neural subsystems retain independent state ownership; a shared execution context coordinates validated exchanges and cycle order.
+- HLG reuse correction: `johnsnowman488-oss/relational-grassmannian-research` PR #67, “Add GNU GPL-3.0 repository licence”, merged 2026-11-30; merge commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3`. User authorized HLG reuse under GPL-3.0. Preserve upstream copyright/license notices and inspect any separately licensed third-party material before importing affected files.
+- HLG source pin for initial integration audit: repository main at `2e484b162e00ca2d99a9352093c69ddcd136f5f3`; any subsequent source update requires an explicit pin change and compatibility review.
+- Neural processor decision: architecture-independent interface; initial concrete implementation is a small deterministic residual MLP. No trainable learning in ANA-0.5.
+- ANA-0.6 entry is conditional on the mandatory criteria in the implementation plan. ANA-0.6 does not authorize ANA-E1.
+- Branch: `research/ana-0-5-roadmap-and-runtime`. Documentation refresh is underway; runtime interface implementation follows the plan.
