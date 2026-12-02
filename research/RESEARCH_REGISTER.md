@@ -249,3 +249,20 @@ ANA-0.6 remains NOT_STARTED until the full ANA-0.5 entry gate is satisfied at a 
 - Initial WP-01/WP-02/WP-05 code adds shared identity/clock validation, a temporal adapter with capture/restore and provisional dt*gamma_max<=0.1 guardrail, and a learning-disabled read-only orchestrator. Its first relational-to-neural context is a bounded numeric summary (retrieval count and active fact count), not a semantic embedding of fact contents.
 - Reference cycle visibility: relational queries see the committed pre-cycle store; the current cycle performs no fact writes. Temporal state is rolled back if downstream neural inference fails. Cross-store atomic writes remain out of scope until designed and tested.
 - Implementation commit e47c5fc44d1fb15b7ebe889e483708afd853f76e is not accepted until its CI passes. No WP completion or ANA-0.6 entry is claimed.
+
+
+### ANA-0.5 integrated implementation and acceptance checkpoint — 2026-12-02
+
+- Active branch `research/ana-0-5-contracts-runtime`; acceptance commit `15869919a08a191995b0097ed9e7a492bb3d8f29`.
+- Integrated CI run `46900853301`: CI-01 through CI-09 all SUCCESS at this commit.
+- CI-01: complete C++17 build and full current regression suite.
+- CI-02: SOE adapter parity/restore regression across input-driven and negative-feedback modes.
+- CI-03: relational contracts, now using build-mode-independent checks. The sanitizer campaign exposed and corrected immutable supersession visibility: deactivating a replacement no longer resurrects its predecessor.
+- CI-04: frozen residual-MLP contract tests.
+- CI-05: checkpoint/restore and deterministic continuation/replay test.
+- CI-06: integrated learning-disabled runtime and rollback test.
+- CI-07: all seven subsystem configurations plus temporal/relational influence probes and state-isolation checks.
+- CI-08: resource CSV uploaded for D={1,4,16}, C={1,2,4}, 20,000 steps per configuration. Measurements are CI-runner diagnostics, not general hardware-performance claims.
+- CI-09: targeted ASan/UBSan tests passed; CMake install/package smoke and licence/notice presence checks passed. This is not an exhaustive legal/provenance review.
+
+WP-01/WP-02/WP-05 remain initial implementation increments pending full acceptance review. WP-06 checkpoint/replay core passes, but complete per-cycle trace coverage and cross-toolchain stable hashing are still open. WP-03 full relational acceptance, WP-08 source provenance/exact HLG source pin, and the remaining WP-specific acceptance evidence are open. ANA-0.6 remains NOT_STARTED; E1 remains NOT_AUTHORISED.
