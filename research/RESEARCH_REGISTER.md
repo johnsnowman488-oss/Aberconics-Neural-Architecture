@@ -197,3 +197,11 @@ Pinned source reviewed: Aberconics Framework commit `48228f8c326c0e8546855eb898d
 - HLG source inspection confirms the pinned implementation is Python/NumPy. ANA will remain C++17-native and port/adapt the HLG semantics into C++; no Python runtime dependency is introduced. Source-to-port mapping is in `research/COMPONENT_REUSE_LEDGER.md` and the ANA-0.5 plan.
 - The HLG port must preserve more than a generic graph: typed temporal relation events and algebra; heterogeneous operator routing and Grassmannian/metric invariants; multi-route sum-versus-stack semantics; metric-aware context routing and explicit abstention; evidence-based hysteretic activation; and two-phase revision. Adaptive M3 updates remain disabled in the initial no-learning baseline.
 - Runs #46890226744 and #46890244387 both completed SUCCESS after the documentation updates; configuration, all-target build and CTest passed. Run #46889969617 is the initial authoritative Debug validation of the runtime contract scaffold.
+
+
+### ANA-0.5 HLG relation-event port implementation — 2026-12-02
+
+- C++17 port added for the HLG typed temporal relation-event layer: schema, inverse/composition, validity intervals, append-only revisions/supersession, functional-predicate contradiction checks and immutable read views.
+- Files: `include/ana_hlg_relations.hpp`, `src/ana_hlg_relations.cpp`, `tests/hlg_relation_port_tests.cpp`; CMake target `ana_hlg_relations`.
+- Source pin: HLG `2e484b162e00ca2d99a9352093c69ddcd136f5f3`, GPL-3.0. CI run #46891305154 SUCCESS, including all-target build and CTest.
+- This is one foundational layer only. M0/M1/M2/M3 leptograph components, SOE adapter, residual MLP and orchestrator remain to be implemented.
