@@ -253,3 +253,14 @@ ANA-0.6 then builds the experiment runner, task/config schema, seed/control mana
 5. Implement the deterministic residual MLP.
 6. Implement orchestration and integrated fixtures.
 7. Add observability, ablations, resource campaign and CI.
+
+
+## 9. Initial implementation progress — 2026-12-02
+
+- Branch created from current `main` commit `36c7e7fbe13722a4cc6913c7a15c0a6e18b7d53b`: `research/ana-0-5-roadmap-and-runtime`.
+- Refreshed `docs/DEVELOPMENT_ROADMAP.md`, `research/RESEARCH_REGISTER.md`, `research/COMPONENT_REUSE_LEDGER.md` and `research/ANA_0_3_ARCHITECTURE_SPECIFICATION.md` to reflect the approved ANA-0.5 decisions and HLG GPL-3.0 reuse authorization.
+- Added initial C++17 runtime contract types in `include/ana_runtime.hpp`: cycle/time metadata, observations, opaque HLG-native relational read view, SOE temporal readout/snapshot, neural input/output and component interfaces.
+- Added boundary validation in `src/ana_runtime.cpp` and contract tests in `tests/runtime_contract_tests.cpp`.
+- Added the `ana_runtime_core` library and `ANA_05_Runtime_Contracts` CTest target to CMake.
+- Added dedicated CI workflow `.github/workflows/ana-05-runtime-contracts.yml`. Runs #46889942843 and #46889969617 were created; the first completed SUCCESS, the second was still running at the time of this record. Both configured and built all targets successfully. Do not claim the second run's test outcome until inspected.
+- This is only the first contract scaffold. It does not yet import HLG source, implement the SOE adapter, implement the residual MLP, or provide the complete orchestrator. No ANA-0.5 exit criterion is yet claimed complete.
