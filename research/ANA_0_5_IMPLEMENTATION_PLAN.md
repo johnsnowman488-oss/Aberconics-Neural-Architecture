@@ -57,28 +57,39 @@ The provisional numerical defaults remain provisional and must not be represente
 
 ### WP0.5.3 — HLG-derived leptograph relational subsystem
 
-HLG is an authorized GPL-3.0 source dependency for ANA reuse, following HLG repository PR #67, merged 2026-11-30 (merge commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3`). The HLG repository main snapshot inspected for this plan is that commit. Reuse must preserve upstream copyright/license notices and provenance; inspect per-file notices and third-party material before importing individual files. This repository-level license does not override separate rights or notices for third-party contributions.
+HLG is an authorized GPL-3.0 source dependency for ANA reuse, following HLG repository PR #67, merged 2026-11-30 (merge commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3`). The HLG repository's core implementation is Python/NumPy; ANA's production/runtime implementation remains C++17-native. Therefore, ANA-0.5 will port/adapt the relevant HLG algorithms and data semantics into C++, using the pinned HLG implementation and its tests as the source of truth. Python is not a runtime, build, training, evaluation or orchestration dependency of ANA. Frozen reference fixtures may be generated from the pinned HLG implementation for C++ parity tests.
+
+The HLG-derived subsystem is substantially richer than a generic graph. The C++ port must map and preserve the following layers:
+
+1. **Typed temporal relation event layer** — relation schema, explicit inverse and composition rules, directed typed events, temporal validity intervals, append-only revisions/supersession, functional-predicate conflict detection and evidence/provenance links. Source modules: `src/rgm/relations/schema.py`, `operations.py`, `temporal.py`, `graph.py`.
+2. **Leptograph routing operators (M0)** — directed operators between heterogeneous source/target spaces, factorized encoder/decoder routes, operator routing and the declared history/adaptation semantics. Source: `src/rgm/leptograph/m0.py`.
+3. **Heterogeneous geometry (M1)** — dimension-aware route composition, basis covariance, metric transport, rank/nullity and conditioning diagnostics, Grassmannian frames/projectors and principal-angle invariants. Source: `src/rgm/leptograph/m1.py`.
+4. **Multi-route organisation (M2)** — distinguish summing parallel routes from retaining separately observed routes; preserve cancellation/stacking semantics, route-erasure diagnostics, heterogeneous network assembly, spectral stability and transient-gain diagnostics. Source: `src/rgm/leptograph/m2.py`.
+5. **Metric-aware context organisation (M3)** — bounded context slots, Mahalanobis plus log-volume scoring, explicit ACCEPT/ABSTAIN/NOVEL decisions, ambiguity margins, repeated-novelty confirmation and no silent eviction when capacity is full. Source: `src/rgm/leptograph/m3/context.py`.
+6. **Evidence-based pathway activation** — keep predictive evidence, usefulness, sufficiency and activation distinct; preserve hysteretic on/off thresholds and the rule that missing observations are not negative evidence. Source: `src/rgm/leptograph/m3/activation.py`.
+7. **Controlled revision** — drift detection and two-phase candidate operator revision; the accepted operator remains unchanged until a candidate passes its declared gates. Source: `src/rgm/leptograph/m3/revision.py`.
+
+M3 learning/adaptation operations are not automatically enabled by the port. ANA-0.5 may expose and validate their state/contracts, but any online operator learning, predictive activation updates or automatic revision must remain disabled in the initial deterministic baseline unless separately authorized. The M3 integrated smoke experiment is not held-out task validation.
 
 Deliver:
-- version-pinned HLG source integration or a narrow adapter over the pinned source;
-- stable entity/reference identity;
-- typed, directed relations;
-- variable-dimensional relational composition/grouping as supported by the source model;
-- context-sensitive retrieval and path selection;
-- provenance/evidence tracing;
-- revision, supersession and historical lineage;
-- active/dormant/reactivatable pathway semantics where present in the pinned HLG contract;
-- inspectable operations and errors.
+- a C++17 port/adaptation of the source layers required by the initial integrated path;
+- a source-to-port mapping table with pinned upstream file paths and immutable commit;
+- a narrow ANA adapter that preserves native HLG structures and does not flatten them into a generic edge list;
+- frozen parity fixtures for selected HLG reference cases;
+- explicit separation between static relational operations and deferred adaptive/learning operations;
+- provenance, revision and operation diagnostics.
 
 Acceptance:
-- HLG source revision and transitive dependencies recorded;
-- license/copyright notices retained;
-- identity and relation-type integrity tests;
-- composition and contextual retrieval tests;
-- provenance and revision-history tests;
-- activation/lifecycle tests for supported semantics;
-- deterministic replay of fixed relational operations;
-- adapter parity tests against the pinned upstream implementation.
+- source commit and every imported/ported source file recorded;
+- license/copyright notices retained; third-party material individually checked;
+- C++ tests match frozen HLG reference fixtures within declared numerical tolerances;
+- heterogeneous dimensions and typed composition are enforced;
+- metric/context decisions include explicit abstention and capacity behaviour;
+- provenance, temporal validity and revision lineage are preserved;
+- multi-route sum-versus-stack behaviour is tested separately;
+- Grassmannian/metric invariants are tested where included in the port;
+- adaptive M3 mechanisms remain off in the initial baseline and have explicit negative tests;
+- deterministic replay of fixed relational operations.
 
 Do not reduce the leptograph to a generic pairwise graph or replace its semantics with a generic database. Do not assume all HLG research claims are proven by ANA integration.
 
@@ -269,3 +280,8 @@ ANA-0.6 then builds the experiment runner, task/config schema, seed/control mana
 ### CI status correction — 2026-12-02
 
 Run #46889969617, using the Debug configuration with assertions enabled, completed SUCCESS: CMake configuration, all-target build and CTest all passed. Run #46889942843 also completed SUCCESS under the initial Release configuration. The later documentation commits triggered runs #46890226744 and #46890244387; their CMake configuration and all-target builds passed, while CTest was still running at the last inspection. The Debug success is the authoritative first validation of the runtime-contract test slice.
+
+
+### HLG-to-C++ port scope clarification — 2026-12-02
+
+The pinned HLG source inspected for this plan is Python/NumPy. ANA remains C++17-native. The implementation path is a semantics-preserving C++ port/adaptation with frozen reference fixtures, not a Python runtime bridge. HLG's typed relation event layer, heterogeneous operator geometry, multiroute algebra, metric-aware context bank, evidence activation and two-phase revision are all part of the source-to-port audit. Adaptive/learning operations are not enabled merely by porting their contracts.
