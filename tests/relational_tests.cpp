@@ -1,6 +1,7 @@
 #include "ana_relational.hpp"
 #include <iostream>
 #include <fstream>
+#include <iomanip>
 #include <stdexcept>
 using namespace ana::relational;
 namespace {void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}}
