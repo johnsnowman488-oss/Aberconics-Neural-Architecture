@@ -27,8 +27,8 @@ int main(int argc,char**argv){
         require(rejected,"zero gamma_min was not rejected");
         const std::string path=argc>1?argv[1]:"soe_fit.csv";
         std::ofstream out(path);require(bool(out),"cannot open fit artifact");
-        out<<std::setprecision(17)<<"record,index,gamma,weight,value\n";
-        for(std::size_t i=0;i<fit.gamma.size();++i)out<<"channel,"<<i<<','<<fit.gamma[i]<<','<<fit.weights[i]<<",\n";
+        out<<std::setprecision(17)<<"record,index,gamma,weight,metric,value\n";
+        for(std::size_t i=0;i<fit.gamma.size();++i)out<<"channel,"<<i<<','<<fit.gamma[i]<<','<<fit.weights[i]<<",,\n";
         out<<"metric,0,,,train_rmse,"<<fit.train_rmse<<"\n";
         out<<"metric,0,,,validation_rmse,"<<fit.validation_rmse<<"\n";
         out<<"metric,0,,,train_max_abs,"<<fit.train_max_abs<<"\n";
