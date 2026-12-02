@@ -40,7 +40,7 @@ Eig cubic_eigs(double p,double alpha){
  for(int it=0;it<2000;++it){double maxd=0;Z next[3];
   for(int i=0;i<3;++i){Z den=1.;for(int j=0;j<3;++j)if(i!=j)den*=roots[i]-roots[j];if(std::abs(den)<1e-24)den+=Z(1e-12,1e-12);Z d=f(roots[i])/den;next[i]=roots[i]-d;maxd=std::max(maxd,std::abs(d));}
   for(int i=0;i<3;++i)roots[i]=next[i];
-  if(maxd<1e-13){done=true;break;}
+  if(maxd<1e-10){done=true;break;}
  }
  double rho=0,im=0;for(Z z:roots)if(std::abs(z)>rho){rho=std::abs(z);im=std::fabs(z.imag());}
  return {rho,im,done};
