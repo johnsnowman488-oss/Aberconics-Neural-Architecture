@@ -95,3 +95,19 @@ No uniform approximation theorem or convergence certificate is claimed. Validati
 - No universal coupling, gain, timestep, magnitude or hierarchy-depth limit is frozen by this campaign.
 - The three-level model is still linear and uses a fixed symmetric coupling matrix. Nonlinear, learned, asymmetric, delayed and adaptive coupling remain open.
 - No ANA-0.5 or ANA-E1 authorization follows automatically.
+
+
+## Initial CI observations and spectral-boundary amendment — 2026-12-02
+
+Initial run #64 (commit 0e94cd81f767461630002cf659955b191cf704b4) passed all 11 jobs, including the first SOE-fit and three-level negative-feedback campaigns. Its negative-feedback CSV showed:
+- alpha=0, 0.4 and 0.8 decayed over 50,000 updates;
+- alpha=1.1 reached peak amplification about 9.96e3;
+- alpha=1.3 reached about 6.45e26;
+- alpha=1.45 reached about 3.49e82;
+- the selected alternating 0.15/1.10 schedule decayed for the tested initial condition and scales.
+
+The analytical expression alpha=lambda+sum(w_c/gamma_c)=1.466666... is only the symmetric-mode eigenvalue +1 crossing for the selected level-coupling matrix. It is NOT the first discrete stability-loss boundary and must not be used as one. A complex-conjugate eigenpair can cross the unit circle earlier. The new modal spectral campaign explicitly tests for this and bisects the first rho(M)=1 crossing. The three-level coupling matrix is directed and non-normal; its eigenvalues are +1, 0 and -1, but its eigenvectors are not orthogonal.
+
+The continuous-time Lyapunov proof for uncoupled negative-feedback memory remains valid. With state coupling alpha*B*u, its derivative gains the additional term alpha*u^T B u. The same Lyapunov function therefore gives the sufficient condition lambda > alpha*lambda_max((B+B^T)/2) when B is fixed; it does not certify all stable cases and is not a necessary condition. For time-varying B or alpha, a common Lyapunov argument or direct switched-system analysis is required.
+
+The initial alternating-coupling run is only one deterministic initial condition, so its decay is not a general switched-stability result. The added modal/basis campaign measures the first frozen-map spectral boundary and worst observed finite-horizon amplification across coordinate basis perturbations. It still does not prove arbitrary switching stability.
