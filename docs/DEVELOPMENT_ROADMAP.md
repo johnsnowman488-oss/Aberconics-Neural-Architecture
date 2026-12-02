@@ -29,10 +29,10 @@ HLG reuse is authorised under the HLG repository's merged GPL-3.0 licence. ANA i
 - **WP-04 Neural processor:** NeuralProcessor abstraction and deterministic residual-MLP reference; no learning or parameter mutation in ANA-0.5.
 - **WP-05 Learning-disabled orchestrator:** encode -> temporal update/read -> relational query -> bounded neural context -> output; reject invalid cycles atomically.
 - **WP-06 Observability and state control:** canonical config, state snapshots, traces, component diagnostics, deterministic replay and checkpoint/restore.
-- **WP-07 Influence and ablation tests:** component-on/off and controlled perturbation tests; demonstrate each component changes only intended pathways.
-- **WP-08 Hardening and research records:** resource accounting, sanitizers, dependency/licence inventory, updated ledgers and build instructions.
+- **WP-07 Influence and ablation tests:** preserve the full seven-condition set (relational only, temporal only, neural only, each of the three pairs, and full ANA), plus one-factor perturbations; demonstrate each component changes only intended pathways.
+- **WP-08 Hardening and research records:** resource accounting, sanitizers, dependency/licence inventory, packaging/install smoke test, updated ledgers and build instructions.
 
-WP-03 and WP-04 have initial implementation spikes; WP-01/WP-02/WP-05–08 remain in progress.
+WP-03 and WP-04 have initial implementation spikes; WP-01/WP-02/WP-05 now have first implementation increments on the active branch. Their acceptance remains IN_PROGRESS pending CI and expanded contract coverage.
 
 ## ANA-0.6 — Reproducible experiment harness
 
@@ -85,3 +85,8 @@ Compare mature ANA variants against strong conventional systems under controlled
 ## Progression rule
 
 A stage advances when its predeclared objective is answered well enough to make a decision. A valid negative result can complete a stage. Open mathematical questions remain visible and trigger targeted revalidation when relevant equations, parameter domains or coupling structures change; they must not become blanket blockers to unrelated bounded engineering work.
+
+
+## ANA-0.5 sequence reconciliation — 2026-12-02
+
+The detailed proposal remains authoritative. This roadmap makes explicit that WP-03 retains entity/context identity and later leptograph grouping/routing as interface evolution points; the first flat typed-fact store does not claim full leptograph parity. WP-05 uses one frozen visibility policy: relational queries see the committed pre-cycle store, and the first runtime performs read-only relational retrieval. Any future observation-derived fact writes must be staged and atomically committed under a separately tested policy. WP-07 acceptance includes all seven subsystem combinations, not only single-component removal. WP-08 includes packaging/install verification alongside sanitizers and provenance.
