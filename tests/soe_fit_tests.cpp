@@ -1,10 +1,10 @@
 #include "ana_soe_fit.hpp"
 #include <cmath>
-#include <iostream>
 #include <fstream>
 #include <iomanip>
-#include <string>
+#include <iostream>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 static void require(bool ok,const char* msg){if(!ok)throw std::runtime_error(msg);}
@@ -21,13 +21,21 @@ int main(int argc,char**argv){
         require(fit.train_rmse<0.025,"training reconstruction error unexpectedly large");
         require(std::isfinite(fit.validation_rmse)&&fit.validation_rmse<0.03,"validation reconstruction error unexpectedly large");
         require(std::isfinite(fit.train_max_abs)&&std::isfinite(fit.validation_max_abs),"post-pruning errors were not reported");
-        // Verify reported error exactly matches the returned (pruned) parameters.
         const double recomputed=ana::soe::rmse(train_t,train_y,fit.gamma,fit.weights);
         require(std::fabs(recomputed-fit.train_rmse)<1e-14,"reported train error does not match returned parameters");
-        // Invalid decay bounds must be rejected.
         bool rejected=false;try{(void)ana::soe::fit_positive_soe(train_t,train_y,valid_t,valid_y,0.0,4.0,8);}catch(const std::invalid_argument&){rejected=true;}
         require(rejected,"zero gamma_min was not rejected");
-        std::cout<<"ANA SOE fitting tests passed; channels="<<fit.gamma.size()<<", train_rmse="<<fit.train_rmse<<", validation_rmse="<<fit.validation_rmse<<"\n";
+        const std::string path=argc>1?argv[1]:"soe_fit.csv";
+        std::ofstream out(path);require(bool(out),"cannot open fit artifact");
+        out<<std::setprecision(17)<<"record,index,gamma,weight,value\n";
+        for(std::size_t i=0;i<fit.gamma.size();++i)out<<"channel,"<<i<<','<<fit.gamma[i]<<','<<fit.weights[i]<<",\n";
+        out<<"metric,0,,,train_rmse,"<<fit.train_rmse<<"\n";
+        out<<"metric,0,,,validation_rmse,"<<fit.validation_rmse<<"\n";
+        out<<"metric,0,,,train_max_abs,"<<fit.train_max_abs<<"\n";
+        out<<"metric,0,,,validation_max_abs,"<<fit.validation_max_abs<<"\n";
+        out<<"status,0,,,"<<(fit.converged?"converged":"max_iterations")<<","<<fit.iterations<<"\n";
+        out.flush();require(bool(out),"fit artifact write failed");
+        std::cout<<"ANA SOE fitting tests passed; channels="<<fit.gamma.size()<<", train_rmse="<<fit.train_rmse<<", validation_rmse="<<fit.validation_rmse<<", converged="<<fit.converged<<"\n";
         return 0;
     } catch(const std::exception& e){std::cerr<<"ANA SOE fitting tests failed: "<<e.what()<<"\n";return 1;}
 }
