@@ -15,18 +15,26 @@ int main(){try{
  ana::Config c{1,1,0.01,0.2,ana::Mode::InputDriven};ana::Kernel k{{2.0},{0.5}};ana::State s{{0.0},{0.0},0.0};
  ana::temporal::SoeTemporalAdapter memory(c,k,s);const auto initial=memory.snapshot();memory.advance({1.0});require(memory.state().time>0,"adapter did not advance");memory.restore(initial);require(memory.state().time==0&&memory.state().u[0]==0,"snapshot restore mismatch");require(std::fabs(memory.reference_horizon()-2.5)<1e-12,"reference horizon mismatch");
  bool guard=false;try{ana::temporal::SoeTemporalAdapter bad({1,1,0.1,0.2,ana::Mode::InputDriven},k,s);}catch(const std::invalid_argument&){guard=true;}require(guard,"dt*gamma guardrail not enforced");
- ana::relational::Store store;store.insert({"f1","entity-a","knows","entity-b","evidence-1",0,0,std::nullopt,std::nullopt});auto processor=mlp();
+ ana::relational::RelationSchema schema;schema.inverses["knows"]="known_by";schema.compositions[{"knows","knows"}]="connected_by";schema.functional_predicates={"born_in"};
+ ana::relational::Store store(schema);store.insert({"f1","entity-a","knows","entity-b","evidence-1",0,0,10.0,std::nullopt});auto processor=mlp();
  ana::runtime::LearningDisabledOrchestrator orchestrator(memory,store,processor,1);
  ana::runtime::ExecutionContext ctx{"cycle-1",{{0.0},1.0,1.0},"cfg-v1",7};ana::runtime::Observation obs{"obs-1","source-1",{{0.0},1.0,1.0},{0.25}};ana::relational::RetrievalQuery q;q.subject="entity-a";
  auto initial_checkpoint=orchestrator.checkpoint();
  auto result=orchestrator.process(ctx,obs,q);require(result.cycle_id=="cycle-1"&&result.retrieved_facts.size()==1,"orchestrator result mismatch");require(result.neural_output.parameter_version=="ana-0.5-fixed-test-v1","neural version missing");
- auto final_checkpoint=orchestrator.checkpoint();const auto final_bytes=ana::runtime::canonical_checkpoint(final_checkpoint);
+ require(result.trace.cycle_id=="cycle-1"&&result.trace.observation_id=="obs-1"&&result.trace.seed==7,"cycle trace identity missing");
+ require(result.trace.observation_features.size()==1&&result.trace.temporal_readout.size()==1&&result.trace.neural_input.size()==4&&result.trace.neural_output.size()==2,"cycle trace component values missing");
+ require(result.trace.retrieved_fact_ids.size()==1&&result.trace.retrieved_fact_ids[0]=="f1","cycle trace evidence IDs missing");
+ auto final_checkpoint=orchestrator.checkpoint();require(final_checkpoint.has_last_trace,"checkpoint omitted last cycle trace");const auto final_bytes=ana::runtime::canonical_checkpoint(final_checkpoint);
+ require(final_bytes.find("\"valid_until\":10")!=std::string::npos&&final_bytes.find("\"known_by\"")!=std::string::npos,"canonical checkpoint omitted relation validity/schema");
+ const auto final_hash=ana::runtime::checkpoint_hash(final_checkpoint);require(final_hash==ana::runtime::checkpoint_hash(final_checkpoint),"checkpoint hash is not deterministic");
  store.insert({"f2","entity-c","knows","entity-d","evidence-2",0,0,std::nullopt,std::nullopt});
  orchestrator.restore(initial_checkpoint);require(store.Inspect().fact_count==1,"relational checkpoint did not restore store");
  auto replay=orchestrator.process(ctx,obs,q);require(replay.neural_output.representation==result.neural_output.representation,"replay output mismatch");
  require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"canonical replay checkpoint mismatch");
+ require(ana::runtime::checkpoint_hash(orchestrator.checkpoint())==final_hash,"replay checkpoint hash mismatch");
  const auto before=memory.snapshot();ThrowingProcessor throwing;ana::runtime::LearningDisabledOrchestrator failing(memory,store,throwing,1);bool failed=false;
  try{failing.process({"cycle-fail",{{0.0},2.0,2.0},"cfg-v1",7},{"obs-fail","source-1",{{0.0},2.0,2.0},{0.5}},q);}catch(const std::runtime_error&){failed=true;}
  require(failed,"expected downstream failure not raised");require(memory.state().time==before.state.time&&memory.state().u==before.state.u&&memory.state().chi==before.state.chi,"failed cycle did not roll back temporal state");
+ const auto failed_checkpoint=failing.checkpoint();require(failed_checkpoint.has_last_trace&&!failed_checkpoint.last_trace.error.empty(),"failed cycle diagnostic trace missing");
  std::cout<<"ANA runtime contracts passed\n";return 0;
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}

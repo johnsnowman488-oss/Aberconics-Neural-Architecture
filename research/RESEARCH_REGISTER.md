@@ -17,14 +17,14 @@
 
 | WP | Work package | Initial status | Acceptance evidence |
 |---|---|---|---|
-| WP-01 | Shared contracts/runtime skeleton | IMPLEMENTED — INITIAL; CI PENDING | Stable IDs/clocks/dimensions, typed errors and explicit cycle boundary; expanded API/transaction coverage pending |
-| WP-02 | SOE temporal adapter | IMPLEMENTED — INITIAL; CI PENDING | Adapter wraps ANA-owned vector SOE step; mode parity, snapshot/restore and dt*gamma guardrail tests pending CI |
-| WP-03 | HLG relational integration | SPIKE IMPLEMENTED | Typed append-only facts, schema-governed composition, provenance/revision/trace tests |
-| WP-04 | Residual-MLP neural interface | SPIKE IMPLEMENTED | Replaceable interface, deterministic forward pass, residual path and validation tests |
-| WP-05 | Learning-disabled orchestrator | IMPLEMENTED — INITIAL; CI PENDING | Read-only relation retrieval, temporal advance, bounded numeric context summary, frozen neural inference and rollback test pending CI |
-| WP-06 | Observability and state control | PLANNED | Canonical snapshots, traces, replay and component diagnostics |
-| WP-07 | Influence and ablation tests | PLANNED | Seven subsystem combinations plus one-factor perturbations and state-isolation evidence |
-| WP-08 | Hardening and research records | PLANNED | Sanitizers, resource measurements, package/install smoke, dependency/licence audit and aligned docs |
+| WP-01 | Shared contracts/runtime skeleton | INITIAL IMPLEMENTATION; CI-01/06 PASS | Shared IDs/clocks/dimensions, typed errors and cycle boundary; expanded transaction/API acceptance remains open |
+| WP-02 | SOE temporal adapter | INITIAL IMPLEMENTATION; CI-02 PASS | Both memory modes, parity, snapshot/restore and timestep guardrail; broader configuration validation remains |
+| WP-03 | HLG relational integration | PARTIAL; CI-03 PASS | Typed facts, schema composition, provenance, revision, validity, activation and snapshots; explicit ambiguity/conflict and full leptograph operators remain |
+| WP-04 | Residual-MLP neural interface | IMPLEMENTED FOR FROZEN BASELINE; CI-04 PASS | Replaceable interface, deterministic forward pass, residual path and finite/shape validation; no learning |
+| WP-05 | Learning-disabled orchestrator | INITIAL IMPLEMENTATION; CI-06 PASS | Read-only pre-cycle retrieval, temporal advance, count-based context summary and temporal rollback; semantic relation encoding and broader transaction review remain |
+| WP-06 | Observability and state control | PARTIAL; CI-05 PASS | In-memory checkpoint/restore and deterministic replay pass; per-cycle trace persistence, complete canonical serialization and stable digest are being strengthened |
+| WP-07 | Influence and ablation tests | IMPLEMENTED FOR DECLARED PROBES; CI-07 PASS | Seven subsystem combinations and selected influence/state-isolation probes; mechanism-only evidence |
+| WP-08 | Hardening and research records | PARTIAL; CI-08/09 PASS | Resource probe, targeted sanitizers, install/package and notice-presence checks; exact HLG source pin and contributor provenance review remain |
 
 ## ANA-0.5 CI campaigns
 
@@ -266,3 +266,12 @@ ANA-0.6 remains NOT_STARTED until the full ANA-0.5 entry gate is satisfied at a 
 - CI-09: targeted ASan/UBSan tests passed; CMake install/package smoke and licence/notice presence checks passed. This is not an exhaustive legal/provenance review.
 
 WP-01/WP-02/WP-05 remain initial implementation increments pending full acceptance review. WP-06 checkpoint/replay core passes, but complete per-cycle trace coverage and cross-toolchain stable hashing are still open. WP-03 full relational acceptance, WP-08 source provenance/exact HLG source pin, and the remaining WP-specific acceptance evidence are open. ANA-0.6 remains NOT_STARTED; E1 remains NOT_AUTHORISED.
+
+
+## ANA-0.5 live PR checkpoint — 2026-12-02
+
+- PR #7 head: `62ab260d8c513dea1509b44ad01dee51d5afba5a`; branch `research/ana-0-5-contracts-runtime`; PR remains open/draft.
+- Integrated run `46901313910` completed successfully with CI-01–CI-09 all green, including CI-05 checkpoint/replay and CI-09 sanitizer/install/licence-notice checks.
+- This current CI evidence supersedes the earlier run `46900853301` as the latest inspected acceptance run.
+- WP-06 strengthening in the next implementation increment adds cycle-level successful/failed traces, serializes relational schema plus validity/supersession metadata, and hashes canonical UTF-8 serialization with FNV-1a. The digest is a reproducibility fingerprint, not a cryptographic checksum or cross-toolchain proof.
+- ANA-0.6 remains NOT_STARTED. WP-03 full semantics, WP-05 richer relational context and transaction review, WP-06 trace/hash acceptance, WP-08 exact HLG source pin/provenance review and final same-commit ledger alignment remain open.

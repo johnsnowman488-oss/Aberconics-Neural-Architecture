@@ -103,3 +103,12 @@ Remaining scope before gate review:
 - WP-08 source provenance and exact HLG source-revision pinning remain open; CI-09 checked licence/notice presence and package installation, not a legal opinion or exhaustive contributor audit.
 
 CI-09 sanitizer scope is the ANA-0.5 runtime/component test set (runtime, SOE adapter, relational, neural and seven-condition ablation), not every historical ANA-0.4 numerical campaign.
+
+
+## ANA-0.5 live PR checkpoint — 2026-12-02
+
+PR #7 is open as a draft on `research/ana-0-5-contracts-runtime`. At head `62ab260d8c513dea1509b44ad01dee51d5afba5a`, integrated run `46901313910` completed CI-01–CI-09 successfully. This supersedes the earlier `15869919a08a191995b0097ed9e7a492bb3d8f29` checkpoint for CI status, but does not supersede the remaining WP acceptance limitations below.
+
+WP-06 is being strengthened to retain successful and failed cycle traces in checkpoint state, serialize relational schema and complete fact validity/revision metadata, and compute a deterministic FNV-1a digest over canonical UTF-8 JSON. The digest is a reproducibility fingerprint for the declared serialization/toolchain, not a cryptographic integrity guarantee or cross-toolchain proof. Re-run CI-01–CI-09 after this change.
+
+The ANA-0.6 gate remains closed pending full WP-03 semantics, WP-05 context/transaction boundary review, WP-06 trace/checkpoint acceptance, WP-08 exact HLG source revision and contributor-provenance review, and one-commit ledger alignment.
