@@ -132,3 +132,12 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - Reuse is authorised under GPL-3.0 for material whose contributors have authority to license it. Preserve attribution and notices; repository-level licensing does not cure third-party provenance issues.
 - ANA implementation remains C++17 and CPU-first. The first port does not import HLG Python experiment tooling.
 - ANA-0.5 branch research/ana-0-5-contracts-runtime is the active contract/runtime implementation branch, based on research/ana-0-5-integrated-architecture at 09b5e696f0a666e1ea9b2281f72707e4b77d1d79.
+
+
+## ANA-0.5 runtime branch update — 2026-12-02
+
+- Active branch: research/ana-0-5-contracts-runtime; pre-runtime CI head f09b8dc43cc9a179a4241a14de26a32fb9eee649.
+- CI run 46891758538: CI-01, CI-03 and CI-04 all SUCCESS. CI-02 and CI-05–CI-09 have not yet run.
+- WP-01/WP-02/WP-05 initial implementation commit: e47c5fc44d1fb15b7ebe889e483708afd853f76e. New tests are pending CI; no acceptance is implied.
+- Aberconics gfe::digital source audited at 48228f8c326c0e8546855eb898d374453d705b77; ANA temporal adapter wraps ANA's own ana_memory implementation, not a linked upstream library.
+- HLG GPL-3.0 authorisation is current for scoped source; preserve older no-licence entries above as historical snapshots only.
