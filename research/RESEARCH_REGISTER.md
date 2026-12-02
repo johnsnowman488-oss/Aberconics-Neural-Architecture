@@ -161,3 +161,13 @@ Pinned source reviewed: Aberconics Framework commit `48228f8c326c0e8546855eb898d
 - The D2C negative-feedback stability condition `lambda > sum(w_c/gamma_c)` is not valid for the stated Formulation B. The scalar one-channel matrix is Hurwitz for all positive lambda, gamma and w; the correct Lyapunov function uses coefficient w (not w/gamma). See `research/ANA_0_4_UPSTREAM_MATH_AUDIT.md`.
 - The claim that time convolution of completely monotone kernels preserves complete monotonicity is false in general; `e^{-t}*e^{-t}=t e^{-t}` is a counterexample. The renormalisation/convolution operation is blocked pending a corrected formulation and proof.
 - GFE's NNLS projection enforces nonnegative weights at each iteration, and positive log-spaced rates follow when positive rate bounds are supplied. But the fixed-step solver has no general approximation-error guarantee; the returned reconstruction is formed before pruning and therefore does not necessarily correspond to returned pruned weights/rates. M-002 is PARTIALLY_CLOSED only for the positivity mechanism.
+
+
+## ANA-0.4 negative-feedback foundations extension — 2026-12-02
+
+- Work branch: research/ana-04-negative-feedback-foundations, parented from research/ana-0-4-numerical-core at 679823e076aa81ff117c4f6067c92b43b81d0898.
+- Protocol: research/ANA_0_4_NEGATIVE_FEEDBACK_FOUNDATIONS_PROTOCOL.md, ANA-04-NF-v0.1.
+- Scope deliberately prioritises negative-feedback memory; input-driven coupling is excluded from the new campaign.
+- Added an ANA-native C++17 positive-SOE fitting reference and deterministic synthetic test. The fitter recomputes training/validation errors from the returned post-pruning parameters; it does not claim a universal approximation guarantee.
+- Added a three-level directed/non-normal linear coupling campaign with independent RK4 timestep-refinement reference, constant coupling sweep, and deterministic time-varying coupling stress. It records peak/final amplification and finite status without clipping/reset.
+- These new jobs are pending CI execution and artifact inspection. They are exploratory/implementation evidence only. M-001 remains open; M-002 remains partial; M-005 remains partial; M-006 remains blocked. ANA-0.4 remains IN_PROGRESS, ANA-0.5 remains BLOCKED pending reassessment, and ANA-E1 remains NOT_AUTHORISED.
