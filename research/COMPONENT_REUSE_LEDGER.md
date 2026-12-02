@@ -10,7 +10,7 @@
 | Aberconics hierarchical MIN | Multiple timescales, hierarchy and coupling | Same | Candidate for later ANA hierarchy; not required for initial flat prototype | Cross-level influence, stability, ablation, resource profile |
 | Aberconics C ABI | Stable integration boundary | Same | Candidate integration surface | ABI ownership/lifetime, error handling, versioning, thread safety |
 | Aberconics M4 persistent hierarchy | Persistent hierarchy handles, multi-level forcing, checkpoint/restore | Branch `m4/persistent-hierarchy-abi-contract`, `93bb57259500cac9c76d954cc233ca60af1cab7f`, PR #11 | Unmerged branch; claims not accepted | Review full diff, CI, tests, benchmark protocol, ABI lifecycle and branch merge status |
-| HLG leptograph/relational structures | Typed relational organisation, identity, context, composition, provenance and revision | `johnsnowman488-oss/relational-grassmannian-research`, main commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3` | Reuse authorized by user under repository GPL-3.0 (PR #67 merged 2026-11-30) | Preserve notices; inspect per-file/third-party rights; audit API/semantics; pin exact imported files and dependencies |
+| HLG leptograph/relational structures | Typed temporal relation events; operator routing; heterogeneous/Grassmannian geometry; multiroute algebra; metric-aware context; evidence activation; controlled revision | `johnsnowman488-oss/relational-grassmannian-research`, main commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3` | Reuse authorized by user under repository GPL-3.0 (PR #67 merged 2026-11-30); C++17 port/adaptation required because HLG source is Python/NumPy | Preserve notices; inspect per-file/third-party rights; map source semantics to C++ and validate against frozen reference fixtures |
 | HLG HLA/HLB | Alternative temporal/relational memory arrangements | Stacked H0/H1 branches | Research hypotheses and branch evidence | Reconstruct full dependency chain; distinguish replay and no-replay conditions |
 | HLG learning mechanisms | Prediction, error attribution, SOE eligibility, consolidation | H1 branches | Not required for initial no-learning baseline | Audit mechanism equations, protocol and runtime integration separately |
 
@@ -89,7 +89,7 @@ At the time of the 2026-11-30 ANA-0.3 entry, HLG PR #67 was still pending. That 
 - License: GNU GPL-3.0, added by PR [#67](https://github.com/johnsnowman488-oss/relational-grassmannian-research/pull/67), merged 2026-11-30.
 - Merge/source pin inspected: `2e484b162e00ca2d99a9352093c69ddcd136f5f3`.
 - User decision: HLG source reuse is authorized under GPL-3.0. This supersedes the earlier “no source reuse pending licence” disposition.
-- Integration requirements: preserve copyright/license notices and attribution; inspect source-file notices and third-party contributions individually; record imported file paths, immutable source SHAs, transitive dependencies and modifications; keep the full corresponding source and GPL obligations aligned with ANA's GPL-3.0 distribution.
+- Integration requirements: preserve copyright/license notices and attribution; inspect source-file notices and third-party contributions individually; record source file paths, immutable source SHAs, transitive dependencies and modifications. HLG implementation is Python/NumPy, while ANA remains C++17-native, so port/adapt semantics into C++ and use frozen reference fixtures; do not introduce Python as an ANA runtime/build/evaluation dependency.
 - The license PR itself notes that repository-level licensing does not retroactively license third-party contributions whose rights are held elsewhere. Do not remove or override such separate notices/terms.
 
 ### ANA-0.5 component decisions
@@ -99,3 +99,18 @@ At the time of the 2026-11-30 ANA-0.3 entry, HLG PR #67 was still pending. That 
 - **Neural:** architecture-independent `NeuralProcessor` interface, initially implemented by a small deterministic residual MLP. GRU/LSTM, GNN, Transformer and neural state-space models remain later comparative candidates.
 - **Orchestration:** Option C hybrid ownership; component states remain independent, shared execution context coordinates exchanges.
 - No claim is made that HLG integration validates all HLG research hypotheses or proves ANA task-level performance.
+
+
+### HLG source-to-port mapping for ANA-0.5
+
+| HLG source | Semantics to preserve in C++ |
+|---|---|
+| `src/rgm/relations/schema.py`, `operations.py`, `temporal.py`, `graph.py` | Typed directed events, declared inverse/composition algebra, temporal validity, append-only revisions and functional-predicate conflicts |
+| `src/rgm/leptograph/m0.py` | Directed heterogeneous routing operators, factorized maps and declared operator/history laws |
+| `src/rgm/leptograph/m1.py` | Basis covariance, metric transport, Grassmannian geometry and operator diagnostics |
+| `src/rgm/leptograph/m2.py` | Parallel-route sum/stack distinction, cancellation, route erasure, block network assembly, spectral/transient diagnostics |
+| `src/rgm/leptograph/m3/context.py` | Bounded metric-aware context bank, explicit accept/abstain/novel outcomes, repeated novelty and no silent eviction |
+| `src/rgm/leptograph/m3/activation.py` | Separate evidence/usefulness/sufficiency and hysteretic activation; missing observation is not negative evidence |
+| `src/rgm/leptograph/m3/revision.py` | Drift detection and two-phase candidate promotion with incumbent preservation |
+
+HLG M3 online learning/adaptation remains disabled in ANA-0.5's initial deterministic baseline. The M3 smoke experiment is not task-scale validation.
