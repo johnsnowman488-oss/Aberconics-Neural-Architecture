@@ -141,3 +141,15 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - WP-01/WP-02/WP-05 initial implementation commit: e47c5fc44d1fb15b7ebe889e483708afd853f76e. New tests are pending CI; no acceptance is implied.
 - Aberconics gfe::digital source audited at 48228f8c326c0e8546855eb898d374453d705b77; ANA temporal adapter wraps ANA's own ana_memory implementation, not a linked upstream library.
 - HLG GPL-3.0 authorisation is current for scoped source; preserve older no-licence entries above as historical snapshots only.
+
+
+## ANA-0.5 contracts/runtime acceptance evidence — 2026-12-02
+
+- Branch: `research/ana-0-5-contracts-runtime`.
+- Acceptance checkpoint SHA: `15869919a08a191995b0097ed9e7a492bb3d8f29`.
+- Integrated CI run `46900853301`: CI-01–CI-09 all SUCCESS.
+- WP-01/WP-02/WP-05 initial code and tests; WP-06 checkpoint/replay core; WP-07 seven-condition ablation; WP-08 resource/sanitizer/package evidence.
+- Sanitizer-discovered relational fix: predecessor facts remain superseded after a later revision is deactivated. Tests no longer rely on `assert`, so Release builds execute the checks.
+- Resource artifact covers D={1,4,16}, C={1,2,4}, 20,000 SOE steps/cell.
+- CI-09 targeted ASan/UBSan component/runtime tests and CMake install smoke passed. HLG contributor provenance and exact source pin remain open; no blanket legal or capability claim is made.
+- ANA-0.6 is not authorised: WP-03 full semantics, WP-05 richer relational context contract, WP-06 complete trace/hash contract and remaining acceptance reviews remain open.
