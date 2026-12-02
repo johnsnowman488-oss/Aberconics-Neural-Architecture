@@ -23,7 +23,7 @@ int main(){try{
  auto result=orchestrator.process(ctx,obs,q);require(result.cycle_id=="cycle-1"&&result.retrieved_facts.size()==1,"orchestrator result mismatch");require(result.neural_output.parameter_version=="ana-0.5-fixed-test-v1","neural version missing");
  require(result.trace.cycle_id=="cycle-1"&&result.trace.observation_id=="obs-1"&&result.trace.seed==7,"cycle trace identity missing");
  require(result.trace.observation_features.size()==1&&result.trace.temporal_readout.size()==1&&result.trace.neural_input.size()==4&&result.trace.neural_output.size()==2,"cycle trace component values missing");
- require(result.trace.retrieved_fact_ids.size()==1&&result.trace.retrieved_fact_ids[0]=="f1","cycle trace evidence IDs missing");require(result.trace.relational_query.subject&&*result.trace.relational_query.subject=="entity-a","cycle trace omitted relational query input");
+ require(result.trace.retrieved_fact_ids.size()==1&&result.trace.retrieved_fact_ids[0]=="f1","cycle trace evidence IDs missing");require(result.retrieval_status==ana::relational::RetrievalStatus::Unique,"orchestrator did not preserve unique retrieval status");require(result.trace.relational_query.subject&&*result.trace.relational_query.subject=="entity-a","cycle trace omitted relational query input");
  auto final_checkpoint=orchestrator.checkpoint();require(final_checkpoint.has_last_trace,"checkpoint omitted last cycle trace");const auto final_bytes=ana::runtime::canonical_checkpoint(final_checkpoint);
  require(final_bytes.find("\"valid_until\":10")!=std::string::npos&&final_bytes.find("\"known_by\"")!=std::string::npos,"canonical checkpoint omitted relation validity/schema");
  const auto final_hash=ana::runtime::checkpoint_hash(final_checkpoint);require(final_hash==ana::runtime::checkpoint_hash(final_checkpoint),"checkpoint hash is not deterministic");
@@ -32,6 +32,12 @@ int main(){try{
  auto replay=orchestrator.process(ctx,obs,q);require(replay.neural_output.representation==result.neural_output.representation,"replay output mismatch");
  require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"canonical replay checkpoint mismatch");
  require(ana::runtime::checkpoint_hash(orchestrator.checkpoint())==final_hash,"replay checkpoint hash mismatch");
+ store.insert({"f3","entity-z","born_in","accra","evidence-3",1,1,std::nullopt,std::nullopt});
+ store.insert({"f4","entity-z","born_in","kumasi","evidence-4",2,2,std::nullopt,std::nullopt});
+ const auto before_conflict=memory.snapshot();ana::relational::RetrievalQuery conflict_query;conflict_query.subject="entity-z";conflict_query.predicate="born_in";conflict_query.as_of=3.0;
+ bool conflict_failed=false;try{orchestrator.process({"cycle-conflict",{{1.0},2.0,2.0},"cfg-v1",7},{"obs-conflict","source-1",{{1.0},2.0,2.0},{0.5}},conflict_query);}catch(const ana::runtime::Error&){conflict_failed=true;}
+ require(conflict_failed,"orchestrator silently accepted a relational conflict");require(memory.state().time==before_conflict.state.time,"conflicting cycle did not roll back temporal state");
+ const auto conflict_checkpoint=orchestrator.checkpoint();require(conflict_checkpoint.has_last_trace&&conflict_checkpoint.last_trace.retrieval_status==ana::relational::RetrievalStatus::Conflict&&conflict_checkpoint.last_trace.relational_conflicts.size()==1,"conflict status was not retained in cycle trace");
  const auto before=memory.snapshot();ThrowingProcessor throwing;ana::runtime::LearningDisabledOrchestrator failing(memory,store,throwing,1);bool failed=false;
  try{failing.process({"cycle-fail",{{0.0},2.0,2.0},"cfg-v1",7},{"obs-fail","source-1",{{0.0},2.0,2.0},{0.5}},q);}catch(const std::runtime_error&){failed=true;}
  require(failed,"expected downstream failure not raised");require(memory.state().time==before.state.time&&memory.state().u==before.state.u&&memory.state().chi==before.state.chi,"failed cycle did not roll back temporal state");

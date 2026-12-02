@@ -15,9 +15,12 @@ CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const
  const auto before=temporal_.snapshot();
  try{
   if(options.use_temporal)temporal_.advance(o.features);
-  const auto facts=options.use_relational?relations_.Retrieve(q):std::vector<relational::RelationFact>{};
+  const auto retrieval=options.use_relational?relations_.Query(q):relational::RetrievalResult{};
+  const auto& facts=retrieval.facts;
   const auto stats=options.use_relational?relations_.Inspect():relational::StoreStats{};
+  trace.retrieval_status=retrieval.status;trace.relational_conflicts=retrieval.conflicts;
   for(const auto& fact:facts)trace.retrieved_fact_ids.push_back(fact.id);
+  if(retrieval.status==relational::RetrievalStatus::Conflict)throw Error(ErrorCode::ComponentFailure,"relational functional-predicate conflict");
   neural::NeuralOutput output;
   if(options.use_neural){
    neural::NeuralInput input;input.values.reserve(2*feature_dimension_+2);
@@ -31,7 +34,7 @@ CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const
   CycleResult result;result.cycle_id=c.cycle_id;
   if(options.use_temporal)result.temporal_readout=temporal_.readout();
   trace.temporal_readout=result.temporal_readout;
-  result.retrieved_facts=facts;result.neural_output=std::move(output);result.trace=trace;
+  result.retrieved_facts=facts;result.neural_output=std::move(output);result.retrieval_status=retrieval.status;result.relational_conflicts=retrieval.conflicts;result.trace=trace;
   result.relational_fact_count=stats.fact_count;result.active_fact_count=stats.active_count;
   result.temporal_executed=options.use_temporal;result.relational_executed=options.use_relational;result.neural_executed=options.use_neural;
   last_processing_time_=c.clocks.processing_time;last_trace_=trace;has_last_trace_=true;return result;

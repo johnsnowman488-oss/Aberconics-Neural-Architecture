@@ -17,6 +17,8 @@ struct CycleTrace {
  std::vector<double> observation_features, temporal_readout, neural_input, neural_output;
  std::vector<std::string> retrieved_fact_ids;
  relational::RetrievalQuery relational_query;
+ relational::RetrievalStatus retrieval_status=relational::RetrievalStatus::NoResult;
+ std::vector<std::pair<std::string,std::string>> relational_conflicts;
  bool temporal_executed=true, relational_executed=true, neural_executed=true;
  std::string error;
 };
@@ -25,6 +27,8 @@ struct CycleResult {
  std::vector<double> temporal_readout;
  std::vector<relational::RelationFact> retrieved_facts;
  neural::NeuralOutput neural_output;
+ relational::RetrievalStatus retrieval_status=relational::RetrievalStatus::NoResult;
+ std::vector<std::pair<std::string,std::string>> relational_conflicts;
  CycleTrace trace;
  std::size_t relational_fact_count=0,active_fact_count=0;
  bool temporal_executed=true,relational_executed=true,neural_executed=true;
