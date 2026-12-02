@@ -32,6 +32,7 @@ struct RelationSchema {
     std::map<std::pair<std::string, std::string>, std::string> compositions;
     std::set<std::string> functional_predicates;
 
+    void validate() const;
     std::string inverse_of(const std::string& predicate) const;
     std::string composition_of(const std::string& left, const std::string& right) const;
 };
