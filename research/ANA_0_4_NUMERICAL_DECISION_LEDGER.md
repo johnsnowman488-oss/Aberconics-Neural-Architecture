@@ -498,3 +498,32 @@ ANA-0.4 can be marked complete when:
 - Experiment protocol policy: `AGENTS.md`
 
 This ledger is the ANA-0.4 decision companion to the mathematical audit. If a later derivation or test changes a decision, append a superseding decision with its evidence; do not silently rewrite the historical record.
+
+
+## Stage D.1 stability-boundary decision — 2026-12-02
+
+**Evidence:** N-18/N-19/N-20 are recorded in `research/ANA_0_4_STAGE_D1_PROTOCOL.md`; all raw CSV artifacts and digests are recorded there. Final push run #54 and PR run #55 passed all nine independent jobs.
+
+### Exact two-level input-driven boundary
+
+For a feature mode of the symmetric projection with eigenvalue p, set beta=alpha*p. In the symmetric two-level mode, the unit-eigenvalue condition is
+[
+\lambda=\beta\left(1+\sum_c\frac{w_c}{\gamma_c}\right).
+]
+Therefore
+[
+\alpha_{crit}=\frac{\lambda}{p(1+\sum_cw_c/\gamma_c)}.
+]
+For gamma={0.25,0.5,1,2}, equal weights and total gain W, the sum is 1.875W and lambda=0.4, so alpha_crit=0.4/[p(1+1.875W)]. The bisection results matched this formula to approximately 1e-11. This is an exact boundary for the declared two-level linear coupling convention, not a universal ANA hierarchy limit.
+
+### Working safeguards
+
+- Preserve both memory modes and their source/sign/update-order semantics.
+- Keep kernel weights non-negative and rates strictly positive; hold W fixed in primary matched comparisons.
+- Do not enable unrestricted input-driven bidirectional coupling. For the declared two-level model, enforce a strict margin below the derived alpha_crit and verify rho(M)<1 for each actual configuration. No universal margin is frozen.
+- Negative-feedback mode remained stable in the sampled grid through W=512 and alpha=1, but no unlimited-gain claim is made.
+- Do not impose an absolute state/trace ceiling without task/input scaling. Instrument norms/maxabs and reject non-finite updates; do not silently clip/reset.
+- Keep h*gamma_max<=0.1 and T_ref=5/gamma_min provisional; absolute simulation time and timestep margin remain task-calibration questions.
+- Resource results remain microbenchmarks, not production sizing.
+
+**Decision:** the declared two-level linear model has a well-supported local stability boundary. The complete ANA operating envelope is not sufficiently supported for broad hierarchy/learning integration. ANA-0.4 remains IN_PROGRESS; ANA-0.5 remains BLOCKED; ANA-E1 remains NOT_AUTHORISED.

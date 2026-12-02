@@ -14,14 +14,14 @@
 
 | ID | Topic | Question / obligation | Required evidence | Status |
 |---|---|---|---|---|
-| M-001 | Mori–Zwanzig | Which projection, unresolved variables and closure assumptions yield the memory equation used by the chosen SOE implementation? | Exact equations, assumptions, derivation/reference | OPEN |
-| M-002 | SOE approximation | Under what conditions are fitted weights and decay rates positive, and what approximation error is controlled? | Fit constraints, domain, error metric and tests | OPEN |
-| M-003 | Complete monotonicity | Does the kernel representation satisfy the required positivity/complete-monotonicity conditions, and which transformations preserve them? | Theorem or explicit counterexample/domain | OPEN |
-| M-004 | Time stepping | What stability and error conditions apply to the actual discrete augmented-state update? | Discrete update derivation and numerical tests | OPEN |
-| M-005 | Coupling stability | What bounds apply to the implemented bottom-up/top-down coupling, including normalization and forcing? | Exact coupled equations, Jacobian/spectral or Lyapunov analysis as appropriate | OPEN |
-| M-006 | Compression/coarsening | Under which assumptions do kernel convolution, channel merging or hierarchy compression preserve positivity and approximation bounds? | Operation-specific derivation and tests | OPEN |
-| M-007 | Neural/dynamical interface | What are the dimensions, units, normalization, gradient boundaries and update frequencies at the interface? | Interface contract and dimensional analysis | OPEN |
-| M-008 | Learning horizons | Is any proposed relation between SOE timescales and discount/TD horizons derived, empirically useful, or merely a heuristic? | Derivation or controlled experiment | OPEN |
+| M-001 | Mori–Zwanzig | Which projection, unresolved variables and closure assumptions yield the memory equation used by the chosen SOE implementation? | Exact equations, assumptions, derivation/reference | OPEN — no ANA-specific projection/closure supplied |
+| M-002 | SOE approximation | Under what conditions are fitted weights and decay rates positive, and what approximation error is controlled? | Fit constraints, domain, error metric and tests | OPEN — no target kernel/fitter/error domain specified |
+| M-003 | Complete monotonicity | Does the kernel representation satisfy the required positivity/complete-monotonicity conditions, and which transformations preserve them? | Theorem or explicit counterexample/domain | CLOSED for finite positive SOE representation only |
+| M-004 | Time stepping | What stability and error conditions apply to the actual discrete augmented-state update? | Discrete update derivation and numerical tests | PARTIALLY_CLOSED — exact linear-map criterion and declared cases verified; task-wide timestep margin open |
+| M-005 | Coupling stability | What bounds apply to the implemented bottom-up/top-down coupling, including normalization and forcing? | Exact coupled equations, Jacobian/spectral or Lyapunov analysis as appropriate | PARTIALLY_CLOSED — exact two-level linear additive family analysed; general hierarchy remains open |
+| M-006 | Compression/coarsening | Under which assumptions do kernel convolution, channel merging or hierarchy compression preserve positivity and approximation bounds? | Operation-specific derivation and tests | DEFERRED — no compression/coarsening in ANA-0 baseline |
+| M-007 | Neural/dynamical interface | What are the dimensions, units, normalization, gradient boundaries and update frequencies at the interface? | Interface contract and dimensional analysis | DEFERRED — neural processor/interface not yet implemented |
+| M-008 | Learning horizons | Is any proposed relation between SOE timescales and discount/TD horizons derived, empirically useful, or merely a heuristic? | Derivation or controlled experiment | DEFERRED — learning disabled in current reference path |
 
 ## Audit procedure
 
@@ -101,3 +101,56 @@ The two-level vector-coupling map matched its direct update to floating-point ro
 Resource measurements over 36 C/D/L configurations gave maximum current state/trace payload 557,056 bytes, maximum 80-snapshot payload 44,564,500 bytes, and peak process RSS about 47.8 MiB. Timing remains runner-dependent.
 
 **Audit consequence:** M-005 remains OPEN. Do not freeze an absolute magnitude limit, general gain ceiling or general coupling ceiling from this campaign. Further work should derive a weighted-norm/spectral criterion and refine the boundary around input-driven bidirectional coupling. Resource accounting should be repeated with realistic sequence lengths and actual hierarchy/relational/neural components before production sizing.
+
+
+## ANA-0.4 Stage D.1 audit closure review — 2026-12-02
+
+### M-003 — complete monotonicity of the represented kernel: CLOSED (scoped)
+
+For the finite SOE representation
+[
+K(t)=\sum_{c=1}^{C}w_c e^{-\gamma_c t},\qquad
+w_c\geq0,\quad \gamma_c>0,
+]
+[
+(-1)^n K^{(n)}(t)=\sum_{c=1}^{C}w_c\gamma_c^n e^{-\gamma_c t}\geq0
+\quad(t\geq0, n=0,1,\ldots).
+]
+Thus the represented kernel is completely monotone and non-negative under the declared parameter domain. The property is preserved by non-negative linear combinations, positive amplitude scaling, positive time rescaling (which rescales each rate by a positive factor), and exact merging of channels with identical rates by summing their weights. Replacing distinct rates with one averaged rate is not exact and has no approximation guarantee from this result. This closes the property of the finite positive SOE representation; it does not prove that an unknown physical/Mori–Zwanzig kernel is completely monotone or well approximated by a particular SOE fit. Fit quality remains M-002.
+
+### M-004 — discrete time stepping: PARTIALLY CLOSED
+
+For an isolated Euler decay multiplier (1-h\gamma), asymptotic stability requires (0<h\gamma<2); non-alternating homogeneous decay requires (0<h\gamma\leq1). The state-leak multiplier has the analogous condition with \(\lambda\). First-order convergence was observed in N-04 and N-11 for their declared cases. For any fixed finite-dimensional linear homogeneous discrete map (z_{n+1}=Mz_n), asymptotic stability is equivalent to \(\rho(M)<1\). N-18 computed the spectrum of the declared 40-dimensional two-level reference map via exact feature-modal decomposition and a converged shifted-QR solver. This does not determine a task-wide timestep margin, validate arbitrary nonlinear/time-varying dynamics, or calibrate the absolute time unit. The candidate \(h\gamma_{max}\leq0.1\) remains provisional.
+
+### M-005 — two-level vector coupling: PARTIALLY CLOSED
+
+For the declared symmetric two-level coupling, a feature mode of the projection with eigenvalue \(p\) has cross-level coefficient \(\beta=\alpha p\). With equal levels, zero external forcing, and input-driven trace source equal to cross-level context, a unit eigenvalue satisfies
+[
+\chi_c=\frac{\beta}{\gamma_c}u_{other},\qquad
+\lambda=\beta\left(1+\sum_c\frac{w_c}{\gamma_c}\right).
+]
+Therefore the positive symmetric-mode crossing is
+[
+\boxed{\alpha_{crit}=\frac{\lambda}{p\left(1+\sum_c w_c/\gamma_c\right)}}.
+]
+For the tested rates \(\{0.25,0.5,1,2\}\) and equal channel weights, \(\sum_cw_c/\gamma_c=1.875W\), giving \(\alpha_{crit}=0.4/[p(1+1.875W)]\). The 36-step bisection matched this expression to approximately \(10^{-11}\) across both projections and six gains. The signed-Hadamard/4 positive mode has \(p=0.5\), hence twice the critical alpha of identity projection.
+
+For negative-feedback mode, the corresponding symmetric-mode +1 crossing satisfies
+[
+\alpha_{+1}=\frac{\lambda+\sum_c w_c/\gamma_c}{p}.
+]
+This is a +1 eigenvalue crossing condition, not by itself a complete stability proof. The tested negative-feedback grid (W through 512, alpha through 1, both projections) remained spectrally stable. The input-driven grid contained 55 unstable bidirectional cells; the negative-feedback grid contained none. One-way coupling gives a block-triangular map, so its eigenvalues are independent of the one-way coupling coefficient, though transient amplification may still depend on it.
+
+These conclusions are exact/numerically verified only for the specified two-level, linear, common-pre-step, additive coupling family and the tested parameter domains. They do not close M-005 for arbitrary level graphs, nonlinear learned projections, time-varying coupling, different local parameters or adaptive hierarchy.
+
+### M-001, M-002 and M-006–M-008 — remaining scope
+
+- M-001 remains open: the upstream update equation is pinned, but no ANA-specific Mori–Zwanzig projection, unresolved-state definition or closure derivation has been supplied.
+- M-002 remains open: no target kernel, SOE fitting method, approximation interval or approximation-error budget is frozen.
+- M-006 is deferred until compression/coarsening is implemented.
+- M-007 is deferred until a neural processor and its dimensional/gradient/time interface are introduced.
+- M-008 is deferred until a learning mechanism and discount/TD horizon are in scope.
+
+### Operating-envelope decision
+
+The evidence is sufficient to characterize and exclude unstable regions of the declared two-level linear coupling model. It is not sufficient to freeze a universal ANA operating envelope. Absolute task-time calibration, the target kernel/fitting error, a task-scaled magnitude convention, timestep-margin refinement around the coupled boundary, and general multi-level/nonlinear coupling analysis remain outstanding. Do not promote the two-level critical curve into a universal architecture constant.

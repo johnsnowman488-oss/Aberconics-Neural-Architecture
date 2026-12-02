@@ -49,7 +49,19 @@ For one feature and one channel in homogeneous negative-feedback mode, define A 
 - N-07: compare direct implementation step with multiplication by this matrix.
 - N-08: exploratory gain sweep w = [0, 0.05, 0.2, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 512, 1024, 2048, 4096], recording spectral radius rho(M) and whether rho(M) < 1. No universal gain limit is implied.
 
-## Extended coupled validation — Stage B2 (N-09)\n\nThe next campaign adds 72 deterministic cells: channel counts C={1,2,4,8}, feature dimensions D={1,4,16}, three decay-rate layouts (geometric, linear and endpoint-alternating), and both preserved memory modes. Each cell holds total kernel gain W=0.8 fixed while distributing it equally across channels. A direct implementation step is checked against an independently assembled component-wise augmented update for every feature and trace. This is an implementation-parity test, not a multi-channel spectral-radius calculation or stability proof. The geometric/linear/alternating rate layouts share the same configured minimum and maximum rates for C>1; C=1 is the degenerate single-rate case.\n\n## Stage C — horizon, coupled refinement and long-run diagnostics (N-10 to N-12)\n\n- N-10 records T_ref=5/gamma_min and exp(-5), explicitly as the isolated unforced trace convention. The configured example uses gamma_min=0.25, gamma_max=2.0 and T_ref=20 simulation-time units; this is not a task-calibrated physical horizon.\n- N-11 compares both modes of the four-channel/four-feature coupled Euler update at h={0.05,0.025,0.0125}, over the same T_ref, against an independent RK4 integration of the corresponding continuous-time ODE. The reference RK4 step is h_ref=0.05/128. Error reduction is a numerical convergence diagnostic, not a coupled stability proof.\n- N-12 runs both modes for 16,000 Euler steps at h=0.05 (800 time units, 40 T_ref), recording peak/final state and trace magnitudes. A diagnostic bound of 100 catches gross divergence in this selected configuration; no clipping or state reset is performed. A pass does not establish global boundedness.\n\nAll new cases use the same C++17 reference and retain raw CSV output. The B2 and C jobs are separate concurrent CI jobs.\n\n## CI and raw artifacts
+## Extended coupled validation — Stage B2 (N-09)
+
+The next campaign adds 72 deterministic cells: channel counts C={1,2,4,8}, feature dimensions D={1,4,16}, three decay-rate layouts (geometric, linear and endpoint-alternating), and both preserved memory modes. Each cell holds total kernel gain W=0.8 fixed while distributing it equally across channels. A direct implementation step is checked against an independently assembled component-wise augmented update for every feature and trace. This is an implementation-parity test, not a multi-channel spectral-radius calculation or stability proof. The geometric/linear/alternating rate layouts share the same configured minimum and maximum rates for C>1; C=1 is the degenerate single-rate case.
+
+## Stage C — horizon, coupled refinement and long-run diagnostics (N-10 to N-12)
+
+- N-10 records T_ref=5/gamma_min and exp(-5), explicitly as the isolated unforced trace convention. The configured example uses gamma_min=0.25, gamma_max=2.0 and T_ref=20 simulation-time units; this is not a task-calibrated physical horizon.
+- N-11 compares both modes of the four-channel/four-feature coupled Euler update at h={0.05,0.025,0.0125}, over the same T_ref, against an independent RK4 integration of the corresponding continuous-time ODE. The reference RK4 step is h_ref=0.05/128. Error reduction is a numerical convergence diagnostic, not a coupled stability proof.
+- N-12 runs both modes for 16,000 Euler steps at h=0.05 (800 time units, 40 T_ref), recording peak/final state and trace magnitudes. A diagnostic bound of 100 catches gross divergence in this selected configuration; no clipping or state reset is performed. A pass does not establish global boundedness.
+
+All new cases use the same C++17 reference and retain raw CSV output. The B2 and C jobs are separate concurrent CI jobs.
+
+## CI and raw artifacts
 
 - Run: 46452198824
 - Commit: 94afe5723020d3b58322c46aaf2cc66752d6b0b7
@@ -106,3 +118,12 @@ See `research/ANA_0_4_STAGE_D_PROTOCOL.md` and `research/ANA_0_4_STAGE_D_CONFIGU
 ## Stage D results — 2026-12-02
 
 Stage D protocol and raw-artifact results are recorded in `research/ANA_0_4_STAGE_D_PROTOCOL.md`. Push run #28 (46787425597) and PR run #29 (46787434394) both passed all six independent jobs. The 288-cell vector-coupling map parity check passed; 24 cells satisfied the sufficient q<1 contraction criterion. A high-growth input-driven bidirectional case was observed at W=3.2, alpha=0.8. Resource measurements covered 36 C/D/L configurations. These findings remain diagnostic; M-005 and the general operating envelope remain open.
+
+
+## Stage D and D.1 consolidated evidence — 2026-12-02
+
+Stage D results are recorded in `research/ANA_0_4_STAGE_D_PROTOCOL.md`; Stage D.1 stability and refined-boundary results are in `research/ANA_0_4_STAGE_D1_PROTOCOL.md`. The full audit decision is in `research/ANA_0_4_EVIDENCE_CONSOLIDATION.md`.
+
+Final Stage D.1 push run #54 (46791303750) and PR run #55 (46791310590) both passed nine independent jobs. N-18 covered 432 spectral cells with all eigensolver runs converged; N-19 covered 80 trajectories; N-20 refined critical alpha/gain boundaries and extended the negative-feedback gain grid. The positive symmetric-mode input-driven threshold agrees with alpha_crit=lambda/[p(1+sum(w_c/gamma_c))]. For the declared gamma set and equal weights this is 0.4/[p(1+1.875W)].
+
+The local two-level linear boundary is now supported. No universal ANA operating envelope is frozen: M-001/M-002 remain open; M-003 is closed for the positive finite SOE representation; M-004/M-005 are partially closed; M-006–M-008 are deferred. ANA-0.4 remains IN_PROGRESS; ANA-0.5 remains BLOCKED; ANA-E1 remains NOT_AUTHORISED.

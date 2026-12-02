@@ -1,6 +1,6 @@
 # ANA Research Register
 
-**Snapshot:** 2026-11-30  
+**Snapshot:** 2026-12-02  
 **Register version:** 0.1
 
 | ID | Objective | Current status | Required output | Next decision |
@@ -8,7 +8,7 @@
 | ANA-0.1 | Establish governance and evidence lineage | IN_PROGRESS | Policy, decision register, branch/evidence registers | Approve operating rules |
 | ANA-0.2 | Audit HLG and Aberconics source evidence | COMPLETE | Detailed audit, pinned branch inventory, component reuse and licence status | Proceed to architecture contracts |
 | ANA-0.3 | Specify architecture responsibilities and interfaces | COMPLETE (proposed contract) | Architecture specification, alternatives, ownership and interface contracts | Proceed to mathematical audit; retain architecture choice as open |
-| ANA-0.4 | Audit mathematics required by initial implementation | IN_PROGRESS — horizon convention recorded; numerical verification outstanding | Discrete update derivation, parameter domain, operating-envelope decisions, numerical tests and coupling bounds | Calibrate absolute reference duration to task cadence; verify exact update and derive tested numerical limits |
+| ANA-0.4 | Audit mathematics required by initial implementation | IN_PROGRESS — Stages A–D.1 passed for declared reference systems; M-001/M-002 remain open and M-006–M-008 deferred | Consolidated derivations, tested two-level stability boundary, scoped operating-envelope decision and remaining prerequisites | Resolve projection/SOE-fit provenance and task-time calibration before broad integration |
 | ANA-0.5 | Establish minimal C++ engineering substrate | BLOCKED ON ANA-0.4 | C++17 build, tests, diagnostics, minimal pinned integration spike | Verify adapter contract before dependency pin |
 | ANA-0.6 | Establish reproducible experiment harness | NOT_STARTED | Task/config schema, runner, artifacts, metrics | Authorise E1 protocol |
 | ANA-E1 | Evaluate structured execution and capability boundaries | NOT_AUTHORISED | Frozen experiment and report | Decide whether to introduce learning |
@@ -139,3 +139,16 @@ Existing memory equations and production reference implementation are unchanged;
 - N-16 verified assembled-map parity to 5.56e-17 across 288 cells. q<1 certified contraction in only 24 input-driven, W=0.2, alpha<=0.2 cells. High input-driven bidirectional coupling produced a peak of 2.46803e11 for identity projection, W=3.2, alpha=0.8. Negative-feedback cells remained finite in this sweep but were not norm-certified.
 - N-17 measured 36 configurations; maximum state/trace payload 557,056 bytes, retained 80-snapshot payload 44,564,500 bytes, peak RSS about 47.8 MiB. Throughput is noisy and runner-specific.
 - The experiment identifies a concrete coupling-risk region but does not establish a universal coupling/gain envelope. M-005 remains OPEN; ANA-0.4 IN_PROGRESS; ANA-0.5 BLOCKED; ANA-E1 NOT_AUTHORISED.
+
+
+## ANA-0.4 Stage D.1 stability-boundary and audit review — 2026-12-02
+
+- Protocol: `research/ANA_0_4_STAGE_D1_PROTOCOL.md`; consolidated evidence: `research/ANA_0_4_EVIDENCE_CONSOLIDATION.md`.
+- Final Stage D.1 code and full A–D.1 workflow head: `feee83ec86b492f213d2bd382c85fabf201fda70`.
+- Push run #54 [46791303750](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/46791303750) and PR run #55 [46791310590](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/46791310590) both passed all nine independent jobs.
+- N-18: 432 coupled spectral cells, all eigenvalue solves converged. Spectral radii ranged 0.99642017–1.01527382. There were 55 unstable input-driven bidirectional cells and no unstable negative-feedback cells in the declared grid. Weighted infinity contraction was certified in 154 cells; the conservative weighted-Euclidean upper bound certified 24. These certificates are sufficient conditions only.
+- N-19: 80 zero-forcing trajectories, up to 50,000 steps. Input-driven bidirectional trajectories agreed with the spectral classification (39/40 unstable); 29 reached the diagnostic 1e100 stop threshold. All 40 negative-feedback trajectories remained finite and spectrally stable in this grid.
+- N-20: 36-step bisection and 100,000-step bracketing trajectories located the input-driven bidirectional boundary. For the declared rate distribution, `sum(w_c/gamma_c)=1.875 W`; the measured critical curve agrees with `alpha_crit=0.4/[p(1+1.875 W)]` to approximately 1e-11, where p=1 for identity and p=0.5 for the positive signed-Hadamard mode. The negative-feedback gain grid covered W through 512 and alpha through 1; all 80 points remained spectrally stable, but this is not a universal gain proof.
+- The exact analytic boundary is restricted to the declared two-level, equal-level, linear additive coupling family. M-005 is PARTIALLY_CLOSED for that family, not closed for arbitrary hierarchy or nonlinear coupling.
+- Audit disposition: M-003 CLOSED for finite positive SOE sums; M-004 PARTIALLY_CLOSED for the tested discrete reference maps; M-005 PARTIALLY_CLOSED for the declared two-level linear family; M-001 and M-002 remain OPEN; M-006, M-007 and M-008 are DEFERRED until compression, neural interfaces and learning are introduced.
+- Decision: no universal ANA operating envelope is frozen. The local two-level linear boundary is now well supported; the full architecture envelope is not. ANA-0.4 remains IN_PROGRESS, ANA-0.5 remains BLOCKED pending remaining scope/task calibration, and ANA-E1 remains NOT_AUTHORISED.
