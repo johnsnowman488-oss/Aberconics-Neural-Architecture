@@ -26,6 +26,19 @@ void validate_event(const RelationEvent& event) {
 }
 }
 
+void RelationSchema::validate() const {
+    for (const auto& item : inverses) {
+        require_name(item.first, "inverse predicate");
+        require_name(item.second, "inverse target predicate");
+    }
+    for (const auto& item : compositions) {
+        require_name(item.first.first, "left composition predicate");
+        require_name(item.first.second, "right composition predicate");
+        require_name(item.second, "composition result predicate");
+    }
+    for (const auto& item : functional_predicates) require_name(item, "functional predicate");
+}
+
 std::string RelationSchema::inverse_of(const std::string& predicate) const {
     const auto found = inverses.find(predicate);
     if (found == inverses.end()) throw std::invalid_argument("no inverse semantics declared for predicate");
@@ -87,7 +100,9 @@ RelationEventView::RelationEventView(std::vector<RelationEvent> events)
     : events_(std::move(events)) {}
 const std::vector<RelationEvent>& RelationEventView::events() const noexcept { return events_; }
 
-RelationalGraph::RelationalGraph(RelationSchema schema) : schema_(std::move(schema)) {}
+RelationalGraph::RelationalGraph(RelationSchema schema) : schema_(std::move(schema)) {
+    schema_.validate();
+}
 
 RelationEvent RelationalGraph::insert(RelationEvent event) {
     validate_event(event);
