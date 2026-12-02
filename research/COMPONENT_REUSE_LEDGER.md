@@ -1,7 +1,7 @@
 # ANA Component Reuse and Provenance Ledger
 
 **Version:** 0.1  
-**Status:** Investigation only; no upstream implementation is yet an accepted dependency.
+**Status:** Mixed disposition. HLG relational semantics are authorised for scoped GPL-3.0 reuse; Aberconics vector-memory source has been audited and ANA maintains an independently authored/reference-equivalent implementation. No external runtime library is currently linked.
 
 | Component/source | Candidate capability | Source snapshot | Current assessment | Required before reuse |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@
 | Aberconics hierarchical MIN | Multiple timescales, hierarchy and coupling | Same | Candidate for later ANA hierarchy; not required for initial flat prototype | Cross-level influence, stability, ablation, resource profile |
 | Aberconics C ABI | Stable integration boundary | Same | Candidate integration surface | ABI ownership/lifetime, error handling, versioning, thread safety |
 | Aberconics M4 persistent hierarchy | Persistent hierarchy handles, multi-level forcing, checkpoint/restore | Branch `m4/persistent-hierarchy-abi-contract`, `93bb57259500cac9c76d954cc233ca60af1cab7f`, PR #11 | Unmerged branch; claims not accepted | Review full diff, CI, tests, benchmark protocol, ABI lifecycle and branch merge status |
-| HLG leptograph/relational structures | Typed relational organisation, identity, context, composition, provenance | HLG branches individually pinned in branch ledger | Architecturally relevant; code reuse not cleared | Establish licence; audit representation, mutation semantics, provenance and task evidence |
+| HLG leptograph/relational structures | Typed relational organisation, identity, context, composition, provenance | HLG main licence merge 2e484b162e00ca2d99a9352093c69ddcd136f5f3 | Scoped GPL-3.0 reuse authorised; first ANA C++ semantics port is in progress | Preserve notices; verify selected contributors' authority; pin exact source commit for copied implementation |
 | HLG HLA/HLB | Alternative temporal/relational memory arrangements | Stacked H0/H1 branches | Research hypotheses and branch evidence | Reconstruct full dependency chain; distinguish replay and no-replay conditions |
 | HLG learning mechanisms | Prediction, error attribution, SOE eligibility, consolidation | H1 branches | Not required for initial no-learning baseline | Audit mechanism equations, protocol and runtime integration separately |
 
@@ -94,3 +94,13 @@ Initial reuse scope:
 - HLG src/rgm/leptograph/m0.py–m2.py: directed routing/composition and operator diagnostics are relevant later; not required in the first relational-store spike.
 
 ANA implements the runtime in C++17 rather than introducing a Python runtime dependency. The first implementation uses HLG semantics as a narrow port/design basis and preserves attribution in THIRD_PARTY_NOTICES.md. Pin HLG main licence baseline at merge commit 2e484b162e00ca2d99a9352093c69ddcd136f5f3; record the exact later source commit used if implementation source changes.
+
+
+## Current ANA-0.5 source disposition — 2026-12-02
+
+| Source | Exact source pin | ANA disposition |
+|---|---|---|
+| Aberconics gfe::digital | 48228f8c326c0e8546855eb898d374453d705b77 | API/equations audited. ANA's ana_memory is a separately maintained implementation of the same explicit-Euler vector update contract with additional non-negative-weight validation. SoeTemporalAdapter wraps ANA code; no upstream binary/library dependency is linked yet. |
+| HLG relational semantics | GPL-3.0 licence merge 2e484b162e00ca2d99a9352093c69ddcd136f5f3; selected relation source requires its own exact source pin before source copying | Scoped reuse authorised. Current relational store is an ANA C++ implementation of selected semantics, not a wholesale HLG import. Preserve attribution and provenance checks. |
+
+Older table rows are historical audit findings. This current disposition governs present work. Licence authorisation does not mean source was copied or that every HLG contributor's rights have been independently verified.
