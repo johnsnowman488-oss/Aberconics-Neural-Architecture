@@ -264,3 +264,8 @@ ANA-0.6 then builds the experiment runner, task/config schema, seed/control mana
 - Added the `ana_runtime_core` library and `ANA_05_Runtime_Contracts` CTest target to CMake.
 - Added dedicated CI workflow `.github/workflows/ana-05-runtime-contracts.yml`. Runs #46889942843 and #46889969617 were created; the first completed SUCCESS, the second was still running at the time of this record. Both configured and built all targets successfully. Do not claim the second run's test outcome until inspected.
 - This is only the first contract scaffold. It does not yet import HLG source, implement the SOE adapter, implement the residual MLP, or provide the complete orchestrator. No ANA-0.5 exit criterion is yet claimed complete.
+
+
+### CI status correction — 2026-12-02
+
+Run #46889969617, using the Debug configuration with assertions enabled, completed SUCCESS: CMake configuration, all-target build and CTest all passed. Run #46889942843 also completed SUCCESS under the initial Release configuration. The later documentation commits triggered runs #46890226744 and #46890244387; their CMake configuration and all-target builds passed, while CTest was still running at the last inspection. The Debug success is the authoritative first validation of the runtime-contract test slice.
