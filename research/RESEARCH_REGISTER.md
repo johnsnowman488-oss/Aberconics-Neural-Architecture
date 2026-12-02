@@ -17,14 +17,14 @@
 
 | WP | Work package | Initial status | Acceptance evidence |
 |---|---|---|---|
-| WP-01 | Shared contracts/runtime skeleton | IN_PROGRESS | Stable IDs/clocks/dimensions, explicit errors and state ownership |
-| WP-02 | SOE temporal adapter | IN_PROGRESS | Mode parity, deterministic step, snapshot/restore, invalid-input rejection |
+| WP-01 | Shared contracts/runtime skeleton | IMPLEMENTED — INITIAL; CI PENDING | Stable IDs/clocks/dimensions, typed errors and explicit cycle boundary; expanded API/transaction coverage pending |
+| WP-02 | SOE temporal adapter | IMPLEMENTED — INITIAL; CI PENDING | Adapter wraps ANA-owned vector SOE step; mode parity, snapshot/restore and dt*gamma guardrail tests pending CI |
 | WP-03 | HLG relational integration | SPIKE IMPLEMENTED | Typed append-only facts, schema-governed composition, provenance/revision/trace tests |
 | WP-04 | Residual-MLP neural interface | SPIKE IMPLEMENTED | Replaceable interface, deterministic forward pass, residual path and validation tests |
-| WP-05 | Learning-disabled orchestrator | PLANNED | One accepted cycle, atomic failure, no parameter/state cross-ownership |
+| WP-05 | Learning-disabled orchestrator | IMPLEMENTED — INITIAL; CI PENDING | Read-only relation retrieval, temporal advance, bounded numeric context summary, frozen neural inference and rollback test pending CI |
 | WP-06 | Observability and state control | PLANNED | Canonical snapshots, traces, replay and component diagnostics |
-| WP-07 | Influence and ablation tests | PLANNED | Predeclared component perturbation and ablation effects |
-| WP-08 | Hardening and research records | PLANNED | Sanitizers, resource measurements, pinned dependencies and aligned docs |
+| WP-07 | Influence and ablation tests | PLANNED | Seven subsystem combinations plus one-factor perturbations and state-isolation evidence |
+| WP-08 | Hardening and research records | PLANNED | Sanitizers, resource measurements, package/install smoke, dependency/licence audit and aligned docs |
 
 ## ANA-0.5 CI campaigns
 
@@ -240,3 +240,12 @@ Branch research/ana-0-5-integrated-architecture contains the SOE fitter and nega
 ### Progression gate
 
 ANA-0.6 remains NOT_STARTED until the full ANA-0.5 entry gate is satisfied at a single identifiable commit. E1 remains NOT_AUTHORISED.
+
+
+### ANA-0.5 reconciliation and implementation increment — 2026-12-02
+
+- CI-01 run 46891758538 completed SUCCESS: C++17 configure, all-target build and current regression suite. CI-03 and CI-04 also SUCCESS on head f09b8dc43cc9a179a4241a14de26a32fb9eee649.
+- Upstream vector-memory source audited at Aberconics Framework commit 48228f8c326c0e8546855eb898d374453d705b77 (code/c++ core/include/gfe/gfe_digital_memory.hpp and code/c++ core/src/gfe_digital_memory.cpp). ANA's ana_memory is an independently maintained C++17 implementation of the same discrete vector update structure with ANA-specific non-negative-weight validation. WP-02 wraps this ANA-owned implementation; no upstream library is linked or vendored.
+- Initial WP-01/WP-02/WP-05 code adds shared identity/clock validation, a temporal adapter with capture/restore and provisional dt*gamma_max<=0.1 guardrail, and a learning-disabled read-only orchestrator. Its first relational-to-neural context is a bounded numeric summary (retrieval count and active fact count), not a semantic embedding of fact contents.
+- Reference cycle visibility: relational queries see the committed pre-cycle store; the current cycle performs no fact writes. Temporal state is rolled back if downstream neural inference fails. Cross-store atomic writes remain out of scope until designed and tested.
+- Implementation commit e47c5fc44d1fb15b7ebe889e483708afd853f76e is not accepted until its CI passes. No WP completion or ANA-0.6 entry is claimed.
