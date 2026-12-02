@@ -51,11 +51,11 @@ Define canonical serialisation for config, SOE state, relational facts/activatio
 Acceptance: snapshot round-trip; replay identical state/output; trace includes component inputs/outputs and errors without leaking hidden labels; deterministic hash stable across repeated runs on supported toolchain.
 
 ### WP-07 — Component influence and ablation
-Predeclare controlled probes: remove temporal readout, suppress relational context, replace neural output with deterministic passthrough, and perturb each component independently.
+Predeclare the seven subsystem configurations: relational only, temporal only, neural only, relational+temporal, relational+neural, temporal+neural, and full ANA. Add controlled probes: remove temporal readout, suppress relational context, replace neural output with deterministic passthrough, and perturb each component independently.
 Acceptance: each intended pathway has a measurable, directionally interpretable effect on its dependent output; unrelated state remains unchanged; no component is credited for an effect it does not mediate. These are mechanism diagnostics, not task-level capability results.
 
 ### WP-08 — Hardening and documentation
-Add sanitizers, resource counters, dependency/version manifest, GPL attribution, build instructions and synchronized research ledgers.
+Add sanitizers, resource counters, dependency/version manifest, GPL attribution, build/install/package smoke test, build instructions and synchronized research ledgers.
 Acceptance: warning-clean supported build; ASan/UBSan pass; report wall time, peak RSS and state/trace payload; exact upstream pins and licence notices; roadmap/register/ledger/interface docs agree.
 
 ## 4. Shared interface outline
@@ -80,7 +80,7 @@ Each campaign is a distinct named workflow job/test group. Independent campaigns
 | CI-06 | Full runtime | end-to-end learning-disabled cycle, transaction rollback | cycle traces and outputs |
 | CI-07 | Influence/ablation | component-on/off and one-factor perturbations | per-component influence table |
 | CI-08 | Resources | runtime, peak RSS, payload size, scaling over C/D and relation counts | machine-readable resource CSV |
-| CI-09 | Reproducibility/licensing | pinned deps, licence/notice audit, clean build, sanitizer checks | dependency manifest, notices, sanitizer logs |
+| CI-09 | Reproducibility/licensing | pinned deps, licence/notice audit, clean build, install/package smoke test, sanitizer checks | dependency manifest, notices, install manifest, sanitizer logs |
 
 Initial implementation spike activates CI-01, CI-03 and CI-04. CI-02 extends existing numerical campaigns; CI-05–CI-09 become mandatory before ANA-0.6 entry.
 
@@ -102,3 +102,12 @@ Entry unlocks ANA-0.6 harness development only. ANA-E1 still requires a separate
 ## 7. Research-policy controls
 
 Keep all runs versioned and attributable. Distinguish implementation, diagnostic, exploratory and confirmatory evidence. No task/test split leakage. Do not silently change frozen criteria. Preserve failures and superseded artifacts. CI success is not a scientific capability claim. Resource cost is measured separately from deployed cost.
+
+
+## 8.1 Reconciled execution policy and scope clarifications
+
+- Seven-condition ablation set: relational only; temporal only; neural only; relational+temporal; relational+neural; temporal+neural; full ANA. These are distinct named configurations, not a hidden matrix. Add one-factor perturbations within relevant configurations.
+- Reference cycle visibility: relational retrieval reads the committed pre-cycle store. The first integrated runtime performs no fact writes. Observation-derived writes, if later required, must be staged and atomically committed under a separately frozen policy.
+- Initial relational context boundary: the first orchestrator passes a bounded numeric summary to the frozen neural processor, while retrieval results remain separately exposed with evidence IDs. Counts are not a semantic encoding of relation content; claims about neural relational reasoning require a later explicit typed context encoder and tests.
+- WP-03 extension points: entity/context identity and grouping/routing semantics remain in architecture requirements. The first flat typed-fact store is not claimed to implement full leptograph operator parity.
+- CI-08/CI-09: packaging/install verification is required alongside resource measurement, dependency pinning, licence review and sanitizer evidence.
