@@ -72,3 +72,14 @@ add_executable(ana_temporal_adapter_tests tests/temporal_adapter_tests.cpp)
 target_link_libraries(ana_temporal_adapter_tests PRIVATE ana_temporal)
 add_test(NAME ANA_SOE_Adapter_Regression COMMAND ana_temporal_adapter_tests)
 target_link_libraries(ana_runtime_tests PRIVATE ana_checkpoint)
+
+add_executable(ana_ablation_tests tests/ablation_tests.cpp)
+target_link_libraries(ana_ablation_tests PRIVATE ana_orchestrator)
+add_test(NAME ANA_Seven_Condition_Ablation COMMAND ana_ablation_tests)
+add_executable(ana_resource_probe tests/resource_probe.cpp)
+target_link_libraries(ana_resource_probe PRIVATE ana_temporal)
+install(TARGETS ana_memory ana_relational ana_neural ana_temporal ana_orchestrator ana_checkpoint
+        EXPORT ANAArchitectureTargets
+        ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+install(DIRECTORY include/ DESTINATION include)
+install(EXPORT ANAArchitectureTargets NAMESPACE ANA:: DESTINATION lib/cmake/ANAArchitecture)

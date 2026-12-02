@@ -1,21 +1,11 @@
-name: ANA-0.5 Contracts and Runtime — Initial CI
+name: ANA-0.5 Contracts and Runtime — Acceptance Campaigns
 on:
   push:
     branches: [research/ana-0-5-contracts-runtime]
-    paths:
-      - 'CMakeLists.txt'
-      - 'include/**'
-      - 'src/**'
-      - 'tests/**'
-      - '.github/workflows/ana-05-contracts-runtime.yml'
+    paths: ['CMakeLists.txt','include/**','src/**','tests/**','.github/workflows/ana-05-contracts-runtime.yml','THIRD_PARTY_NOTICES.md','LICENSE']
   pull_request:
     branches: [main]
-    paths:
-      - 'CMakeLists.txt'
-      - 'include/**'
-      - 'src/**'
-      - 'tests/**'
-      - '.github/workflows/ana-05-contracts-runtime.yml'
+    paths: ['CMakeLists.txt','include/**','src/**','tests/**','.github/workflows/ana-05-contracts-runtime.yml','THIRD_PARTY_NOTICES.md','LICENSE']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,12 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - name: Build all targets
-        run: cmake --build build --parallel 2
-      - name: Run current regression suite
-        run: ctest --test-dir build --output-on-failure
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure
   ci-02-soe-regression:
     name: CI-02 — SOE adapter regression
     runs-on: ubuntu-latest
@@ -71,3 +58,42 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build -R 'ANA_Runtime_Contracts|ANA_SOE_Adapter_Regression|ANA_Relational_Contracts|ANA_Neural_Contracts' --output-on-failure
+  ci-07-influence:
+    name: CI-07 — seven-condition component influence and ablation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target ana_ablation_tests --parallel 2
+      - run: ctest --test-dir build -R ANA_Seven_Condition_Ablation --output-on-failure
+  ci-08-resources:
+    name: CI-08 — C/D resource measurements
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target ana_resource_probe --parallel 2
+      - run: ./build/ana_resource_probe build/ana_resources.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-resource-report
+          path: build/ana_resources.csv
+  ci-09-hardening:
+    name: CI-09 — sanitizers, install/package and licence audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Licence and notice presence
+        run: test -s LICENSE && test -s THIRD_PARTY_NOTICES.md && grep -q 'GPL-3.0' THIRD_PARTY_NOTICES.md
+      - name: Configure sanitizers
+        run: cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=address,undefined'
+      - name: Build and test under sanitizers
+        run: cmake --build build-asan --parallel 2 && ctest --test-dir build-asan --output-on-failure
+      - name: Install package
+        run: cmake -S . -B build-package -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PWD/stage && cmake --build build-package --parallel 2 && cmake --install build-package
+      - name: Verify installed headers and libraries
+        run: test -s stage/include/ana_orchestrator.hpp && test -s stage/include/ana_temporal.hpp && test -n "$(find stage/lib -type f)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-install-manifest
+          path: stage/
