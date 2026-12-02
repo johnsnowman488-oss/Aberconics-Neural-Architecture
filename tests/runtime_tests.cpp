@@ -1,4 +1,5 @@
 #include "ana_orchestrator.hpp"
+#include "ana_checkpoint.hpp"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -6,7 +7,7 @@ namespace {
 void require(bool b,const char*m){if(!b)throw std::runtime_error(m);}
 class ThrowingProcessor final:public ana::neural::NeuralProcessor{
 public:ana::neural::NeuralOutput process(const ana::neural::NeuralInput&)const override{throw std::runtime_error("deliberate downstream failure");}
- std::size_t input_dimension()const noexcept override{return 4;}std::size_t output_dimension()const noexcept override{return 1;}
+ std::size_t input_dimension()const noexcept override{return 4;}std::size_t output_dimension()const noexcept override{return 1;} const std::string& parameter_version()const noexcept override{static const std::string v="throw-v1";return v;}
 };
 ana::neural::ResidualMlp mlp(){ana::neural::ResidualMlpParameters p;p.input_dim=4;p.hidden_dim=2;p.output_dim=2;p.version="ana-0.5-fixed-test-v1";p.w1.assign(8,0);p.b1.assign(2,0);p.w2.assign(4,0);p.b2.assign(2,0);p.residual_projection={1,0,0,0,0,1,0,0};return ana::neural::ResidualMlp(std::move(p));}
 }
@@ -17,7 +18,13 @@ int main(){try{
  ana::relational::Store store;store.insert({"f1","entity-a","knows","entity-b","evidence-1",0,0,std::nullopt,std::nullopt});auto processor=mlp();
  ana::runtime::LearningDisabledOrchestrator orchestrator(memory,store,processor,1);
  ana::runtime::ExecutionContext ctx{"cycle-1",{{0.0},1.0,1.0},"cfg-v1",7};ana::runtime::Observation obs{"obs-1","source-1",{{0.0},1.0,1.0},{0.25}};ana::relational::RetrievalQuery q;q.subject="entity-a";
+ auto initial_checkpoint=orchestrator.checkpoint();
  auto result=orchestrator.process(ctx,obs,q);require(result.cycle_id=="cycle-1"&&result.retrieved_facts.size()==1,"orchestrator result mismatch");require(result.neural_output.parameter_version=="ana-0.5-fixed-test-v1","neural version missing");
+ auto final_checkpoint=orchestrator.checkpoint();const auto final_bytes=ana::runtime::canonical_checkpoint(final_checkpoint);
+ store.insert({"f2","entity-c","knows","entity-d","evidence-2",0,0,std::nullopt,std::nullopt});
+ orchestrator.restore(initial_checkpoint);require(store.Inspect().fact_count==1,"relational checkpoint did not restore store");
+ auto replay=orchestrator.process(ctx,obs,q);require(replay.neural_output.representation==result.neural_output.representation,"replay output mismatch");
+ require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"canonical replay checkpoint mismatch");
  const auto before=memory.snapshot();ThrowingProcessor throwing;ana::runtime::LearningDisabledOrchestrator failing(memory,store,throwing,1);bool failed=false;
  try{failing.process({"cycle-fail",{{0.0},2.0,2.0},"cfg-v1",7},{"obs-fail","source-1",{{0.0},2.0,2.0},{0.5}},q);}catch(const std::runtime_error&){failed=true;}
  require(failed,"expected downstream failure not raised");require(memory.state().time==before.state.time&&memory.state().u==before.state.u&&memory.state().chi==before.state.chi,"failed cycle did not roll back temporal state");

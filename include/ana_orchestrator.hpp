@@ -4,12 +4,27 @@
 #include "ana_runtime.hpp"
 #include "ana_temporal.hpp"
 namespace ana::runtime {
-struct CycleResult { std::string cycle_id; std::vector<double> temporal_readout; std::vector<relational::RelationFact> retrieved_facts; neural::NeuralOutput neural_output; std::size_t relational_fact_count=0; std::size_t active_fact_count=0; };
+struct CycleOptions { bool use_relational=true; bool use_temporal=true; bool use_neural=true; };
+struct CycleResult {
+ std::string cycle_id;
+ std::vector<double> temporal_readout;
+ std::vector<relational::RelationFact> retrieved_facts;
+ neural::NeuralOutput neural_output;
+ std::size_t relational_fact_count=0,active_fact_count=0;
+ bool temporal_executed=true,relational_executed=true,neural_executed=true;
+};
 class LearningDisabledOrchestrator {
 public:
+ struct Checkpoint { temporal::Snapshot temporal; relational::StoreSnapshot relational; std::string neural_parameter_version; double last_processing_time=-1.0; };
  LearningDisabledOrchestrator(temporal::TemporalProcessor&,relational::Store&,const neural::NeuralProcessor&,std::size_t expected_feature_dimension);
- CycleResult process(const ExecutionContext&,const Observation&,const relational::RetrievalQuery& query={});
+ CycleResult process(const ExecutionContext&,const Observation&,const relational::RetrievalQuery& query={},const CycleOptions& options={});
+ Checkpoint checkpoint() const;
+ void restore(const Checkpoint& checkpoint);
 private:
- temporal::TemporalProcessor& temporal_; relational::Store& relations_; const neural::NeuralProcessor& neural_; std::size_t feature_dimension_; double last_processing_time_=-1.0;
+ temporal::TemporalProcessor& temporal_;
+ relational::Store& relations_;
+ const neural::NeuralProcessor& neural_;
+ std::size_t feature_dimension_;
+ double last_processing_time_=-1.0;
 };
-} // namespace ana::runtime
+}
