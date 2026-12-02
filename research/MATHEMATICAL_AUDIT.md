@@ -90,3 +90,14 @@ N-13/N-14 examine amplitude response under both modes; no absolute state/trace t
 N-16 defines a bounded two-level additive context c_l=alpha P_(l<-j)u_j, ||P||_infinity<=1, computed from a common pre-step snapshot. Effective forcing is x_l+c_l. Input-driven mode uses it as trace source and state forcing; negative-feedback mode preserves the previous-local-state trace source and adds context only to state forcing. The homogeneous one-step matrix is assembled by basis evaluation and checked against direct update. Its induced infinity norm below one is sufficient contraction in the selected coordinate norm; a norm at or above one is inconclusive.
 
 N-17 records measured throughput, current state/trace payload, kernel/input payload, retained-history payload and process peak RSS over declared C/D/L configurations. Runtime is runner-dependent; RSS is cumulative process peak; payload estimates exclude allocator/object overhead. Stage D is exploratory/diagnostic and does not establish global boundedness or a universal operating envelope. M-005 remains open.
+
+
+### Stage D numerical evidence — 2026-12-02
+
+The Stage D push and PR workflows both passed six independent jobs and their raw D artifacts were inspected. Input/initial-condition sweeps confirmed scale-proportional magnitude response for the chosen linear reference, not universal magnitude limits. The gain sweep through W=12.8 remained finite for the declared finite horizon but did not identify a critical gain.
+
+The two-level vector-coupling map matched its direct update to floating-point roundoff over 288 cells. Its induced infinity norm was below one in 24 cells only, providing a sufficient contraction certificate for those specific cases. A high-growth counterexample occurred in input-driven identity-projection bidirectional coupling at W=3.2, alpha=0.8, reaching peak magnitude 2.46803e11 over 2,000 steps. This indicates a real coupling hazard in that tested extension. The norm bound being >=1 elsewhere is inconclusive, not proof of instability.
+
+Resource measurements over 36 C/D/L configurations gave maximum current state/trace payload 557,056 bytes, maximum 80-snapshot payload 44,564,500 bytes, and peak process RSS about 47.8 MiB. Timing remains runner-dependent.
+
+**Audit consequence:** M-005 remains OPEN. Do not freeze an absolute magnitude limit, general gain ceiling or general coupling ceiling from this campaign. Further work should derive a weighted-norm/spectral criterion and refine the boundary around input-driven bidirectional coupling. Resource accounting should be repeated with realistic sequence lengths and actual hierarchy/relational/neural components before production sizing.

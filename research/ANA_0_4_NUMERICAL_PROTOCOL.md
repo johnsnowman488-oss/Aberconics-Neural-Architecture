@@ -101,3 +101,8 @@ The provisional horizon T_ref = 5/gamma_min and timestep candidate h*gamma_max <
 ## Stage D campaign — 2026-12-02
 
 See `research/ANA_0_4_STAGE_D_PROTOCOL.md` and `research/ANA_0_4_STAGE_D_CONFIGURATIONS.json` for N-13 through N-17. Stage D adds magnitude, gain, bounded two-level vector coupling and resource investigations. Existing memory equations are unchanged. Two independent CI jobs retain raw CSV artifacts. Status pending CI/artifact review; no numerical limits are frozen.
+
+
+## Stage D results — 2026-12-02
+
+Stage D protocol and raw-artifact results are recorded in `research/ANA_0_4_STAGE_D_PROTOCOL.md`. Push run #28 (46787425597) and PR run #29 (46787434394) both passed all six independent jobs. The 288-cell vector-coupling map parity check passed; 24 cells satisfied the sufficient q<1 contraction criterion. A high-growth input-driven bidirectional case was observed at W=3.2, alpha=0.8. Resource measurements covered 36 C/D/L configurations. These findings remain diagnostic; M-005 and the general operating envelope remain open.

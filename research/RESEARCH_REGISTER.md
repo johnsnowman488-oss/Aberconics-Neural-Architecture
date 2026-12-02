@@ -129,4 +129,13 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 
 N-13/D-01 measures input-amplitude response; N-14/D-02 varies initial state/trace scale; N-15/D-03 sweeps total gain in both memory modes. N-16/D-04 defines a two-level bounded additive vector-coupling experiment with identity and signed-Hadamard projections, three directions, six alpha values, four fixed total gains and both modes. Its homogeneous one-step matrix is assembled from basis responses and checked against a deterministic direct-update probe. q<1 in the induced infinity norm is sufficient contraction in that coordinate norm; q>=1 is inconclusive. N-17/D-05 measures streaming runtime and payload memory over 36 feature/channel/level combinations, retained-history payload and process peak RSS.
 
-Existing memory equations and production reference implementation are unchanged; coupling is isolated to the experiment harness. CI/artifact review pending. No universal magnitude, gain or coupling limits are claimed.
+Existing memory equations and production reference implementation are unchanged; coupling is isolated to the experiment harness. Push run #28 (46787425597) and PR run #29 (46787434394) both passed all six independent jobs. Both D-dynamics and D-resource artifacts were downloaded and inspected; details and SHA-256 digests are recorded in the Stage D protocol. The observed input-driven bidirectional high-coupling growth is preserved as a counterexample, not filtered as a test failure. No universal magnitude, gain or coupling limits are claimed.
+
+
+### ANA-0.4 Stage D results review — 2026-12-02
+
+- N-13/N-14 showed proportional amplitude response in the declared linear tests; large absolute values reflect the chosen input/state units and do not define safe magnitude limits.
+- N-15 remained finite across W up to 12.8 for the declared 5,000-step cases; no gain transition was found.
+- N-16 verified assembled-map parity to 5.56e-17 across 288 cells. q<1 certified contraction in only 24 input-driven, W=0.2, alpha<=0.2 cells. High input-driven bidirectional coupling produced a peak of 2.46803e11 for identity projection, W=3.2, alpha=0.8. Negative-feedback cells remained finite in this sweep but were not norm-certified.
+- N-17 measured 36 configurations; maximum state/trace payload 557,056 bytes, retained 80-snapshot payload 44,564,500 bytes, peak RSS about 47.8 MiB. Throughput is noisy and runner-specific.
+- The experiment identifies a concrete coupling-risk region but does not establish a universal coupling/gain envelope. M-005 remains OPEN; ANA-0.4 IN_PROGRESS; ANA-0.5 BLOCKED; ANA-E1 NOT_AUTHORISED.
