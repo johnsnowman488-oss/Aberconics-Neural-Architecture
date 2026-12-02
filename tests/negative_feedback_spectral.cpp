@@ -30,20 +30,29 @@ Eig cubic_eigs(double p,double alpha){
  double a10=h,a11=1-h*gamma_[0],a20=h,a22=1-h*gamma_[1];
  double tr=a00+a11+a22;
  double b=(a00*a11-a01*a10)+(a00*a22-a02*a20)+(a11*a22);
- double det=a00*a11*a22-a00*a02*0.0-a01*a10*a22+a01*0.0*a20+a02*a10*0.0-a02*a11*a20;
- // The trace-state block has zeros at (1,2) and (2,1).
- const double c0=-det,c1=b,c2=-tr;
- auto f=[&](Z z){return ((z+c2)*z+c1)*z+c0;};
+ double det=a00*a11*a22-a01*a10*a22-a02*a11*a20;
+ // Characteristic polynomial z^3 + A*z^2 + B*z + C.
+ const double A=-tr,Bc=b,Cc=-det;
+ const double P=Bc-A*A/3.0;
+ const double Q=2.0*A*A*A/27.0-A*Bc/3.0+Cc;
+ const Z discriminant=Z(Q*Q/4.0,0.0)+Z(P*P*P/27.0,0.0);
+ const Z root_disc=std::sqrt(discriminant);
+ Z radicand=-Q/2.0+root_disc;
+ if(std::abs(radicand)<1e-28)radicand=-Q/2.0-root_disc;
+ Z u=std::abs(radicand)<1e-28?Z(0.0,0.0):std::pow(radicand,1.0/3.0);
+ Z v=std::abs(u)>1e-28?-P/(3.0*u):Z(0.0,0.0);
  const double pi=std::acos(-1.0);
- Z roots[3]={Z(1.0,0.0),std::polar(1.0,2*pi/3),std::polar(1.0,4*pi/3)};
- bool done=false;
- for(int it=0;it<2000;++it){double maxd=0;Z next[3];
-  for(int i=0;i<3;++i){Z den=1.;for(int j=0;j<3;++j)if(i!=j)den*=roots[i]-roots[j];if(std::abs(den)<1e-24)den+=Z(1e-12,1e-12);Z d=f(roots[i])/den;next[i]=roots[i]-d;maxd=std::max(maxd,std::abs(d));}
-  for(int i=0;i<3;++i)roots[i]=next[i];
-  if(maxd<1e-10){done=true;break;}
+ const Z omega=std::polar(1.0,2.0*pi/3.0);
+ Z roots[3]={u+v-A/3.0,omega*u+std::conj(omega)*v-A/3.0,
+             std::conj(omega)*u+omega*v-A/3.0};
+ double rho=0.0,im=0.0;
+ bool good=true;
+ for(Z z:roots){
+  const Z residual=((z+A)*z+Bc)*z+Cc;
+  if(!std::isfinite(z.real())||!std::isfinite(z.imag())||std::abs(residual)>1e-9)good=false;
+  if(std::abs(z)>rho){rho=std::abs(z);im=std::fabs(z.imag());}
  }
- double rho=0,im=0;for(Z z:roots)if(std::abs(z)>rho){rho=std::abs(z);im=std::fabs(z.imag());}
- return {rho,im,done};
+ return {rho,im,good};
 }
 Eig full_rho(double alpha){
  // B has the three distinct eigenvalues +1, 0, -1. Modal blocks share the
