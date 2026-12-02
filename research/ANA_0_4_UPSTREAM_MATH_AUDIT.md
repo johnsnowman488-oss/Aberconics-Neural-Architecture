@@ -90,3 +90,20 @@ The confusion is between pointwise products and time convolution: the pointwise 
 - M-006: OPEN/BLOCKED — upstream convolution-preserves-CM claim refuted by counterexample.
 - M-007: DEFERRED — neural interface not yet implemented.
 - M-008: DEFERRED — learning/TD horizon not in the current reference path.
+
+
+## 7. ANA negative-feedback and fitting correction — 2026-12-02
+
+The continuous-time negative-feedback Lyapunov correction above is retained. The D2C inequality lambda > sum(w_c/gamma_c) is not a necessary condition for the stated continuous-time Formulation B. The corrected proof applies only to that continuous-time linear subsystem with positive lambda, rates and weights.
+
+For the actual ANA discrete update, the newly updated traces are consumed by the state update. With A=diag(1-h gamma_c), the one-feature augmented map is
+
+M = [[1-h*lambda-h^2*sum(w_c), -h*w^T*A], [h*1^T, A]].
+
+Discrete asymptotic stability still requires rho(M)<1; continuous-time Lyapunov stability is not a substitute. For multiple levels, additive state-only context changes the state-state block and the full map must be reassembled and checked.
+
+An ANA-native C++17 positive-SOE reference fitter is added at include/ana_soe_fit.hpp. It validates positive finite rate bounds, constructs a positive log-spaced basis, projects NNLS weights onto the nonnegative orthant, prunes after fitting, and computes both training and held-out validation errors from the exact returned post-pruning parameters. The synthetic test is an implementation/diagnostic check, not a general approximation-error theorem. M-002 remains PARTIALLY_CLOSED until fit quality, convergence behaviour and target-kernel error budgets are evaluated on a declared task-relevant kernel family.
+
+The MIN_SOE time-convolution claim remains blocked. No convolution-based kernel composition, channel coarsening or renormalisation is introduced.
+
+See research/ANA_0_4_NEGATIVE_FEEDBACK_FOUNDATIONS_PROTOCOL.md for the new negative-feedback-only numerical campaign.
