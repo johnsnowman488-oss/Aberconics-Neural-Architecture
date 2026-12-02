@@ -1,8 +1,8 @@
 #include "ana_neural.hpp"
-#include <cassert>
 #include <cmath>
 #include <stdexcept>
 using namespace ana::neural;
+namespace { void require(bool condition,const char* message){if(!condition)throw std::runtime_error(message);} }
 int main() {
     ResidualMlpParameters p;
     p.input_dim=2; p.hidden_dim=3; p.output_dim=2; p.version="fixed-v1";
@@ -11,15 +11,15 @@ int main() {
     ResidualMlp model(p);
     NeuralInput in{{0.25,-0.5},{1,1}};
     auto a=model.process(in), b=model.process(in);
-    assert(a.representation==b.representation);
-    assert(a.representation[0]==0.25 && a.representation[1]==-0.5);
-    assert(a.parameter_version=="fixed-v1");
+    require(a.representation==b.representation,"fixed processor is not deterministic");
+    require(a.representation[0]==0.25 && a.representation[1]==-0.5,"residual identity path mismatch");
+    require(a.parameter_version=="fixed-v1","parameter version missing");
     in.available={1,0};
     auto masked=model.process(in);
-    assert(masked.representation[0]==0.25 && masked.representation[1]==0.0);
+    require(masked.representation[0]==0.25 && masked.representation[1]==0.0,"availability mask mismatch");
     bool rejected=false;
     try { model.process(NeuralInput{{1.0},{1}}); }
     catch(const std::invalid_argument&) { rejected=true; }
-    assert(rejected);
+    require(rejected,"invalid neural input was not rejected");
     return 0;
 }
