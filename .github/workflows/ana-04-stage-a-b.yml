@@ -69,6 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
       - run: ctest --test-dir build -R ANA_Stage_D_Resources --output-on-failure
       - if: always()
         uses: actions/upload-artifact@v4
