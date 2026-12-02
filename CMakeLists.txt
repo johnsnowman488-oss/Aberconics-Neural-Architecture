@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ana_04_numerical_core LANGUAGES CXX)
+project(aberconics_neural_architecture LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -26,3 +26,13 @@ target_link_libraries(ana_stage_d1 PRIVATE ana_memory)
 add_test(NAME ANA_Stage_D1_Spectral COMMAND ana_stage_d1 spectral ${CMAKE_BINARY_DIR}/stage_d1_spectral.csv)
 add_test(NAME ANA_Stage_D1_Trajectory COMMAND ana_stage_d1 trajectory ${CMAKE_BINARY_DIR}/stage_d1_trajectory.csv)
 add_test(NAME ANA_Stage_D1_Refinement COMMAND ana_stage_d1 refine ${CMAKE_BINARY_DIR}/stage_d1_refinement.csv)
+
+# ANA-0.5 core runtime contracts (component implementations remain independently owned).
+add_library(ana_runtime_core src/ana_runtime.cpp)
+target_include_directories(ana_runtime_core PUBLIC include)
+target_compile_options(ana_runtime_core PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(ana_runtime_contract_tests tests/runtime_contract_tests.cpp)
+target_link_libraries(ana_runtime_contract_tests PRIVATE ana_runtime_core)
+target_compile_options(ana_runtime_contract_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME ANA_05_Runtime_Contracts COMMAND ana_runtime_contract_tests)
