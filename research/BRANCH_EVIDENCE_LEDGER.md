@@ -153,3 +153,13 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - Resource artifact covers D={1,4,16}, C={1,2,4}, 20,000 SOE steps/cell.
 - CI-09 targeted ASan/UBSan component/runtime tests and CMake install smoke passed. HLG contributor provenance and exact source pin remain open; no blanket legal or capability claim is made.
 - ANA-0.6 is not authorised: WP-03 full semantics, WP-05 richer relational context contract, WP-06 complete trace/hash contract and remaining acceptance reviews remain open.
+
+
+## ANA-0.5 current branch evidence — 2026-12-02
+
+- PR #7: \`https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/7\`; open, draft, mergeable, base \`main\`.
+- Actual PR head branch: \`research/ana-0-5-contracts-runtime\`; implementation commit \`18f26c856df9ccc15b5bf7762a0ff33ffef781ab\`.
+- \`research/ana-0-5-roadmap-and-runtime\` is a separate branch and is not PR #7's head. \`research/ana-0-5-integrated-architecture\` is also a distinct branch in the development lineage.
+- Push run #65 (\`46910558811\`) and PR run #66 (\`46910575881\`) both completed all nine ANA-0.5 campaigns successfully.
+- Final retained artifact set is listed in the ANA-0.5 integration plan section 8.3.
+- PR remains draft; no merge was performed. ANA-0.6 has not been started.

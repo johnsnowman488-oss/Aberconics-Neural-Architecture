@@ -109,3 +109,17 @@ Older table rows are historical audit findings. This current disposition governs
 ## ANA-0.5 current implementation evidence — 2026-12-02
 
 At ANA branch commit `15869919a08a191995b0097ed9e7a492bb3d8f29`, CI-01–CI-09 passed in run `46900853301`. ANA's SOE adapter wraps ANA's own C++ implementation; it does not link or vendor the Aberconics Framework runtime. The current relational store is an ANA C++ implementation of selected HLG semantics, not a wholesale source import. HLG GPL-3.0 permission is established at repository level; exact copied-file provenance/rights review remains required before copying additional source. No additional HLG source files are copied by this implementation checkpoint.
+
+
+## HLG source pin and provenance — 2026-12-02
+
+The C++ relational subsystem is a semantic port; the following Python source files were inspected at HLG commit \`2e484b162e00ca2d99a9352093c69ddcd136f5f3\` (GPL-3.0 repository snapshot):
+
+| Source file | Blob SHA at pinned snapshot | Last path commit |
+|---|---|---|
+| \`src/rgm/relations/graph.py\` | \`57437e9ff577597beff9fa1002b3a00ca9b54dc0\` | \`d3b7c015477dd77d4f82864475ceb459fa84d57a\` |
+| \`src/rgm/relations/schema.py\` | \`cd8d05dd78cdc981f52cbcdf4dc070393db831a5\` | \`c036613c538c5e16ad49b560e142d5304048ebac\` |
+| \`src/rgm/relations/temporal.py\` | \`159bf7ea102611f8352bef9df5ca43ef79a2e217\` | \`8d03a910be9ee1e63aa28872ec4b913ae51eaf92\` |
+| \`LICENSE\` | \`f288702d2fa16d3cdf0035b15a9fcbc552cd88e7\` | snapshot root |
+
+GitHub path history attributes the listed relation-source commits to \`johnsnowman488-oss\`. This records the provenance evidence available for the selected files; it is not a legal opinion or a blanket claim about every file/contributor in HLG. No HLG Python runtime is linked into ANA.

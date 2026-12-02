@@ -17,14 +17,14 @@
 
 | WP | Work package | Initial status | Acceptance evidence |
 |---|---|---|---|
-| WP-01 | Shared contracts/runtime skeleton | INITIAL IMPLEMENTATION; CI-01/06 PASS | Shared IDs/clocks/dimensions, typed errors and cycle boundary; expanded transaction/API acceptance remains open |
-| WP-02 | SOE temporal adapter | INITIAL IMPLEMENTATION; CI-02 PASS | Both memory modes, parity, snapshot/restore and timestep guardrail; broader configuration validation remains |
-| WP-03 | HLG relational integration | PARTIAL; CI-03 PASS | Typed facts, schema composition, provenance, revision, validity, activation and snapshots; explicit ambiguity/conflict and full leptograph operators remain |
-| WP-04 | Residual-MLP neural interface | IMPLEMENTED FOR FROZEN BASELINE; CI-04 PASS | Replaceable interface, deterministic forward pass, residual path and finite/shape validation; no learning |
-| WP-05 | Learning-disabled orchestrator | INITIAL IMPLEMENTATION; CI-06 PASS | Read-only pre-cycle retrieval, temporal advance, count-based context summary and temporal rollback; semantic relation encoding and broader transaction review remain |
-| WP-06 | Observability and state control | PARTIAL; CI-05 PASS | In-memory checkpoint/restore and deterministic replay pass; per-cycle trace persistence, complete canonical serialization and stable digest are being strengthened |
-| WP-07 | Influence and ablation tests | IMPLEMENTED FOR DECLARED PROBES; CI-07 PASS | Seven subsystem combinations and selected influence/state-isolation probes; mechanism-only evidence |
-| WP-08 | Hardening and research records | PARTIAL; CI-08/09 PASS | Resource probe, targeted sanitizers, install/package and notice-presence checks; exact HLG source pin and contributor provenance review remain |
+| WP-01 | Shared contracts/runtime skeleton | PASS — bounded runtime contract | Shared IDs/clocks/dimensions, typed errors, invalid dimension/clock rejection and failed-cycle rollback; CI-01/06 pass |
+| WP-02 | SOE temporal adapter | PASS — tested adapter envelope | Both memory modes, parity, snapshot/restore, timestep guardrail and deterministic state fingerprints; CI-02 pass |
+| WP-03 | HLG relational integration | PASS — bounded flat relational subset | Typed facts, declared composition, negative composition, revision lineage, half-open validity, activation, ancestry/descendants, and explicit no-result/unique/ambiguous/conflict outcomes; full leptograph M0–M2 operators remain deferred |
+| WP-04 | Residual-MLP neural interface | PASS — frozen reference processor | Replaceable interface, deterministic forward pass, residual path, availability mask, finite/shape checks and parameter version; no learning |
+| WP-05 | Learning-disabled orchestrator | PASS — read-only baseline | Temporal advance, relational query/status propagation, count-based neural context, conflict rejection and rollback on conflict/downstream error; semantic fact encoder and relational writes deferred |
+| WP-06 | Observability and state control | PASS — in-memory checkpoint/replay | Successful/conflict/failed cycle traces, canonical checkpoint JSON, SOE and relational state/schema metadata, neural version, FNV-1a fingerprint and identical replay; JSON import/cross-process restore and cross-toolchain hash proof deferred |
+| WP-07 | Influence and ablation tests | PASS — seven declared conditions | Seven subsystem conditions, temporal/relational influence measures, state-isolation checks and retained CSV artifact; mechanism evidence only |
+| WP-08 | Hardening and research records | PASS — declared engineering scope | C++/CMake/runner manifest, D/C and relation-count resource report, ASan/UBSan, package/install manifest, notices and pinned HLG source blobs; no formal legal opinion or large-scale performance claim |
 
 ## ANA-0.5 CI campaigns
 
@@ -268,10 +268,10 @@ ANA-0.6 remains NOT_STARTED until the full ANA-0.5 entry gate is satisfied at a 
 WP-01/WP-02/WP-05 remain initial implementation increments pending full acceptance review. WP-06 checkpoint/replay core passes, but complete per-cycle trace coverage and cross-toolchain stable hashing are still open. WP-03 full relational acceptance, WP-08 source provenance/exact HLG source pin, and the remaining WP-specific acceptance evidence are open. ANA-0.6 remains NOT_STARTED; E1 remains NOT_AUTHORISED.
 
 
-## ANA-0.5 live PR checkpoint — 2026-12-02
+## ANA-0.5 final integrated checkpoint — 2026-12-02
 
-- PR #7 head: `62ab260d8c513dea1509b44ad01dee51d5afba5a`; branch `research/ana-0-5-contracts-runtime`; PR remains open/draft.
-- Integrated run `46901313910` completed successfully with CI-01–CI-09 all green, including CI-05 checkpoint/replay and CI-09 sanitizer/install/licence-notice checks.
-- This current CI evidence supersedes the earlier run `46900853301` as the latest inspected acceptance run.
-- WP-06 strengthening in the next implementation increment adds cycle-level successful/failed traces, serializes relational schema plus validity/supersession metadata, and hashes canonical UTF-8 serialization with FNV-1a. The digest is a reproducibility fingerprint, not a cryptographic checksum or cross-toolchain proof.
-- ANA-0.6 remains NOT_STARTED. WP-03 full semantics, WP-05 richer relational context and transaction review, WP-06 trace/hash acceptance, WP-08 exact HLG source pin/provenance review and final same-commit ledger alignment remain open.
+- PR #7 remains open and draft on \`research/ana-0-5-contracts-runtime\`; current implementation commit: \`18f26c856df9ccc15b5bf7762a0ff33ffef781ab\`.
+- Push acceptance run #65 (\`46910558811\`) and PR acceptance run #66 (\`46910575881\`) completed CI-01 through CI-09 successfully on that commit.
+- CI evidence artifacts now include build environment and CTest logs, SOE state diagnostics/fingerprints, relational report and fixture, neural inputs/outputs and parameter version, successful/conflict/failed checkpoint JSON plus hash, integrated runtime traces, seven-condition ablation, D/C and relational-count resource measurements, and install/dependency manifests with sanitizer test log.
+- The bounded WP-01 through WP-08 acceptance scope is recorded in the table above. Deferred research extensions are not silently promoted to completed work: full HLG leptograph M0–M2 operators, semantic relational encoding, relational write transactions, portable JSON checkpoint import, cross-toolchain hash guarantees and task-level accuracy/learning campaigns remain future work.
+- ANA-0.6 is **ready for an entry-gate review**, not automatically started. The first 0.6 work should focus on experiment harness/artifact replay and dataset/task interfaces; no learning or task-accuracy claim follows from ANA-0.5 CI.

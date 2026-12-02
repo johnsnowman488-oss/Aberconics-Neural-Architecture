@@ -375,3 +375,16 @@ The first C++ spike defines relational operations Resolve, Compose, Retrieve, Re
 This status block supersedes earlier forward-looking statements where they conflict with the implementation checkpoint. The initial C++ relational store and frozen residual MLP exist; the SOE adapter, learning-disabled orchestrator, checkpoint/replay core and ablation switches have been implemented. CI-01–CI-09 passed at ANA branch commit `15869919a08a191995b0097ed9e7a492bb3d8f29` (run `46900853301`). This is bounded engineering evidence only.
 
 The first runtime performs read-only relational retrieval and passes retrieval/activation counts as a bounded numeric summary to the MLP. It does not yet provide a semantic embedding of relation content. Checkpoint/replay core exists, but full per-cycle trace coverage and cross-toolchain stable hashing remain open. Full HLG leptograph operator parity is not claimed. ANA-0.6 remains gated on the detailed integration plan.
+
+
+## ANA-0.5 implementation amendment — 2026-12-02
+
+The first executable runtime is deliberately narrower than the full architecture vision:
+
+1. The orchestrator is learning-disabled and read-only with respect to the relational store. It advances the SOE temporal processor, retrieves typed relations, and supplies the frozen residual MLP with observation features, temporal readout and a bounded relation-count summary. It does not yet encode relation content semantically or create relational facts from neural outputs.
+2. Relational query outcomes are explicit: \`NoResult\`, \`Unique\`, \`Ambiguous\`, and \`Conflict\`. A functional-predicate conflict aborts the cycle and rolls back the temporal step. Downstream neural failures also roll back temporal state.
+3. A cycle trace records cycle/observation/source identity, configuration hash, seed, event/observed/processing clocks, relational query and status, retrieved fact IDs, observation features, temporal readout, neural input/output and error text.
+4. The typed checkpoint captures SOE config/kernel/state, relational schema/facts/validity/supersession/activation, neural parameter version, last processing time and last cycle trace. Canonical JSON export is fingerprinted with 64-bit FNV-1a. The fingerprint is not cryptographic.
+5. Restore currently consumes the typed in-memory checkpoint object. The canonical JSON is exported and retained as an artifact, but a portable JSON parser/import path is not implemented. Cross-process restore and cross-toolchain hash equivalence are deferred.
+
+The bounded ANA-0.5 implementation does not claim full HLG leptograph M0–M2 operator parity, task accuracy, learned adaptation, large-scale throughput or GPU performance.

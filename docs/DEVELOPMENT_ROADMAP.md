@@ -105,10 +105,27 @@ Remaining scope before gate review:
 CI-09 sanitizer scope is the ANA-0.5 runtime/component test set (runtime, SOE adapter, relational, neural and seven-condition ablation), not every historical ANA-0.4 numerical campaign.
 
 
-## ANA-0.5 live PR checkpoint — 2026-12-02
+## ANA-0.5 final integrated checkpoint — 2026-12-02
 
-PR #7 is open as a draft on `research/ana-0-5-contracts-runtime`. At head `62ab260d8c513dea1509b44ad01dee51d5afba5a`, integrated run `46901313910` completed CI-01–CI-09 successfully. This supersedes the earlier `15869919a08a191995b0097ed9e7a492bb3d8f29` checkpoint for CI status, but does not supersede the remaining WP acceptance limitations below.
+The active PR is #7 on \`research/ana-0-5-contracts-runtime\`, not the separate \`research/ana-0-5-roadmap-and-runtime\` branch. Implementation commit \`18f26c856df9ccc15b5bf7762a0ff33ffef781ab\` passed CI-01–CI-09 in both push run #65 (\`46910558811\`) and PR run #66 (\`46910575881\`). PR #7 is still a draft and is mergeable; it has not been merged.
 
-WP-06 is being strengthened to retain successful and failed cycle traces in checkpoint state, serialize relational schema and complete fact validity/revision metadata, and compute a deterministic FNV-1a digest over canonical UTF-8 JSON. The digest is a reproducibility fingerprint for the declared serialization/toolchain, not a cryptographic integrity guarantee or cross-toolchain proof. Re-run CI-01–CI-09 after this change.
+### Work-package disposition
 
-The ANA-0.6 gate remains closed pending full WP-03 semantics, WP-05 context/transaction boundary review, WP-06 trace/checkpoint acceptance, WP-08 exact HLG source revision and contributor-provenance review, and one-commit ledger alignment.
+- WP-01: bounded shared contracts, dimension/clock rejection and rollback checks passed.
+- WP-02: tested SOE adapter modes, parity, snapshot/restore and timestep guardrails passed.
+- WP-03: bounded typed relational semantics passed, including explicit query outcomes and contradiction detection. This is not full HLG leptograph operator parity.
+- WP-04: frozen residual-MLP reference interface passed. No learning is enabled.
+- WP-05: read-only learning-disabled orchestration passed, including relational conflict propagation and rollback. Neural context remains a count-based summary, not a semantic fact encoder.
+- WP-06: in-memory checkpoint/restore, canonical JSON export, cycle traces, failure diagnostics, FNV-1a fingerprint and deterministic replay passed. JSON import/restore across processes and cross-toolchain hash guarantees remain deferred.
+- WP-07: seven-condition ablation and component-influence probes passed.
+- WP-08: build/dependency manifest, package/install, notice checks, targeted ASan/UBSan and resource artifacts passed.
+
+### Latest measured envelope
+
+The retained resource report covers 20,000 SOE steps for D={1,4,16} and C={1,2,4}, plus relational fact counts of 10, 100 and 1,000. On the recorded Ubuntu/GNU 15.2.0/CMake 4.5.1 runner, SOE probe wall time ranged about 0.59–1.61 ms; the relational insert+retrieve probe ranged about 0.012–0.63 ms. The reported SOE state payload ranged 24–648 bytes. Relational payload bytes are estimates based on object sizes and string lengths; peak RSS is process-level, not isolated per cell. These are microbenchmarks, not large-scale or task-performance evidence.
+
+### Remaining research boundaries and next gate
+
+Full HLG leptograph M0–M2 operators, semantic relational encoding, relational writes/transactions, persistent JSON checkpoint import, cross-toolchain hashing and task-level learning/accuracy remain future work. The selected HLG source snapshot and file hashes are now recorded in the component-reuse and third-party ledgers.
+
+ANA-0.6 is ready for a formal entry-gate review, with experiment harness, artifact replay and dataset/task interfaces as its first scope. It has not been started by this update. ANA-E1 or any learning-enabled campaign remains separately gated.
