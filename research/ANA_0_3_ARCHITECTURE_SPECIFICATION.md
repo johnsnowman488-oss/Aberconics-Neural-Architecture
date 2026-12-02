@@ -1,10 +1,10 @@
 # ANA-0.3 — Architecture Specification
 
-**Version:** 0.1  
-**Status:** Proposed architecture contract; not an implementation freeze  
+**Version:** 0.2  
+**Status:** Approved bounded engineering architecture baseline for ANA-0.5; implementation details remain testable and revisable under change control  
 **Date:** 2026-11-30  
 **Parent:** ANA-0.2 upstream research and component audit  
-**Decision gate:** Complete interface and mathematical audits before ANA-0.5 integration
+**Decision gate:** ANA-0.4 bounded engineering baseline accepted; unresolved mathematical boundaries remain in the evidence consolidation ledger and are reopened when relevant
 
 ## 1. Purpose and scope
 
@@ -25,7 +25,7 @@ ANA-0.3 defines responsibilities, candidate architectures, data contracts, execu
 - ABERSOE remains a scalar-channel comparator/specialised dynamical engine, not a dimensionally equivalent replacement for vector memory.
 - Aberconics persistent `HierarchicalMIN` is a distinct scalar-chain reference. It is not a persistent vector-valued hierarchy.
 - No GPU backend is assumed. Initial compute estimates must use the CPU reference implementation and measured overhead.
-- HLG evidence may inform independently authored designs. HLG implementation source is not imported into ANA. Repository-level GPL-3.0 alignment is proposed separately in HLG PR #67 and is not yet merged.
+- HLG implementation reuse is authorized under GPL-3.0 following HLG repository PR #67, merged 2026-11-30 (merge commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3`). Preserve upstream copyright/license notices and audit any separately licensed third-party contributions. Pin the exact imported source snapshot and record modifications.
 - No HJB, TD-error learning, predictive coding, consolidation, pruning/growth or adaptive-depth mechanism is required for the first no-learning architecture baseline.
 
 ## 3. System boundary and component responsibilities
@@ -66,7 +66,7 @@ It returns:
 - optional prediction output, clearly typed separately from retrieval;
 - optional diagnostics.
 
-ANA-0.3 does not mandate a particular network family. The first no-learning reference may use a deterministic projection/readout. Later learned implementations must expose parameter version, training-data lineage, update count and inference cost. The neural processor must not own or mutate the canonical relational fact store.
+ANA-0.5 selects an architecture-independent interface with a small deterministic residual MLP as the initial concrete neural processor. Parameters are fixed/deterministically initialized; trainable learning is excluded. GRU/LSTM, GNN, Transformer and neural state-space models remain future comparative candidates. Later learned implementations must expose parameter version, training-data lineage, update count and inference cost. The neural processor must not own or mutate the canonical relational fact store.
 
 ### 3.3 Temporal-dynamical memory
 
@@ -111,7 +111,7 @@ Required operations:
 - revise, retract or supersede facts without erasing historical lineage;
 - return explicit no-result/ambiguous/conflict states.
 
-The store is ANA-owned and initially minimal. It may use in-memory indexes and deterministic algorithms. It must not be represented as learned knowledge unless a separate acquisition mechanism is tested. It must not copy HLG implementation code.
+The relational subsystem is HLG-derived and first-class. It must preserve the source leptograph's native typed/directed relational semantics, identity, contextual composition, provenance and revision model rather than flattening it into a generic pairwise graph or database. ANA may provide an adapter and task-facing views, but must preserve source semantics and provenance. Reuse is authorized under GPL-3.0 as recorded in the component reuse ledger.
 
 ### 3.5 Orchestrator
 
@@ -347,3 +347,22 @@ This specification does not establish:
 - GPU readiness or production-scale performance.
 
 The next decision must be based on the mathematical audit and the smallest integration spike that can falsify the current interface assumptions.
+
+
+## 10. ANA-0.5 engineering decisions — 2026-12-02
+
+### Hybrid Option C ownership
+
+The architecture adopts hybrid coordination: relational, temporal and neural components own their internal state and lifecycle; the shared execution context owns cycle sequencing, clocks, validated cross-component exchange, diagnostics and checkpoint orchestration. The context is not a shared mutable representation that erases subsystem boundaries.
+
+### Relational organisation
+
+The HLG-derived leptograph is a first-class subsystem. It is not interchangeable with a generic knowledge graph. ANA-0.5 must preserve the pinned HLG implementation's supported identity, typed/directed relation, composition, contextual retrieval, provenance, revision and pathway lifecycle semantics. Source reuse is authorized under GPL-3.0; see `research/COMPONENT_REUSE_LEDGER.md` for PR, pin and notice obligations.
+
+### Neural processor
+
+The first concrete neural processor is a small residual MLP behind the replaceable `NeuralProcessor` interface. ANA-0.5 uses deterministic fixed parameters and validates forward processing only. No trainable encoder or learning rule is introduced.
+
+### ANA-0.5 / ANA-0.6 relationship
+
+ANA-0.5 integrates and validates deterministic learning-disabled execution. ANA-0.6 builds the reproducible experiment harness and is entered only after the acceptance gate in `research/ANA_0_5_IMPLEMENTATION_PLAN.md`. ANA-E1 remains separately NOT_AUTHORISED.
