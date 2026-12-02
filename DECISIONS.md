@@ -108,3 +108,13 @@ Decisions are append-only records. A superseding decision links to the earlier e
 - **Consequences:** The convention fixes the relationship between horizon and slowest decay rate, but the absolute simulation-time duration, physical units (if any), final decay-rate range and timestep margin remain open until task cadence, source equations and numerical refinement tests justify them. Record \(N_{ref}=\lceil T_{ref}/h\rceil\); under the candidate timestep cap, \(N_{ref}\) scales approximately as \(50\gamma_{max}/\gamma_{min}\).
 - **Detailed record:** research/ANA_0_4_NUMERICAL_DECISION_LEDGER.md, section A04-D07.
 - **Alternatives considered:** Define \(\gamma_{min}=1/T_{ref}\), which leaves one e-fold (about 36.8% residual) at the nominal horizon; rejected for the reference observation convention because five e-folds gives a clearer near-decay endpoint. Selecting absolute seconds or a task-independent numerical rate now was rejected because no reference task cadence has yet been frozen.
+
+
+## D-0013 — Prioritise negative-feedback memory and correct SOE fitting evidence
+
+- Date: 2026-12-02
+- Status: Accepted for the remaining ANA-0.4 investigation
+- Decision: Focus the next numerical campaign on the established negative-feedback memory mode. Retain its update order, non-negative kernel weights and positive decay rates. Correct the SOE fitting path so all reported reconstruction errors are computed from the returned post-pruning parameters, with a separate held-out lag grid. Extend stability diagnostics to timestep refinement, multiple levels, non-normal coupling and deterministic time-varying coupling.
+- Rationale: The negative-feedback continuous-time subsystem has a valid strict Lyapunov proof for positive parameters, while the actual discrete and coupled system still requires independent verification. The upstream GFE fitter's pre-pruning reconstruction does not necessarily match its returned parameter set. Negative-feedback prioritisation reduces scope while addressing demonstrated mathematical and fitting gaps.
+- Consequences: The new work remains exploratory until raw CI artifacts are inspected and a task-relevant target-kernel family and validation protocol are frozen. No universal stability or fit-error guarantee is inferred. ANA-0.5 entry will be reassessed only after these results and remaining M-001/M-006/task-scale issues are reviewed.
+- Alternatives considered: Continue broad input-driven/negative-feedback parity sweeps; rejected for now because the latest evidence identified a specific input-driven reciprocal instability and the user selected negative-feedback as the priority. Treat finite synthetic SOE fit error as a general guarantee; rejected because no target-family approximation theorem exists.

@@ -90,3 +90,29 @@ The confusion is between pointwise products and time convolution: the pointwise 
 - M-006: OPEN/BLOCKED — upstream convolution-preserves-CM claim refuted by counterexample.
 - M-007: DEFERRED — neural interface not yet implemented.
 - M-008: DEFERRED — learning/TD horizon not in the current reference path.
+
+
+## 7. ANA negative-feedback and fitting correction — 2026-12-02
+
+The continuous-time negative-feedback Lyapunov correction above is retained. The D2C inequality lambda > sum(w_c/gamma_c) is not a necessary condition for the stated continuous-time Formulation B. The corrected proof applies only to that continuous-time linear subsystem with positive lambda, rates and weights.
+
+For the actual ANA discrete update, the newly updated traces are consumed by the state update. With A=diag(1-h gamma_c), the one-feature augmented map is
+
+M = [[1-h*lambda-h^2*sum(w_c), -h*w^T*A], [h*1^T, A]].
+
+Discrete asymptotic stability still requires rho(M)<1; continuous-time Lyapunov stability is not a substitute. For multiple levels, additive state-only context changes the state-state block and the full map must be reassembled and checked.
+
+An ANA-native C++17 positive-SOE reference fitter is added at include/ana_soe_fit.hpp. It validates positive finite rate bounds, constructs a positive log-spaced basis, projects NNLS weights onto the nonnegative orthant, prunes after fitting, and computes both training and held-out validation errors from the exact returned post-pruning parameters. The synthetic test is an implementation/diagnostic check, not a general approximation-error theorem. M-002 remains PARTIALLY_CLOSED until fit quality, convergence behaviour and target-kernel error budgets are evaluated on a declared task-relevant kernel family.
+
+The MIN_SOE time-convolution claim remains blocked. No convolution-based kernel composition, channel coarsening or renormalisation is introduced.
+
+See research/ANA_0_4_NEGATIVE_FEEDBACK_FOUNDATIONS_PROTOCOL.md for the new negative-feedback-only numerical campaign.
+
+
+## 8. Accelerated ANA SOE fitter result — 2026-12-02
+
+The first ANA reference fitter used plain projected gradient with a weight-delta stopping rule. Its initial synthetic CI artifact reached the iteration cap and did not satisfy that stopping rule, despite producing finite post-pruning reconstruction errors. This was not counted as a converged fit.
+
+The fitter was amended to monotone accelerated projected gradient (FISTA-style extrapolation with objective-based restart) and a projected-gradient/KKT residual stopping criterion. The step size remains 1/L with L=||A||_F^2, a conservative upper bound on the spectral norm squared of the design matrix. On the declared synthetic three-exponential target, the fitter converged in 8,204 iterations. All reported train/validation errors are recomputed from the exact returned post-pruning rates and weights.
+
+This improves implementation evidence but does not close M-002. A general approximation guarantee, target-kernel family, task-relevant lag horizon, noise sensitivity and independent validation protocol are still required. Validation samples must not be used for basis or hyperparameter selection in confirmatory work.
