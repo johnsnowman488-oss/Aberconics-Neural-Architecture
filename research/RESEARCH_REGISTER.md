@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | ANA-0.1 | Establish governance and evidence lineage | IN_PROGRESS | Policy, decision register, branch/evidence registers | Approve operating rules |
 | ANA-0.2 | Audit HLG and Aberconics source evidence | COMPLETE | Detailed audit, pinned branch inventory, component reuse and licence status | Proceed to architecture contracts |
-| ANA-0.3 | Specify architecture responsibilities and interfaces | COMPLETE (proposed contract) | Architecture specification, alternatives, ownership and interface contracts | Proceed to mathematical audit; retain architecture choice as open |
+| ANA-0.3 | Specify architecture responsibilities and interfaces | COMPLETE — bounded ANA-0.5 architecture decisions selected | Architecture specification, Option C ownership, HLG-derived relational subsystem and residual-MLP interface | Implement and validate the approved contracts in ANA-0.5 |
 | ANA-0.4 | Mathematical/numerical foundation | ENGINEERING BASELINE ACCEPTED for tested equations/configurations; research boundaries remain open/partial as itemized below | Evidence consolidation, numerical decision ledger and bounded operating rules | Reopen specific mathematical questions when a proposed feature depends on them |
 | ANA-0.5 | Integrated C++ architecture | IN_PROGRESS — bounded engineering progression authorized | Integrated HLG-derived relational organisation, SOE memory and residual-MLP neural processor; observability, ablation, resource and CI evidence | Complete the work packages and meet the ANA-0.6 entry gate |
 | ANA-0.6 | Reproducible experiment harness | PLANNED — ENTRY CONDITIONAL ON ANA-0.5 EXIT GATE | Runner, task/config schema, seeds/controls, artifact capture, metrics, resource accounting and reporting | Validate harness repeatability; then separately propose an E1 protocol |
@@ -19,7 +19,7 @@
 ## Open research questions
 
 1. Which SOE/GFE operations are needed by the first ANA task, and which can be consumed through stable upstream interfaces?
-2. What HLG relational representation and operations are mature enough to define an adapter contract?
+2. Which exact HLG APIs, native data structures and mutation/provenance semantics should the pinned ANA-0.5 adapter expose, and what compatibility tests establish parity?
 3. Which HLG branch results are diagnostic, exploratory or confirmatory, and what dependencies do they rely on?
 4. What is the minimum neural capability required for raw/noisy observation encoding, distinct from structured execution?
 5. Which mathematical properties are essential for the first flat prototype, and under what parameter assumptions?
@@ -178,3 +178,15 @@ Pinned source reviewed: Aberconics Framework commit `48228f8c326c0e8546855eb898d
 - Neural processor decision: architecture-independent interface; initial concrete implementation is a small deterministic residual MLP. No trainable learning in ANA-0.5.
 - ANA-0.6 entry is conditional on the mandatory criteria in the implementation plan. ANA-0.6 does not authorize ANA-E1.
 - Branch: `research/ana-0-5-roadmap-and-runtime`. Documentation refresh is underway; runtime interface implementation follows the plan.
+
+
+### ANA-0.5 initial implementation update — 2026-12-02
+
+- Branch: `research/ana-0-5-roadmap-and-runtime`, created from main `36c7e7fbe13722a4cc6913c7a15c0a6e18b7d53b`.
+- Approved implementation plan: `research/ANA_0_5_IMPLEMENTATION_PLAN.md`; refreshed roadmap, component reuse ledger and ANA-0.3 architecture specification.
+- HLG reuse: GPL-3.0 authorization confirmed; HLG PR #67 merged, pinned audit snapshot `2e484b162e00ca2d99a9352093c69ddcd136f5f3`.
+- First implementation slice: C++17 runtime contracts, opaque HLG-native relational read-view boundary, SOE temporal readout/snapshot contracts, neural input/output contract, component interfaces, finite-value/shape/time validation, and contract tests.
+- CMake now builds `ana_runtime_core` and registers `ANA_05_Runtime_Contracts`.
+- Dedicated workflow `.github/workflows/ana-05-runtime-contracts.yml`; run #46889969617 completed SUCCESS in Debug configuration, including full build and CTest. Run #46889942843 also completed SUCCESS (initial Release configuration). Later documentation-only commits triggered additional runs; their builds completed and tests were still in progress at the latest inspection.
+- Not yet implemented: actual HLG source adapter/import, SOE runtime adapter, residual MLP forward implementation, full orchestrator, end-to-end fixtures, ablations and CI campaigns 02–09.
+- No ANA-0.5 exit criterion is claimed complete; ANA-0.6 remains conditional on the documented entry gate; ANA-E1 remains NOT_AUTHORISED.
