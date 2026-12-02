@@ -35,6 +35,9 @@ int main(){try{
  auto replay=orchestrator.process(ctx,obs,q);require(replay.neural_output.representation==result.neural_output.representation,"replay output mismatch");
  require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"canonical replay checkpoint mismatch");
  require(ana::runtime::checkpoint_hash(orchestrator.checkpoint())==final_hash,"replay checkpoint hash mismatch");
+ bool bad_dimension=false;try{ana::runtime::LearningDisabledOrchestrator invalid(memory,store,processor,2);}catch(const ana::runtime::Error&){bad_dimension=true;}require(bad_dimension,"orchestrator accepted mismatched feature dimension");
+ const auto before_bad_clock=memory.snapshot();bool bad_clock=false;try{orchestrator.process({"cycle-backwards",{{0.0},0.8,0.9},"cfg-v1",7},{"obs-backwards","source-1",{{0.0},0.8,0.8},{0.25}},q);}catch(const ana::runtime::Error&){bad_clock=true;}require(bad_clock,"orchestrator accepted a backwards processing clock");require(memory.state().time==before_bad_clock.state.time,"invalid clock changed temporal state");
+ bool bad_observation_dimension=false;try{orchestrator.process({"cycle-bad-dim",{{0.0},1.5,1.5},"cfg-v1",7},{"obs-bad-dim","source-1",{{0.0},1.5,1.5},{0.25,0.5}},q);}catch(const ana::runtime::Error&){bad_observation_dimension=true;}require(bad_observation_dimension,"orchestrator accepted mismatched observation features");require(memory.state().time==before_bad_clock.state.time,"invalid observation dimension changed temporal state");
  store.insert({"f3","entity-z","born_in","accra","evidence-3",1,1,std::nullopt,std::nullopt});
  store.insert({"f4","entity-z","born_in","kumasi","evidence-4",2,2,std::nullopt,std::nullopt});
  const auto before_conflict=memory.snapshot();ana::relational::RetrievalQuery conflict_query;conflict_query.subject="entity-z";conflict_query.predicate="born_in";conflict_query.as_of=3.0;
