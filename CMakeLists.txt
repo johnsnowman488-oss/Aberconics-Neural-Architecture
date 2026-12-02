@@ -36,3 +36,14 @@ add_executable(ana_runtime_contract_tests tests/runtime_contract_tests.cpp)
 target_link_libraries(ana_runtime_contract_tests PRIVATE ana_runtime_core)
 target_compile_options(ana_runtime_contract_tests PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME ANA_05_Runtime_Contracts COMMAND ana_runtime_contract_tests)
+
+# First C++ port slice from the pinned HLG relation-event subsystem.
+add_library(ana_hlg_relations src/ana_hlg_relations.cpp)
+target_include_directories(ana_hlg_relations PUBLIC include)
+target_link_libraries(ana_hlg_relations PUBLIC ana_runtime_core)
+target_compile_options(ana_hlg_relations PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(ana_hlg_relation_port_tests tests/hlg_relation_port_tests.cpp)
+target_link_libraries(ana_hlg_relation_port_tests PRIVATE ana_hlg_relations)
+target_compile_options(ana_hlg_relation_port_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME ANA_05_HLG_Relation_Port COMMAND ana_hlg_relation_port_tests)
