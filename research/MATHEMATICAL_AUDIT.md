@@ -67,3 +67,10 @@ The convention fixes the relationship between \(T_{ref}\) and \(\gamma_{min}\), 
 The first numerical implementation pass is recorded in `research/ANA_0_4_NUMERICAL_PROTOCOL.md`. It adds an independently authored C++17 reference for the pinned vector-memory equations and separates Stage A (N-01–N-06) from Stage B (N-07–N-08) in independent CI jobs. The equation lineage is pinned to Aberconics Framework commit `48228f8c326c0e8546855eb898d374453d705b77`.
 
 **Status:** implementation authored; CI numerical verification is pending. The isolated Euler tests and one-feature negative-feedback map are narrow checks, not a general stability certificate. No final timestep, gain, decay-rate or absolute horizon values are frozen by this implementation pass.
+
+
+## Extended coupled numerical checks — 2026-11-30
+
+N-09 extends implementation parity across channel counts, feature dimensions, decay-rate layouts and both preserved memory modes at fixed total gain. It verifies the actual partitioned update component by component. It is not a general spectral-radius/stability calculation.
+
+N-10 records the provisional reference horizon relative to the slowest configured decay rate. N-11 checks first-order convergence of the coupled discrete update against an independent RK4 integration of the corresponding continuous-time equations. N-12 observes a finite selected configuration over 40 reference horizons without clipping/reset. These are numerical diagnostics over declared configurations; they do not prove a universal coupled operating envelope, global boundedness, or task-level retention.

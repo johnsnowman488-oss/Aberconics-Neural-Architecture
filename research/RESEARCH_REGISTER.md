@@ -102,3 +102,14 @@ Create a unique ID, state the question and claim boundary, cite motivating evide
 - Runs 4–21 all completed successfully. Run IDs: 46451857968, 46451867816, 46451903169, 46451909205, 46451939189, 46452085163, 46452096612, 46452100518, 46452101126, 46452114639, 46452134853, 46452143608, 46452150849, 46452198824, 46452212333, 46452429049, 46452441657, 46452452382.
 - Final authoritative PR run: 46452452382, pull_request event, final head 1730809556724d2bfe9ae91834472233e59a9e02, SUCCESS. Final push run: 46452441657, same head, SUCCESS.
 - The 21 runs include redundant push/PR executions caused by sequentially committing the initial files and later amendments. This consumed avoidable CI capacity. Future repository updates should be batched into a single tree/commit before pushing where possible. All early failed runs and their correction lineage remain visible; no results were deleted.
+
+
+### ANA-0.4 extended coupled validation and Stage C — protocol v0.3 (2026-11-30)
+
+- Extended test source: `tests/extended_numerical_tests.cpp`; configuration: `research/ANA_0_4_NUMERICAL_CONFIGURATIONS.json`; protocol: `research/ANA_0_4_NUMERICAL_PROTOCOL.md`.
+- N-09 is a 72-cell deterministic parity campaign across C={1,2,4,8}, D={1,4,16}, three decay-rate layouts, and both input-driven and negative-feedback modes. Total kernel gain is fixed at W=0.8 for channel-count/rate-layout comparisons. It checks direct implementation updates against independently assembled component-wise equations; it does not compute a general multi-channel spectral radius.
+- N-10 records the five-slowest-timescale reference convention and isolated-trace residual only.
+- N-11 compares coupled Euler refinement at h={0.05,0.025,0.0125} against an independent RK4 ODE reference for both modes over equal T_ref.
+- N-12 runs both modes for 16,000 steps (800 simulation-time units, 40 T_ref), recording peak/final magnitudes without clipping or reset. The threshold is a selected-case diagnostic, not a global bound.
+- CI workflow is split into four independent concurrent jobs: Stage A, Stage B, extended B2, and Stage C. Raw CSV artifacts are retained separately.
+- At submission, N-09 through N-12 are protocol-defined and implementation-authored; their numerical status remains PENDING CI inspection. Do not infer success from the test definitions. ANA-0.4 remains IN_PROGRESS, ANA-0.5 remains blocked, and ANA-E1 remains NOT_AUTHORISED.

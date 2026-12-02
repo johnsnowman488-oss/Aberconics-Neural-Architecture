@@ -1,4 +1,4 @@
-name: ANA-0.4 Numerical Core — Stage A and B
+name: ANA-0.4 Numerical Validation — Stages A, B and C
 on:
   push:
     branches: [research/ana-0-4-numerical-core]
@@ -23,7 +23,7 @@ jobs:
           path: build/stage_a.csv
           if-no-files-found: warn
   stage-b:
-    name: Stage B — coupled stability/gain (N-07 to N-08)
+    name: Stage B — one-channel coupled map (N-07 to N-08)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,4 +35,32 @@ jobs:
         with:
           name: ana-04-stage-b-raw
           path: build/stage_b.csv
+          if-no-files-found: warn
+  stage-b2:
+    name: Extended coupled validation — channels, features and rate distributions (N-09)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_B2 --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-04-stage-b2-raw
+          path: build/stage_b2.csv
+          if-no-files-found: warn
+  stage-c:
+    name: Stage C — reference horizon, coupled refinement and long runs (N-10 to N-12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_C --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-04-stage-c-raw
+          path: build/stage_c.csv
           if-no-files-found: warn

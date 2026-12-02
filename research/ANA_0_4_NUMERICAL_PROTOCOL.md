@@ -1,10 +1,10 @@
-# ANA-0.4 Numerical Core — Stage A/B Protocol
+# ANA-0.4 Numerical Core — Stages A–C Protocol
 
-- **Protocol:** ANA-04-NUMCORE-v0.2
+- **Protocol:** ANA-04-NUMCORE-v0.3
 - **Parent objective:** ANA-0.4 mathematical/numerical audit
 - **Branch:** research/ana-0-4-numerical-core
 - **Evidence:** implementation, diagnostic and exploratory; not confirmatory
-- **Status:** executed; v0.2 CI run completed successfully (2026-11-30)
+- **Status:** Stage A/B implementation checks completed; extended B2 and Stage C submitted for CI verification (2026-11-30).
 
 ## Question
 
@@ -49,7 +49,7 @@ For one feature and one channel in homogeneous negative-feedback mode, define A 
 - N-07: compare direct implementation step with multiplication by this matrix.
 - N-08: exploratory gain sweep w = [0, 0.05, 0.2, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 512, 1024, 2048, 4096], recording spectral radius rho(M) and whether rho(M) < 1. No universal gain limit is implied.
 
-## CI and raw artifacts
+## Extended coupled validation — Stage B2 (N-09)\n\nThe next campaign adds 72 deterministic cells: channel counts C={1,2,4,8}, feature dimensions D={1,4,16}, three decay-rate layouts (geometric, linear and endpoint-alternating), and both preserved memory modes. Each cell holds total kernel gain W=0.8 fixed while distributing it equally across channels. A direct implementation step is checked against an independently assembled component-wise augmented update for every feature and trace. This is an implementation-parity test, not a multi-channel spectral-radius calculation or stability proof. The geometric/linear/alternating rate layouts share the same configured minimum and maximum rates for C>1; C=1 is the degenerate single-rate case.\n\n## Stage C — horizon, coupled refinement and long-run diagnostics (N-10 to N-12)\n\n- N-10 records T_ref=5/gamma_min and exp(-5), explicitly as the isolated unforced trace convention. The configured example uses gamma_min=0.25, gamma_max=2.0 and T_ref=20 simulation-time units; this is not a task-calibrated physical horizon.\n- N-11 compares both modes of the four-channel/four-feature coupled Euler update at h={0.05,0.025,0.0125}, over the same T_ref, against an independent RK4 integration of the corresponding continuous-time ODE. The reference RK4 step is h_ref=0.05/128. Error reduction is a numerical convergence diagnostic, not a coupled stability proof.\n- N-12 runs both modes for 16,000 Euler steps at h=0.05 (800 time units, 40 T_ref), recording peak/final state and trace magnitudes. A diagnostic bound of 100 catches gross divergence in this selected configuration; no clipping or state reset is performed. A pass does not establish global boundedness.\n\nAll new cases use the same C++17 reference and retain raw CSV output. The B2 and C jobs are separate concurrent CI jobs.\n\n## CI and raw artifacts
 
 - Run: 46452198824
 - Commit: 94afe5723020d3b58322c46aaf2cc66752d6b0b7
