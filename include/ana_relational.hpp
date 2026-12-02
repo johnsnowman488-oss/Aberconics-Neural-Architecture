@@ -36,6 +36,12 @@ struct LineageTrace {
     std::vector<std::string> descendants;
 };
 
+struct StoreSnapshot {
+    RelationSchema schema;
+    std::vector<RelationFact> facts;
+    std::map<std::string, bool> activation;
+};
+
 struct StoreStats {
     std::size_t fact_count = 0;
     std::size_t active_count = 0;
@@ -57,6 +63,8 @@ public:
     LineageTrace Trace(const std::string& fact_id) const;
     void Activate(const std::string& fact_id, bool active);
     StoreStats Inspect() const;
+    StoreSnapshot snapshot() const;
+    void restore(const StoreSnapshot& snapshot);
     const std::vector<RelationFact>& facts() const noexcept { return facts_; }
 
 private:

@@ -62,3 +62,8 @@ target_compile_options(ana_orchestrator PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(ana_runtime_tests tests/runtime_tests.cpp)
 target_link_libraries(ana_runtime_tests PRIVATE ana_orchestrator)
 add_test(NAME ANA_Runtime_Contracts COMMAND ana_runtime_tests)
+
+add_library(ana_checkpoint src/ana_checkpoint.cpp)
+target_include_directories(ana_checkpoint PUBLIC include)
+target_link_libraries(ana_checkpoint PUBLIC ana_orchestrator)
+target_compile_options(ana_checkpoint PRIVATE -Wall -Wextra -Wpedantic)

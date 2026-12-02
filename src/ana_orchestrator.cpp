@@ -1,7 +1,7 @@
 #include "ana_orchestrator.hpp"
 #include <stdexcept>
 namespace ana::runtime {
-LearningDisabledOrchestrator::LearningDisabledOrchestrator(temporal::TemporalProcessor&t,const relational::Store&r,const neural::NeuralProcessor&n,std::size_t d):temporal_(t),relations_(r),neural_(n),feature_dimension_(d){
+LearningDisabledOrchestrator::LearningDisabledOrchestrator(temporal::TemporalProcessor&t,relational::Store&r,const neural::NeuralProcessor&n,std::size_t d):temporal_(t),relations_(r),neural_(n),feature_dimension_(d){
  if(!d||temporal_.state().u.size()!=d)throw Error(ErrorCode::InvalidDimension,"orchestrator feature and temporal dimensions must match");
  if(neural_.input_dimension()!=2*d+2)throw Error(ErrorCode::InvalidDimension,"neural input dimension must equal 2*feature_dimension+2");
 }
@@ -22,3 +22,12 @@ CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const
  }catch(...){try{temporal_.restore(before);}catch(...){throw Error(ErrorCode::TransactionFailure,"cycle failed and temporal rollback failed");}throw;}
 }
 } // namespace ana::runtime
+
+ana::runtime::LearningDisabledOrchestrator::Checkpoint ana::runtime::LearningDisabledOrchestrator::checkpoint() const { return {temporal_.snapshot(), relations_.snapshot(), neural_.parameter_version(), last_processing_time_}; }
+
+void ana::runtime::LearningDisabledOrchestrator::restore(const Checkpoint& cp) {
+ if(cp.neural_parameter_version!=neural_.parameter_version()) throw Error(ErrorCode::InvalidValue,"checkpoint neural parameter version mismatch");
+ const auto old_temporal=temporal_.snapshot(); const auto old_relational=relations_.snapshot(); const double old_time=last_processing_time_;
+ try { temporal_.restore(cp.temporal); relations_.restore(cp.relational); last_processing_time_=cp.last_processing_time; }
+ catch(...) { try { temporal_.restore(old_temporal); relations_.restore(old_relational); last_processing_time_=old_time; } catch(...) { throw Error(ErrorCode::TransactionFailure,"checkpoint restore failed and rollback failed"); } throw; }
+}

@@ -21,6 +21,7 @@ public:
     virtual NeuralOutput process(const NeuralInput& input) const = 0;
     virtual std::size_t input_dimension() const noexcept = 0;
     virtual std::size_t output_dimension() const noexcept = 0;
+    virtual const std::string& parameter_version() const noexcept = 0;
 };
 
 struct ResidualMlpParameters {
@@ -35,6 +36,7 @@ public:
     NeuralOutput process(const NeuralInput& input) const override;
     std::size_t input_dimension() const noexcept override { return p_.input_dim; }
     std::size_t output_dimension() const noexcept override { return p_.output_dim; }
+    const std::string& parameter_version() const noexcept override { return p_.version; }
 private:
     ResidualMlpParameters p_;
 };

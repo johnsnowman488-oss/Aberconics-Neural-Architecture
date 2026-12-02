@@ -132,6 +132,20 @@ void Store::Activate(const std::string& id, bool active) {
     activation_[id] = active;
 }
 
+StoreSnapshot Store::snapshot() const { return StoreSnapshot{schema_, facts_, activation_}; }
+
+void Store::restore(const StoreSnapshot& s) {
+    Store candidate(s.schema);
+    for (const auto& fact : s.facts) candidate.insert(fact);
+    if (s.activation.size() != candidate.facts_.size()) throw std::invalid_argument("snapshot activation map is incomplete");
+    for (const auto& entry : candidate.index_) {
+        const auto it = s.activation.find(entry.first);
+        if (it == s.activation.end()) throw std::invalid_argument("snapshot activation id is missing");
+        candidate.activation_[entry.first] = it->second;
+    }
+    *this = std::move(candidate);
+}
+
 StoreStats Store::Inspect() const {
     StoreStats stats;
     stats.fact_count = facts_.size();
