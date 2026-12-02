@@ -26,6 +26,14 @@ struct RetrievalQuery {
     std::optional<double> as_of;
 };
 
+enum class RetrievalStatus { NoResult, Unique, Ambiguous, Conflict };
+
+struct RetrievalResult {
+    RetrievalStatus status = RetrievalStatus::NoResult;
+    std::vector<RelationFact> facts;
+    std::vector<std::pair<std::string, std::string>> conflicts;
+};
+
 struct CompositionResult {
     std::string subject, predicate, object;
     std::string left_witness_id, right_witness_id;
@@ -57,6 +65,8 @@ public:
     std::optional<CompositionResult> Compose(const std::string& left_id,
                                               const std::string& right_id) const;
     std::vector<RelationFact> Retrieve(const RetrievalQuery& query = {}) const;
+    RetrievalResult Query(const RetrievalQuery& query = {}) const;
+    std::vector<std::pair<std::string, std::string>> FindContradictions(double time) const;
     RelationFact Revise(const std::string& fact_id, const std::string& new_object,
                         double event_time, double observed_time,
                         const std::string& new_fact_id);

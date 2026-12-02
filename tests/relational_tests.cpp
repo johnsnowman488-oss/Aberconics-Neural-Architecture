@@ -11,6 +11,8 @@ int main(){try{
  auto composed=store.Compose("f1","f2");require(composed&&composed->subject=="alice"&&composed->object=="accra","declared composition mismatch");
  RetrievalQuery q;q.subject="bob";q.as_of=4.0;require(store.Retrieve(q).size()==1,"valid fact not retrieved");
  q.as_of=5.0;require(store.Retrieve(q).empty(),"half-open validity endpoint must be excluded");
+ require(store.Query(q).status==RetrievalStatus::NoResult,"no-result status missing");
+ q.subject="bob";q.as_of=4.0;require(store.Query(q).status==RetrievalStatus::Unique,"unique retrieval status missing");
  auto revised=store.Revise("f1","carol",2.0,2.1,"f3");require(revised.supersedes&&*revised.supersedes=="f1","revision lineage missing");
  auto trace=store.Trace("f3");require(trace.ancestors.size()==1&&trace.ancestors[0]=="f1","lineage trace mismatch");
  q={};q.subject="alice";q.as_of=3.0;auto active=store.Retrieve(q);require(active.size()==1&&active[0].id=="f3","latest revision not selected");
@@ -18,6 +20,14 @@ int main(){try{
  require(store.Retrieve(q).empty(),"deactivating a revision must not resurrect superseded history");
  store.restore(snapshot);require(store.Retrieve(q).size()==1,"store snapshot failed to restore activation");
  auto stats=store.Inspect();require(stats.fact_count==3&&stats.revision_count==1,"store statistics mismatch");
+ RelationSchema conflict_schema;conflict_schema.functional_predicates={"born_in"};Store conflicts(conflict_schema);
+ conflicts.insert({"c1","alice","born_in","accra","src-1",1.0,1.0,std::nullopt,std::nullopt});
+ conflicts.insert({"c2","alice","born_in","kumasi","src-2",2.0,2.0,std::nullopt,std::nullopt});
+ RetrievalQuery conflict_query;conflict_query.subject="alice";conflict_query.predicate="born_in";conflict_query.as_of=3.0;
+ auto conflict_result=conflicts.Query(conflict_query);require(conflict_result.status==RetrievalStatus::Conflict&&conflict_result.conflicts.size()==1,"functional-predicate conflict was not explicit");
+ require(conflicts.FindContradictions(3.0).size()==1,"contradiction scan mismatch");
+ Store ambiguous;ambiguous.insert({"a1","alice","knows","bob","src-a",1,1,std::nullopt,std::nullopt});ambiguous.insert({"a2","alice","works_at","lab","src-b",1,1,std::nullopt,std::nullopt});
+ RetrievalQuery ambiguous_query;ambiguous_query.subject="alice";require(ambiguous.Query(ambiguous_query).status==RetrievalStatus::Ambiguous,"ambiguous retrieval status missing");
  bool rejected=false;try{store.insert({"f3","x","r","y","s",0,0,std::nullopt,std::nullopt});}catch(const std::invalid_argument&){rejected=true;}
  require(rejected,"duplicate fact ID was not rejected");
  std::cout<<"Relational contracts passed\n";return 0;

@@ -103,6 +103,49 @@ RelationFact Store::Revise(const std::string& id, const std::string& new_object,
     return replacement;
 }
 
+RetrievalResult Store::Query(const RetrievalQuery& query) const {
+    RetrievalResult result;
+    result.facts = Retrieve(query);
+    if (result.facts.empty()) {
+        result.status = RetrievalStatus::NoResult;
+        return result;
+    }
+    if (query.as_of) {
+        const auto conflicts = FindContradictions(*query.as_of);
+        for (const auto& pair : conflicts) {
+            const bool left = std::any_of(result.facts.begin(), result.facts.end(),
+                [&](const RelationFact& fact) { return fact.id == pair.first; });
+            const bool right = std::any_of(result.facts.begin(), result.facts.end(),
+                [&](const RelationFact& fact) { return fact.id == pair.second; });
+            if (left && right) result.conflicts.push_back(pair);
+        }
+    }
+    if (!result.conflicts.empty()) result.status = RetrievalStatus::Conflict;
+    else if (result.facts.size() == 1) result.status = RetrievalStatus::Unique;
+    else result.status = RetrievalStatus::Ambiguous;
+    return result;
+}
+
+std::vector<std::pair<std::string, std::string>> Store::FindContradictions(double time) const {
+    require_time(time, "contradiction query time");
+    RetrievalQuery query;
+    query.as_of = time;
+    const auto active = Retrieve(query);
+    std::vector<std::pair<std::string, std::string>> conflicts;
+    for (std::size_t i = 0; i < active.size(); ++i) {
+        if (std::find(schema_.functional_predicates.begin(), schema_.functional_predicates.end(),
+                      active[i].predicate) == schema_.functional_predicates.end()) continue;
+        for (std::size_t j = i + 1; j < active.size(); ++j) {
+            if (active[i].subject == active[j].subject &&
+                active[i].predicate == active[j].predicate &&
+                active[i].object != active[j].object) {
+                conflicts.emplace_back(active[i].id, active[j].id);
+            }
+        }
+    }
+    return conflicts;
+}
+
 LineageTrace Store::Trace(const std::string& id) const {
     (void)require_fact(id);
     LineageTrace trace;
