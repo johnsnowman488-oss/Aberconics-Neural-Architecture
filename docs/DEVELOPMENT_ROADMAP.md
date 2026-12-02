@@ -32,7 +32,7 @@ HLG reuse is authorised under the HLG repository's merged GPL-3.0 licence. ANA i
 - **WP-07 Influence and ablation tests:** preserve the full seven-condition set (relational only, temporal only, neural only, each of the three pairs, and full ANA), plus one-factor perturbations; demonstrate each component changes only intended pathways.
 - **WP-08 Hardening and research records:** resource accounting, sanitizers, dependency/licence inventory, packaging/install smoke test, updated ledgers and build instructions.
 
-WP-03 and WP-04 have initial implementation spikes; WP-01/WP-02/WP-05 now have first implementation increments on the active branch. Their acceptance remains IN_PROGRESS pending CI and expanded contract coverage.
+WP-01–WP-08 have passed the bounded ANA-0.5 acceptance scope at the final integrated checkpoint recorded below. PASS means the declared engineering contracts and tests passed; it does not imply full HLG operator parity, semantic relational encoding, portable checkpoint import, learning, task accuracy, or scientific validation.
 
 ## ANA-0.6 — Reproducible experiment harness
 
@@ -129,3 +129,34 @@ The retained resource report covers 20,000 SOE steps for D={1,4,16} and C={1,2,4
 Full HLG leptograph M0–M2 operators, semantic relational encoding, relational writes/transactions, persistent JSON checkpoint import, cross-toolchain hashing and task-level learning/accuracy remain future work. The selected HLG source snapshot and file hashes are now recorded in the component-reuse and third-party ledgers.
 
 ANA-0.6 is ready for a formal entry-gate review, with experiment harness, artifact replay and dataset/task interfaces as its first scope. It has not been started by this update. ANA-E1 or any learning-enabled campaign remains separately gated.
+
+
+## ANA-0.5 authoritative final reconciliation — 2026-12-02
+
+This entry supersedes the earlier intermediate checkpoint notes above. The final validated implementation head is `5407add28817f26403fae0b5b4c82f8fd9dc7e3f` on `research/ana-0-5-contracts-runtime` (PR #7). Push run #69 (`46912231021`) and PR run #70 (`46912248886`) both completed successfully with CI-01 through CI-09 green. The PR-head run also includes a separate PR workflow run #120 (`46912248864`), successful. The final release CTest log records 17/17 tests passed; the CI-09 ASan/UBSan CTest log records 5/5 scoped tests passed. No test failures were recorded in either retained log.
+
+### Final work-package disposition
+
+- WP-01 — PASS: shared runtime contracts, dimensions/clocks, typed errors, invalid-input rejection and failed-cycle rollback.
+- WP-02 — PASS: ANA-owned SOE adapter, input-driven and negative-feedback parity, snapshot/restore, guardrail and deterministic state fingerprints.
+- WP-03 — PASS within bounded flat scope: typed facts, composition, revision lineage, half-open validity, activation, explicit no-result/unique/ambiguous/conflict outcomes and contradiction checks. Full HLG leptograph M0–M2 operator parity remains deferred.
+- WP-04 — PASS: replaceable frozen residual-MLP interface, deterministic forward path, shape/finite-value validation, availability masking and parameter-version reporting. Learning remains disabled.
+- WP-05 — PASS: learning-disabled read-only orchestrator, pre-cycle relational visibility, bounded count-based relational context, conflict propagation and temporal rollback. Semantic fact encoding and relational writes/transactions remain deferred.
+- WP-06 — PASS within the declared checkpoint contract: typed in-memory snapshots and restore of temporal/relational state, schema and trace metadata; canonical JSON export; successful/conflict/failed-cycle traces; FNV-1a reproducibility fingerprint; deterministic replay. Portable JSON import/cross-process restore and cross-toolchain hash equivalence remain deferred. FNV-1a is not cryptographic.
+- WP-07 — PASS: seven subsystem conditions and component-influence probes retained. These establish implementation-path influence, not task capability or accuracy.
+- WP-08 — PASS within declared hardening scope: C++17/CMake build, dependency/environment and install manifests, package/install smoke checks, notice-presence audit, targeted ASan/UBSan, and SOE/relational resource probes. This is not a formal legal opinion or large-scale performance assessment.
+
+### Retained artifact inspection
+
+All nine artifacts from push run #69 were downloaded and inspected: build environment, SOE adapter report, relational report/fixture, neural report, checkpoint/replay, integrated runtime, ablation report, resource report, and install/dependency manifest.
+
+- The build environment records Linux x86_64, GNU C++ 15.2.0, CMake 4.5.1, C++17 and no external linked runtime package. It pins the HLG semantics reference to `2e484b162e00ca2d99a9352093c69ddcd136f5f3` and Aberconics vector-memory reference to `48228f8c326c0e8546855eb898d374453d705b77`.
+- SOE report contains both memory modes and 16-digit state fingerprints. Neural report records masked and unmasked inputs/outputs and invalid-input rejection. Relational report records three facts, one revision, unique/ambiguous/conflict outcomes and one conflict pair; the fixture retains evidence IDs and event/observation times.
+- Checkpoint artifact contains successful, conflict and failed-cycle JSON snapshots plus hash `c4f5137b625d27bb`. The integrated runtime artifact repeats the successful checkpoint and component reports.
+- Ablation artifact contains all seven named subsystem combinations plus temporal and relational influence rows.
+- Resource artifact records 20,000 SOE steps for D={1,4,16}, C={1,2,4}, and relational counts 10/100/1000. SOE wall times were approximately 0.63–1.67 ms; relational insert/retrieve approximately 0.011–0.656 ms. SOE state payloads were 24–648 bytes. Relational payload is an estimate; peak RSS is process-level. These are runner-specific microbenchmarks only.
+- Install artifact contains installed public headers, static libraries and CMake target exports, plus the sanitizer test log.
+
+### Gate and PR disposition
+
+ANA-0.5 is COMPLETE for the bounded engineering scope above. This is not a claim that every broader architectural objective is complete. ANA-0.6 is eligible for a formal entry-gate decision, not automatically authorised or started. Its proposed initial scope remains the C++ experiment harness, task/configuration interfaces, deterministic task generators, metrics, artifact capture/import/replay and environment capture. ANA-E1 and all learning-enabled work remain separately gated. PR #7 is the review vehicle for this freeze; no merge is implied by this roadmap record.

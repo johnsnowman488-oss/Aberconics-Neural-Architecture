@@ -9,7 +9,7 @@
 | ANA-0.2 | HLG/Aberconics source audit | COMPLETE; HLG GPL-3.0 merged | Source/API inventory, branch lineage, licence disposition | Pin only used components |
 | ANA-0.3 | Architecture responsibilities and contracts | COMPLETE; amended neural default | Component contracts and flat/hierarchical alternatives | Implement bounded flat reference |
 | ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
-| ANA-0.5 | Integrated C++ architecture substrate | IN_PROGRESS — bounded engineering authorised | WP-01–WP-08, interfaces, implementation, CI-01–CI-09 and ANA-0.6 gate | Complete deterministic learning-disabled runtime |
+| ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — bounded engineering acceptance passed at 5407add | WP-01–WP-08, interfaces, implementation, CI-01–CI-09 and artifact evidence | Formal ANA-0.6 entry-gate decision |
 | ANA-0.6 | Reproducible experiment harness | NOT_STARTED — entry gate defined | Task/config schemas, runner, artifact registry, metrics and controlled task environments | Start only after ANA-0.5 gate |
 | ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation after ANA-0.6 |
 
@@ -275,3 +275,20 @@ WP-01/WP-02/WP-05 remain initial implementation increments pending full acceptan
 - CI evidence artifacts now include build environment and CTest logs, SOE state diagnostics/fingerprints, relational report and fixture, neural inputs/outputs and parameter version, successful/conflict/failed checkpoint JSON plus hash, integrated runtime traces, seven-condition ablation, D/C and relational-count resource measurements, and install/dependency manifests with sanitizer test log.
 - The bounded WP-01 through WP-08 acceptance scope is recorded in the table above. Deferred research extensions are not silently promoted to completed work: full HLG leptograph M0–M2 operators, semantic relational encoding, relational write transactions, portable JSON checkpoint import, cross-toolchain hash guarantees and task-level accuracy/learning campaigns remain future work.
 - ANA-0.6 is **ready for an entry-gate review**, not automatically started. The first 0.6 work should focus on experiment harness/artifact replay and dataset/task interfaces; no learning or task-accuracy claim follows from ANA-0.5 CI.
+
+
+## ANA-0.5 final freeze and artifact audit — 2026-12-02
+
+**Authoritative commit:** `5407add28817f26403fae0b5b4c82f8fd9dc7e3f`  
+**Branch / review:** `research/ana-0-5-contracts-runtime`, PR #7  
+**CI:** push run #69 (`46912231021`) and PR run #70 (`46912248886`) both completed with CI-01–CI-09 successful. PR workflow run #120 (`46912248864`) also succeeded. Release CTest retained 17/17 passing tests; the scoped CI-09 ASan/UBSan log retained 5/5 passing tests.
+
+The nine artifacts from run #69 were downloaded and inspected. They include the build environment and CTest log; SOE adapter states/fingerprints; relational outcome report and provenance/time fixture; neural input/output/masking report; successful, conflict and failed checkpoint snapshots plus fingerprint; integrated runtime evidence; seven-condition ablation; D/C and relational-count resource measurements; and install/dependency manifest with sanitizer log.
+
+WP-01–WP-08 are PASS within the bounded ANA-0.5 scope. WP-06 specifically passes typed in-memory checkpoint/restore, canonical JSON export, successful/conflict/failed-cycle trace retention, deterministic replay and FNV-1a fingerprint. Portable JSON import/cross-process restore and cross-toolchain hash guarantees are explicitly deferred. FNV-1a is a reproducibility fingerprint, not a cryptographic checksum.
+
+The build manifest records GNU C++ 15.2.0, CMake 4.5.1, Linux x86_64, C++17 and no external linked runtime dependency. It records HLG semantics source pin `2e484b162e00ca2d99a9352093c69ddcd136f5f3` and Aberconics vector-memory source pin `48228f8c326c0e8546855eb898d374453d705b77`.
+
+Resource measurements cover 20,000 SOE steps at D={1,4,16}, C={1,2,4}, and relational counts 10/100/1000. Observed SOE wall time was about 0.63–1.67 ms and relational insert/retrieve about 0.011–0.656 ms on the recorded runner. Payload/RSS caveats remain as stated in the roadmap. No task-accuracy, generalisation, learning-efficacy or large-scale performance claim follows from these measurements or passing CI.
+
+ANA-0.5 is COMPLETE for its bounded engineering acceptance scope. ANA-0.6 is READY FOR FORMAL ENTRY-GATE REVIEW only; it is not started or automatically authorised. ANA-E1 and learning-enabled work remain NOT AUTHORISED pending separate protocol and approval. PR #7 is the review vehicle and remains unmerged until the review/merge action.
