@@ -90,3 +90,16 @@ A stage advances when its predeclared objective is answered well enough to make 
 ## ANA-0.5 sequence reconciliation — 2026-12-02
 
 The detailed proposal remains authoritative. This roadmap makes explicit that WP-03 retains entity/context identity and later leptograph grouping/routing as interface evolution points; the first flat typed-fact store does not claim full leptograph parity. WP-05 uses one frozen visibility policy: relational queries see the committed pre-cycle store, and the first runtime performs read-only relational retrieval. Any future observation-derived fact writes must be staged and atomically committed under a separately tested policy. WP-07 acceptance includes all seven subsystem combinations, not only single-component removal. WP-08 includes packaging/install verification alongside sanitizers and provenance.
+
+
+## ANA-0.5 implementation and CI checkpoint — 2026-12-02
+
+At commit `15869919a08a191995b0097ed9e7a492bb3d8f29`, integrated run `46900853301` passed CI-01 through CI-09. WP-01/WP-02/WP-05 have working initial implementations; WP-06 snapshot/checkpoint/replay tests pass; WP-07's seven-condition ablation campaign passes; WP-08's targeted sanitizer, install/package and licence-notice checks and resource probe pass. This is not yet the ANA-0.6 entry decision.
+
+Remaining scope before gate review:
+- WP-03 still needs full acceptance for explicit ambiguity/conflict semantics and remaining relational/leptograph operators; the initial flat C++ store is not full HLG parity.
+- WP-05 currently supplies a bounded count-based relational summary to the MLP, not a semantic relation encoder; the runtime is read-only with respect to facts.
+- WP-06 canonical state snapshot/replay passes, but full per-cycle trace coverage and stable cross-toolchain hash policy remain to be completed.
+- WP-08 source provenance and exact HLG source-revision pinning remain open; CI-09 checked licence/notice presence and package installation, not a legal opinion or exhaustive contributor audit.
+
+CI-09 sanitizer scope is the ANA-0.5 runtime/component test set (runtime, SOE adapter, relational, neural and seven-condition ablation), not every historical ANA-0.4 numerical campaign.
