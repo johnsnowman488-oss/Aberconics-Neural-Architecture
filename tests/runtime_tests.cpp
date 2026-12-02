@@ -47,6 +47,6 @@ int main(){try{
  require(failed,"expected downstream failure not raised");require(memory.state().time==before.state.time&&memory.state().u==before.state.u&&memory.state().chi==before.state.chi,"failed cycle did not roll back temporal state");
  const auto failed_checkpoint=failing.checkpoint();require(failed_checkpoint.has_last_trace&&!failed_checkpoint.last_trace.error.empty(),"failed cycle diagnostic trace missing");require(ana::runtime::canonical_checkpoint(failed_checkpoint).find("deliberate downstream failure")!=std::string::npos,"canonical checkpoint omitted failure diagnostic");
  std::ofstream failed_file("ana_failed_checkpoint.json");require(bool(failed_file),"cannot open failed checkpoint artifact");failed_file<<ana::runtime::canonical_checkpoint(failed_checkpoint)<<"\n";failed_file.flush();require(bool(failed_file),"failed checkpoint artifact write failed");
- std::ofstream failed_file("ana_failed_checkpoint.json");require(bool(failed_file),"cannot open failed checkpoint artifact");failed_file<<ana::runtime::canonical_checkpoint(failed_checkpoint)<<"\n";
+
  std::cout<<"ANA runtime contracts passed\n";return 0;
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
