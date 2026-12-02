@@ -1,0 +1,8 @@
+{
+ "protocol":"ANA-04-STAGED-v0.1","compiler_standard":"C++17","evidence_class":"diagnostic_exploratory",
+ "N-13":{"C":4,"D":4,"gamma":[0.25,0.5,1,2],"W":0.8,"dt":0.01,"leak":0.4,"amplitudes":[0.01,0.1,1,10,100],"steps":2000,"modes":["input_driven","negative_feedback"]},
+ "N-14":{"scales":[0.001,0.01,0.1,1,10,100],"forcing":0,"steps":2000,"modes":["input_driven","negative_feedback"]},
+ "N-15":{"W":[0.2,0.8,1.6,3.2,6.4,12.8],"steps":5000,"forcing":0.001,"modes":["input_driven","negative_feedback"]},
+ "N-16":{"levels":2,"C":4,"D":4,"projections":["identity","signed_hadamard_over_4"],"directions":["lower_to_upper","upper_to_lower","bidirectional"],"alpha":[0,0.05,0.1,0.2,0.4,0.8],"W":[0.2,0.8,1.6,3.2],"modes":["input_driven","negative_feedback"],"steps":2000,"cells":288,"map_dimension":40},
+ "N-17":{"C":[4,8,16],"D":[16,64,256,1024],"L":[1,2,4],"stream_steps":400,"retained_steps":80,"cells":36}
+}

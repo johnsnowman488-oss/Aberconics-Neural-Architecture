@@ -1,0 +1,110 @@
+name: ANA-0.4 Numerical Validation — Stages A to D.1
+on:
+  push:
+    branches: [research/ana-0-4-numerical-core]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stage-a:
+    name: Stage A — isolated dynamics
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_A --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ana-04-stage-a-raw, path: build/stage_a.csv, if-no-files-found: warn}
+  stage-b:
+    name: Stage B — one-channel coupled map
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_B --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ana-04-stage-b-raw, path: build/stage_b.csv, if-no-files-found: warn}
+  stage-b2:
+    name: Extended coupled validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_B2 --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ana-04-stage-b2-raw, path: build/stage_b2.csv, if-no-files-found: warn}
+  stage-c:
+    name: Stage C — horizon and long-run diagnostics
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_C --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ana-04-stage-c-raw, path: build/stage_c.csv, if-no-files-found: warn}
+  stage-d-dynamics:
+    name: Stage D — magnitude, gain and vector coupling
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_D_Dynamics --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ana-04-stage-d-dynamics-raw, path: build/stage_d_dynamics.csv, if-no-files-found: warn}
+  stage-d-resources:
+    name: Stage D — runtime and memory scaling
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_D_Resources --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ana-04-stage-d-resources-raw, path: build/stage_d_resources.csv, if-no-files-found: warn}
+  stage-d1-spectral:
+    name: Stage D.1 — full coupled spectral and weighted-norm analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_D1_Spectral --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ana-04-stage-d1-spectral-raw, path: build/stage_d1_spectral.csv, if-no-files-found: warn}
+  stage-d1-trajectories:
+    name: Stage D.1 — boundary refinement and long trajectories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_D1_Trajectory --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ana-04-stage-d1-trajectory-raw, path: build/stage_d1_trajectory.csv, if-no-files-found: warn}
+
+  stage-d1-refinement:
+    name: Stage D.1 — refined coupling and gain boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build -R ANA_Stage_D1_Refinement --output-on-failure
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ana-04-stage-d1-refinement-raw, path: build/stage_d1_refinement.csv, if-no-files-found: warn}

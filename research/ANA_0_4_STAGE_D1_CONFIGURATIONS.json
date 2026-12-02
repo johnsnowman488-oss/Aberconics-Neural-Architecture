@@ -1,0 +1,10 @@
+{
+ "protocol":"ANA-04-D1-v0.2","evidence_class":"diagnostic_exploratory","standard":"C++17",
+ "dimensions":{"levels":2,"features_per_level":4,"channels_per_level":4,"homogeneous_map_dimension":40,"modal_block_dimension":10},
+ "kernel":{"gamma":[0.25,0.5,1.0,2.0],"stage_d1_gain":[0.8,1.6,2.4,3.2],"refined_input_gain":[0.8,1.6,2.4,3.2,4.0,6.4],"negative_feedback_gain":[3.2,6.4,12.8,25.6,51.2,102.4,204.8,512.0],"weights":"equal W/C"},
+ "integration":{"dt":0.01,"leak":0.4},
+ "coupling":{"alpha":[0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8],"refined_alpha_bisection_interval":[0,1],"projections":["identity","signed_hadamard_over_4"],"directions":["lower_to_upper","upper_to_lower","bidirectional"],"both_modes":true},
+ "N-18":{"cells":432,"method":"complex shifted QR with Householder Hessenberg reduction and deflation","weighted_norms":["exact induced weighted infinity norm","certified weighted Euclidean upper bound via sqrt(||T^T T||_infinity)"]},
+ "N-19":{"alpha":[0.2,0.4,0.6,0.8,1.0],"total_gain":[1.6,2.4,3.2,4.0],"projections":["identity","signed_hadamard_over_4"],"modes":["input_driven","negative_feedback"],"direction":"bidirectional","steps":50000,"forcing":0,"clipping":false,"reset":false},
+ "N-20":{"input_driven":{"critical_alpha_W":[0.8,1.6,2.4,3.2,4.0,6.4],"critical_W_alpha":[0.05,0.1,0.2,0.4,0.8],"bisection_iterations":36,"trajectory_steps":100000,"offset_from_boundary":0.005},"negative_feedback":{"W":[3.2,6.4,12.8,25.6,51.2,102.4,204.8,512.0],"alpha":[0,0.25,0.5,0.75,1.0]}}
+}
