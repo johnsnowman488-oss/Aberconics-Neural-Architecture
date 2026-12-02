@@ -259,11 +259,12 @@ ANA-0.6 then builds the experiment runner, task/config schema, seed/control mana
 
 1. Refresh architecture/reuse/governance records and freeze this plan.
 2. Add the core runtime interface header and contract tests without changing the ANA-0.4 memory implementation.
-3. Implement the relational adapter against the pinned HLG source, preserving its native model.
-4. Implement the SOE adapter and verify parity.
-5. Implement the deterministic residual MLP.
-6. Implement orchestration and integrated fixtures.
-7. Add observability, ablations, resource campaign and CI.
+3. Port the HLG typed temporal relation-event algebra to C++17 and validate it against pinned-source reference fixtures.
+4. Port the leptograph M0–M2 routing, heterogeneous geometry and multiroute semantics; then port the M3 metric-aware context and controlled activation/revision contracts with adaptation disabled.
+5. Implement the SOE adapter and verify parity against ANA-0.4 references.
+6. Implement the deterministic residual MLP behind the replaceable neural interface.
+7. Implement orchestration and integrated fixtures.
+8. Add observability, ablations, resource campaign and the remaining CI campaigns.
 
 
 ## 9. Initial implementation progress — 2026-12-02
@@ -285,3 +286,13 @@ Run #46889969617, using the Debug configuration with assertions enabled, complet
 ### HLG-to-C++ port scope clarification — 2026-12-02
 
 The pinned HLG source inspected for this plan is Python/NumPy. ANA remains C++17-native. The implementation path is a semantics-preserving C++ port/adaptation with frozen reference fixtures, not a Python runtime bridge. HLG's typed relation event layer, heterogeneous operator geometry, multiroute algebra, metric-aware context bank, evidence activation and two-phase revision are all part of the source-to-port audit. Adaptive/learning operations are not enabled merely by porting their contracts.
+
+
+### First HLG C++ port slice — 2026-12-02
+
+- Added `include/ana_hlg_relations.hpp` and `src/ana_hlg_relations.cpp`, a C++17 port of the pinned HLG relation-event modules: schema declarations, inverse/composition operations, temporal validity, append-only event insertion, revision/supersession, functional-predicate contradiction detection and immutable read views.
+- Added `tests/hlg_relation_port_tests.cpp` covering declared inverse/composition rules, evidence propagation, half-open temporal validity, revision history, contradiction checks, read views, duplicate IDs and invalid schemas.
+- Added the `ana_hlg_relations` CMake library and `ANA_05_HLG_Relation_Port` test.
+- The port is derived from HLG commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3` under GPL-3.0; source provenance is declared in the C++ header/source. It is a first relation-event layer, not the complete leptograph port.
+- CI run #46891305154 completed SUCCESS after the HLG port and schema validation changes: C++17 configure, all-target build and full CTest passed.
+- Still outstanding: M0 operator-routing port, M1 heterogeneous/Grassmannian geometry, M2 multiroute algebra, M3 context/activation/revision port, SOE adapter, residual MLP and full orchestrator.
