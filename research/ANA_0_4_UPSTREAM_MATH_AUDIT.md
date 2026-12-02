@@ -107,3 +107,12 @@ An ANA-native C++17 positive-SOE reference fitter is added at include/ana_soe_fi
 The MIN_SOE time-convolution claim remains blocked. No convolution-based kernel composition, channel coarsening or renormalisation is introduced.
 
 See research/ANA_0_4_NEGATIVE_FEEDBACK_FOUNDATIONS_PROTOCOL.md for the new negative-feedback-only numerical campaign.
+
+
+## 8. Accelerated ANA SOE fitter result — 2026-12-02
+
+The first ANA reference fitter used plain projected gradient with a weight-delta stopping rule. Its initial synthetic CI artifact reached the iteration cap and did not satisfy that stopping rule, despite producing finite post-pruning reconstruction errors. This was not counted as a converged fit.
+
+The fitter was amended to monotone accelerated projected gradient (FISTA-style extrapolation with objective-based restart) and a projected-gradient/KKT residual stopping criterion. The step size remains 1/L with L=||A||_F^2, a conservative upper bound on the spectral norm squared of the design matrix. On the declared synthetic three-exponential target, the fitter converged in 8,204 iterations. All reported train/validation errors are recomputed from the exact returned post-pruning rates and weights.
+
+This improves implementation evidence but does not close M-002. A general approximation guarantee, target-kernel family, task-relevant lag horizon, noise sensitivity and independent validation protocol are still required. Validation samples must not be used for basis or hyperparameter selection in confirmatory work.

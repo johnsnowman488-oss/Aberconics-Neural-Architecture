@@ -111,3 +111,56 @@ The analytical expression alpha=lambda+sum(w_c/gamma_c)=1.466666... is only the 
 The continuous-time Lyapunov proof for uncoupled negative-feedback memory remains valid. With state coupling alpha*B*u, its derivative gains the additional term alpha*u^T B u. The same Lyapunov function therefore gives the sufficient condition lambda > alpha*lambda_max((B+B^T)/2) when B is fixed; it does not certify all stable cases and is not a necessary condition. For time-varying B or alpha, a common Lyapunov argument or direct switched-system analysis is required.
 
 The initial alternating-coupling run is only one deterministic initial condition, so its decay is not a general switched-stability result. The added modal/basis campaign measures the first frozen-map spectral boundary and worst observed finite-horizon amplification across coordinate basis perturbations. It still does not prove arbitrary switching stability.
+
+
+## Final inspected CI results — negative-feedback foundations — 2026-12-02
+
+- Final integrated run #80: [46797243803](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/46797243803), commit 210d4708fc6c18f3888b00a7f45b531feead4ada — SUCCESS; all 12 independent jobs passed.
+- SOE fit artifact ID 15563488729; SHA-256 155c3cec5119d3b83dc47419e3013f4ba413398a50b87cd7d5eba68ae22e54f6.
+- Negative-feedback spectral artifact ID 15564394154; SHA-256 eff65db50a4363acb5279c0e91e0b67a276682a38c6bcc6536d2f7f26424551c.
+- Negative-feedback extended trajectory artifact ID 15565050220; SHA-256 a58120ae089d62ad678be1b8ef30e186bea05fde9051c76afd7ea61c46b02446.
+
+### NF-01 — positive SOE fit correction
+
+The initial projected-gradient implementation reached its iteration cap and returned a fit without satisfying the weight-delta stopping test. This was retained as an implementation finding, not described as convergence. The fitter was changed to monotone accelerated projected gradient and now stops on a projected-gradient/KKT residual. The final synthetic run converged in 8,204 iterations and returned 9 post-pruning channels. Recomputed errors from those exact returned parameters:
+- training RMSE 1.1306325015e-4; maximum absolute error 2.7107758058e-4;
+- validation RMSE 1.1526901836e-4; maximum absolute error 2.7576832904e-4.
+The validation lag grid was not used in fitting. This establishes one synthetic implementation/diagnostic result, not a universal SOE approximation guarantee or a task-kernel error budget.
+
+### NF-02 — timestep refinement
+
+At alpha=0.8 over equal simulation duration T=10, maximum absolute errors against the independent RK4 reference were:
+- h=0.02: 1.2205759982e-4;
+- h=0.01: 6.1396745263e-5;
+- h=0.005: 3.0790921768e-5.
+Error ratios were 1.9880 and 1.9940, consistent with first-order convergence for the declared semi-implicit Euler update.
+
+### NF-03 — frozen three-level spectral boundary and transient amplification
+
+The directed level-coupling matrix has modal eigenvalues +1, 0 and -1. Each mode reduces to a 3x3 local state/trace block. A residual-checked cubic solver and 48-step bisection identified the first discrete spectral crossing at:
+- alpha_crit = 1.065187720582;
+- rho = 1.00000000000234;
+- dominant complex-pair imaginary magnitude = 0.0047393270.
+At alpha=1.05, rho=0.9999194178 (spectrally stable), but the worst coordinate-basis finite-horizon amplification was 1.15443 at step 314. This is a concrete example of transient amplification in a spectrally stable configuration.
+At alpha=1.10, rho=1.0001844398 and worst basis amplification reached 1.1668e4 by step 49,698. At alpha=1.30 and 1.45, the recorded gains were approximately 6.86e26 and 4.25e82.
+The positive-real-eigenvalue +1 crossing at alpha=1.4666667 is therefore later than the first complex-pair loss of discrete stability. It is not a safe operating boundary.
+
+### NF-04 — switched coupling
+
+For the deterministic schedule alternating alpha=0.15 and 1.10 every 250 updates, the first campaign's selected scaled initial conditions decayed over 50,000 updates. The later coordinate-basis campaign also observed no peak amplification above 1 for its nine basis starts. This is a finite-horizon result for one switching schedule, not a general switched-system stability theorem.
+
+### Solver and CI lineage
+
+- Runs #72 and #73 failed only the first modal cubic root solver's overly strict convergence criterion; all other jobs passed. Those failed attempts remain in GitHub history.
+- The root solver was replaced with a residual-checked Cardano solution for the 3x3 modal characteristic polynomials. Runs #75 and #80 passed the modal job.
+- The integrated run #80 is the authoritative final run for this protocol version. The earlier run #64's initial 11-job result remains historical evidence; run #80 adds the final fitter KKT criterion and fit raw artifact.
+
+## Decision after NF-01 to NF-04
+
+- Keep negative-feedback as the preferred memory mode for the next ANA-0.4 investigations.
+- For the exact three-level configuration tested, do not use alpha >= 1.065 as an admissible fixed coupling; any engineering margin must be chosen below the measured boundary and rechecked at the actual timestep and parameter set.
+- Do not treat alpha=0.8 as a general safe limit: the result is specific to this directed coupling matrix, rates, weights, leak and timestep.
+- Continue to reject convolution-based CM-preserving renormalisation.
+- M-002 remains PARTIALLY_CLOSED: the ANA fitter now has a consistent post-pruning reconstruction and KKT stopping diagnostic, but target-kernel error guarantees and broader fit validation remain open.
+- M-005 remains PARTIALLY_CLOSED: a three-level directed linear family is now measured, but nonlinear, learned, delayed, adaptive and arbitrary time-varying coupling remain unproven.
+- ANA-0.4 remains IN_PROGRESS; ANA-0.5 entry is to be reassessed after the remaining M-001, M-006 and task-time requirements are discussed. ANA-E1 remains NOT_AUTHORISED.

@@ -171,3 +171,15 @@ Pinned source reviewed: Aberconics Framework commit `48228f8c326c0e8546855eb898d
 - Added an ANA-native C++17 positive-SOE fitting reference and deterministic synthetic test. The fitter recomputes training/validation errors from the returned post-pruning parameters; it does not claim a universal approximation guarantee.
 - Added a three-level directed/non-normal linear coupling campaign with independent RK4 timestep-refinement reference, constant coupling sweep, and deterministic time-varying coupling stress. It records peak/final amplification and finite status without clipping/reset.
 - These new jobs are pending CI execution and artifact inspection. They are exploratory/implementation evidence only. M-001 remains open; M-002 remains partial; M-005 remains partial; M-006 remains blocked. ANA-0.4 remains IN_PROGRESS, ANA-0.5 remains BLOCKED pending reassessment, and ANA-E1 remains NOT_AUTHORISED.
+
+
+### ANA-0.4 negative-feedback foundations — final integrated result — 2026-12-02
+
+- Branch: research/ana-04-negative-feedback-foundations, stacked on research/ana-0-4-numerical-core.
+- Protocol: research/ANA_0_4_NEGATIVE_FEEDBACK_FOUNDATIONS_PROTOCOL.md.
+- Final integrated run #80 (46797243803), commit 210d4708fc6c18f3888b00a7f45b531feead4ada: all 12 independent jobs SUCCESS.
+- Corrected positive-SOE fitter: monotone accelerated projected gradient, KKT stopping; 8,204 iterations on the synthetic target; post-pruning train RMSE 1.1306e-4 and held-out validation RMSE 1.1527e-4.
+- Three-level negative-feedback Euler refinement ratios 1.9880 and 1.9940 against RK4.
+- Directed/non-normal three-level discrete map first spectral crossing alpha=1.06518772 through a complex pair. At alpha=1.05, rho<1 but finite-horizon basis amplification was 1.1544.
+- The +1 crossing at alpha=1.4666667 is not the first stability boundary. The selected switched schedule's finite-horizon results do not establish arbitrary switched stability.
+- M-002 and M-005 remain PARTIALLY_CLOSED; M-001 remains OPEN; M-006 remains BLOCKED. ANA-0.4 IN_PROGRESS. ANA-0.5 entry is pending explicit reassessment; ANA-E1 NOT_AUTHORISED.

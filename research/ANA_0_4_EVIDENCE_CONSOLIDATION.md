@@ -87,3 +87,18 @@ Final implementation/evidence head before this consolidation: `feee83ec86b492f21
 ## Upstream source audit amendment
 
 Pinned source: Aberconics Framework commit `48228f8c326c0e8546855eb898d374453d705b77`. The D2C negative-feedback stability inequality is rejected as written; the corrected continuous-time Lyapunov proof is in `research/MATHEMATICAL_AUDIT.md`. GFE NNLS positivity is recognized, but its fit-error and pruning consistency remain open. The MIN_SOE claim that time convolution preserves CM is false in general, with `e^{-t}*e^{-t}=t e^{-t}` as a counterexample. M-006 is therefore blocked, not merely deferred.
+
+
+## Negative-feedback foundations extension — inspected final evidence (2026-12-02)
+
+The new branch campaign is recorded in ANA-0.4 protocol ANA-04-NF-v0.1. Final integrated push run #80 (46797243803; commit 210d4708fc6c18f3888b00a7f45b531feead4ada) passed all 12 independent jobs, including SOE fitting, three-level negative-feedback trajectory diagnostics and modal spectral analysis. Raw CSV artifacts and SHA-256 digests are recorded in the protocol.
+
+Key findings:
+- The corrected accelerated NNLS fitter converged by projected-gradient/KKT residual in 8,204 iterations; post-pruning training/validation RMSE were 1.1306e-4 and 1.1527e-4 on a synthetic positive three-exponential target. No general approximation guarantee is claimed.
+- Three-level negative-feedback timestep refinement gave error ratios 1.9880 and 1.9940 against independent RK4, consistent with first-order convergence.
+- The directed/non-normal three-level discrete map first lost spectral stability at alpha approximately 1.06518772 through a complex-conjugate pair, earlier than its positive-real +1 crossing at 1.4666667.
+- At alpha=1.05 the map remained spectrally stable but showed finite-horizon coordinate-basis amplification of 1.1544, confirming that spectral radius below one does not rule out transient growth.
+- The selected switched schedule alpha={0.15,1.10} in 250-step blocks decayed for the tested 9 coordinate-basis starts over 50,000 updates. This is not a general switched-stability proof.
+- The two early modal-solver CI failures (#72/#73) were retained; the root method was corrected and the final integrated run passed.
+
+M-002 remains partial, M-005 remains partial, M-001 remains open and M-006 remains blocked. ANA-0.4 remains in progress; ANA-0.5 entry is pending reassessment, not automatically authorised.
