@@ -22,6 +22,6 @@ int main() {
     try { model.process(NeuralInput{{1.0},{1}}); }
     catch(const std::invalid_argument&) { rejected=true; }
     require(rejected,"invalid neural input was not rejected");
-    std::ofstream report("ana_neural_report.csv");require(bool(report),"cannot open neural report");report<<"item,index,value\n"<<"parameter_version,0,"<<a.parameter_version<<"\n";for(std::size_t i=0;i<a.representation.size();++i)report<<"output,"<<i<<","<<a.representation[i]<<"\n";for(std::size_t i=0;i<masked.representation.size();++i)report<<"masked_output,"<<i<<","<<masked.representation[i]<<"\n";report<<"invalid_input_rejected,0,"<<(rejected?1:0)<<"\n";report.flush();require(bool(report),"neural report write failed");
+    std::ofstream report("ana_neural_report.csv");require(bool(report),"cannot open neural report");report<<"item,index,value,available\n"<<"parameter_version,0,"<<a.parameter_version<<",\n";for(std::size_t i=0;i<in.values.size();++i)report<<"input,"<<i<<","<<in.values[i]<<","<<static_cast<int>(in.available[i])<<"\n";for(std::size_t i=0;i<a.representation.size();++i)report<<"output,"<<i<<","<<a.representation[i]<<"\n";for(std::size_t i=0;i<masked.representation.size();++i)report<<"masked_output,"<<i<<","<<masked.representation[i]<<"\n";report<<"invalid_input_rejected,0,"<<(rejected?1:0)<<"\n";report.flush();require(bool(report),"neural report write failed");
     return 0;
 }
