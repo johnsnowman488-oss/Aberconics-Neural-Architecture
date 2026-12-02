@@ -1,9 +1,11 @@
 #include "ana_temporal.hpp"
 #include <cmath>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 namespace { void req(bool b,const char*m){if(!b)throw std::runtime_error(m);} bool eq(double a,double b){return std::fabs(a-b)<1e-12*(1+std::fabs(a)+std::fabs(b));}}
-int main(){try{
+int main(int argc,char**argv){try{
+ std::ofstream report(argc>1?argv[1]:"ana_soe_adapter.csv");req(bool(report),"cannot open SOE adapter report");report<<"mode,dt,dimension,channels,u0,u1,chi0,chi1,chi2,chi3\n";
  for(auto mode:{ana::Mode::InputDriven,ana::Mode::NegativeFeedback}){
   ana::Config c{2,2,0.01,0.2,mode};ana::Kernel k{{0.5,2.0},{0.3,0.2}};
   ana::State s{{0.2,-0.1},{0.01,0.02,-0.03,0.04},0.0};
@@ -11,6 +13,7 @@ int main(){try{
   adapter.advance({0.4,-0.2});
   for(std::size_t i=0;i<2;++i)req(eq(adapter.state().u[i],expected.u[i]),"adapter u parity");
   for(std::size_t i=0;i<4;++i)req(eq(adapter.state().chi[i],expected.chi[i]),"adapter chi parity");
+  const auto& state=adapter.state();report<<(mode==ana::Mode::InputDriven?"input-driven":"negative-feedback")<<","<<c.dt<<","<<c.dimension<<","<<c.channels<<","<<state.u[0]<<","<<state.u[1]<<","<<state.chi[0]<<","<<state.chi[1]<<","<<state.chi[2]<<","<<state.chi[3]<<"\n";
   auto snap=adapter.snapshot();adapter.advance({-0.1,0.3});auto continuation=adapter.state();
   adapter.restore(snap);adapter.advance({-0.1,0.3});
   for(std::size_t i=0;i<2;++i)req(eq(adapter.state().u[i],continuation.u[i]),"restore continuation u");
