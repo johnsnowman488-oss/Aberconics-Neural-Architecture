@@ -69,7 +69,7 @@ No uniform approximation theorem or convergence certificate is claimed. Validati
 
 ### NF-02 — Three-level negative-feedback timestep refinement
 - Three levels, two traces per level; gamma={0.5,1.5}, weights={0.4,0.4}, lambda=0.4.
-- Symmetric nearest-neighbour chain context matrix with row sums <=1.
+- Directed nearest-neighbour chain context matrix with row sums <=1 and a non-normal state-coupling operator.
 - Constant alpha=0.8; duration=10.
 - Compare the implemented semi-implicit trace/state Euler update at h={0.02,0.01,0.005} against an independent RK4 integration of the corresponding continuous-time ODE over the same duration.
 - Require decreasing max-absolute errors and first-order ratios in [1.7,2.3].
@@ -78,7 +78,7 @@ No uniform approximation theorem or convergence certificate is claimed. Validati
 ### NF-03 — Constant three-level coupling sweep
 - alpha={0,0.4,0.8,1.1,1.3,1.45}; h=0.01; 50,000 steps.
 - Record initial, peak and final infinity norms, finite status and peak amplification.
-- The continuous-time symmetric-mode threshold for the selected B with largest eigenvalue 1 is alpha=lambda+sum(w/gamma)=1.466666..., but the campaign records finite trajectories and does not infer discrete stability from that continuous-time threshold alone.
+- The continuous-time +1 modal crossing threshold for the selected B, whose largest real eigenvalue is 1, is alpha=lambda+sum(w/gamma)=1.466666..., but the campaign records finite trajectories and does not infer discrete stability from that continuous-time threshold alone.
 
 ### NF-04 — Time-varying coupling stress
 - alpha alternates deterministically between 0.15 and 1.10 every 250 updates; h=0.01; 50,000 steps.
