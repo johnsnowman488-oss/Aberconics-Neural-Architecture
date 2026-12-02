@@ -111,3 +111,27 @@ Keep all runs versioned and attributable. Distinguish implementation, diagnostic
 - Initial relational context boundary: the first orchestrator passes a bounded numeric summary to the frozen neural processor, while retrieval results remain separately exposed with evidence IDs. Counts are not a semantic encoding of relation content; claims about neural relational reasoning require a later explicit typed context encoder and tests.
 - WP-03 extension points: entity/context identity and grouping/routing semantics remain in architecture requirements. The first flat typed-fact store is not claimed to implement full leptograph operator parity.
 - CI-08/CI-09: packaging/install verification is required alongside resource measurement, dependency pinning, licence review and sanitizer evidence.
+
+
+## 8.2 Implementation evidence checkpoint — 2026-12-02
+
+Acceptance commit: `15869919a08a191995b0097ed9e7a492bb3d8f29`. Integrated CI run `46900853301` passed CI-01–CI-09.
+
+| Work package | Current implementation evidence | Status |
+|---|---|---|
+| WP-01 | Shared IDs, clocks, dimension validation, typed errors, deterministic cycle boundary | Initial implementation; expanded ownership/transaction contract review remains |
+| WP-02 | ANA-owned SOE implementation behind TemporalProcessor; both modes parity and restore tests; provisional timestep guardrail | Initial implementation; CI-02 passed |
+| WP-03 | Typed C++ fact store, schema composition, revision lineage, temporal validity, activation, snapshots | Partial; full ambiguity/conflict and extended leptograph semantics remain |
+| WP-04 | Frozen deterministic residual MLP and replaceable interface | CI-04 passed |
+| WP-05 | Learning-disabled cycle, read-only relation retrieval, bounded numeric summary, temporal rollback on downstream failure | Initial implementation; semantic relation encoding and broader atomicity contract remain |
+| WP-06 | Temporal/relational checkpoint capture, restore, canonical serialization and deterministic replay test | Partial; complete per-cycle trace and cross-toolchain stable hash contract remain |
+| WP-07 | Seven named subsystem configurations and temporal/relational-to-neural influence probes | CI-07 passed; mechanism-only evidence |
+| WP-08 | Resource probe, targeted ASan/UBSan, install/package smoke and notice-presence check | CI-08/CI-09 passed; exact HLG source pin and contributor provenance audit remain |
+
+### CI acceptance result
+
+Run `46900853301`, commit `15869919a08a191995b0097ed9e7a492bb3d8f29`: all nine jobs passed. CI-09 sanitizes the ANA-0.5 component/runtime subset; it does not rerun every ANA-0.4 numerical campaign under sanitizers. CI-08 uploaded nine D/C measurement cells.
+
+The sanitizer run revealed that the prior relational test relied on `assert`, which Release builds disable. The test now uses explicit checks. It also exposed the predecessor-resurrection issue on deactivation; retrieval now respects immutable supersession history independent of activation state.
+
+ANA-0.6 entry is still withheld until the remaining partial WP acceptance items are closed and all ledgers align on one final freeze commit.
