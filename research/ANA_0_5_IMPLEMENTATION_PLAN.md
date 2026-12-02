@@ -1,0 +1,255 @@
+# ANA-0.5 Implementation Plan and ANA-0.6 Entry Contract
+
+**Version:** 1.0  
+**Date:** 2026-12-02  
+**Status:** Approved engineering plan; implementation in progress  
+**Branch:** `research/ana-0-5-roadmap-and-runtime`  
+**Parent:** ANA-0.4 bounded engineering disposition and ANA-0.3 architecture specification
+
+## 1. Purpose and boundary
+
+ANA-0.5 integrates the three first-class computational subsystems into one deterministic, inspectable, C++17-native, CPU-first runtime:
+
+1. HLG-derived leptograph relational organisation;
+2. SOE temporal memory, preserving the established negative-feedback update semantics and both existing memory modes;
+3. a replaceable neural processor, initially a small residual MLP.
+
+The integration follows Option C: each subsystem owns its internal state and lifecycle; a shared ANA execution context coordinates cycle order, timestamps, validated data exchange, diagnostics and checkpoints. The orchestrator does not collapse component state into one shared mutable representation.
+
+ANA-0.5 is an engineering stage. It is not an authorization for trainable learning, predictive/TD adaptation, autonomous hierarchy changes, unrestricted time-varying coupling, or ANA-E1. Scientific boundaries retained in ANA-0.4 remain visible and are reopened when a specific implementation or experiment depends on them.
+
+## 2. Work packages
+
+### WP0.5.1 — Core runtime and component contracts
+
+Deliver:
+- execution context and cycle identifiers;
+- separate event, observation and simulation/processing clocks;
+- explicit feature, memory, relational and neural dimensions;
+- component ownership, lifecycle, error and update contracts;
+- deterministic execution and transaction/checkpoint policy;
+- C++17 interfaces with no implicit reshape, aliasing or ownership transfer.
+
+Acceptance:
+- compile-time interface checks and unit tests;
+- reject invalid dimensions, timestamps and non-finite inputs;
+- no partial cycle commit on a failed operation;
+- component state remains independently owned.
+
+### WP0.5.2 — SOE temporal subsystem adapter
+
+Deliver:
+- ANA adapter around the approved/pinned Aberconics vector-valued SOE implementation where practical;
+- preserve input-driven and negative-feedback modes;
+- preserve vector state and channel-by-feature trace layout;
+- state readout, snapshot/restore, diagnostics and explicit simulation time;
+- finite-value rejection and state/trace magnitude monitoring.
+
+Acceptance:
+- reference parity for declared configurations;
+- both memory modes tested;
+- deterministic single-step and sequence behavior;
+- snapshot/restore parity;
+- invalid kernel/timestep/dimension rejection;
+- regression against ANA-0.4 reference tests.
+
+The provisional numerical defaults remain provisional and must not be represented as universal stability guarantees. No silent clipping, reset, or renormalisation.
+
+### WP0.5.3 — HLG-derived leptograph relational subsystem
+
+HLG is an authorized GPL-3.0 source dependency for ANA reuse, following HLG repository PR #67, merged 2026-11-30 (merge commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3`). The HLG repository main snapshot inspected for this plan is that commit. Reuse must preserve upstream copyright/license notices and provenance; inspect per-file notices and third-party material before importing individual files. This repository-level license does not override separate rights or notices for third-party contributions.
+
+Deliver:
+- version-pinned HLG source integration or a narrow adapter over the pinned source;
+- stable entity/reference identity;
+- typed, directed relations;
+- variable-dimensional relational composition/grouping as supported by the source model;
+- context-sensitive retrieval and path selection;
+- provenance/evidence tracing;
+- revision, supersession and historical lineage;
+- active/dormant/reactivatable pathway semantics where present in the pinned HLG contract;
+- inspectable operations and errors.
+
+Acceptance:
+- HLG source revision and transitive dependencies recorded;
+- license/copyright notices retained;
+- identity and relation-type integrity tests;
+- composition and contextual retrieval tests;
+- provenance and revision-history tests;
+- activation/lifecycle tests for supported semantics;
+- deterministic replay of fixed relational operations;
+- adapter parity tests against the pinned upstream implementation.
+
+Do not reduce the leptograph to a generic pairwise graph or replace its semantics with a generic database. Do not assume all HLG research claims are proven by ANA integration.
+
+### WP0.5.4 — Neural processing interface and initial MLP
+
+Deliver:
+- architecture-independent `NeuralProcessor` contract;
+- deterministic, small residual MLP as the first implementation;
+- explicit input/output dimensions, parameter version and diagnostics;
+- fixed/deterministically initialized parameters for ANA-0.5;
+- no training/update operation in the initial runtime contract.
+
+Acceptance:
+- forward-pass reference tests;
+- shape and non-finite input rejection;
+- deterministic output for identical inputs and parameters;
+- residual-path and activation tests;
+- resource measurement;
+- proof that neural inference cannot mutate canonical relational or SOE state.
+
+GRU/LSTM, GNN, Transformer and neural state-space models remain later comparison candidates, not dependencies of ANA-0.5.
+
+### WP0.5.5 — Integrated learning-disabled execution
+
+Deliver:
+- shared execution context;
+- component adapters and explicit execution order;
+- single-cycle and multi-cycle processing;
+- task-facing output and structured trace;
+- checkpoint/restore of all component-owned states and configuration.
+
+Reference cycle to implement and document:
+1. validate input envelope and cycle/time metadata;
+2. resolve relational context and evidence;
+3. obtain the SOE read view and perform exactly one declared memory update at the cycle boundary;
+4. construct typed neural input from observation features, temporal readout and selected relational context;
+5. execute neural inference;
+6. compose output and commit staged relational changes at the declared transaction boundary;
+7. emit trace, diagnostics and checkpoint metadata.
+
+The precise ordering of memory read/update and relational commit must be frozen in the implementation contract and tested; no component may observe another component's partially updated state.
+
+Acceptance:
+- end-to-end fixtures complete;
+- deterministic single-step and sequence runs;
+- no-learning flag is explicit and enforced;
+- failed cycles leave state consistent or restore the last valid checkpoint;
+- full traces identify the exact data and component operations contributing to each output.
+
+### WP0.5.6 — Observability, state and trace system
+
+Deliver:
+- component-level input/output summaries;
+- relational operation and provenance traces;
+- SOE state/channel diagnostics;
+- neural activation/parameter diagnostics;
+- execution-order and timing records;
+- state/trace payload accounting;
+- finite-value and magnitude guards;
+- checkpoint metadata.
+
+Acceptance:
+- all component state transitions are inspectable;
+- no silent clipping/reset/renormalisation;
+- trace and snapshot size measured;
+- deterministic trace comparison available.
+
+### WP0.5.7 — Component influence and ablation
+
+Run matched configurations:
+A relational only; B temporal only; C neural only; D relational+temporal; E relational+neural; F temporal+neural; G full structured ANA.
+
+Acceptance:
+- each condition has a versioned configuration and independent output;
+- component-off conditions truly disable the component rather than leave hidden state paths;
+- task-specific correctness, retention, retrieval/composition, determinism and resource costs are measured;
+- results are reported as engineering/capability evidence, not broad generalisation claims.
+
+### WP0.5.8 — Integration hardening and documentation
+
+Deliver:
+- clean CMake build and C++17 CPU-only path;
+- independent unit/integration tests;
+- pinned source and license/provenance records;
+- configuration and state format versioning;
+- CI artifacts and reproducible build metadata;
+- updated architecture, reuse, roadmap and research records.
+
+Acceptance:
+- all required CI campaigns pass or have failures explicitly dispositioned;
+- a clean checkout builds and runs the reference fixtures;
+- no Python dependency for execution, training, evaluation or orchestration;
+- all outputs and evidence are traceable to source/configuration revisions.
+
+## 3. Interface inventory
+
+| Interface | Ownership | Minimum contract |
+|---|---|---|
+| `ObservationEncoder` | encoder | encode, dimensions, version, provenance, explicit invalid/missing status |
+| `RelationalOrganisation` | HLG adapter | resolve, retrieve, compose, revise, trace, inspect |
+| `TemporalMemory` | SOE adapter | initialize, step, read, snapshot, restore, diagnostics |
+| `NeuralProcessor` | neural module | infer, inspect parameters, reset transient state; no training in 0.5 |
+| `ExecutionContext` | ANA runtime | cycle/time metadata, validated cross-component views, trace sink |
+| `AnaRuntime` | orchestrator | process cycle/sequence, checkpoint, restore, diagnostics |
+
+State remains owned by each subsystem. Shared context passes validated immutable views or explicit value objects; it is not a global mutable state bag.
+
+## 4. CI campaigns
+
+Each campaign should be a separately visible job/workflow unit; independent campaigns run concurrently where dependencies permit. Preserve raw artifacts and failed history.
+
+| ID | Campaign | Required evidence |
+|---|---|---|
+| ANA05-CI-01 | Core runtime/contracts | API, dimensions, clock, lifecycle and error tests |
+| ANA05-CI-02 | SOE adapter/regression | both modes, parity, sequence and checkpoint tests |
+| ANA05-CI-03 | HLG relational adapter | pinned-source parity, identity, composition, provenance and revision |
+| ANA05-CI-04 | Neural MLP | forward, shape, determinism and numerical tests |
+| ANA05-CI-05 | State/trace/restore | component state and whole-runtime restore parity |
+| ANA05-CI-06 | Integrated execution | end-to-end single and multi-cycle fixtures |
+| ANA05-CI-07 | Component ablation | seven matched subsystem conditions |
+| ANA05-CI-08 | Resource measurements | runtime, memory, state and trace payload |
+| ANA05-CI-09 | Build/provenance | clean CMake/CTest, source pins, license notices and dependency manifest |
+
+## 5. ANA-0.5 exit criteria
+
+ANA-0.5 closes only when:
+1. all three subsystems build and operate through defined interfaces;
+2. HLG-derived leptograph semantics and notices are preserved;
+3. both SOE modes pass integration regression;
+4. the residual MLP operates through the replaceable neural interface;
+5. deterministic learning-disabled single- and multi-cycle execution succeeds;
+6. state capture/restore reproduces expected execution;
+7. component ablations genuinely isolate each subsystem;
+8. invalid/non-finite states are detected without silent repair;
+9. resource and trace costs are measured;
+10. all dependencies, source revisions, configurations and build metadata are recorded;
+11. all nine CI campaigns pass or have an explicit, evidence-backed exception;
+12. architecture and research records are current.
+
+## 6. ANA-0.6 entry gate
+
+ANA-0.6 may begin when ANA-0.5 exit criteria are met, or when any narrowly scoped remaining work is explicitly recorded as non-blocking with a rationale. The following are mandatory:
+- a clean, reproducible C++17 build and test run from the candidate branch;
+- integrated learning-disabled runtime demonstrated on controlled fixtures;
+- stable component interfaces and versioned configuration/state contracts;
+- deterministic repeatability and checkpoint/restore evidence;
+- relational and SOE subsystem provenance/source pins and license notices;
+- baseline resource measurements;
+- known limitations and open ANA-0.4 mathematical boundaries recorded;
+- no unresolved correctness or data-integrity defect in the integrated path.
+
+ANA-0.6 then builds the experiment runner, task/config schema, seed/control management, artifact capture, metrics, resource accounting and reporting. It does not itself authorize ANA-E1. E1 requires a separate frozen protocol and explicit authorization.
+
+## 7. Research-policy boundaries carried forward
+
+- ANA-0.4 accepted engineering baseline is bounded to tested equations/configurations; open mathematical questions remain open.
+- M-001 Mori–Zwanzig/projection closure remains open.
+- M-002 broader SOE fitting/error-budget and fitter audit remains partially closed.
+- M-004 task-calibrated absolute horizon/timestep margin remains partially closed.
+- M-005 general multilevel/nonlinear/learned/time-varying coupling stability remains partially closed.
+- M-006 convolution/CM-preserving composition remains blocked.
+- M-007/M-008 neural/dynamical interfaces and learning horizon remain deferred until those mechanisms are introduced.
+- No task-scale accuracy, generalisation, production-capacity or universal stability claim follows from integration success.
+- Any change to memory equations, update order, coupling topology, kernel constraints, timestep/rates/gain, state scaling, compression or learning invalidates relevant evidence and requires focused revalidation.
+
+## 8. Initial implementation sequence
+
+1. Refresh architecture/reuse/governance records and freeze this plan.
+2. Add the core runtime interface header and contract tests without changing the ANA-0.4 memory implementation.
+3. Implement the relational adapter against the pinned HLG source, preserving its native model.
+4. Implement the SOE adapter and verify parity.
+5. Implement the deterministic residual MLP.
+6. Implement orchestration and integrated fixtures.
+7. Add observability, ablations, resource campaign and CI.
