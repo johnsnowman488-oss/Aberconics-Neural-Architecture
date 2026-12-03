@@ -24,14 +24,17 @@ The small scale is the pull-request smoke campaign. The full scale is selected m
 | SOE state dimension D | 8 | 32 |
 | SOE channels C | 2 | 8 |
 | Relational background facts | 100 | 1,000 |
-| Measured repetitions | 12 | 100 |
+| Measured repetitions / sequence steps | 12 | 100 |
+| Revision-chain depth | 1 | 8 |
+| SOE timestep | 0.001 | 0.01 |
+| Concurrent query workers | 1 | 4 |
 | Synthetic relation path depth | 2 | 6 |
 | Branching/distractor edges per path node | 2 | 8 |
 | Retrieval cadence in full-cycle loop | every cycle | every 4 cycles |
 
 The task-family generator is invoked for F1 relational, F2 temporal, F3 revision and F4 combined tasks. The campaign measures generation, component setup, SOE update, relational retrieval/composition, fixed semantic-aware neural inference, independent evaluation, typed task/ground-truth serialization, and the full measured component cycle.
 
-Reports retain family, condition, scale, repeat/example counts, D/C, sequence steps, relation count, path depth, branching, generated revision depth, retrieval cadence, median phase latency, full-cycle median/p95, derived throughput, process peak RSS, estimated persistent-state bytes, and serialized artifact bytes.
+Reports retain family, condition, scale, repeat/example counts, D/C, sequence steps, relation count, path depth, branching, controlled revision-chain depth, retrieval cadence, temporal horizon (dt × steps), concurrent query worker count and total elapsed time, median phase latency, full-cycle median/p95, derived throughput, process peak RSS, estimated persistent-state bytes, and serialized artifact bytes.
 
 persistent_state_bytes is an explicit payload estimate, not allocator-resident memory. peak_rss_process_bytes is process high-water RSS, not a per-subsystem allocation measurement. The per-cell process isolation makes it comparable between cells on the same runner image, but it is not a portable cross-operating-system memory guarantee.
 
@@ -41,7 +44,7 @@ persistent_state_bytes is an explicit payload estimate, not allocator-resident m
 - Build/compiler/platform information and each cell's CSV are retained as CI artifacts.
 - Small CI smoke and manually selected full scale use the same executable and output schema.
 - The campaign reports measured ranges only; no extrapolation is permitted.
-- This first campaign does not include external architecture baselines, energy measurement, multi-process throughput, or a concurrent-query contention sweep. These are not implied by CI-16 passing and remain explicit limitations for any later performance claim.
+- This first campaign does not include external architecture baselines, energy measurement, multi-process throughput, or a broad multi-point temporal-horizon grid independent of timestep/sequence scale. These are not implied by CI-16 passing and remain explicit limitations for any later performance claim.
 - No benchmark result authorises ANA-E1, ANA-0.7, online learning, hierarchy, adaptive depth, pruning/growth, or external datasets.
 
 ## Reproduction
