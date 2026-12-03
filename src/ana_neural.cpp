@@ -98,6 +98,10 @@ SemanticAwareResidualMlp::SemanticAwareResidualMlp(SemanticAwareResidualMlpParam
 NeuralOutput SemanticAwareResidualMlp::process(const NeuralInput& input) const {
     if (input.semantic_projection.version != "ana-semantic-feature-hash-v1")
         throw std::invalid_argument("semantic projection version is unsupported");
+    if (input.semantic_projection.records_projected != input.semantic_relations.records.size() ||
+        input.semantic_projection.overflow_count != input.semantic_relations.overflow_count ||
+        input.semantic_projection.collision_count > input.semantic_projection.token_count)
+        throw std::invalid_argument("semantic projection diagnostics do not match the typed relation batch");
     check_size(input.semantic_projection.values, semantic_dim_, "semantic projection");
     if (!input.available.empty() && input.available.size() != numeric_input_dimension_)
         throw std::invalid_argument("numeric availability mask has incorrect shape");
