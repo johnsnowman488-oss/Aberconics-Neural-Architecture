@@ -208,7 +208,7 @@ void finish_metric(FamilyMetric& m){
 }
 void add_metric(FamilyMetric& total,const FamilyMetric& part){
  if(!part.applicable)return;
- total.applicable=true;total.expected+=part.expected;total.true_positive+=part.true_positive;
+ total.applicable=true;total.examples+=part.examples;total.expected+=part.expected;total.true_positive+=part.true_positive;
  total.false_positive+=part.false_positive;total.false_negative+=part.false_negative;
 }
 bool has_id(const std::vector<std::string>& ids,const std::string& id){
@@ -276,7 +276,7 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
   r.required_witness_count=best.size();r.recalled_witness_count=hit;r.predicted_witness_count=p.output_present?p.witness_ids.size():0;
   r.witness_recall=best.empty()?1.0:static_cast<double>(hit)/best.size();r.false_witness_count=p.output_present?p.witness_ids.size()-hit:0;
  }
- r.ambiguity_metric.applicable=p.output_present&&!p.timed_out;
+ r.ambiguity_metric.applicable=p.output_present&&!p.timed_out;r.ambiguity_metric.examples=r.ambiguity_metric.applicable?1:0;
  const bool expected_ambiguous=t.status==ana::task::AnswerStatus::Ambiguous;
  const bool predicted_ambiguous=p.output_present&&!p.timed_out&&p.status==ana::task::AnswerStatus::Ambiguous;
  r.ambiguity_metric.expected=expected_ambiguous?1:0;
@@ -284,7 +284,7 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
  r.ambiguity_metric.false_positive=!expected_ambiguous&&predicted_ambiguous?1:0;
  r.ambiguity_metric.false_negative=expected_ambiguous&&!predicted_ambiguous?1:0;
  finish_metric(r.ambiguity_metric);
- r.conflict_metric.applicable=p.output_present&&!p.timed_out;
+ r.conflict_metric.applicable=p.output_present&&!p.timed_out;r.conflict_metric.examples=r.conflict_metric.applicable?1:0;
  const bool expected_conflict=t.status==ana::task::AnswerStatus::Conflict;
  const bool predicted_conflict=p.output_present&&!p.timed_out&&p.status==ana::task::AnswerStatus::Conflict;
  r.conflict_metric.expected=expected_conflict?1:0;
@@ -300,7 +300,7 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
  const auto best=best_witness_set(p,t);
  const auto family=instance.spec.family;
  if(family==ana::task::TaskFamily::F1Relational||family==ana::task::TaskFamily::F4Combined){
-  r.path_metric.applicable=true;
+  r.path_metric.applicable=true;r.path_metric.examples=1;
   std::set<std::string> expected;
   for(const auto& f:instance.permitted_input.facts)if(has_id(best,f.evidence_id))expected.insert(f.evidence_id);
   std::set<std::string> predicted;
@@ -315,7 +315,7 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
   }
  }
  if((family==ana::task::TaskFamily::F2Temporal||family==ana::task::TaskFamily::F4Combined)&&instance.spec.query_time){
-  r.temporal_metric.applicable=true;std::set<std::string> expected,predicted;
+  r.temporal_metric.applicable=true;r.temporal_metric.examples=1;std::set<std::string> expected,predicted;
   for(const auto& f:instance.permitted_input.facts)if(has_id(best,f.evidence_id))expected.insert(f.evidence_id);
   if(p.output_present)for(const auto& f:instance.permitted_input.facts)if(has_id(p.witness_ids,f.evidence_id))predicted.insert(f.evidence_id);
   r.temporal_metric.expected=expected.size();
@@ -329,7 +329,7 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
   if(!p.output_present||p.timed_out)r.temporal_metric.exact=false;
  }
  if(family==ana::task::TaskFamily::F3Revision||family==ana::task::TaskFamily::F4Combined){
-  r.revision_metric.applicable=true;std::set<std::string> expected,predicted;
+  r.revision_metric.applicable=true;r.revision_metric.examples=1;std::set<std::string> expected,predicted;
   for(const auto& revision:instance.permitted_input.revisions)if(has_id(best,revision.evidence_id))expected.insert(revision.evidence_id);
   if(family==ana::task::TaskFamily::F3Revision&&expected.empty()&&!instance.permitted_input.revisions.empty()){
    std::map<std::string,const ana::world::RevisionRecord*> latest;
