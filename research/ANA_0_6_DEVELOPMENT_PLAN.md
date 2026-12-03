@@ -476,3 +476,33 @@ The three work packages are being implemented as one connected C++ protocol laye
 - All three work packages have implementation and focused-test changes, including typed payload schema versions and retained portable task artifacts. CI was triggered only after the implementation was ready.
 - Final validation passed on code head f8813ac50a1b20afa220fdc39b862439170ccb8e: CI-13/14/15 run 47199896112; full CI-01–CI-09 run 47199892859; CI-10 run 47199892954; WP-10-A/B/C/D runs 47199892858, 47199892912, 47199892971 and 47199893083; ANA-0.4 numerical validation run 47199893055. All succeeded. Protocol artifact 15770404978 SHA-256 06a4805ac1efa7890c681efbbc9777fe247fb1643a5965dd722979479c3a325e.
 - WP-11/12/13 are accepted at their recorded bounded scope. WP-14 resource/scaling, WP-15 CI integration/final exit review and ANA-0.6 overall completion remain open.
+
+
+## WP-14/WP-15 coordinated final implementation increment — 2026-12-03
+
+**Branch:** ana-0.6/wp-14-15-resource-ci-exit  
+**Base:** merged PR #10 / main commit 670da3054e1fd82b5ab041a7953293a48b3aeb56  
+**Status:** implementation authored; CI validation and evidence review pending.
+
+### WP-14 implementation added
+
+- Added a C++17 resource campaign executable using the existing task-family generators, frozen seven-condition registry, SOE adapter, relational Store, fixed semantic-aware processor, independent evaluator and typed portable task/ground-truth serializers.
+- Each CI-16 family/condition cell runs in its own matrix job/process. Registry-declared non-applicability is emitted as an explicit CSV row.
+- Small and manually selected full workloads vary SOE D/C, background relation volume, repetition count, relation path depth/branching and retrieval cadence. Reports include phase median timings, full-cycle median/p95, derived throughput, process high-water RSS, estimated persistent-state bytes and serialized artifact bytes.
+- Added ANA-06-RESOURCE-v1 protocol and retained build/compiler/platform metadata with per-cell reports.
+- Existing WP-09 phase timing and CI-08 resource probe are reused; the process-lifetime RSS metric is not relabelled as per-subsystem memory.
+
+### WP-14 remaining evidence boundary
+
+The initial campaign does not yet sweep concurrent-query contention, a broad independent temporal-horizon grid, or a controlled revision-depth grid. It does not include external architecture baselines, energy measurement or multi-process throughput. Those limitations remain explicit; CI-16 smoke success alone will not be treated as complete performance evidence or efficiency superiority. Any extension required to satisfy the full WP-14 independent-dimension acceptance must be implemented and validated before WP-14 is marked accepted.
+
+### WP-15 implementation added
+
+- Added CI-12 as a distinct ground-truth/reference-oracle validation workflow for F1–F4 fixtures, deterministic generation and witnesses.
+- Added CI-16 as a separate family × registered-condition matrix. Small is the PR smoke default; full is manual.
+- Existing CI-10 runner, CI-11 generator/task contracts and integrated CI-13/14/15 protocol workflow are retained rather than duplicated.
+- Per-cell CSV and environment metadata are uploaded even when a cell fails, where produced.
+
+### Acceptance state
+
+WP-14 and WP-15 are not accepted until the new branch's CI-10–CI-16 workflows and applicable full build/CTest, sanitizer, package/install and licence checks pass on one frozen head; all resource artifacts are inspected; any remaining WP-14 dimensions are either implemented or explicitly resolved by a recorded scope decision; and README, roadmap, research register, protocol and evidence ledger agree on the final SHA. ANA-0.7 and ANA-E1 remain separately gated.
