@@ -20,7 +20,8 @@ struct GeneratedTask {
 
 GeneratedTask make_f1_relational(std::uint64_t seed, const std::string& world_id);
 GeneratedTask make_f2_temporal(std::uint64_t seed, const std::string& world_id);
-GeneratedTask make_f3_revision(std::uint64_t seed, const std::string& world_id);
+GeneratedTask make_f3_revision(std::uint64_t seed, const std::string& world_id,
+                                world::RevisionOperation scenario = world::RevisionOperation::Correct);
 
 // Small, deliberately independent reference evaluators. They inspect canonical world
 // records directly and do not call ANA's runtime Store or orchestrator.

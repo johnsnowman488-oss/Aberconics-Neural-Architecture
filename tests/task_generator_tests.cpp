@@ -135,6 +135,24 @@ int main() {
             require(f3.source_world.revisions().size() == 1 &&
                     f3.source_world.revisions().front().operation == ana::world::RevisionOperation::Correct,
                     "F3 fixture lacks its explicit correction lineage");
+            for (const auto operation : {ana::world::RevisionOperation::Replace,
+                                         ana::world::RevisionOperation::Correct,
+                                         ana::world::RevisionOperation::Retract,
+                                         ana::world::RevisionOperation::Reinstate}) {
+                auto scenario = make_f3_revision(seed, "f3-scenario-" + std::to_string(seed) +
+                                                  "-" + ana::world::revision_operation_name(operation), operation);
+                const auto oracle_answer = oracle_f3_current_value(scenario.source_world,
+                    scenario.source_world.facts().front().subject_id, "managed_by");
+                if (operation == ana::world::RevisionOperation::Retract) {
+                    require(oracle_answer.empty() && scenario.ground_truth.status == AnswerStatus::NoMatch,
+                            "F3 retraction did not produce a closed-world no-match");
+                } else {
+                    require(oracle_answer == scenario.ground_truth.required_answers.front().value,
+                            "F3 scenario oracle disagrees with answer key");
+                }
+                scenario.instance.validate_against(scenario.source_world);
+                scenario.ground_truth.validate_against(scenario.instance, scenario.source_world);
+            }
 
             f1.instance.validate_against(f1.source_world);
             f1.ground_truth.validate_against(f1.instance, f1.source_world);

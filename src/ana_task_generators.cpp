@@ -37,11 +37,12 @@ TaskInstance task_for(const world::SyntheticWorld& w, const std::string& id,
                       TaskFamily family, const std::string& query_type,
                       const std::string& query_text,
                       std::optional<world::LogicalTime> query_time,
-                      std::uint32_t depth) {
+                      std::uint32_t depth,
+                      AnswerPolicy policy = AnswerPolicy::OpenWorld) {
     TaskInstance task;
     task.id = id;
     task.world_id = w.id();
-    task.spec = TaskSpec{id, 1, family, AnswerPolicy::OpenWorld, query_type,
+    task.spec = TaskSpec{id, 1, family, policy, query_type,
                          query_text, query_time, depth, "generator-visible-v1"};
     for (const auto& item : w.evidence()) task.permitted_evidence_ids.push_back(item.id);
     task.permitted_input = make_evidence_packet(w, task.permitted_evidence_ids);
@@ -122,7 +123,8 @@ GeneratedTask make_f2_temporal(std::uint64_t seed, const std::string& world_id) 
     return GeneratedTask(std::move(w), std::move(task), std::move(truth));
 }
 
-GeneratedTask make_f3_revision(std::uint64_t seed, const std::string& world_id) {
+GeneratedTask make_f3_revision(std::uint64_t seed, const std::string& world_id,
+                               world::RevisionOperation scenario) {
     StableRng rng(seed);
     const auto nonce = rng.token();
     world::SyntheticWorld w(world_id, seed, GeneratorVersion);
@@ -138,20 +140,54 @@ GeneratedTask make_f3_revision(std::uint64_t seed, const std::string& world_id) 
     w.add_entity({old_value, "person", std::nullopt});
     w.add_entity({new_value, "person", std::nullopt});
     w.add_evidence(evidence(ev_old, "initial assignment observation"));
-    w.add_evidence(evidence(ev_new, "replacement assignment observation"));
-    w.add_evidence(evidence(ev_revision, "formal correction record"));
     w.add_fact({old_fact, subject, "managed_by", world::EntityReference{old_value},
                 ev_old, 1, 1, std::nullopt, std::nullopt});
-    w.add_fact({new_fact, subject, "managed_by", world::EntityReference{new_value},
-                ev_new, 2, 2, std::nullopt, old_fact});
-    w.add_revision({"revision-" + nonce, world::RevisionTargetKind::Fact, old_fact,
-                    world::RevisionOperation::Correct, 3, 2, ev_revision, new_fact});
+    std::string answer;
+    std::vector<std::string> witnesses;
+    AnswerPolicy policy = AnswerPolicy::OpenWorld;
+    std::string rationale;
+    if (scenario == world::RevisionOperation::Replace || scenario == world::RevisionOperation::Correct) {
+        w.add_evidence(evidence(ev_new, "replacement assignment observation"));
+        w.add_evidence(evidence(ev_revision, "formal replacement/correction record"));
+        w.add_fact({new_fact, subject, "managed_by", world::EntityReference{new_value},
+                    ev_new, 2, 2, std::nullopt, old_fact});
+        w.add_revision({"revision-" + nonce, world::RevisionTargetKind::Fact, old_fact,
+                        scenario, 3, 2, ev_revision, new_fact});
+        answer = new_value;
+        witnesses = {ev_new, ev_revision};
+        rationale = "The explicit replacement/correction revision links the original claim to its successor.";
+    } else if (scenario == world::RevisionOperation::Retract) {
+        w.add_evidence(evidence(ev_revision, "formal retraction record"));
+        w.add_revision({"revision-" + nonce, world::RevisionTargetKind::Fact, old_fact,
+                        scenario, 3, 1, ev_revision, std::nullopt});
+        policy = AnswerPolicy::ClosedWorld;
+        rationale = "The only assignment is explicitly retracted under a complete evidence policy.";
+    } else if (scenario == world::RevisionOperation::Reinstate) {
+        const auto ev_reinstate = "evidence-" + nonce + "-d";
+        w.add_evidence(evidence(ev_revision, "formal retraction record"));
+        w.add_evidence(evidence(ev_reinstate, "formal reinstatement record"));
+        w.add_revision({"revision-retract-" + nonce, world::RevisionTargetKind::Fact, old_fact,
+                        world::RevisionOperation::Retract, 3, 1, ev_revision, std::nullopt});
+        w.add_revision({"revision-reinstate-" + nonce, world::RevisionTargetKind::Fact, old_fact,
+                        world::RevisionOperation::Reinstate, 4, 1, ev_reinstate, std::nullopt});
+        answer = old_value;
+        witnesses = {ev_old, ev_reinstate};
+        rationale = "The later reinstatement restores the original assignment after its retraction.";
+    } else {
+        throw std::invalid_argument("unsupported F3 revision scenario");
+    }
     w.validate();
     auto task = task_for(w, "task-" + nonce, TaskFamily::F3Revision,
-                         "current_after_revision", "Resolve managed_by after correction",
-                         std::nullopt, 1);
-    auto truth = truth_for(task, "answer_entity", new_value, {ev_new, ev_revision},
-                           "The correction revision links the original claim to its replacement.");
+                         "current_after_revision", "Resolve managed_by after revision history",
+                         std::nullopt, 1, policy);
+    GroundTruth truth;
+    truth.task_instance_id = task.id;
+    truth.evaluator_rationale = rationale;
+    if (scenario == world::RevisionOperation::Retract) {
+        truth.status = AnswerStatus::NoMatch;
+    } else {
+        truth = truth_for(task, "answer_entity", answer, witnesses, rationale);
+    }
     task.validate_against(w); truth.validate_against(task, w);
     return GeneratedTask(std::move(w), std::move(task), std::move(truth));
 }
@@ -193,21 +229,32 @@ std::string oracle_f3_current_value(const world::SyntheticWorld& w, const std::s
     std::vector<const world::FactRecord*> candidates;
     for (const auto& fact : w.facts())
         if (fact.subject_id == subject && fact.predicate == predicate) candidates.push_back(&fact);
-    std::vector<std::string> revised_targets;
+    std::vector<std::string> active;
+    for (const auto* fact : candidates) active.push_back(fact->id);
     for (const auto& revision : w.revisions()) {
-        if (revision.target_kind != world::RevisionTargetKind::Fact || !revision.replacement_id) continue;
-        if (revision.operation != world::RevisionOperation::Replace &&
-            revision.operation != world::RevisionOperation::Correct) continue;
-        const auto replacement = std::find_if(candidates.begin(), candidates.end(),
-            [&](const world::FactRecord* item) { return item->id == *revision.replacement_id; });
-        if (replacement != candidates.end() && (*replacement)->supersedes &&
-            *(*replacement)->supersedes == revision.target_id)
-            revised_targets.push_back(revision.target_id);
+        if (revision.target_kind != world::RevisionTargetKind::Fact) continue;
+        if (revision.operation == world::RevisionOperation::Replace ||
+            revision.operation == world::RevisionOperation::Correct) {
+            active.erase(std::remove(active.begin(), active.end(), revision.target_id), active.end());
+            if (revision.replacement_id &&
+                std::find_if(candidates.begin(), candidates.end(), [&](const world::FactRecord* f) {
+                    return f->id == *revision.replacement_id && f->supersedes &&
+                           *f->supersedes == revision.target_id;
+                }) != candidates.end())
+                active.push_back(*revision.replacement_id);
+        } else if (revision.operation == world::RevisionOperation::Retract) {
+            active.erase(std::remove(active.begin(), active.end(), revision.target_id), active.end());
+        } else if (revision.operation == world::RevisionOperation::Reinstate) {
+            if (std::find(active.begin(), active.end(), revision.target_id) == active.end())
+                active.push_back(revision.target_id);
+        }
     }
     std::vector<std::string> values;
-    for (const auto* fact : candidates)
-        if (std::find(revised_targets.begin(), revised_targets.end(), fact->id) == revised_targets.end())
-            values.push_back(entity_object(fact->object));
+    for (const auto& id : active) {
+        const auto found = std::find_if(candidates.begin(), candidates.end(),
+            [&](const world::FactRecord* fact) { return fact->id == id; });
+        if (found != candidates.end()) values.push_back(entity_object((*found)->object));
+    }
     std::sort(values.begin(), values.end());
     values.erase(std::unique(values.begin(), values.end()), values.end());
     return values.size() == 1 ? values.front() : std::string{};
