@@ -1,5 +1,9 @@
 name: ANA-0.6 Experimental Infrastructure
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [docs/ana-0-6-planning-ledger]
