@@ -43,15 +43,8 @@ int main(int argc, char** argv) {
     config.seed = 1;
     config.expected_examples = 1;
 
-    ana::experiment::RunContext context;
-    context.source_revision = "working-tree";
-    context.compiler_id = "C++17";
-    context.compiler_version = "configured-toolchain";
-    context.build_type = "configured-build";
-    context.platform = "configured-platform";
-    context.config_fingerprint = "wp09-smoke-config-v1";
-    context.dataset_fingerprint = "wp09-hand-fixture-v1";
-    context.seed = config.seed;
+    const auto context = ana::experiment::RunContext::capture(
+        config.seed, "wp09-smoke-config-v1", "wp09-hand-fixture-v1");
 
     TinyTasks tasks;
     SemanticAwareFixture architecture;
