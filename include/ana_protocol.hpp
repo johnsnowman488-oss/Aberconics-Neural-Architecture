@@ -85,6 +85,7 @@ struct PredictionRecord {
 
 struct FamilyMetric {
     bool applicable=false;
+    std::size_t examples=0;
     std::size_t expected=0, true_positive=0, false_positive=0, false_negative=0;
     double precision=0.0, recall=0.0;
     bool exact=false;
