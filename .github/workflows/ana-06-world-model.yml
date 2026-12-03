@@ -1,0 +1,34 @@
+name: ANA-0.6 Shared World Model
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_world.hpp'
+      - 'src/ana_world.cpp'
+      - 'tests/world_model_tests.cpp'
+      - '.github/workflows/ana-06-world-model.yml'
+      - 'research/ANA_0_6_WORLD_MODEL_CONTRACTS.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci-11-world-model:
+    name: CI-11 — WP-10-A shared world model contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build independent world model and tests
+        run: cmake --build build --target ana_world_model_tests --parallel 2
+      - name: Test world validation, revisions and deterministic fingerprint
+        run: ctest --test-dir build -R ANA_World_Model_Contracts --output-on-failure
