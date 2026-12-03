@@ -27,21 +27,13 @@ concurrency:
 
 jobs:
   ci-16-resource-campaign:
-    name: CI-16 — ${{ matrix.family }} / ${{ matrix.condition }}
+    name: CI-16 — ${{ matrix.family }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         family: [f1_relational, f2_temporal, f3_revision, f4_combined]
-        condition:
-          - relational_only
-          - flat_soe_only
-          - frozen_neural_only
-          - soe_relational
-          - neural_soe
-          - neural_relational
-          - full_learning_disabled_ana
     steps:
       - uses: actions/checkout@v4
       - name: Configure C++17 build
@@ -62,17 +54,20 @@ jobs:
             AXES="baseline"
             LEVELS="small"
           fi
-          for axis in $AXES; do
-            for level in $LEVELS; do
-              output="build/ana-06-resource/${{ matrix.family }}-${{ matrix.condition }}-$axis-$level.csv"
-              ./build/ana_resource_campaign "${{ matrix.family }}" "${{ matrix.condition }}" "$axis" "$level" "$output"
+          CONDITIONS="relational_only flat_soe_only frozen_neural_only soe_relational neural_soe neural_relational full_learning_disabled_ana"
+          for condition in $CONDITIONS; do
+            for axis in $AXES; do
+              for level in $LEVELS; do
+                output="build/ana-06-resource/${{ matrix.family }}-$condition-$axis-$level.csv"
+                ./build/ana_resource_campaign "${{ matrix.family }}" "$condition" "$axis" "$level" "$output"
+              done
             done
           done
       - name: Retain per-cell resource report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ana-06-resource-${{ matrix.family }}-${{ matrix.condition }}
+          name: ana-06-resource-${{ matrix.family }}
           path: |
             build/ana-06-resource/
             build/ana-06-environment.txt
