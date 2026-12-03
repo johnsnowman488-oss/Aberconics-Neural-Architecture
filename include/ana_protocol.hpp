@@ -72,6 +72,7 @@ struct PredictionRecord {
     std::uint64_t latency_nanoseconds=0;
     std::uint64_t peak_memory_bytes=0;
     std::string error;
+    bool output_present=true;
 };
 
 struct EvaluationRecord {
@@ -82,6 +83,8 @@ struct EvaluationRecord {
     double answer_coverage=0.0;
     double witness_recall=0.0;
     std::size_t false_witness_count=0;\n    std::size_t predicted_witness_count=0;
+    std::size_t required_answer_count=0, covered_answer_count=0;
+    std::size_t required_witness_count=0, recalled_witness_count=0;
     bool witness_metric_applicable=false;
     bool missing_output=false;
     std::string error;
