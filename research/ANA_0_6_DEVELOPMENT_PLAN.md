@@ -472,6 +472,6 @@ The three work packages are being implemented as one connected C++ protocol laye
 ## Final WP-11/WP-12/WP-13 implementation checkpoint — 2026-12-03
 
 - Continuation branch: ana-0.6/wp-11-12-13-final-contracts.
-- Documentation checkpoint commit follows the code implementation checkpoint e41511c67943575255c84d5b002e9e043f691f60.
-- All three work packages have implementation and focused-test changes. No CI was triggered during implementation.
+- Implementation code-freeze candidate: 4d95d295a3d9a816014a13ce90e97b1c6aedb783. Documentation synchronization follows this code checkpoint.
+- All three work packages have implementation and focused-test changes, including typed payload schema versions and retained portable task artifacts. No CI was triggered during implementation.
 - Next gate: freeze the branch head, run CI-13/14/15 plus full C++17 build/CTest, ASan/UBSan, package/install/licence and applicable WP-09/WP-10 regression campaigns. CI acceptance and WP-14/WP-15 remain open.
