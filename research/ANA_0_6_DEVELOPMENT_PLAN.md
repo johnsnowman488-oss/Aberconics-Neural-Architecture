@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** WP-09, WP-10-A/B and bounded WP-10-C F1–F3 generator/oracle scope accepted; WP-10-D F4 accepted; WP-11/WP-12/WP-13 integrated protocol increment implemented and CI-validated; remaining evaluator/checkpoint-import scope open  
+**Status:** WP-09 and bounded WP-10-A/B/C/D accepted; WP-11/WP-12/WP-13 accepted after final implementation and CI validation; WP-14/WP-15 remain open  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
@@ -473,5 +473,6 @@ The three work packages are being implemented as one connected C++ protocol laye
 
 - Continuation branch: ana-0.6/wp-11-12-13-final-contracts.
 - Validated implementation head: f8813ac50a1b20afa220fdc39b862439170ccb8e. The PR merge-test commit was ea95589fc0abe3cc070383742ceff880e75baced.
-- All three work packages have implementation and focused-test changes, including typed payload schema versions and retained portable task artifacts. No CI was triggered during implementation.
-- Next gate: freeze the branch head, run CI-13/14/15 plus full C++17 build/CTest, ASan/UBSan, package/install/licence and applicable WP-09/WP-10 regression campaigns. CI acceptance and WP-14/WP-15 remain open.
+- All three work packages have implementation and focused-test changes, including typed payload schema versions and retained portable task artifacts. CI was triggered only after the implementation was ready.
+- Final validation passed on code head f8813ac50a1b20afa220fdc39b862439170ccb8e: CI-13/14/15 run 47199896112; full CI-01–CI-09 run 47199892859; CI-10 run 47199892954; WP-10-A/B/C/D runs 47199892858, 47199892912, 47199892971 and 47199893083; ANA-0.4 numerical validation run 47199893055. All succeeded. Protocol artifact 15770404978 SHA-256 06a4805ac1efa7890c681efbbc9777fe247fb1643a5965dd722979479c3a325e.
+- WP-11/12/13 are accepted at their recorded bounded scope. WP-14 resource/scaling, WP-15 CI integration/final exit review and ANA-0.6 overall completion remain open.
