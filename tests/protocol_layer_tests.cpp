@@ -172,7 +172,7 @@ int main(int argc,char**argv){
 
   ana::task::DatasetManifest manifest;manifest.id="protocol-dataset";manifest.dataset_version="0.6";
   manifest.development.push_back({f1.source_world.id(),f1.source_world.fingerprint()});
-  auto typed=fixture_artifact();
+  auto typed=fixture_artifact();typed.dataset_fingerprint=manifest.fingerprint();
   typed.dataset_manifest_json=ana::portable::export_dataset_manifest(manifest);
   typed.task_instances_jsonl=ana::portable::export_task_instance(f1.instance)+"\n";
   typed.evidence_packets_jsonl=ana::portable::export_evidence_packet(f1.instance.permitted_input)+"\n";
