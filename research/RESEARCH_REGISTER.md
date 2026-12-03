@@ -317,3 +317,12 @@ The sidecar is bounded to 256 records by default. Overflow count is explicit. Co
 ### Required closeout
 
 Run full C++17 build and all CTest jobs; inspect sanitizer, package/install and deterministic checkpoint evidence; inspect `ana_semantic_encoding_ab.csv`; then review and merge only if all declared tests pass. Until then ANA-0.6 remains gated and ANA-E1 remains unauthorised.
+
+
+### ANA-0.5.x semantic encoding implementation validation — 2026-12-03
+
+- PR #9: `https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/9`, draft/open, based on ANA-0.5 main commit `70723a5332eae4efc3470365c16982237c5469cf`.
+- Validated head: `4cca58665f883b5c77749accf1bcc8213208a733`.
+- PR workflow run #74 (`47131410462`): CI-01–CI-10 all SUCCESS. Full C++17 build and all CTest tests passed; sanitizer, install/package and licence-presence checks passed; runtime checkpoint/replay passed with semantic records included.
+- Semantic A/B artifact ID `15737560025` was downloaded and inspected: A count-summary and B semantic-sidecar both retrieve 2 facts; B encodes 2 records with zero overflow; frozen MLP output is 2 in both conditions. This is expected because the MLP consumes only numeric values. Equal-count/different-content tests show the typed sidecar distinguishes directed/predicate-level content.
+- SR-01–SR-05 are implementation PASS within the typed information-exposure boundary. Neural interpretation, task accuracy, retention, prediction and generalisation remain NOT_TESTED. PR review/merge is pending; ANA-0.6 remains gated and ANA-E1 remains NOT_AUTHORISED.
