@@ -80,6 +80,7 @@ struct EvaluationRecord {
     ana::task::AnswerStatus expected_status=ana::task::AnswerStatus::InsufficientEvidence;
     ana::task::AnswerStatus predicted_status=ana::task::AnswerStatus::InsufficientEvidence;
     bool exact_match=false;
+    bool status_matches=false;
     double answer_coverage=0.0;
     double witness_recall=0.0;
     std::size_t false_witness_count=0;\n    std::size_t predicted_witness_count=0;
