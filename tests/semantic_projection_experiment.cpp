@@ -116,6 +116,21 @@ neural::SemanticRelationBatch perturb(const neural::SemanticRelationBatch& sourc
     return changed;
 }
 
+template <typename Function>
+double median_ns_per_cycle(std::size_t iterations, Function&& function) {
+    std::vector<double> samples;
+    samples.reserve(5);
+    for (int trial = 0; trial < 5; ++trial) {
+        const auto start = std::chrono::steady_clock::now();
+        for (std::size_t i = 0; i < iterations; ++i) function();
+        const auto end = std::chrono::steady_clock::now();
+        samples.push_back(std::chrono::duration<double, std::nano>(end - start).count() /
+                          static_cast<double>(iterations));
+    }
+    std::sort(samples.begin(), samples.end());
+    return samples[samples.size() / 2];
+}
+
 void write_row(std::ofstream& out, const std::string& type, std::size_t dimension,
                std::uint32_t seed, const std::string& perturbation,
                std::size_t tokens, std::size_t collisions, double projection_distance,
@@ -167,12 +182,9 @@ int main(int argc, char** argv) {
         volatile double checksum = 0.0;
         constexpr std::size_t iterations = 2500;
         for (int i = 0; i < 100; ++i) checksum += count_only.process(count_input).representation[0];
-        const auto baseline_start = std::chrono::steady_clock::now();
-        for (std::size_t i = 0; i < iterations; ++i)
+        const double baseline_ns = median_ns_per_cycle(iterations, [&]() {
             checksum += count_only.process(count_input).representation[0];
-        const auto baseline_end = std::chrono::steady_clock::now();
-        const double baseline_ns = std::chrono::duration<double, std::nano>(
-            baseline_end - baseline_start).count() / static_cast<double>(iterations);
+        });
         const std::size_t baseline_bytes = sizeof(neural::NeuralInput) +
             count_input.values.capacity() * sizeof(double) +
             count_input.available.capacity() * sizeof(unsigned char);
@@ -233,23 +245,15 @@ int main(int argc, char** argv) {
                 semantic_input.semantic_projection = projection;
                 checksum += resource_processor.process(semantic_input).representation[0];
             }
-            const auto projection_start = std::chrono::steady_clock::now();
-            for (std::size_t i = 0; i < iterations; ++i) {
+            const double projection_ns = median_ns_per_cycle(iterations, [&]() {
                 const auto projection = projector.project(base);
                 checksum += projection.values[0];
-            }
-            const auto projection_end = std::chrono::steady_clock::now();
-            const double projection_ns = std::chrono::duration<double, std::nano>(
-                projection_end - projection_start).count() / static_cast<double>(iterations);
+            });
 
-            const auto semantic_start = std::chrono::steady_clock::now();
-            for (std::size_t i = 0; i < iterations; ++i) {
+            const double semantic_total_ns = median_ns_per_cycle(iterations, [&]() {
                 semantic_input.semantic_projection = projector.project(base);
                 checksum += resource_processor.process(semantic_input).representation[0];
-            }
-            const auto semantic_end = std::chrono::steady_clock::now();
-            const double semantic_total_ns = std::chrono::duration<double, std::nano>(
-                semantic_end - semantic_start).count() / static_cast<double>(iterations);
+            });
             const std::size_t semantic_bytes = sizeof(neural::NeuralInput) +
                 semantic_input.values.capacity() * sizeof(double) +
                 semantic_input.available.capacity() * sizeof(unsigned char) +
