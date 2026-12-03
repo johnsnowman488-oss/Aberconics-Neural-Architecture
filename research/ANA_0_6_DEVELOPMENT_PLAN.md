@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** Design decisions accepted; WP-09 implementation in progress  
+**Status:** Design decisions accepted; WP-09 runner/lifecycle/reproducibility acceptance complete; WP-10 is next  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
@@ -76,14 +76,14 @@ A later hierarchy comparison must be a separately scoped stage with matched tota
 - A tiny end-to-end fixture can run without external data or Python.
 
 
-**Implementation checkpoint — 2026-12-03 (first increment only):**
+**Historical implementation checkpoint — 2026-12-03 (first increment only; superseded by the final WP-09 acceptance record below):**
 - Added `include/ana_experiment.hpp` and `src/ana_experiment.cpp` with versioned config validation, explicit lifecycle status, injected `TaskProvider`, `ArchitectureAdapter`, `Evaluator` and `ArtifactSink` contracts, and a JSONL file sink.
 - Added `apps/ana_experiment_smoke.cpp` and `tests/experiment_runner_tests.cpp`; tests cover deterministic repeat output, invalid configuration, early provider exhaustion, unexpected extra records and retention of completed partial records.
 - Run manifest records source/build/config/dataset identifiers and separate generation, setup, inference, evaluation and serialization timings. Runtime predictions and evaluator records are separate JSONL streams.
 - Dedicated CI-10 run `47148033112` passed on code-validation commit `03abd09c51bf713ea98dcc23f2e7df6814415e80`; lifecycle/repeatability/failure tests passed, standalone smoke returned `run_status=completed examples=1`, and artifact `15748820653` (`ana-06-wp09-runner-smoke`) was uploaded with SHA-256 `c01d785539098ed6313d9e7756106aae2142bc0adeb490e488f9975f442f7d65`.
 - Full ANA-0.5 regression workflow run `47148033277` passed CI-01–CI-09 and the ANA-0.5.x semantic campaign on the same code-validation commit. CI-01 full C++17 build and complete CTest passed; CI-09 ASan/UBSan included `ANA_Experiment_Runner_Lifecycle`, and install/package verification confirmed `ana_experiment.hpp` and `libana_experiment_runner.a` were installed. CI-05 checkpoint/replay, CI-06 runtime, CI-07 ablations, CI-08 resource smoke and semantic encoding/projection tests also passed. Artifact `15748785961` (`ana-05-install-manifest`) digest: `sha256:2d45c6fbf1c3156d29d985fcbe46edf0db20a2732457f39ec2a90b2f3793e882`.
 - Follow-on commits `076925ec7fe9d618454ba4763bbbcdb36fa263a8` and `c286e9fd9f6215536c64065b4886b03da984b2e9` are documentation-only clarifications of neural-only versus relational input access; they do not change the validated C++ implementation.
-- This is a successful WP-09 first increment, not completion of WP-09. Automatic source/build metadata capture, richer config loading/schema validation, interruption recovery semantics, broader failure injection and full-run resource instrumentation remain to be completed. CI-10 and the existing CI-01–CI-09 baseline are validated; the remaining CI-11–CI-16 campaigns are not yet implemented.
+- At this historical checkpoint WP-09 was only partially implemented. The final WP-09 acceptance record below supersedes this status. CI-11–CI-16 remain future WP-10–WP-15 campaigns.
 
 ### WP-10 — Task, world and dataset contracts
 
