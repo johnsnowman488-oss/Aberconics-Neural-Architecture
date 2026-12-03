@@ -19,6 +19,11 @@ ResidualMlpParameters combine_parameters(const SemanticAwareResidualMlpParameter
         throw std::invalid_argument("semantic-aware MLP requires a positive semantic input dimension");
     if (!p.numeric.input_dim || !p.numeric.hidden_dim || !p.numeric.output_dim)
         throw std::invalid_argument("semantic-aware MLP numeric dimensions must be positive");
+    if (p.numeric.version.empty())
+        throw std::invalid_argument("semantic-aware MLP requires a numeric parameter version");
+    if (p.numeric.w1.size() != p.numeric.hidden_dim * p.numeric.input_dim ||
+        p.numeric.residual_projection.size() != p.numeric.output_dim * p.numeric.input_dim)
+        throw std::invalid_argument("semantic-aware MLP numeric input weights have incorrect shape");
     if (p.semantic_w1.size() != p.numeric.hidden_dim * p.semantic_dim)
         throw std::invalid_argument("semantic_w1 has incorrect shape");
     if (p.semantic_residual_projection.size() != p.numeric.output_dim * p.semantic_dim)
