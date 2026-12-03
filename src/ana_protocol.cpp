@@ -390,7 +390,8 @@ MetricSummary IndependentEvaluator::summarize(const std::vector<EvaluationRecord
   ++m.examples;if(r.exact_match)++m.exact_matches;if(r.status_matches)++m.status_matches;
   m.answer_elements+=r.required_answer_count;m.answer_elements_covered+=r.covered_answer_count;
   if(r.witness_metric_applicable){++m.witness_examples;m.witness_expected+=r.required_witness_count;m.witness_recalled+=r.recalled_witness_count;m.false_witnesses+=r.false_witness_count;m.witness_predictions+=r.predicted_witness_count;}
-  if(r.missing_output)++m.missing_outputs;if(r.timed_out)++m.timeouts;
+  if(r.missing_output)++m.missing_outputs;
+  if(r.timed_out)++m.timeouts;
   if(r.temporal_executed)++m.temporal_executions;
   if(r.relational_executed)++m.relational_executions;
   if(r.neural_executed)++m.neural_executions;
@@ -453,7 +454,8 @@ void PortableRunArtifact::validate()const{
   auto lines=[](const std::string&source){
    std::vector<std::string> out;std::size_t begin=0;
    while(begin<source.size()){auto end=source.find('\n',begin);if(end==std::string::npos)end=source.size();if(end==begin)throw std::invalid_argument("blank line in typed JSONL payload");out.push_back(source.substr(begin,end-begin));begin=end+1;}
-   if(out.empty())throw std::invalid_argument("typed JSONL payload is empty");return out;
+   if(out.empty())throw std::invalid_argument("typed JSONL payload is empty");
+   return out;
   };
   const auto tasks=lines(task_instances_jsonl),packets=lines(evidence_packets_jsonl),truths=lines(ground_truth_jsonl);
   if(tasks.size()!=packets.size()||tasks.size()!=truths.size())throw std::invalid_argument("typed task/packet/truth JSONL counts differ");
