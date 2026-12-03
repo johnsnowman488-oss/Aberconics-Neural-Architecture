@@ -1,4 +1,5 @@
 name: ANA-0.6 WP-14 Resource and Scaling Campaign
+# Full push campaign validates the orthogonal factors and CSV integrity on the exit branch.
 
 on:
   push:
