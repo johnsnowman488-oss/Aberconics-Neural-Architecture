@@ -211,3 +211,15 @@ The next implementation increment combines the architecture-condition registry, 
 - WP-13 packages run/config/dataset/condition/evaluator identity, prediction/evaluation/trace streams and canonical checkpoint payload with SHA-256 integrity and replay identity checks.
 
 Implementation is tracked in [ANA-0.6 Integrated Protocol Layer](../research/ANA_0_6_PROTOCOL_LAYER.md). This is not a claim that WP-11–WP-13 are fully accepted: family-specific evaluator metrics, typed task/dataset import, runtime checkpoint deserialization/restore, schema migration and full floating-point replay policy remain explicit gates. Dedicated CI-13/14/15 and full regression must pass on one frozen commit. WP-14 resource/scaling and WP-15 CI-10–CI-16 integration remain subsequent work.
+
+
+## ANA-0.6 final WP-11/WP-12/WP-13 implementation — 2026-12-03
+
+The initial integrated protocol increment has been extended to close the remaining implementation gaps without changing ANA-0.6's frozen architecture scope.
+
+- WP-11 now binds matched comparison sets to the exact frozen condition registry, including condition metadata and budgets. Unknown, forged, altered, incomplete and extra conditions are rejected.
+- WP-12 now records family-specific path, half-open temporal, revision/supersession, ambiguity/conflict, timeout/missing-output, paired per-world uncertainty and component execution metrics. Family-level denominators and exact rates are reconstructable from per-example records.
+- WP-13 now packages typed DatasetManifest, TaskInstance, EvidencePacket and GroundTruth JSON payloads in schema-v2 run artifacts. The importer validates their identities and evidence boundaries, verifies SHA-256 integrity and migrates v1 artifacts. Runtime checkpoints are versioned, decoded into the complete runtime checkpoint including trace state, and restored through the orchestrator API; legacy unversioned checkpoints are accepted and normalized.
+- The C++17/CPU-first, flat-SOE, semantic-aware, learning-disabled boundary remains unchanged. No hierarchy, adaptive learning, external benchmarks or ANA-E1 scope was added.
+
+**Implementation status:** complete on continuation branch ana-0.6/wp-11-12-13-final-contracts. **Validation status:** pending. No CI was run during implementation. Dedicated CI-13/14/15, full build/CTest, sanitizers, install/package/licence checks and applicable WP-09/WP-10 regression must pass on one frozen commit before WP-11/12/13 are marked accepted. WP-14 resource/scaling and WP-15 CI integration/final exit review remain subsequent ANA-0.6 work.
