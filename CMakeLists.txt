@@ -121,7 +121,9 @@ target_compile_definitions(ana_experiment_runner PRIVATE
   ANA_SOURCE_REVISION=\"${ANA_GIT_REVISION}\"
   ANA_BUILD_TYPE=\"${CMAKE_BUILD_TYPE}\"
   ANA_COMPILER_ID=\"${CMAKE_CXX_COMPILER_ID}\"
-  ANA_COMPILER_VERSION=\"${CMAKE_CXX_COMPILER_VERSION}\"\n  ANA_CMAKE_VERSION=\"${CMAKE_VERSION}\"\n  ANA_PLATFORM=\"${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}\")
+  ANA_COMPILER_VERSION=\"${CMAKE_CXX_COMPILER_VERSION}\"
+  ANA_CMAKE_VERSION=\"${CMAKE_VERSION}\"
+  ANA_PLATFORM=\"${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}\")
 
 add_executable(ana_experiment_runner_tests tests/experiment_runner_tests.cpp)
 target_link_libraries(ana_experiment_runner_tests PRIVATE ana_experiment_runner)
