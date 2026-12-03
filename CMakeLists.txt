@@ -195,6 +195,7 @@ install(TARGETS ana_protocol EXPORT ANAArchitectureTargets
 
 
 # ANA-0.6 WP-14: isolated, task-family and registered-condition resource campaign.
+# WP-14 smoke accounting is intentionally kept separate from the larger manual scaling profile.
 find_package(Threads REQUIRED)
 add_executable(ana_resource_campaign tests/resource_campaign.cpp)
 target_link_libraries(ana_resource_campaign PRIVATE
