@@ -22,6 +22,8 @@ struct ExperimentConfig {
     std::uint64_t seed = 0;
     std::size_t expected_examples = 0;
     void validate() const;
+    // Stable FNV-1a reproducibility fingerprint; not a cryptographic digest.
+    std::string fingerprint() const;
 };
 
 // Strict UTF-8-independent key=value loader for the runner bootstrap. Unknown,
