@@ -99,14 +99,15 @@ ana::experiment::ExperimentConfig make_config(const std::filesystem::path& path)
     return config;
 }
 
-ana::experiment::RunContext make_context() {
+ana::experiment::RunContext make_context(const ana::experiment::ExperimentConfig& config) {
     ana::experiment::RunContext context;
     context.source_revision = "test-source-sha";
     context.compiler_id = "test-compiler";
     context.compiler_version = "test-version";
+    context.cmake_version = "test-cmake";
     context.build_type = "test";
     context.platform = "test-platform";
-    context.config_fingerprint = "test-config-fingerprint";
+    context.config_fingerprint = config.fingerprint();
     context.dataset_fingerprint = "test-dataset-fingerprint";
     context.seed = 17;
     return context;
@@ -116,9 +117,10 @@ ana::experiment::RunResult execute(const std::filesystem::path& path,
                                    ana::experiment::TaskProvider& tasks) {
     EchoArchitecture architecture;
     FixtureEvaluator evaluator;
+    const auto config = make_config(path);
     ana::experiment::JsonlArtifactSink sink(path);
     return ana::experiment::ExperimentRunner{}.run(
-        make_config(path), make_context(), tasks, architecture, evaluator, sink);
+        config, make_context(config), tasks, architecture, evaluator, sink);
 }
 }
 
@@ -162,8 +164,9 @@ int main(int argc, char** argv) {
         EchoArchitecture evaluation_failure_architecture;
         FailingEvaluator failing_evaluator;
         ana::experiment::JsonlArtifactSink evaluation_failure_sink(root / "evaluation-failure");
+        const auto evaluation_failure_config = make_config(root / "evaluation-failure");
         const auto evaluation_failure = ana::experiment::ExperimentRunner{}.run(
-            make_config(root / "evaluation-failure"), make_context(), evaluation_failure_tasks,
+            evaluation_failure_config, make_context(evaluation_failure_config), evaluation_failure_tasks,
             evaluation_failure_architecture, failing_evaluator, evaluation_failure_sink);
         require(evaluation_failure.status == ana::experiment::RunStatus::Failed,
                 "evaluator exception was not marked failed");
@@ -183,7 +186,7 @@ int main(int argc, char** argv) {
         FixtureEvaluator invalid_evaluator;
         ana::experiment::JsonlArtifactSink invalid_sink(root / "invalid");
         const auto rejected = ana::experiment::ExperimentRunner{}.run(
-            invalid_config, make_context(), invalid_tasks, invalid_architecture,
+            invalid_config, make_context(invalid_config), invalid_tasks, invalid_architecture,
             invalid_evaluator, invalid_sink);
         require(rejected.status == ana::experiment::RunStatus::Failed,
                 "invalid config was not rejected");
@@ -196,8 +199,9 @@ int main(int argc, char** argv) {
         FailingArchitecture failing_architecture;
         FixtureEvaluator architecture_failure_evaluator;
         ana::experiment::JsonlArtifactSink architecture_failure_sink(root / "architecture-failure");
+        const auto architecture_failure_config = make_config(root / "architecture-failure");
         const auto architecture_failure = ana::experiment::ExperimentRunner{}.run(
-            make_config(root / "architecture-failure"), make_context(), architecture_failure_tasks,
+            architecture_failure_config, make_context(architecture_failure_config), architecture_failure_tasks,
             failing_architecture, architecture_failure_evaluator, architecture_failure_sink);
         require(architecture_failure.status == ana::experiment::RunStatus::Failed &&
                 architecture_failure.predictions_written == 0,
@@ -207,8 +211,9 @@ int main(int argc, char** argv) {
         EchoArchitecture sink_failure_architecture;
         FixtureEvaluator sink_failure_evaluator;
         FailingPredictionSink sink_failure_sink(root / "sink-failure");
+        const auto sink_failure_config = make_config(root / "sink-failure");
         const auto sink_failure = ana::experiment::ExperimentRunner{}.run(
-            make_config(root / "sink-failure"), make_context(), sink_failure_tasks,
+            sink_failure_config, make_context(sink_failure_config), sink_failure_tasks,
             sink_failure_architecture, sink_failure_evaluator, sink_failure_sink);
         require(sink_failure.status == ana::experiment::RunStatus::Failed &&
                 sink_failure.predictions_written == 0,
@@ -251,8 +256,9 @@ int main(int argc, char** argv) {
         FixtureEvaluator interrupted_evaluator;
         ana::experiment::JsonlArtifactSink interrupted_sink(root / "interrupted");
         int interrupt_checks = 0;
+        const auto interrupted_config = make_config(root / "interrupted");
         const auto interrupted = ana::experiment::ExperimentRunner{}.run(
-            make_config(root / "interrupted"), make_context(), interrupted_tasks,
+            interrupted_config, make_context(interrupted_config), interrupted_tasks,
             interrupted_architecture, interrupted_evaluator, interrupted_sink,
             [&interrupt_checks]() { return ++interrupt_checks > 1; });
         require(interrupted.status == ana::experiment::RunStatus::Interrupted &&
