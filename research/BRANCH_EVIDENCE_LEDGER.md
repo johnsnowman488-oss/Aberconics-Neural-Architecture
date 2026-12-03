@@ -163,3 +163,14 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - Push run #67 (`46911413033`) and PR run #68 (`46911429699`) both completed all nine ANA-0.5 campaigns successfully.
 - Final retained artifact set is listed in the ANA-0.5 integration plan section 8.3.
 - PR remains draft; no merge was performed. ANA-0.6 has not been started.
+
+
+## ANA-0.5.x semantic relational encoding — validation checkpoint 2026-12-03
+
+- Branch: `ana-0.5.x/semantic-relational-encoding`; PR #9 is open/draft against `main`.
+- Base: merged ANA-0.5 commit `70723a5332eae4efc3470365c16982237c5469cf`.
+- Validated head: `4cca58665f883b5c77749accf1bcc8213208a733`.
+- PR workflow run #74 (`47131410462`) completed SUCCESS with CI-01–CI-10 all green.
+- CI-10 semantic A/B artifact `15737560025` was downloaded and inspected: count-only A and semantic-sidecar B each retrieved two facts; B emitted two canonical records and zero overflow; both frozen-MLP outputs were 2. The sidecar distinguishes same-count graph content but is not consumed by the current MLP.
+- New ANA-owned C++17 encoder ports selected HLG relation semantics; no HLG Python runtime or M0–M3 operator implementation is imported. Source provenance pins remain those recorded above.
+- PR #9 remains draft/open; no merge performed. ANA-0.6 and ANA-E1 remain gated/not authorised.
