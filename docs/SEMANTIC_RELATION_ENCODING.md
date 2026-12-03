@@ -1,6 +1,6 @@
 # ANA-0.5.x Semantic Relational Encoding
 
-**Status:** implementation authored; CI and review pending  
+**Status:** CI-01–CI-10 PASS at `4cca58665f883b5c77749accf1bcc8213208a733`; PR review/merge pending  
 **Branch:** `ana-0.5.x/semantic-relational-encoding`  
 **Baseline:** `70723a5332eae4efc3470365c16982237c5469cf`  
 **Scope:** flat SOE, learning-disabled ANA, C++17; no hierarchy or learning.
@@ -87,6 +87,8 @@ Primary measures at this checkpoint are representation distinction, coverage, de
 
 M0–M2 operator-valued routing/composition, metric-aware transforms, adaptive routing and M3 context/retrieval/ambiguity proposals remain future separate work. They are not prerequisites for this record encoder and must not be smuggled into this patch. The HLG relation subsystem is a design/source basis, not a finished general-purpose semantic encoder.
 
-## Completion gate
+## Validation result
 
-This branch is not accepted until full C++17 build, all existing tests, the new semantic CTest, runtime/checkpoint tests, sanitizers and package/install checks pass in CI. Review the generated A/B artifact and inspect overflow behavior before merging. ANA-0.6 remains gated until this correction is accepted and its roadmap/register/claim ledgers are reconciled.
+PR workflow run #74 (`47131410462`) passed all ten campaigns at `4cca58665f883b5c77749accf1bcc8213208a733`: full C++17 build/CTest, SOE, relational, neural, checkpoint/replay, integrated runtime, seven-condition ablation, resources, ASan/UBSan plus package/install/licence checks, and the dedicated semantic A/B test. The semantic A/B artifact (ID `15737560025`) was inspected: both variants retrieved two facts, B encoded two records with no overflow, and the frozen MLP output was 2 in both variants. The separate equal-count/different-graph assertion confirms the typed sidecar distinguishes relation content. This is expected because the reference MLP is still count-only.
+
+Implementation acceptance is established for this bounded representation/interface correction. PR review and merge remain pending. ANA-0.6 remains gated until the correction is merged and the roadmap/register/claim ledgers are reconciled.
