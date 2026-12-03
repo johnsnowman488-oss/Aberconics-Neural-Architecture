@@ -89,3 +89,12 @@ The decisions above resolve the design-review blockers. Begin WP-09 with a small
 - cross-toolchain bitwise identity;
 - semantic projection performance optimisation and larger relation-batch scaling, retained as separate future experiments;
 - learning-enabled processing, hierarchical SOE, adaptive depth/pruning/growth, HLG operator parity and external benchmark campaigns.
+
+
+### WP-09 lifecycle policy clarification
+
+The runner's external bootstrap configuration is a strict version-1 key=value file with exactly the declared fields; unknown, duplicate, missing, malformed and out-of-range values are rejected. This avoids introducing a third-party parser dependency before WP-13 defines canonical JSON import and schema compatibility.
+
+Interruption is cooperative and observed only between complete examples. The runner records Interrupted, retains completed prediction/evaluation pairs and finalizes the manifest. WP-09 does not support automatic resume: partial run directories are immutable and cannot be silently reopened or truncated. A retry uses a new run ID/output directory and records its relationship to the interrupted attempt in the campaign layer when WP-10+ supplies that orchestration.
+
+Build provenance is captured from the Git revision and CMake compiler/build metadata. Config and dataset fingerprints remain caller-supplied, explicit values. Resource fields include wall time, process CPU time and peak resident set size where supported; unavailable platform measurements are reported as zero and must be interpreted as unavailable, not as zero resource use.
