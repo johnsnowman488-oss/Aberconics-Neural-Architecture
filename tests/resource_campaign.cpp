@@ -76,7 +76,7 @@ int main(int argc,char**argv) {
         const auto& condition=registry.at(condition_id);
         const auto app=condition.applicability.at(family);
         if(app.rfind("not_applicable:",0)==0) {
-            append_csv(path,"family,condition,scale,status,reason,repeat_count,examples,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes");
+            append_csv(path,"family,condition,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes");
             append_csv(path,family+","+condition_id+","+scale+",not_applicable,"+app.substr(15)+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
             return 0;
         }
@@ -87,17 +87,24 @@ int main(int argc,char**argv) {
         auto task=generate(family,71);
         std::vector<Ns> generation,setup,soe,relational,neural,evaluation,serialization,cycle;
         std::size_t persistent_bytes=0,artifact_bytes=0;
-        const auto gen_start=Clock::now();
-        for(std::size_t i=0;i<repeats;++i) { auto generated=generate(family,71+i); (void)generated; }
-        const auto gen_stop=Clock::now();
-        generation.push_back(elapsed(gen_start,gen_stop)/repeats);
+        for(std::size_t i=0;i<repeats;++i) {
+            const auto gen_start=Clock::now();
+            auto generated=generate(family,71+i); (void)generated;
+            const auto gen_stop=Clock::now();
+            generation.push_back(elapsed(gen_start,gen_stop));
+        }
 
         ana::Config cfg{dimension,channels,0.001,0.2,ana::Mode::InputDriven};
         ana::Kernel kernel;
         for(std::size_t c=0;c<channels;++c){kernel.gamma.push_back(0.5+0.5*c);kernel.weights.push_back(0.1);}
         ana::State initial;initial.u.assign(dimension,0.0);initial.chi.assign(dimension*channels,0.0);
         ana::temporal::SoeTemporalAdapter memory(cfg,kernel,initial);
-        ana::relational::Store store;
+        const std::size_t path_depth=scale=="small"?2:6;
+        const std::size_t branching=scale=="small"?2:8;
+        ana::relational::RelationSchema relation_schema;
+        for(std::size_t d=0;d+1<path_depth;++d)
+            relation_schema.compositions[{"path_edge_"+std::to_string(d),"path_edge_"+std::to_string(d+1)}]="path_edge_"+std::to_string(d+2);
+        ana::relational::Store store(relation_schema);
         ana::neural::SemanticAwareResidualMlp processor=make_neural();
         const auto setup_start=Clock::now();
         if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) {
@@ -112,6 +119,17 @@ int main(int argc,char**argv) {
                               static_cast<double>(f.event_time),static_cast<double>(f.observed_time),
                               f.validity&&f.validity->valid_until?std::optional<double>(static_cast<double>(*f.validity->valid_until)):std::nullopt,
                               f.supersedes});
+            }
+            for(std::size_t d=0;d<path_depth;++d) {
+                const auto subject="path-node-"+std::to_string(d);
+                const auto target="path-node-"+std::to_string(d+1);
+                store.insert({"path-fact-"+std::to_string(d),subject,"path_edge_"+std::to_string(d),target,
+                              "path-evidence-"+std::to_string(d),static_cast<double>(d),static_cast<double>(d),std::nullopt,std::nullopt});
+                for(std::size_t b=1;b<branching;++b)
+                    store.insert({"path-distractor-"+std::to_string(d)+"-"+std::to_string(b),subject,
+                                  "path_edge_"+std::to_string(d),"branch-"+std::to_string(d)+"-"+std::to_string(b),
+                                  "branch-evidence-"+std::to_string(d)+"-"+std::to_string(b),
+                                  static_cast<double>(d),static_cast<double>(d),std::nullopt,std::nullopt});
             }
         }
         const auto setup_stop=Clock::now();
@@ -141,6 +159,7 @@ int main(int argc,char**argv) {
             a=Clock::now();
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) {
                 ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);
+                if(path_depth>1) (void)store.Compose("path-fact-0","path-fact-1");
             }
             b=Clock::now(); if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) relational.push_back(elapsed(a,b));
             a=Clock::now(); if(condition.components&ana::protocol::bit(ana::protocol::Component::Neural)) (void)processor.process(input); b=Clock::now();
@@ -150,7 +169,10 @@ int main(int argc,char**argv) {
             serialization.push_back(elapsed(a,b)); artifact_bytes=serialized.size();
             a=Clock::now();
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Temporal)) memory.advance(forcing);
-            if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)){ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);}
+            if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)){
+                if(i%(scale=="small"?1u:4u)==0){ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);}
+                if(path_depth>1) (void)store.Compose("path-fact-0","path-fact-1");
+            }
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Neural))(void)processor.process(input);
             (void)evaluator.evaluate(prediction,task.instance,task.ground_truth);
             b=Clock::now();cycle.push_back(elapsed(a,b));
@@ -160,9 +182,12 @@ int main(int argc,char**argv) {
         const double throughput=cycle.empty()?0.0:1.0e9/p50(cycle);
         std::ofstream out(path,std::ios::binary|std::ios::trunc);
         if(!out) throw std::runtime_error("cannot create resource output");
-        out<<"family,condition,scale,status,reason,repeat_count,examples,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes\n";
+        out<<"family,condition,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes\n";
         out<<family<<','<<condition_id<<','<<scale<<",measured,,"
-           <<repeats<<','<<repeats<<','<<p50(generation)<<','<<p50(setup)<<','<<p50(soe)<<','
+           <<repeats<<','<<repeats<<','<<dimension<<','<<channels<<','<<repeats<<','
+           <<store.Inspect().fact_count<<','<<path_depth<<','<<branching<<','
+           <<task.source_world.revisions().size()<<','<<(scale=="small"?1:4)<<','
+           <<p50(generation)<<','<<p50(setup)<<','<<p50(soe)<<','
            <<p50(relational)<<','<<p50(neural)<<','<<p50(evaluation)<<','<<p50(serialization)<<','
            <<p50(cycle)<<','<<p95(cycle)<<','<<std::setprecision(12)<<throughput<<','
            <<peak_rss_bytes()<<','<<persistent_bytes<<','<<artifact_bytes<<'\n';
