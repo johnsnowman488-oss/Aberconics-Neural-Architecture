@@ -236,16 +236,16 @@ int main(int argc, char** argv) {
         require(unknown_rejected, "unknown config field was not rejected");
         {
             std::ofstream out(config_file, std::ios::trunc);
-            out << "schema_version=1\\nrun_id=config-loaded\\noutput_directory=" << (root / "from-config").string()
-                << "\\ntask_provider_id=fixture\\narchitecture_condition_id=semantic-aware-fixed\\n"
-                << "evaluator_id=fixture-evaluator\\nseed=17\\nexpected_examples=2\\nseed=18\\n";
+            out << "schema_version=1\nrun_id=config-loaded\noutput_directory=" << (root / "from-config").string()
+                << "\ntask_provider_id=fixture\narchitecture_condition_id=semantic-aware-fixed\n"
+                << "evaluator_id=fixture-evaluator\nseed=17\nexpected_examples=2\nseed=18\n";
         }
         bool duplicate_rejected = false;
         try { (void)ana::experiment::load_config_file(config_file); }
         catch (const std::invalid_argument&) { duplicate_rejected = true; }
         require(duplicate_rejected, "duplicate config field was not rejected");
         const auto incomplete_config = root / "incomplete-runner.conf";
-        { std::ofstream out(incomplete_config); out << "schema_version=1\\n"; }
+        { std::ofstream out(incomplete_config); out << "schema_version=1\n"; }
         bool missing_rejected = false;
         try { (void)ana::experiment::load_config_file(incomplete_config); }
         catch (const std::invalid_argument&) { missing_rejected = true; }
