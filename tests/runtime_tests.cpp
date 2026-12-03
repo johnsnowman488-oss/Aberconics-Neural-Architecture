@@ -36,13 +36,13 @@ int main(){try{
  store.insert({"f2","entity-c","knows","entity-d","evidence-2",0,0,std::nullopt,std::nullopt});
  const auto decoded_checkpoint=ana::runtime::parse_checkpoint_json(final_bytes);
  require(ana::runtime::canonical_checkpoint(decoded_checkpoint)==final_bytes,"typed checkpoint decoder changed canonical state");
- std::string legacy_checkpoint=final_bytes;const auto schema_tag=legacy_checkpoint.find("\\\"schema_version\\\":1,");
+ std::string legacy_checkpoint=final_bytes;const auto schema_tag=legacy_checkpoint.find("\"schema_version\":1,");
  require(schema_tag!=std::string::npos,"checkpoint schema version missing");
- legacy_checkpoint.erase(schema_tag,std::string("\\\"schema_version\\\":1,").size());
+ legacy_checkpoint.erase(schema_tag,std::string("\"schema_version\":1,").size());
  require(ana::runtime::canonical_checkpoint(ana::runtime::parse_checkpoint_json(legacy_checkpoint))==final_bytes,
          "legacy checkpoint schema did not migrate to current canonical form");
  bool unknown_checkpoint_field=false;
- try{auto malformed=final_bytes;malformed.insert(1,"\\\"unexpected\\\":true,");(void)ana::runtime::parse_checkpoint_json(malformed);}
+ try{auto malformed=final_bytes;malformed.insert(1,"\"unexpected\":true,");(void)ana::runtime::parse_checkpoint_json(malformed);}
  catch(const std::invalid_argument&){unknown_checkpoint_field=true;}
  require(unknown_checkpoint_field,"checkpoint importer accepted an unknown field");
  ana::protocol::PortableRunArtifact portable_artifact;
