@@ -208,6 +208,10 @@ void finish_metric(FamilyMetric& m){
  if(m.examples==1)m.exact_examples=m.exact?1:0;
  if(m.examples)m.exact_rate=static_cast<double>(m.exact_examples)/m.examples;
 }
+void invalidate_metric(FamilyMetric& m){
+ m.exact=false;if(m.examples==1)m.exact_examples=0;
+ if(m.examples)m.exact_rate=static_cast<double>(m.exact_examples)/m.examples;
+}
 void add_metric(FamilyMetric& total,const FamilyMetric& part){
  if(!part.applicable)return;
  total.applicable=true;total.examples+=part.examples;total.exact_examples+=part.exact_examples;total.expected+=part.expected;total.true_positive+=part.true_positive;
@@ -310,9 +314,10 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
   for(const auto&id:predicted){if(expected.count(id))++r.path_metric.true_positive;else ++r.path_metric.false_positive;}
   for(const auto&id:expected)if(!predicted.count(id))++r.path_metric.false_negative;
   finish_metric(r.path_metric);
-  if(!p.output_present||p.timed_out)r.path_metric.exact=false;
+  if(!p.output_present||p.timed_out)invalidate_metric(r.path_metric);
   if(r.path_metric.exact&&!fact_path_valid(instance,t,p.witness_ids)){
-   r.path_metric.exact=false;++r.path_metric.false_positive;finish_metric(r.path_metric);
+   r.path_metric.true_positive=0;r.path_metric.false_negative=r.path_metric.expected;
+   r.path_metric.false_positive=predicted.size();finish_metric(r.path_metric);
   }
  }
  if((family==ana::task::TaskFamily::F2Temporal||family==ana::task::TaskFamily::F4Combined)&&instance.spec.query_time){
@@ -323,11 +328,12 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
   for(const auto&id:predicted){
    const auto it=std::find_if(instance.permitted_input.facts.begin(),instance.permitted_input.facts.end(),[&](const auto&f){return f.evidence_id==id;});
    const bool valid=it!=instance.permitted_input.facts.end()&&(!it->validity||it->validity->contains(*instance.spec.query_time));
-   if(expected.count(id)&&valid)++r.temporal_metric.true_positive;else ++r.temporal_metric.false_positive;
+   if(expected.count(id)&&valid)++r.temporal_metric.true_positive;
+   else{++r.temporal_metric.false_positive;if(expected.count(id))++r.temporal_metric.false_negative;}
   }
   for(const auto&id:expected)if(!predicted.count(id))++r.temporal_metric.false_negative;
   finish_metric(r.temporal_metric);
-  if(!p.output_present||p.timed_out)r.temporal_metric.exact=false;
+  if(!p.output_present||p.timed_out)invalidate_metric(r.temporal_metric);
  }
  if(family==ana::task::TaskFamily::F3Revision||family==ana::task::TaskFamily::F4Combined){
   r.revision_metric.applicable=true;r.revision_metric.examples=1;std::set<std::string> expected,predicted;
@@ -358,10 +364,12 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
       std::any_of(instance.permitted_input.events.begin(),instance.permitted_input.events.end(),[&](const auto&v){return v.id==*it->replacement_id;});
     valid=target&&evidence&&replacement;
    }
-   if(expected.count(id)&&valid)++r.revision_metric.true_positive;else ++r.revision_metric.false_positive;
+   if(expected.count(id)&&valid)++r.revision_metric.true_positive;
+   else{++r.revision_metric.false_positive;if(expected.count(id))++r.revision_metric.false_negative;}
   }
   for(const auto&id:expected)if(!predicted.count(id))++r.revision_metric.false_negative;
   finish_metric(r.revision_metric);
+  if(!p.output_present||p.timed_out)invalidate_metric(r.revision_metric);
  }
  return r;
 }
