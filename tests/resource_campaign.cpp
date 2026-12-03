@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <sys/resource.h>
 #include <vector>
 
@@ -98,6 +99,7 @@ int main(int argc,char**argv) {
             generation.push_back(elapsed(gen_start,gen_stop));
         }
 
+        const auto setup_start=Clock::now();
         ana::Config cfg{dimension,channels,time_step,0.2,ana::Mode::InputDriven};
         ana::Kernel kernel;
         for(std::size_t c=0;c<channels;++c){kernel.gamma.push_back(0.5+0.5*c);kernel.weights.push_back(0.1);}
@@ -110,7 +112,6 @@ int main(int argc,char**argv) {
             relation_schema.compositions[{"path_edge_"+std::to_string(d),"path_edge_"+std::to_string(d+1)}]="path_edge_"+std::to_string(d+2);
         ana::relational::Store store(relation_schema);
         ana::neural::SemanticAwareResidualMlp processor=make_neural();
-        const auto setup_start=Clock::now();
         if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) {
             for(std::size_t i=0;i<fact_count;++i) {
                 const auto id="resource-fact-"+std::to_string(i);
@@ -147,6 +148,7 @@ int main(int argc,char**argv) {
         const auto setup_stop=Clock::now();
         setup.push_back(elapsed(setup_start,setup_stop));
         persistent_bytes=memory.state().u.size()*sizeof(double)+memory.state().chi.size()*sizeof(double);
+        persistent_bytes+=464u*sizeof(double)+processor.parameter_version().size();
         const auto stats=store.Inspect();
         persistent_bytes+=stats.fact_count*sizeof(ana::relational::RelationFact);
         for(const auto& f:store.facts()) persistent_bytes+=f.id.size()+f.subject.size()+f.predicate.size()+f.object.size()+f.source_evidence_id.size();
