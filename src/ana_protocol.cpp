@@ -156,8 +156,12 @@ void MatchedInput::validate()const{
     (split!="development"&&split!="validation"&&split!="held_out")||query_budget==0||memory_budget_bytes==0||compute_budget==0)
   throw std::invalid_argument("matched input has missing fingerprints, split or declared budgets");
 }
+MatchedConditionSet::MatchedConditionSet():registry_(ConditionRegistry::ana06_defaults()){}
+MatchedConditionSet::MatchedConditionSet(ConditionRegistry registry):registry_(std::move(registry)){}
 void MatchedConditionSet::add(const ConditionSpec&c,const MatchedInput&i){
- c.validate();i.validate();if(c.learning_enabled)throw std::invalid_argument("learning-enabled condition not permitted in ANA-0.6");
+ c.validate();i.validate();
+ if(!registry_.matches(c))throw std::invalid_argument("condition is unregistered or differs from the frozen registry declaration");
+ if(c.learning_enabled)throw std::invalid_argument("learning-enabled condition not permitted in ANA-0.6");
  if(c.query_budget!=i.query_budget||c.memory_budget_bytes!=i.memory_budget_bytes||c.compute_budget!=i.compute_budget)
   throw std::invalid_argument("condition budget differs from matched input budget");
  if(entries_.count(c.id))throw std::invalid_argument("condition already present in matched set");
@@ -175,8 +179,10 @@ void MatchedConditionSet::validate_complete(const std::vector<std::string>&requi
  std::set<std::string> unique;
  for(const auto&id:required){
   if(id.empty()||!unique.insert(id).second)throw std::invalid_argument("required condition list contains an empty or duplicate ID");
+  if(!registry_.all().count(id))throw std::invalid_argument("required condition is not in the frozen registry: "+id);
   if(!entries_.count(id))throw std::invalid_argument("missing required condition: "+id);
  }
+ if(unique.size()!=registry_.all().size())throw std::invalid_argument("required set must enumerate the complete frozen condition registry");
  if(entries_.size()!=unique.size())throw std::invalid_argument("matched set contains undeclared extra conditions");
 }
 namespace {
@@ -255,18 +261,34 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
  EvaluationRecord r;r.run_id=p.run_id;r.condition_id=p.condition_id;r.instance_id=p.instance_id;r.world_id=p.world_id;r.seed=p.seed;
  r.expected_status=t.status;r.predicted_status=p.status;r.error=p.error;r.missing_output=!p.output_present;r.timed_out=p.timed_out;
  r.temporal_executed=p.temporal_executed;r.relational_executed=p.relational_executed;r.neural_executed=p.neural_executed;
- r.status_matches=p.status==t.status;
+ r.status_matches=p.output_present&&!p.timed_out&&p.status==t.status;
  std::size_t covered=0;r.required_answer_count=t.required_answers.size();
- for(const auto&expected:t.required_answers)if(std::find_if(p.answers.begin(),p.answers.end(),[&](const auto&a){return a.slot==expected.slot&&a.value==expected.value;})!=p.answers.end())++covered;
+ if(p.output_present)for(const auto&expected:t.required_answers)if(std::find_if(p.answers.begin(),p.answers.end(),[&](const auto&a){return a.slot==expected.slot&&a.value==expected.value;})!=p.answers.end())++covered;
  r.covered_answer_count=covered;r.answer_coverage=t.required_answers.empty()?(p.answers.empty()?1.0:0.0):static_cast<double>(covered)/t.required_answers.size();
  r.exact_match=r.status_matches&&!r.missing_output&&!r.timed_out&&equal_answers(p.answers,t.required_answers);
  if(!t.acceptable_witness_sets.empty()){
   r.witness_metric_applicable=true;std::set<std::string> unique(p.witness_ids.begin(),p.witness_ids.end());
   if(unique.size()!=p.witness_ids.size())throw std::invalid_argument("prediction contains duplicate witness IDs");
-  const auto best=best_witness_set(p,t);std::size_t hit=0;for(const auto&id:best)if(has_id(p.witness_ids,id))++hit;
-  r.required_witness_count=best.size();r.recalled_witness_count=hit;r.predicted_witness_count=p.witness_ids.size();
-  r.witness_recall=best.empty()?1.0:static_cast<double>(hit)/best.size();r.false_witness_count=p.witness_ids.size()-hit;
+  const auto best=best_witness_set(p,t);std::size_t hit=0;for(const auto&id:best)if(p.output_present&&has_id(p.witness_ids,id))++hit;
+  r.required_witness_count=best.size();r.recalled_witness_count=hit;r.predicted_witness_count=p.output_present?p.witness_ids.size():0;
+  r.witness_recall=best.empty()?1.0:static_cast<double>(hit)/best.size();r.false_witness_count=p.output_present?p.witness_ids.size()-hit:0;
  }
+ r.ambiguity_metric.applicable=true;
+ const bool expected_ambiguous=t.status==ana::task::AnswerStatus::Ambiguous;
+ const bool predicted_ambiguous=p.output_present&&!p.timed_out&&p.status==ana::task::AnswerStatus::Ambiguous;
+ r.ambiguity_metric.expected=expected_ambiguous?1:0;
+ r.ambiguity_metric.true_positive=expected_ambiguous&&predicted_ambiguous?1:0;
+ r.ambiguity_metric.false_positive=!expected_ambiguous&&predicted_ambiguous?1:0;
+ r.ambiguity_metric.false_negative=expected_ambiguous&&!predicted_ambiguous?1:0;
+ finish_metric(r.ambiguity_metric);
+ r.conflict_metric.applicable=true;
+ const bool expected_conflict=t.status==ana::task::AnswerStatus::Conflict;
+ const bool predicted_conflict=p.output_present&&!p.timed_out&&p.status==ana::task::AnswerStatus::Conflict;
+ r.conflict_metric.expected=expected_conflict?1:0;
+ r.conflict_metric.true_positive=expected_conflict&&predicted_conflict?1:0;
+ r.conflict_metric.false_positive=!expected_conflict&&predicted_conflict?1:0;
+ r.conflict_metric.false_negative=expected_conflict&&!predicted_conflict?1:0;
+ finish_metric(r.conflict_metric);
  return r;
 }
 EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const ana::task::TaskInstance&instance,const ana::task::GroundTruth&t)const{
@@ -308,7 +330,8 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
    std::map<std::string,const ana::world::RevisionRecord*> latest;
    for(const auto& revision:instance.permitted_input.revisions){
     const auto key=std::to_string(static_cast<int>(revision.target_kind))+":"+revision.target_id;
-    auto it=latest.find(key);if(it==latest.end()||revision.effective_time>it->second->effective_time)latest[key]=&revision;
+    // The append-only revision log's final visible entry is authoritative for the target.
+    latest[key]=&revision;
    }
    for(const auto& item:latest)expected.insert(item.second->evidence_id);
   }
@@ -342,24 +365,43 @@ MetricSummary IndependentEvaluator::summarize(const std::vector<EvaluationRecord
   m.answer_elements+=r.required_answer_count;m.answer_elements_covered+=r.covered_answer_count;
   if(r.witness_metric_applicable){m.witness_expected+=r.required_witness_count;m.witness_recalled+=r.recalled_witness_count;m.false_witnesses+=r.false_witness_count;m.witness_predictions+=r.predicted_witness_count;}
   if(r.missing_output)++m.missing_outputs;if(r.timed_out)++m.timeouts;
+  if(r.temporal_executed)++m.temporal_executions;
+  if(r.relational_executed)++m.relational_executions;
+  if(r.neural_executed)++m.neural_executions;
   ++m.status_confusion[status_index(r.expected_status)][status_index(r.predicted_status)];
   add_metric(m.path_metric,r.path_metric);add_metric(m.temporal_metric,r.temporal_metric);add_metric(m.revision_metric,r.revision_metric);
+  add_metric(m.ambiguity_metric,r.ambiguity_metric);add_metric(m.conflict_metric,r.conflict_metric);
  }
  if(m.examples){m.exact_match_rate=static_cast<double>(m.exact_matches)/m.examples;m.status_accuracy=static_cast<double>(m.status_matches)/m.examples;m.answer_coverage=m.answer_elements?static_cast<double>(m.answer_elements_covered)/m.answer_elements:1.0;m.timeout_rate=static_cast<double>(m.timeouts)/m.examples;}
  if(m.witness_expected)m.witness_recall=static_cast<double>(m.witness_recalled)/m.witness_expected;
  if(m.witness_predictions)m.false_witness_rate=static_cast<double>(m.false_witnesses)/m.witness_predictions;
  finish_metric(m.path_metric);finish_metric(m.temporal_metric);finish_metric(m.revision_metric);
+ finish_metric(m.ambiguity_metric);finish_metric(m.conflict_metric);
  return m;
 }
 PairedMetricSummary IndependentEvaluator::summarize_paired(const std::vector<EvaluationRecord>&left,const std::vector<EvaluationRecord>&right)const{
- using Key=std::pair<std::string,std::uint64_t>;
- std::map<Key,std::vector<double>> l,r;
- for(const auto&x:left){if(x.world_id.empty())throw std::invalid_argument("paired evaluation requires world identity");l[{x.world_id,x.seed}].push_back(x.exact_match?1.0:0.0);}
- for(const auto&x:right){if(x.world_id.empty())throw std::invalid_argument("paired evaluation requires world identity");r[{x.world_id,x.seed}].push_back(x.exact_match?1.0:0.0);}
+ using Key=std::tuple<std::string,std::uint64_t,std::string>;
+ std::map<Key,double> l,r;
+ for(const auto&x:left){
+  if(x.world_id.empty()||x.instance_id.empty())throw std::invalid_argument("paired evaluation requires world and instance identity");
+  if(!l.emplace(Key{x.world_id,x.seed,x.instance_id},x.exact_match?1.0:0.0).second)
+   throw std::invalid_argument("duplicate left paired evaluation identity");
+ }
+ for(const auto&x:right){
+  if(x.world_id.empty()||x.instance_id.empty())throw std::invalid_argument("paired evaluation requires world and instance identity");
+  if(!r.emplace(Key{x.world_id,x.seed,x.instance_id},x.exact_match?1.0:0.0).second)
+   throw std::invalid_argument("duplicate right paired evaluation identity");
+ }
+ if(l.size()!=r.size())throw std::invalid_argument("paired conditions contain different instance sets");
+ std::map<std::pair<std::string,std::uint64_t>,std::vector<double>> by_world;
+ for(const auto&entry:l){
+  auto it=r.find(entry.first);if(it==r.end())throw std::invalid_argument("paired condition is missing a world/seed/instance");
+  by_world[{std::get<0>(entry.first),std::get<1>(entry.first)}].push_back(entry.second-it->second);
+ }
  std::vector<double> differences;
- for(const auto&entry:l){auto it=r.find(entry.first);if(it==r.end())continue;if(it->second.size()!=entry.second.size())throw std::invalid_argument("paired world has unequal example counts");
-  const auto mean=[](const std::vector<double>&v){double x=0;for(double a:v)x+=a;return v.empty()?0.0:x/static_cast<double>(v.size());};
-  differences.push_back(mean(entry.second)-mean(it->second));
+ for(const auto&entry:by_world){
+  double sum=0.0;for(double d:entry.second)sum+=d;
+  differences.push_back(sum/static_cast<double>(entry.second.size()));
  }
  PairedMetricSummary out;out.paired_worlds=differences.size();if(differences.empty())return out;
  for(double x:differences)out.mean_exact_match_difference+=x;
