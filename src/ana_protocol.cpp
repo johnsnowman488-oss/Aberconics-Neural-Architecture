@@ -439,10 +439,12 @@ void PortableRunArtifact::validate()const{
   };
   const auto tasks=lines(task_instances_jsonl),packets=lines(evidence_packets_jsonl),truths=lines(ground_truth_jsonl);
   if(tasks.size()!=packets.size()||tasks.size()!=truths.size())throw std::invalid_argument("typed task/packet/truth JSONL counts differ");
+  std::set<std::string> instance_ids;
   for(std::size_t i=0;i<tasks.size();++i){
    const auto task=ana::portable::import_task_instance(tasks[i]);
    const auto packet=ana::portable::import_evidence_packet(packets[i]);
    const auto truth=ana::portable::import_ground_truth(truths[i],task);
+   if(!instance_ids.insert(task.id).second)throw std::invalid_argument("duplicate task instance in typed artifact");
    if(task.permitted_input.fingerprint()!=packet.fingerprint())throw std::invalid_argument("typed packet does not match task evidence packet");
    (void)manifest.split_for_world(task.world_id);
    if(truth.task_instance_id!=task.id)throw std::invalid_argument("typed ground truth task identity mismatch");
