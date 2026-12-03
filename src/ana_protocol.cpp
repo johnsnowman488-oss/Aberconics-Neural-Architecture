@@ -205,10 +205,12 @@ void finish_metric(FamilyMetric& m){
  }
  if(m.expected)m.recall=static_cast<double>(m.true_positive)/m.expected;
  m.exact=m.applicable&&m.false_positive==0&&m.false_negative==0;
+ if(m.examples==1)m.exact_examples=m.exact?1:0;
+ if(m.examples)m.exact_rate=static_cast<double>(m.exact_examples)/m.examples;
 }
 void add_metric(FamilyMetric& total,const FamilyMetric& part){
  if(!part.applicable)return;
- total.applicable=true;total.examples+=part.examples;total.expected+=part.expected;total.true_positive+=part.true_positive;
+ total.applicable=true;total.examples+=part.examples;total.exact_examples+=part.exact_examples;total.expected+=part.expected;total.true_positive+=part.true_positive;
  total.false_positive+=part.false_positive;total.false_negative+=part.false_negative;
 }
 bool has_id(const std::vector<std::string>& ids,const std::string& id){
@@ -382,6 +384,8 @@ MetricSummary IndependentEvaluator::summarize(const std::vector<EvaluationRecord
  if(m.witness_predictions)m.false_witness_rate=static_cast<double>(m.false_witnesses)/m.witness_predictions;
  finish_metric(m.path_metric);finish_metric(m.temporal_metric);finish_metric(m.revision_metric);
  finish_metric(m.ambiguity_metric);finish_metric(m.conflict_metric);
+ for(auto* metric:{&m.path_metric,&m.temporal_metric,&m.revision_metric,&m.ambiguity_metric,&m.conflict_metric})
+  metric->exact_rate=metric->examples?static_cast<double>(metric->exact_examples)/metric->examples:0.0;
  return m;
 }
 PairedMetricSummary IndependentEvaluator::summarize_paired(const std::vector<EvaluationRecord>&left,const std::vector<EvaluationRecord>&right)const{
