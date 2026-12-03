@@ -91,6 +91,12 @@ int main() {
         temporal_variant.records[0].event_time += 0.5;
         require(projector.project(temporal_variant).values != projection_a.values,
                 "semantic projection ignored event-time changes");
+        auto large_time_a = a;
+        auto large_time_b = a;
+        large_time_a.records[0].event_time = 1.0e12;
+        large_time_b.records[0].event_time = 1.0e12 + 1.0;
+        require(projector.project(large_time_a).values != projector.project(large_time_b).values,
+                "semantic projection lost exact time distinction at large timestamps");
 
         neural::SemanticAwareResidualMlpParameters semantic_parameters;
         semantic_parameters.numeric = p;
