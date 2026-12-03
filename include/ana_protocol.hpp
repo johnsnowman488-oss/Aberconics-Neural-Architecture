@@ -38,6 +38,7 @@ public:
     const ConditionSpec& at(const std::string& id) const;
     const std::map<std::string,ConditionSpec>& all() const noexcept { return conditions_; }
     std::string fingerprint() const;
+    bool matches(const ConditionSpec& candidate) const;
     static ConditionRegistry ana06_defaults();
 private:
     std::map<std::string,ConditionSpec> conditions_;
@@ -58,10 +59,13 @@ struct MatchedInput {
 
 class MatchedConditionSet {
 public:
+    MatchedConditionSet();
+    explicit MatchedConditionSet(ConditionRegistry registry);
     void add(const ConditionSpec& condition, const MatchedInput& input);
     void validate_complete(const std::vector<std::string>& required_conditions) const;
     std::size_t size() const noexcept { return entries_.size(); }
 private:
+    ConditionRegistry registry_;
     std::map<std::string,MatchedInput> entries_;
 };
 
@@ -101,6 +105,7 @@ struct EvaluationRecord {
     std::size_t required_witness_count=0, recalled_witness_count=0;
     bool witness_metric_applicable=false;
     FamilyMetric path_metric, temporal_metric, revision_metric;
+    FamilyMetric ambiguity_metric, conflict_metric;
     bool missing_output=false, timed_out=false;
     bool temporal_executed=false, relational_executed=false, neural_executed=false;
     std::string error;
@@ -113,6 +118,8 @@ struct MetricSummary {
     double exact_match_rate=0.0, answer_coverage=0.0, witness_recall=0.0;
     double false_witness_rate=0.0, status_accuracy=0.0, timeout_rate=0.0;
     FamilyMetric path_metric, temporal_metric, revision_metric;
+    FamilyMetric ambiguity_metric, conflict_metric;
+    std::size_t temporal_executions=0, relational_executions=0, neural_executions=0;
     std::array<std::array<std::size_t,5>,5> status_confusion{};
 };
 
