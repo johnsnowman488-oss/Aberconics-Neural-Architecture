@@ -77,7 +77,7 @@ int main(int argc,char**argv) {
         const auto& condition=registry.at(condition_id);
         const auto app=condition.applicability.at(family);
         if(app.rfind("not_applicable:",0)==0) {
-            append_csv(path,"family,condition,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes");
+            append_csv(path,"family,condition,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,temporal_horizon_seconds,concurrent_query_workers,concurrent_query_total_ns,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes");
             append_csv(path,family+","+condition_id+","+scale+",not_applicable,"+app.substr(15)+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
             return 0;
         }
@@ -206,11 +206,11 @@ int main(int argc,char**argv) {
         const double throughput=cycle.empty()?0.0:1.0e9/p50(cycle);
         std::ofstream out(path,std::ios::binary|std::ios::trunc);
         if(!out) throw std::runtime_error("cannot create resource output");
-        out<<"family,condition,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes\n";
+        out<<"family,condition,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,temporal_horizon_seconds,concurrent_query_workers,concurrent_query_total_ns,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes\n";
         out<<family<<','<<condition_id<<','<<scale<<",measured,,"
            <<repeats<<','<<repeats<<','<<dimension<<','<<channels<<','<<repeats<<','
            <<store.Inspect().fact_count<<','<<path_depth<<','<<branching<<','
-           <<task.source_world.revisions().size()<<','<<(scale=="small"?1:4)<<','
+           <<revision_depth<<','<<(scale=="small"?1:4)<<','<<time_step*repeats<<','<<query_workers<<','<<concurrent_query_ns<<','
            <<p50(generation)<<','<<p50(setup)<<','<<p50(soe)<<','
            <<p50(relational)<<','<<p50(neural)<<','<<p50(evaluation)<<','<<p50(serialization)<<','
            <<p50(cycle)<<','<<p95(cycle)<<','<<std::setprecision(12)<<throughput<<','
