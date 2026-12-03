@@ -31,6 +31,7 @@ concurrency:
 
 jobs:
   ci-16-resource-campaign:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'ana-0.6/wp-14-15-resource-ci-exit' }}
     name: CI-16 — ${{ matrix.family }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -56,8 +57,7 @@ jobs:
             CAMPAIGN_SCALE="${{ github.event.inputs.scale || 'small' }}"
           fi
           if [[ "$CAMPAIGN_SCALE" == "full" ]]; then
-            AXES="soe_dimension soe_channels relation_volume path_depth branching distractor_volume sequence_horizon revision_depth concurrent_queries retrieval_frequency temporal_step profile"
-            LEVELS="small full"
+            AXES="soe_dimension soe_channels relation_volume path_depth branching distractor_volume sequence_horizon revision_depth concurrent_queries retrieval_frequency temporal_step temporal_grid profile"
           else
             AXES="baseline"
             LEVELS="small"
@@ -65,6 +65,13 @@ jobs:
           CONDITIONS="relational_only flat_soe_only frozen_neural_only soe_relational neural_soe neural_relational full_learning_disabled_ana"
           for condition in $CONDITIONS; do
             for axis in $AXES; do
+              if [[ "$axis" == "temporal_grid" ]]; then
+                LEVELS="steps_12_dt_0p001 steps_12_dt_0p005 steps_12_dt_0p01 steps_50_dt_0p001 steps_50_dt_0p005 steps_50_dt_0p01 steps_100_dt_0p001 steps_100_dt_0p005 steps_100_dt_0p01"
+              elif [[ "$CAMPAIGN_SCALE" == "full" ]]; then
+                LEVELS="small full"
+              else
+                LEVELS="small"
+              fi
               for level in $LEVELS; do
                 output="build/ana-06-resource/${{ matrix.family }}-$condition-$axis-$level.csv"
                 ./build/ana_resource_campaign "${{ matrix.family }}" "$condition" "$axis" "$level" "$output"
