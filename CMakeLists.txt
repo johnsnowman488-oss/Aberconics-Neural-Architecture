@@ -165,3 +165,16 @@ install(TARGETS ana_task_generators EXPORT ANAArchitectureTargets
 add_executable(ana_task_f4_generator_tests tests/task_f4_generator_tests.cpp)
 target_link_libraries(ana_task_f4_generator_tests PRIVATE ana_task_generators)
 add_test(NAME ANA_Task_F4_Combined_Oracle COMMAND ana_task_f4_generator_tests)
+
+# ANA-0.6 integrated WP-11/WP-12/WP-13 protocol layer.
+add_library(ana_protocol src/ana_protocol.cpp)
+target_include_directories(ana_protocol PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_protocol PUBLIC ana_task)
+target_compile_options(ana_protocol PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(ana_protocol_layer_tests tests/protocol_layer_tests.cpp)
+target_link_libraries(ana_protocol_layer_tests PRIVATE ana_protocol)
+add_test(NAME ANA_Protocol_WP11_WP12_WP13 COMMAND ana_protocol_layer_tests)
+install(TARGETS ana_protocol EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
