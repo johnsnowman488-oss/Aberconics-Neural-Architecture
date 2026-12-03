@@ -37,7 +37,9 @@ All 0.6 conditions that include neural processing use the merged semantic-aware 
 
 There is no count-only neural variant, count-only-versus-semantic neural A/B campaign, or unnecessary neural comparison matrix in ANA-0.6. The semantic pathway is the accepted ANA baseline following PR #9 merge commit `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`.
 
-Neural weights remain fixed. The projection is deterministic. The relational Store remains authoritative; neural outputs cannot write inferred facts back. This establishes semantic information availability and processing influence, not learned semantic understanding, path discovery or task capability. Neural-only and combined conditions must state exactly which permitted evidence and numeric features their adapters receive.
+Neural weights remain fixed. The projection is deterministic. The relational Store remains authoritative; neural outputs cannot write inferred facts back. This establishes semantic information availability and processing influence, not learned semantic understanding, path discovery or task capability.
+
+Input-access rule: a neural-only condition receives the typed relations and numerical features directly from the permitted task evidence packet, with the deterministic sidecar/projection prepared by its declared adapter; it does not query the relational Store, execute relation composition or access hidden world truth. Neural+relational and full-ANA conditions may use the Store's declared retrieval/composition operations and provide the permitted retrieved facts to the same semantic-aware processor. SOE-only receives no relational sidecar. Every adapter is paired on the same world, query and permitted evidence; differences in operations and access are explicitly recorded.
 
 ## D-0.6-04 — Initial world partitions and generalisation controls
 
