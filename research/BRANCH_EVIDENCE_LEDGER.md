@@ -174,3 +174,13 @@ The authoritative current ANA mainline is `70723a5332eae4efc3470365c16982237c546
 Earlier entries in this ledger that state PR #7 is open/draft/unmerged, that ANA-0.5 is still on a working branch, or that the runtime has not been accepted are historical snapshots and are superseded by the merged mainline. The bounded acceptance and artifact limitations are recorded in `research/ANA_0_5_INTEGRATION_PLAN.md`.
 
 ANA-0.6 is now in planning/design review only. Its proposed work and task design are documented in `research/ANA_0_6_DEVELOPMENT_PLAN.md` and `research/ANA_0_6_SYNTHETIC_TASK_SPEC.md`. The architecture is frozen to one flat vector SOE bank for 0.6. The exponential channels are not hierarchy levels. No hierarchical vector SOE, adaptive depth, pruning or growth is implemented or included in this stage. ANA-E1 and learning-enabled campaigns remain separately gated.
+
+
+## ANA-0.6 accepted design and WP-09 first implementation — 2026-12-03
+
+- PR #9 merged to `main` at `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`; PR #8 was reconciled as a two-parent merge onto that baseline before further work.
+- PR #8 branch: `docs/ana-0-6-planning-ledger`; implementation head at this checkpoint: `63955cb77053c18502708446dfe2140f7c8be326`.
+- Accepted design record: `research/ANA_0_6_DESIGN_DECISIONS.md`. Semantic-aware neural input is the only neural pathway; no count-only neural variant/comparison. Fixed projection and typed sidecar are available with the unchanged numeric observation/temporal input; learning remains disabled and Store remains authoritative.
+- WP-09 first increment adds C++17 ExperimentRunner, validated config, injected task/architecture/evaluator/artifact-sink interfaces, run manifest, separated JSONL outputs and phase timings.
+- CI-10 run `47147134151` SUCCESS on `63955cb77053c18502708446dfe2140f7c8be326`; CTest lifecycle test and standalone smoke passed. Artifact `15746811899` uploaded; digest `sha256:8f5e752c6daa2d44488b6f8af06b64c4ecad5cb19be7873ffa17f5cf3ac82d94`.
+- WP-09 is **in progress**, not complete. Full regression, sanitizer/package campaign and further lifecycle/recovery acceptance remain pending. ANA-E1, learning, hierarchy and projector optimisation remain deferred.
