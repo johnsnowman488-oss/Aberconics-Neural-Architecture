@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
     config.expected_examples = 1;
 
     const auto context = ana::experiment::RunContext::capture(
-        config.seed, "wp09-smoke-config-v1", "wp09-hand-fixture-v1");
+        config.seed, config.fingerprint(), "wp09-hand-fixture-v1");
 
     TinyTasks tasks;
     SemanticAwareFixture architecture;
