@@ -250,16 +250,16 @@ int main(int argc, char** argv) {
                 "external JSON config values were not loaded");
         {
             std::ofstream out(config_file, std::ios::trunc);
-            out << R"({"schema_version":1,"run_id":"ana-\\uD83D\\uDE80","output_directory":")"
+            out << R"({"schema_version":1,"run_id":"ana-\uD83D\uDE80","output_directory":")"
                 << (root / "unicode").string()
                 << R"(","task_provider_id":"fixture","architecture_condition_id":"semantic-aware-fixed","evaluator_id":"fixture-evaluator","seed":17,"expected_examples":2})";
         }
         const auto unicode_loaded = ana::experiment::load_config_file(config_file);
-        require(unicode_loaded.run_id == std::string("ana-") + "\\xF0\\x9F\\x9A\\x80",
+        require(unicode_loaded.run_id == std::string("ana-") + "\xF0\x9F\x9A\x80",
                 "JSON supplementary Unicode escape was not decoded correctly");
         {
             std::ofstream out(config_file, std::ios::trunc);
-            out << R"({"schema_version":1,"run_id":"bad-\\uD800","output_directory":")"
+            out << R"({"schema_version":1,"run_id":"bad-\uD800","output_directory":")"
                 << (root / "bad-unicode").string()
                 << R"(","task_provider_id":"fixture","architecture_condition_id":"semantic-aware-fixed","evaluator_id":"fixture-evaluator","seed":17,"expected_examples":2})";
         }
