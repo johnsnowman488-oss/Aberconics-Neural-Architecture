@@ -1,5 +1,6 @@
 #include "ana_semantic.hpp"
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
