@@ -34,7 +34,7 @@ Each pair changes one field family only, holding record count, other relation fi
 - `object_only`: change only its object;
 - `temporal_only`: change only event time.
 
-The fixture uses two relation records. Each dimension is tested with five deterministic fixed-weight seeds: 1, 7, 19, 41 and 97. A valid sensitivity result requires nonzero projection distance and output delta above the numerical-noise floor for every controlled pair; per-seed minima and ranges must be inspected rather than relying only on pass/fail. Results are not averaged away: per-seed rows are retained.
+The fixture uses two relation records. Each dimension is tested with five deterministic fixed-weight seeds: 1, 7, 19, 41 and 97. A valid sensitivity result requires nonzero projection distance and output delta greater than 1e-6 for every controlled pair; per-seed minima and ranges must be inspected rather than relying only on pass/fail. Results are not averaged away: per-seed rows are retained.
 
 ### 3. Multiple fixed-weight seeds
 
