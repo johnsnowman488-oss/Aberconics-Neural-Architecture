@@ -1,6 +1,7 @@
 #include "ana_protocol.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <fstream>
 #include <iomanip>
@@ -109,8 +110,23 @@ void ConditionSpec::validate()const{
   throw std::invalid_argument("condition has missing identity, provenance or schema fields");
  if(learning_enabled)throw std::invalid_argument("ANA-0.6 condition registry forbids learning-enabled conditions");
  if(components&~7u)throw std::invalid_argument("condition has unknown component bits");
- for(const auto&f:families){auto it=applicability.find(f);if(it==applicability.end()||it->second.empty())throw std::invalid_argument("condition applicability must be explicit for "+f);
-  if(it->second.rfind("not_applicable",0)==0&&it->second.find(':')==std::string::npos)throw std::invalid_argument("not-applicable condition requires a rationale");}
+ if(!query_budget||!memory_budget_bytes||!compute_budget)
+  throw std::invalid_argument("condition must declare positive query, memory and compute budgets");
+ const bool neural=(components&bit(Component::Neural))!=0;
+ if(neural==(parameter_count=="not_applicable"))
+  throw std::invalid_argument("neural parameter-count declaration does not match component availability");
+ if(tuning_budget=="")throw std::invalid_argument("condition tuning budget is not declared");
+ if(applicability.size()!=families.size())
+  throw std::invalid_argument("condition applicability contains missing or unknown task-family keys");
+ for(const auto&f:families){
+  auto it=applicability.find(f);
+  if(it==applicability.end()||it->second.empty())
+   throw std::invalid_argument("condition applicability must be explicit for "+f);
+  if(it->second=="applicable")continue;
+  const std::string prefix="not_applicable:";
+  if(it->second.rfind(prefix,0)!=0||it->second.size()==prefix.size())
+   throw std::invalid_argument("task-family non-applicability requires a non-empty rationale for "+f);
+ }
 }
 void ConditionRegistry::add(ConditionSpec c){c.validate();if(!conditions_.emplace(c.id,std::move(c)).second)throw std::invalid_argument("duplicate architecture condition id");}
 const ConditionSpec& ConditionRegistry::at(const std::string&id)const{auto i=conditions_.find(id);if(i==conditions_.end())throw std::out_of_range("unknown architecture condition: "+id);return i->second;}
@@ -159,33 +175,193 @@ void MatchedConditionSet::validate_complete(const std::vector<std::string>&requi
  for(const auto&id:required)if(!entries_.count(id))throw std::invalid_argument("missing required condition: "+id);
  if(entries_.size()!=required.size())throw std::invalid_argument("matched set contains undeclared extra conditions");
 }
+namespace {
+std::size_t status_index(ana::task::AnswerStatus s){
+ switch(s){
+ case ana::task::AnswerStatus::Resolved:return 0;
+ case ana::task::AnswerStatus::Ambiguous:return 1;
+ case ana::task::AnswerStatus::Conflict:return 2;
+ case ana::task::AnswerStatus::InsufficientEvidence:return 3;
+ case ana::task::AnswerStatus::NoMatch:return 4;
+ }
+ throw std::invalid_argument("unknown answer status");
+}
+void finish_metric(FamilyMetric& m){
+ if(m.expected||m.true_positive||m.false_positive){
+  const auto pd=m.true_positive+m.false_positive;
+  m.precision=pd?static_cast<double>(m.true_positive)/pd:0.0;
+ }
+ if(m.expected)m.recall=static_cast<double>(m.true_positive)/m.expected;
+ m.exact=m.applicable&&m.false_positive==0&&m.false_negative==0;
+}
+void add_metric(FamilyMetric& total,const FamilyMetric& part){
+ if(!part.applicable)return;
+ total.applicable=true;total.expected+=part.expected;total.true_positive+=part.true_positive;
+ total.false_positive+=part.false_positive;total.false_negative+=part.false_negative;
+}
+bool has_id(const std::vector<std::string>& ids,const std::string& id){
+ return std::find(ids.begin(),ids.end(),id)!=ids.end();
+}
+std::string entity_object(const ana::world::FactRecord& f){
+ if(const auto* e=std::get_if<ana::world::EntityReference>(&f.object))return e->entity_id;
+ return {};
+}
+bool fact_path_valid(const ana::task::TaskInstance& instance,
+                     const ana::task::GroundTruth& truth,
+                     const std::vector<std::string>& predicted){
+ std::vector<const ana::world::FactRecord*> facts;
+ for(const auto& f:instance.permitted_input.facts)
+  if(has_id(predicted,f.evidence_id))facts.push_back(&f);
+ if(instance.spec.family==ana::task::TaskFamily::F1Relational){
+  std::string target;
+  for(const auto& a:truth.required_answers)if(a.slot=="answer_entity")target=a.value;
+  if(target.empty())return false;
+  for(const auto* a:facts)if(a->predicate=="employed_by"){
+   const auto middle=entity_object(*a);if(middle.empty())continue;
+   for(const auto* b:facts)if(b->subject_id==middle&&b->predicate=="located_in"&&entity_object(*b)==target)return true;
+  }
+  return false;
+ }
+ if(instance.spec.family==ana::task::TaskFamily::F4Combined){
+  std::string project,manager;
+  for(const auto& a:truth.required_answers){if(a.slot=="project_entity")project=a.value;if(a.slot=="manager_entity")manager=a.value;}
+  if(project.empty()||manager.empty())return false;
+  for(const auto* employment:facts)if(employment->predicate=="employed_by"){
+   const auto employer=entity_object(*employment);if(employer.empty())continue;
+   for(const auto* ownership:facts)if(ownership->predicate=="owned_by"&&ownership->subject_id==project&&entity_object(*ownership)==employer){
+    for(const auto* management:facts)if(management->predicate=="managed_by"&&management->subject_id==project&&entity_object(*management)==manager)return true;
+   }
+  }
+  return false;
+ }
+ return false;
+}
+std::vector<std::string> best_witness_set(const PredictionRecord& p,const ana::task::GroundTruth& t){
+ std::vector<std::string> best;std::size_t best_hit=0,best_false=std::numeric_limits<std::size_t>::max();
+ for(const auto& candidate:t.acceptable_witness_sets){
+  std::size_t hit=0;for(const auto& id:candidate)if(has_id(p.witness_ids,id))++hit;
+  std::size_t fp=0;for(const auto& id:p.witness_ids)if(!has_id(candidate,id))++fp;
+  if(hit>best_hit||(hit==best_hit&&fp<best_false)){best=candidate;best_hit=hit;best_false=fp;}
+ }
+ return best;
+}
+}
 EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const ana::task::GroundTruth&t)const{
  if(p.instance_id.empty()||t.task_instance_id!=p.instance_id)throw std::invalid_argument("prediction/ground-truth instance identity mismatch");
- EvaluationRecord r;r.run_id=p.run_id;r.condition_id=p.condition_id;r.instance_id=p.instance_id;r.expected_status=t.status;r.predicted_status=p.status;r.error=p.error;
- r.missing_output=!p.output_present;
+ EvaluationRecord r;r.run_id=p.run_id;r.condition_id=p.condition_id;r.instance_id=p.instance_id;r.world_id=p.world_id;r.seed=p.seed;
+ r.expected_status=t.status;r.predicted_status=p.status;r.error=p.error;r.missing_output=!p.output_present;r.timed_out=p.timed_out;
+ r.temporal_executed=p.temporal_executed;r.relational_executed=p.relational_executed;r.neural_executed=p.neural_executed;
  r.status_matches=p.status==t.status;
- std::size_t covered=0;r.required_answer_count=t.required_answers.size();for(const auto&expected:t.required_answers){if(std::find_if(p.answers.begin(),p.answers.end(),[&](const auto&a){return a.slot==expected.slot&&a.value==expected.value;})!=p.answers.end())++covered;}
+ std::size_t covered=0;r.required_answer_count=t.required_answers.size();
+ for(const auto&expected:t.required_answers)if(std::find_if(p.answers.begin(),p.answers.end(),[&](const auto&a){return a.slot==expected.slot&&a.value==expected.value;})!=p.answers.end())++covered;
  r.covered_answer_count=covered;r.answer_coverage=t.required_answers.empty()?(p.answers.empty()?1.0:0.0):static_cast<double>(covered)/t.required_answers.size();
- r.exact_match=r.status_matches&&!r.missing_output&&equal_answers(p.answers,t.required_answers);
+ r.exact_match=r.status_matches&&!r.missing_output&&!r.timed_out&&equal_answers(p.answers,t.required_answers);
  if(!t.acceptable_witness_sets.empty()){
-  r.witness_metric_applicable=true;std::set<std::string> unique_witnesses(p.witness_ids.begin(),p.witness_ids.end());if(unique_witnesses.size()!=p.witness_ids.size())throw std::invalid_argument("prediction contains duplicate witness IDs");std::size_t best=0;std::size_t best_size=0;std::size_t best_false=std::numeric_limits<std::size_t>::max();
-  for(const auto&set:t.acceptable_witness_sets){std::size_t hit=0;for(const auto&id:set)if(std::find(p.witness_ids.begin(),p.witness_ids.end(),id)!=p.witness_ids.end())++hit;
-   std::size_t fp=0;for(const auto&id:p.witness_ids)if(std::find(set.begin(),set.end(),id)==set.end())++fp;
-   if(hit>best||(hit==best&&fp<best_false)){best=hit;best_false=fp;r.witness_recall=set.empty()?1.0:static_cast<double>(hit)/set.size();best_size=set.size();r.false_witness_count=fp;}}
-  r.predicted_witness_count=p.witness_ids.size();r.required_witness_count=best_size;r.recalled_witness_count=best;
+  r.witness_metric_applicable=true;std::set<std::string> unique(p.witness_ids.begin(),p.witness_ids.end());
+  if(unique.size()!=p.witness_ids.size())throw std::invalid_argument("prediction contains duplicate witness IDs");
+  const auto best=best_witness_set(p,t);std::size_t hit=0;for(const auto&id:best)if(has_id(p.witness_ids,id))++hit;
+  r.required_witness_count=best.size();r.recalled_witness_count=hit;r.predicted_witness_count=p.witness_ids.size();
+  r.witness_recall=best.empty()?1.0:static_cast<double>(hit)/best.size();r.false_witness_count=p.witness_ids.size()-hit;
+ }
+ return r;
+}
+EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const ana::task::TaskInstance&instance,const ana::task::GroundTruth&t)const{
+ if(instance.id!=p.instance_id||instance.id!=t.task_instance_id)throw std::invalid_argument("task/prediction/ground-truth identity mismatch");
+ auto r=evaluate(p,t);
+ const auto best=best_witness_set(p,t);
+ const auto family=instance.spec.family;
+ if(family==ana::task::TaskFamily::F1Relational||family==ana::task::TaskFamily::F4Combined){
+  r.path_metric.applicable=true;
+  std::set<std::string> expected;
+  for(const auto& f:instance.permitted_input.facts)if(has_id(best,f.evidence_id))expected.insert(f.evidence_id);
+  std::set<std::string> predicted;
+  for(const auto& f:instance.permitted_input.facts)if(has_id(p.witness_ids,f.evidence_id))predicted.insert(f.evidence_id);
+  r.path_metric.expected=expected.size();
+  for(const auto&id:predicted){if(expected.count(id))++r.path_metric.true_positive;else ++r.path_metric.false_positive;}
+  for(const auto&id:expected)if(!predicted.count(id))++r.path_metric.false_negative;
+  finish_metric(r.path_metric);
+  if(r.path_metric.exact&&!fact_path_valid(instance,t,p.witness_ids)){
+   r.path_metric.exact=false;++r.path_metric.false_positive;finish_metric(r.path_metric);
+  }
+ }
+ if((family==ana::task::TaskFamily::F2Temporal||family==ana::task::TaskFamily::F4Combined)&&instance.spec.query_time){
+  r.temporal_metric.applicable=true;std::set<std::string> expected,predicted;
+  for(const auto& f:instance.permitted_input.facts)if(has_id(best,f.evidence_id))expected.insert(f.evidence_id);
+  for(const auto& f:instance.permitted_input.facts)if(has_id(p.witness_ids,f.evidence_id))predicted.insert(f.evidence_id);
+  r.temporal_metric.expected=expected.size();
+  for(const auto&id:predicted){
+   const auto it=std::find_if(instance.permitted_input.facts.begin(),instance.permitted_input.facts.end(),[&](const auto&f){return f.evidence_id==id;});
+   const bool valid=it!=instance.permitted_input.facts.end()&&(!it->validity||it->validity->contains(*instance.spec.query_time));
+   if(expected.count(id)&&valid)++r.temporal_metric.true_positive;else ++r.temporal_metric.false_positive;
+  }
+  for(const auto&id:expected)if(!predicted.count(id))++r.temporal_metric.false_negative;
+  finish_metric(r.temporal_metric);
+ }
+ if(family==ana::task::TaskFamily::F3Revision||family==ana::task::TaskFamily::F4Combined){
+  r.revision_metric.applicable=true;std::set<std::string> expected,predicted;
+  for(const auto& revision:instance.permitted_input.revisions)if(has_id(best,revision.evidence_id))expected.insert(revision.evidence_id);
+  if(family==ana::task::TaskFamily::F3Revision&&expected.empty()&&!instance.permitted_input.revisions.empty()){
+   std::map<std::string,const ana::world::RevisionRecord*> latest;
+   for(const auto& revision:instance.permitted_input.revisions){
+    const auto key=std::to_string(static_cast<int>(revision.target_kind))+":"+revision.target_id;
+    auto it=latest.find(key);if(it==latest.end()||revision.effective_time>it->second->effective_time)latest[key]=&revision;
+   }
+   for(const auto& item:latest)expected.insert(item.second->evidence_id);
+  }
+  for(const auto& revision:instance.permitted_input.revisions)if(has_id(p.witness_ids,revision.evidence_id))predicted.insert(revision.evidence_id);
+  r.revision_metric.expected=expected.size();
+  for(const auto&id:predicted){
+   const auto it=std::find_if(instance.permitted_input.revisions.begin(),instance.permitted_input.revisions.end(),[&](const auto&v){return v.evidence_id==id;});
+   bool valid=it!=instance.permitted_input.revisions.end();
+   if(valid){
+    const bool target=it->target_kind==ana::world::RevisionTargetKind::Fact?
+      std::any_of(instance.permitted_input.facts.begin(),instance.permitted_input.facts.end(),[&](const auto&v){return v.id==it->target_id;}):
+      std::any_of(instance.permitted_input.events.begin(),instance.permitted_input.events.end(),[&](const auto&v){return v.id==it->target_id;});
+    const bool evidence=std::any_of(instance.permitted_input.evidence.begin(),instance.permitted_input.evidence.end(),[&](const auto&v){return v.id==it->evidence_id;});
+    bool replacement=true;
+    if(it->replacement_id)replacement=it->target_kind==ana::world::RevisionTargetKind::Fact?
+      std::any_of(instance.permitted_input.facts.begin(),instance.permitted_input.facts.end(),[&](const auto&v){return v.id==*it->replacement_id;}):
+      std::any_of(instance.permitted_input.events.begin(),instance.permitted_input.events.end(),[&](const auto&v){return v.id==*it->replacement_id;});
+    valid=target&&evidence&&replacement;
+   }
+   if(expected.count(id)&&valid)++r.revision_metric.true_positive;else ++r.revision_metric.false_positive;
+  }
+  for(const auto&id:expected)if(!predicted.count(id))++r.revision_metric.false_negative;
+  finish_metric(r.revision_metric);
  }
  return r;
 }
 MetricSummary IndependentEvaluator::summarize(const std::vector<EvaluationRecord>&records)const{
- MetricSummary m;for(const auto&r:records){++m.examples;if(r.exact_match)++m.exact_matches;if(r.status_matches)++m.status_matches;
+ MetricSummary m;
+ for(const auto&r:records){
+  ++m.examples;if(r.exact_match)++m.exact_matches;if(r.status_matches)++m.status_matches;
   m.answer_elements+=r.required_answer_count;m.answer_elements_covered+=r.covered_answer_count;
   if(r.witness_metric_applicable){m.witness_expected+=r.required_witness_count;m.witness_recalled+=r.recalled_witness_count;m.false_witnesses+=r.false_witness_count;m.witness_predictions+=r.predicted_witness_count;}
-  if(r.missing_output)++m.missing_outputs;
+  if(r.missing_output)++m.missing_outputs;if(r.timed_out)++m.timeouts;
+  ++m.status_confusion[status_index(r.expected_status)][status_index(r.predicted_status)];
+  add_metric(m.path_metric,r.path_metric);add_metric(m.temporal_metric,r.temporal_metric);add_metric(m.revision_metric,r.revision_metric);
  }
- if(m.examples){m.exact_match_rate=static_cast<double>(m.exact_matches)/m.examples;m.status_accuracy=static_cast<double>(m.status_matches)/m.examples;m.answer_coverage=m.answer_elements?static_cast<double>(m.answer_elements_covered)/m.answer_elements:1.0;}
+ if(m.examples){m.exact_match_rate=static_cast<double>(m.exact_matches)/m.examples;m.status_accuracy=static_cast<double>(m.status_matches)/m.examples;m.answer_coverage=m.answer_elements?static_cast<double>(m.answer_elements_covered)/m.answer_elements:1.0;m.timeout_rate=static_cast<double>(m.timeouts)/m.examples;}
  if(m.witness_expected)m.witness_recall=static_cast<double>(m.witness_recalled)/m.witness_expected;
  if(m.witness_predictions)m.false_witness_rate=static_cast<double>(m.false_witnesses)/m.witness_predictions;
+ finish_metric(m.path_metric);finish_metric(m.temporal_metric);finish_metric(m.revision_metric);
  return m;
+}
+PairedMetricSummary IndependentEvaluator::summarize_paired(const std::vector<EvaluationRecord>&left,const std::vector<EvaluationRecord>&right)const{
+ using Key=std::pair<std::string,std::uint64_t>;
+ std::map<Key,std::vector<double>> l,r;
+ for(const auto&x:left){if(x.world_id.empty())throw std::invalid_argument("paired evaluation requires world identity");l[{x.world_id,x.seed}].push_back(x.exact_match?1.0:0.0);}
+ for(const auto&x:right){if(x.world_id.empty())throw std::invalid_argument("paired evaluation requires world identity");r[{x.world_id,x.seed}].push_back(x.exact_match?1.0:0.0);}
+ std::vector<double> differences;
+ for(const auto&entry:l){auto it=r.find(entry.first);if(it==r.end())continue;if(it->second.size()!=entry.second.size())throw std::invalid_argument("paired world has unequal example counts");
+  const auto mean=[](const std::vector<double>&v){double x=0;for(double a:v)x+=a;return v.empty()?0.0:x/static_cast<double>(v.size());};
+  differences.push_back(mean(entry.second)-mean(it->second));
+ }
+ PairedMetricSummary out;out.paired_worlds=differences.size();if(differences.empty())return out;
+ for(double x:differences)out.mean_exact_match_difference+=x;
+ out.mean_exact_match_difference/=static_cast<double>(differences.size());
+ if(differences.size()>1){double sum=0;for(double x:differences){const double d=x-out.mean_exact_match_difference;sum+=d*d;}out.standard_error=std::sqrt(sum/static_cast<double>(differences.size()-1)/static_cast<double>(differences.size()));}
+ return out;
 }
 void PortableRunArtifact::validate()const{
  if(schema_version!=1||run_id.empty()||source_revision.empty()||config_fingerprint.empty()||dataset_fingerprint.empty()||condition_id.empty()||evaluator_version.empty())
