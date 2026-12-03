@@ -135,6 +135,17 @@ const ConditionSpec& ConditionRegistry::at(const std::string&id)const{auto i=con
 std::string ConditionRegistry::fingerprint()const{
  std::ostringstream s;for(const auto&e:conditions_){const auto&c=e.second;s<<c.id<<'|'<<c.schema_version<<'|'<<c.components<<'|'<<c.implementation_version<<'|'<<c.input_representation<<'|'<<c.information_access_policy<<'|'<<c.query_budget<<'|'<<c.memory_budget_bytes<<'|'<<c.compute_budget<<'|'<<c.learning_enabled<<'|'<<c.baseline_source<<'|'<<c.parameter_count<<'|'<<c.tuning_budget;for(const auto&a:c.applicability)s<<'|'<<a.first<<'='<<a.second;s<<'\n';}return hash_text(s.str());
 }
+bool ConditionRegistry::matches(const ConditionSpec& candidate)const{
+ auto it=conditions_.find(candidate.id);if(it==conditions_.end())return false;
+ const auto& c=it->second;
+ return c.schema_version==candidate.schema_version&&c.components==candidate.components&&
+  c.implementation_version==candidate.implementation_version&&c.input_representation==candidate.input_representation&&
+  c.information_access_policy==candidate.information_access_policy&&c.query_budget==candidate.query_budget&&
+  c.memory_budget_bytes==candidate.memory_budget_bytes&&c.compute_budget==candidate.compute_budget&&
+  c.learning_enabled==candidate.learning_enabled&&c.baseline_source==candidate.baseline_source&&
+  c.parameter_count==candidate.parameter_count&&c.tuning_budget==candidate.tuning_budget&&
+  c.applicability==candidate.applicability;
+}
 ConditionRegistry ConditionRegistry::ana06_defaults(){
  ConditionRegistry r;
  auto add=[&](std::string id,std::uint32_t mask,std::string rep,std::map<std::string,std::string> app,std::string source){
