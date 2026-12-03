@@ -160,3 +160,8 @@ target_link_libraries(ana_task_generator_tests PRIVATE ana_task_generators)
 add_test(NAME ANA_Task_Generators_Oracle COMMAND ana_task_generator_tests)
 install(TARGETS ana_task_generators EXPORT ANAArchitectureTargets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+
+# ANA-0.6 WP-10-D: combined temporal-relational-revision F4 generator and oracle.
+add_executable(ana_task_f4_generator_tests tests/task_f4_generator_tests.cpp)
+target_link_libraries(ana_task_f4_generator_tests PRIVATE ana_task_generators)
+add_test(NAME ANA_Task_F4_Combined_Oracle COMMAND ana_task_f4_generator_tests)
