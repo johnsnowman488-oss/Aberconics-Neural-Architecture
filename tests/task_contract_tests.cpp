@@ -22,21 +22,27 @@ void require_invalid(Function&& fn, const char* message) {
 EvidenceRecord ev(const std::string& id) {
     return {id, "source-" + id, "fixture provenance", "visible content " + id, "visible-v1"};
 }
-SyntheticWorld fixture() {
+SyntheticWorld fixture(bool changed_hidden = false) {
     SyntheticWorld w("world-alpha", 41, "task-fixture-v1");
     w.add_entity({"e-person", "person", "Person"});
     w.add_entity({"e-org", "organisation", "Organisation"});
-    w.add_entity({"e-hidden", "project", "Hidden project"});
+    w.add_entity({"e-hidden", "project", changed_hidden ? "Different hidden label" : "Hidden project"});
     w.add_evidence(ev("ev-visible"));
     w.add_evidence(ev("ev-hidden"));
+    w.add_evidence(ev("ev-revision"));
     w.add_fact({"f-visible", "e-person", "works_at", EntityReference{"e-org"},
                 "ev-visible", 2, 3, ValidityInterval{2, 8}, std::nullopt});
     w.add_fact({"f-hidden", "e-person", "manages", EntityReference{"e-hidden"},
                 "ev-hidden", 4, 5, std::nullopt, std::nullopt});
+    w.add_fact({"f-visible-revised", "e-person", "works_at", EntityReference{"e-org"},
+                "ev-revision", 6, 6, ValidityInterval{2, 8}, std::string("f-visible")});
     w.add_event({"event-visible", "joined", {{"person", EntityReference{"e-person"}}},
                  2, 3, "ev-visible", std::nullopt});
     w.add_event({"event-hidden", "project_created", {{"project", EntityReference{"e-hidden"}}},
                  4, 5, "ev-hidden", std::nullopt});
+    w.add_revision({"revision-visible", RevisionTargetKind::Fact, "f-visible",
+                    RevisionOperation::Correct, 6, 6, "ev-revision",
+                    std::string("f-visible-revised")});
     w.validate();
     return w;
 }
@@ -58,14 +64,19 @@ int main() {
         task.validate_against(world);
         require(task.permitted_input.facts.size() == 1 &&
                 task.permitted_input.events.size() == 1 &&
-                task.permitted_input.evidence.size() == 1,
+                task.permitted_input.evidence.size() == 1 &&
+                task.permitted_input.revisions.empty(),
                 "packet included records outside the evidence allow-list");
         require(task.permitted_input.entities.size() == 2,
                 "packet entity closure should include only visible fact/event references");
         require(task.fingerprint() == task.fingerprint(), "task fingerprint is unstable");
+        const auto changed_hidden_world = fixture(true);
+        const auto changed_hidden_packet = make_evidence_packet(changed_hidden_world, task.permitted_evidence_ids);
+        require(changed_hidden_packet.fingerprint() == task.permitted_input.fingerprint(),
+                "hidden world changes altered the permitted packet fingerprint");
 
         GroundTruth truth;
-        truth.task_instance_id = task.id; truth.status = AnswerStatus::Answered;
+        truth.task_instance_id = task.id; truth.status = AnswerStatus::Resolved;
         truth.required_answers = {{"organisation", "e-org"}};
         truth.acceptable_witness_sets = {{"ev-visible"}};
         truth.evaluator_rationale = "Hand-calculated fixture answer.";
@@ -88,7 +99,7 @@ int main() {
                         "altered evidence packet was accepted");
 
         auto stale_task = task;
-        stale_task.permitted_input.world_fingerprint = "stale-world-fingerprint";
+        stale_task.permitted_input.world_id = "different-world";
         require_invalid([&] { stale_task.validate_against(world); },
                         "task packet from a stale world fingerprint was accepted");
 
@@ -99,8 +110,11 @@ int main() {
 
         GroundTruth no_match;
         no_match.task_instance_id = task.id; no_match.status = AnswerStatus::NoMatch;
-        no_match.evaluator_rationale = "No matching assertion in the permitted packet.";
-        no_match.validate_against(task, world);
+        no_match.evaluator_rationale = "No matching assertion under a complete evidence policy.";
+        auto closed_world_task = task; closed_world_task.spec.answer_policy = AnswerPolicy::ClosedWorld;
+        no_match.validate_against(closed_world_task, world);
+        require_invalid([&] { no_match.validate_against(task, world); },
+                        "open-world no_match was accepted without a complete evidence policy");
         GroundTruth insufficient;
         insufficient.task_instance_id = task.id; insufficient.status = AnswerStatus::InsufficientEvidence;
         insufficient.evaluator_rationale = "The task policy does not permit enough evidence.";
@@ -121,20 +135,30 @@ int main() {
         manifest.validation = {{"world-beta", "fingerprint-beta"}};
         manifest.held_out = {{"world-gamma", "fingerprint-gamma"}};
         manifest.validate();
-        manifest.validate_task(task);
+        manifest.validate_task(task, world);
         require(manifest.split_for_world("world-alpha") == Split::Development,
                 "development world split lookup failed");
         require(manifest.split_for_world("world-gamma") == Split::HeldOut,
                 "held-out world split lookup failed");
         require(manifest.fingerprint() == manifest.fingerprint(), "dataset fingerprint is unstable");
+        auto revision_task = task;
+        revision_task.permitted_evidence_ids = {"ev-visible", "ev-revision"};
+        revision_task.permitted_input = make_evidence_packet(world, revision_task.permitted_evidence_ids);
+        revision_task.validate_against(world);
+        require(revision_task.permitted_input.facts.size() == 2 &&
+                revision_task.permitted_input.revisions.size() == 1,
+                "permitted revision lineage was not included with target/replacement");
+        require(std::string(answer_status_name(AnswerStatus::Resolved)) == "resolved" &&
+                std::string(answer_status_name(AnswerStatus::Conflict)) == "conflict",
+                "answer-state names differ from the accepted contract");
 
         auto duplicate_split = manifest;
         duplicate_split.held_out.push_back({"world-alpha", world.fingerprint()});
         require_invalid([&] { duplicate_split.validate(); },
                         "world duplicated across dataset splits was accepted");
         auto wrong_manifest = manifest;
-        wrong_manifest.held_out.front().world_fingerprint = "changed";
-        require_invalid([&] { wrong_manifest.validate_task(task); },
+        wrong_manifest.development.front().world_fingerprint = "changed";
+        require_invalid([&] { wrong_manifest.validate_task(task, world); },
                         "dataset manifest world fingerprint mismatch was accepted");
         require_invalid([&] { manifest.split_for_world("not-registered"); },
                         "unregistered world received a split");

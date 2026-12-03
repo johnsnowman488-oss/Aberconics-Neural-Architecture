@@ -12,7 +12,7 @@ namespace ana::task {
 
 enum class TaskFamily { F1Relational, F2Temporal, F3Revision, F4Combined };
 enum class AnswerPolicy { OpenWorld, ClosedWorld };
-enum class AnswerStatus { Answered, Ambiguous, Conflicting, InsufficientEvidence, NoMatch };
+enum class AnswerStatus { Resolved, Ambiguous, Conflict, InsufficientEvidence, NoMatch };
 enum class Split { Development, Validation, HeldOut };
 
 const char* task_family_name(TaskFamily value) noexcept;
@@ -39,10 +39,10 @@ struct TaskSpec {
 // There is deliberately no GroundTruth, split, generator seed or hidden-world reference here.
 struct EvidencePacket {
     std::string world_id;
-    std::string world_fingerprint;
     std::vector<world::EntityRecord> entities;
     std::vector<world::FactRecord> facts;
     std::vector<world::EventRecord> events;
+    std::vector<world::RevisionRecord> revisions;
     std::vector<world::EvidenceRecord> evidence;
     std::string fingerprint() const;
 };
@@ -90,13 +90,14 @@ struct DatasetManifest {
     std::vector<WorldPartition> held_out;
     void validate() const;
     Split split_for_world(const std::string& world_id) const;
-    void validate_task(const TaskInstance& instance) const;
+    void validate_task(const TaskInstance& instance,
+                       const world::SyntheticWorld& source_world) const;
     std::string fingerprint() const;
 };
 
-// Build a packet from exact evidence IDs. Only facts/events whose evidence IDs are allowed
-// are copied; referenced entities are closed over from the world. Revisions are intentionally
-// not exposed in this first task packet contract; WP-11 adapters must use explicit policy.
+// Build a packet from exact evidence IDs. Facts/events with permitted source evidence are copied;
+// referenced entities are closed over. Revisions require permitted revision evidence and visible
+// target/replacement records, so hidden lineage cannot leak into the runtime packet.
 EvidencePacket make_evidence_packet(const world::SyntheticWorld& source_world,
                                    const std::vector<std::string>& permitted_evidence_ids);
 
