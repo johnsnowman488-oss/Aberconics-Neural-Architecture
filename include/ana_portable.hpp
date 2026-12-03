@@ -17,5 +17,6 @@ task::TaskInstance import_task_instance(const std::string& json);
 
 std::string export_ground_truth(const task::GroundTruth& value);
 task::GroundTruth import_ground_truth(const std::string& json);
+task::GroundTruth import_ground_truth(const std::string& json, const task::TaskInstance& instance);
 
 } // namespace ana::portable
