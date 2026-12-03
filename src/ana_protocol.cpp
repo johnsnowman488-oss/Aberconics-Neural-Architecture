@@ -86,7 +86,7 @@ private:
  unsigned escaped_unicode(){
   unsigned cp=hex4();
   if(cp>=0xd800&&cp<=0xdbff){
-   if(p_+2>s_.size()||s_[p_]!='\\\\'||s_[p_+1]!='u')throw std::invalid_argument("unpaired artifact high surrogate");
+   if(p_+2>s_.size()||s_[p_]!='\\'||s_[p_+1]!='u')throw std::invalid_argument("unpaired artifact high surrogate");
    p_+=2;unsigned low=hex4();if(low<0xdc00||low>0xdfff)throw std::invalid_argument("invalid artifact low surrogate");
    cp=0x10000+((cp-0xd800)<<10)+(low-0xdc00);
   }else if(cp>=0xdc00&&cp<=0xdfff)throw std::invalid_argument("unpaired artifact low surrogate");
