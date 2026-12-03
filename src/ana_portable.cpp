@@ -48,7 +48,6 @@ std::int64_t i64(const Json&j){const auto*n=std::get_if<Number>(&j.value);if(!n)
 std::uint64_t u64(const Json&j){const auto*n=std::get_if<Number>(&j.value);if(!n||(!n->raw.empty()&&n->raw[0]=='-'))throw std::invalid_argument("expected unsigned integer");std::size_t p=0;auto v=std::stoull(n->raw,&p);if(p!=n->raw.size()||n->raw.find_first_of(".eE")!=std::string::npos)throw std::invalid_argument("expected unsigned integer");return v;}
 std::uint32_t u32(const Json&j){auto n=u64(j);if(n>UINT32_MAX)throw std::invalid_argument("integer exceeds uint32");return static_cast<std::uint32_t>(n);}
 std::string str(const Json&j){return j.string();}
-std::string optstr(const Json&j){return j.is_null()?std::string{}:j.string();}
 std::string family_name(task::TaskFamily f){switch(f){case task::TaskFamily::F1Relational:return "f1_relational";case task::TaskFamily::F2Temporal:return "f2_temporal";case task::TaskFamily::F3Revision:return "f3_revision";case task::TaskFamily::F4Combined:return "f4_combined";}throw std::invalid_argument("unknown task family");}
 task::TaskFamily family(const std::string&s){if(s=="f1_relational")return task::TaskFamily::F1Relational;if(s=="f2_temporal")return task::TaskFamily::F2Temporal;if(s=="f3_revision")return task::TaskFamily::F3Revision;if(s=="f4_combined")return task::TaskFamily::F4Combined;throw std::invalid_argument("unknown task family");}
 std::string policy_name(task::AnswerPolicy p){return task::answer_policy_name(p);}
