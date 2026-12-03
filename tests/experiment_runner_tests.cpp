@@ -248,6 +248,25 @@ int main(int argc, char** argv) {
         const auto loaded = ana::experiment::load_config_file(config_file);
         require(loaded.run_id == "config-loaded" && loaded.expected_examples == 2,
                 "external JSON config values were not loaded");
+        {
+            std::ofstream out(config_file, std::ios::trunc);
+            out << R"({"schema_version":1,"run_id":"ana-\\uD83D\\uDE80","output_directory":")"
+                << (root / "unicode").string()
+                << R"(","task_provider_id":"fixture","architecture_condition_id":"semantic-aware-fixed","evaluator_id":"fixture-evaluator","seed":17,"expected_examples":2})";
+        }
+        const auto unicode_loaded = ana::experiment::load_config_file(config_file);
+        require(unicode_loaded.run_id == std::string("ana-") + "\\xF0\\x9F\\x9A\\x80",
+                "JSON supplementary Unicode escape was not decoded correctly");
+        {
+            std::ofstream out(config_file, std::ios::trunc);
+            out << R"({"schema_version":1,"run_id":"bad-\\uD800","output_directory":")"
+                << (root / "bad-unicode").string()
+                << R"(","task_provider_id":"fixture","architecture_condition_id":"semantic-aware-fixed","evaluator_id":"fixture-evaluator","seed":17,"expected_examples":2})";
+        }
+        bool invalid_unicode_rejected = false;
+        try { (void)ana::experiment::load_config_file(config_file); }
+        catch (const std::invalid_argument&) { invalid_unicode_rejected = true; }
+        require(invalid_unicode_rejected, "unpaired JSON Unicode surrogate was not rejected");
         write_config(true, false);
         bool unknown_rejected = false;
         try { (void)ana::experiment::load_config_file(config_file); }
