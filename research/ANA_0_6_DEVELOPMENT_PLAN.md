@@ -301,3 +301,12 @@ The decisions listed below are resolved and recorded normatively in [ANA-0.6 Des
 8. **Streaming:** append-safe JSONL, with runtime and evaluator-only records isolated.
 
 The accepted decisions and rationale are specified in `research/ANA_0_6_DESIGN_DECISIONS.md`. WP-09 implementation is authorised on PR #8; ANA-E1 and learning-enabled work remain separately gated.
+
+
+**WP-09 lifecycle/reproducibility increment — implementation awaiting CI evidence:**
+- Added a strict external key=value bootstrap configuration loader for the eight version-1 fields. It rejects unknown, duplicate, missing, empty and malformed values, plus integer overflow. This is intentionally a small dependency-free runner bootstrap format; canonical JSON configuration import, portable artifact schema validation and migration remain WP-13.
+- Added CMake-captured source revision, compiler ID/version, build type and platform metadata through RunContext::capture. Config and dataset fingerprints remain explicit inputs and must be supplied by the experiment campaign.
+- Added cooperative interruption checks at example boundaries. An interrupted run is terminal, persists status and retains completed prediction/evaluation pairs. Automatic resume is explicitly unsupported in WP-09: use a new run identity and fresh output directory. The sink refuses to overwrite an existing run's manifest or JSONL streams.
+- Added wall-clock, process-CPU and peak-RSS fields to the run manifest alongside phase timings. Peak RSS is reported where the platform API is available; unsupported platforms report zero rather than fabricating a value.
+- Expanded failure injection to architecture and artifact-sink exceptions, and added tests for external config rejection, interruption boundary accounting, output immutability, build metadata and resource fields.
+- Acceptance remains pending until CI-10 and the full C++17 regression/sanitizer/package campaigns pass on the same frozen commit. Do not start WP-10 before that evidence is recorded.
