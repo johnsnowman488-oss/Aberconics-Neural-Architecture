@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ana-06-wp14-resource-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ci-16-resource-campaign:
     name: CI-16 — ${{ matrix.family }} / ${{ matrix.condition }}
