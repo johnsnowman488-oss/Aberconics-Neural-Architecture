@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** Proposed development plan; design review required before implementation  
+**Status:** Design decisions accepted; WP-09 implementation in progress  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
@@ -277,17 +277,17 @@ Passing this gate means the experimental infrastructure is ready. It does **not*
 - **Hierarchical vector SOE:** requires a separately approved matched-capacity comparison against the flat baseline. It is not part of ANA-0.6.
 - **External benchmarks:** require per-dataset licence, split, contamination, task-fit and baseline review.
 
-## 9. Open decisions for design review
+## 9. Resolved design decisions
 
-The following must be resolved before implementation begins:
+The decisions listed below are resolved and recorded normatively in [ANA-0.6 Design Decisions](ANA_0_6_DESIGN_DECISIONS.md):
 
-1. Final world/evidence schema and identifier conventions.
-2. Whether world generation is purely programmatic or supports a small hand-authored fixture format in addition to C++ generation.
-3. Canonical answer representation for multi-answer, ambiguous, conflicting and unanswerable questions.
-4. Initial world-separated split policy and minimum number of independent seeds/worlds for infrastructure validation.
-5. Exact baseline input adapters and which of the seven conditions are meaningful for each family.
-6. JSON schema/version strategy and cryptographic digest implementation/dependency.
-7. CI-safe resource limits and which larger sweeps are scheduled/manual.
-8. Whether the first runner writes JSON Lines per-example records or another streaming format; output must be append-safe and recoverable after interruption.
+1. **World/evidence:** shared typed model; opaque IDs; logical time ticks; half-open intervals; append-only revisions.
+2. **Answer semantics:** five answerability states and alternative witness sets; open/closed-world policy declared per task.
+3. **Neural pathway:** semantic-aware only, using the merged PR #9 sidecar and fixed projection; no count-only neural variant or count-only comparison.
+4. **Partitions:** initial 32/16/16 development/validation/held-out worlds; ANA-E1 sample size remains separately open.
+5. **Artifacts:** versioned canonical JSON, JSONL per-example streams, SHA-256 integrity and explicit replay compatibility.
+6. **Resources:** small per-push CI smoke suite and broad scheduled/manual scaling campaigns; initial time/memory guardrails are provisional.
+7. **Fixtures:** deterministic C++17 generators plus schema-matched hand-authored JSON fixtures.
+8. **Streaming:** append-safe JSONL, with runtime and evaluator-only records isolated.
 
-No implementation should begin until these decisions are reviewed and the interfaces/acceptance ledger are frozen.
+The accepted decisions and rationale are specified in `research/ANA_0_6_DESIGN_DECISIONS.md`. WP-09 implementation is authorised on PR #8; ANA-E1 and learning-enabled work remain separately gated.
