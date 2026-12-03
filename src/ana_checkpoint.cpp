@@ -1,6 +1,7 @@
 #include "ana_checkpoint.hpp"
 #include <cstdint>
 #include <iomanip>
+#include <initializer_list>
 #include <limits>
 #include <locale>
 #include <sstream>
