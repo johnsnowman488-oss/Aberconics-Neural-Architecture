@@ -174,3 +174,13 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - CI-10 semantic A/B artifact `15737560025` was downloaded and inspected: count-only A and semantic-sidecar B each retrieved two facts; B emitted two canonical records and zero overflow; both frozen-MLP outputs were 2. The sidecar distinguishes same-count graph content but is not consumed by the current MLP.
 - New ANA-owned C++17 encoder ports selected HLG relation semantics; no HLG Python runtime or M0–M3 operator implementation is imported. Source provenance pins remain those recorded above.
 - PR #9 remains draft/open; no merge performed. ANA-0.6 and ANA-E1 remain gated/not authorised.
+
+
+## PR #9 semantic-aware projection iteration — 2026-12-03
+
+- Work remains on `ana-0.5.x/semantic-relational-encoding`; no new branch or PR was created.
+- Added signed categorical feature hashing with role-aware relation tokens, exact temporal tokenisation, ten bounded summary coordinates and collision diagnostics.
+- Added fixed-weight `SemanticAwareResidualMlp`; the legacy count-only `ResidualMlp` remains unchanged as the control.
+- Added orchestrator projection generation, cycle trace/checkpoint serialization and a semantic-aware runtime replay test. CI-10 and CI-09 sanitizer selection now include the new runtime test.
+- Added the A/B/C semantic sensitivity artifact and ANA-SRP-01 protocol. The output is intended to show A/B invariance and C sensitivity for equal-count graphs, not task accuracy.
+- Validation status at this ledger update: CI pending; do not mark this iteration accepted until complete C++17 build/CTest, ASan/UBSan, package/install, artifact inspection and PR review pass.
