@@ -7,21 +7,107 @@
 
 namespace ana::experiment {
 namespace {
-std::string trim(std::string value) {
-    const auto first = value.find_first_not_of(" \t\r\n");
-    if (first == std::string::npos) return {};
-    const auto last = value.find_last_not_of(" \t\r\n");
-    return value.substr(first, last - first + 1);
+class JsonConfigReader {
+public:
+    explicit JsonConfigReader(std::string input) : input_(std::move(input)) {}
+    void whitespace() {
+        while (position_ < input_.size() &&
+               (input_[position_] == ' ' || input_[position_] == '\t' ||
+                input_[position_] == '\r' || input_[position_] == '\n')) ++position_;
+    }
+    bool consume(char expected) {
+        whitespace();
+        if (position_ < input_.size() && input_[position_] == expected) {
+            ++position_;
+            return true;
+        }
+        return false;
+    }
+    void expect(char expected) {
+        if (!consume(expected)) throw std::invalid_argument(std::string("expected JSON token '") + expected + "'");
+    }
+    bool done() {
+        whitespace();
+        return position_ == input_.size();
+    }
+    std::string string() {
+        expect('"');
+        std::string result;
+        while (position_ < input_.size()) {
+            const unsigned char ch = static_cast<unsigned char>(input_[position_++]);
+            if (ch == '"') return result;
+            if (ch < 0x20) throw std::invalid_argument("unescaped control byte in JSON string");
+            if (ch != '\\') {
+                result.push_back(static_cast<char>(ch));
+                continue;
+            }
+            if (position_ >= input_.size()) throw std::invalid_argument("truncated JSON escape");
+            const char escaped = input_[position_++];
+            switch (escaped) {
+            case '"': result.push_back('"'); break;
+            case '\\': result.push_back('\\'); break;
+            case '/': result.push_back('/'); break;
+            case 'b': result.push_back('\b'); break;
+            case 'f': result.push_back('\f'); break;
+            case 'n': result.push_back('\n'); break;
+            case 'r': result.push_back('\r'); break;
+            case 't': result.push_back('\t'); break;
+            case 'u': append_unicode(result, unicode_unit()); break;
+            default: throw std::invalid_argument("invalid JSON string escape");
+            }
+        }
+        throw std::invalid_argument("unterminated JSON string");
+    }
+    std::uint64_t unsigned_integer() {
+        whitespace();
+        const auto start = position_;
+        if (position_ >= input_.size() || input_[position_] < '0' || input_[position_] > '9')
+            throw std::invalid_argument("expected unsigned JSON integer");
+        if (input_[position_] == '0') {
+            ++position_;
+            if (position_ < input_.size() && input_[position_] >= '0' && input_[position_] <= '9')
+                throw std::invalid_argument("leading zero in JSON integer");
+        } else {
+            while (position_ < input_.size() && input_[position_] >= '0' && input_[position_] <= '9')
+                ++position_;
+        }
+        return static_cast<std::uint64_t>(std::stoull(input_.substr(start, position_ - start)));
+    }
+private:
+    unsigned unicode_unit() {
+        if (position_ + 4 > input_.size()) throw std::invalid_argument("truncated JSON unicode escape");
+        unsigned value = 0;
+        for (int i = 0; i < 4; ++i) {
+            const char c = input_[position_++];
+            value <<= 4u;
+            if (c >= '0' && c <= '9') value |= static_cast<unsigned>(c - '0');
+            else if (c >= 'a' && c <= 'f') value |= static_cast<unsigned>(c - 'a' + 10);
+            else if (c >= 'A' && c <= 'F') value |= static_cast<unsigned>(c - 'A' + 10);
+            else throw std::invalid_argument("invalid JSON unicode escape");
+        }
+        return value;
+    }
+    static void append_unicode(std::string& output, unsigned codepoint) {
+        if (codepoint >= 0xd800 && codepoint <= 0xdbff) {
+            // Surrogate pairs are parsed in the caller's stream by a dedicated helper.
+            throw std::invalid_argument("JSON high surrogate requires a paired escape");
+        }
+        if (codepoint >= 0xdc00 && codepoint <= 0xdfff)
+            throw std::invalid_argument("unpaired JSON low surrogate");
+        if (codepoint <= 0x7f) output.push_back(static_cast<char>(codepoint));
+        else if (codepoint <= 0x7ff) {
+            output.push_back(static_cast<char>(0xc0 | (codepoint >> 6)));
+            output.push_back(static_cast<char>(0x80 | (codepoint & 0x3f)));
+        } else {
+            output.push_back(static_cast<char>(0xe0 | (codepoint >> 12)));
+            output.push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f)));
+            output.push_back(static_cast<char>(0x80 | (codepoint & 0x3f)));
+        }
+    }
+    std::string input_;
+    std::size_t position_ = 0;
+};
 }
-std::uint64_t parse_unsigned(const std::string& value, const char* key) {
-    if (value.empty() || value.front() == '-') throw std::invalid_argument(std::string("invalid unsigned value for ") + key);
-    std::size_t used = 0;
-    const auto parsed = std::stoull(value, &used, 10);
-    if (used != value.size()) throw std::invalid_argument(std::string("invalid numeric value for ") + key);
-    return parsed;
-}
-}
-
 
 std::string ExperimentConfig::fingerprint() const {
     validate();
@@ -50,41 +136,38 @@ std::string ExperimentConfig::fingerprint() const {
 }
 
 ExperimentConfig load_config_file(const std::filesystem::path& path) {
-    std::ifstream input(path);
+    std::ifstream input(path, std::ios::binary);
     if (!input) throw std::runtime_error("cannot open experiment config: " + path.string());
+    const std::string source((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+    JsonConfigReader reader(source);
     ExperimentConfig config;
     std::set<std::string> seen;
-    std::string line;
-    std::size_t line_number = 0;
-    while (std::getline(input, line)) {
-        ++line_number;
-        line = trim(line);
-        if (line.empty() || line.front() == '#') continue;
-        const auto separator = line.find('=');
-        if (separator == std::string::npos)
-            throw std::invalid_argument("config line " + std::to_string(line_number) + " is not key=value");
-        const auto key = trim(line.substr(0, separator));
-        const auto value = trim(line.substr(separator + 1));
-        if (key.empty() || value.empty())
-            throw std::invalid_argument("config line " + std::to_string(line_number) + " has empty key/value");
-        if (!seen.insert(key).second) throw std::invalid_argument("duplicate experiment config key: " + key);
-        if (key == "schema_version") {
-            const auto parsed = parse_unsigned(value, "schema_version");
-            if (parsed > UINT32_MAX) throw std::invalid_argument("schema_version is out of range");
-            config.schema_version = static_cast<std::uint32_t>(parsed);
-        } else if (key == "run_id") config.run_id = value;
-        else if (key == "output_directory") config.output_directory = value;
-        else if (key == "task_provider_id") config.task_provider_id = value;
-        else if (key == "architecture_condition_id") config.architecture_condition_id = value;
-        else if (key == "evaluator_id") config.evaluator_id = value;
-        else if (key == "seed") config.seed = parse_unsigned(value, "seed");
-        else if (key == "expected_examples") {
-            const auto parsed = parse_unsigned(value, "expected_examples");
-            if (parsed > static_cast<std::uint64_t>(static_cast<std::size_t>(-1)))
-                throw std::invalid_argument("expected_examples is out of range");
-            config.expected_examples = static_cast<std::size_t>(parsed);
-        } else throw std::invalid_argument("unknown experiment config key: " + key);
+    reader.expect('{');
+    if (!reader.consume('}')) {
+        do {
+            const auto key = reader.string();
+            if (!seen.insert(key).second) throw std::invalid_argument("duplicate experiment config key: " + key);
+            reader.expect(':');
+            if (key == "schema_version") {
+                const auto value = reader.unsigned_integer();
+                if (value > UINT32_MAX) throw std::invalid_argument("schema_version is out of range");
+                config.schema_version = static_cast<std::uint32_t>(value);
+            } else if (key == "run_id") config.run_id = reader.string();
+            else if (key == "output_directory") config.output_directory = reader.string();
+            else if (key == "task_provider_id") config.task_provider_id = reader.string();
+            else if (key == "architecture_condition_id") config.architecture_condition_id = reader.string();
+            else if (key == "evaluator_id") config.evaluator_id = reader.string();
+            else if (key == "seed") config.seed = reader.unsigned_integer();
+            else if (key == "expected_examples") {
+                const auto value = reader.unsigned_integer();
+                if (value > static_cast<std::uint64_t>(static_cast<std::size_t>(-1)))
+                    throw std::invalid_argument("expected_examples is out of range");
+                config.expected_examples = static_cast<std::size_t>(value);
+            } else throw std::invalid_argument("unknown experiment config key: " + key);
+        } while (reader.consume(','));
+        reader.expect('}');
     }
+    if (!reader.done()) throw std::invalid_argument("trailing data after experiment config JSON");
     static const char* required[] = {"schema_version", "run_id", "output_directory",
         "task_provider_id", "architecture_condition_id", "evaluator_id", "seed", "expected_examples"};
     for (const auto* key : required)
