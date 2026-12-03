@@ -56,13 +56,14 @@ public:
  explicit FlatJsonReader(const std::string&s):s_(s){}
  std::map<std::string,std::string> object(){
   ws();expect('{');std::map<std::string,std::string> m;ws();if(take('}'))return m;
-  for(;;){auto k=str();ws();expect(':');ws();auto v=str();if(!m.emplace(k,v).second)throw std::invalid_argument("duplicate artifact field: "+k);ws();if(take('}'))break;expect(',');}
+  for(;;){auto k=str();ws();expect(':');ws();auto v=value();if(!m.emplace(k,v).second)throw std::invalid_argument("duplicate artifact field: "+k);ws();if(take('}'))break;expect(',');}
   ws();if(p_!=s_.size())throw std::invalid_argument("trailing data after artifact JSON");return m;
  }
 private:
  void ws(){while(p_<s_.size()&&(s_[p_]==' '||s_[p_]=='\n'||s_[p_]=='\r'||s_[p_]=='\t'))++p_;}
  bool take(char c){ws();if(p_<s_.size()&&s_[p_]==c){++p_;return true;}return false;}
  void expect(char c){if(!take(c))throw std::invalid_argument("invalid portable artifact JSON");}
+ std::string value(){ws();if(p_<s_.size()&&s_[p_]=='"')return str();std::size_t b=p_;while(p_<s_.size()&&s_[p_]!=','&&s_[p_]!='}'&&s_[p_]!=' '&&s_[p_]!='\n'&&s_[p_]!='\r'&&s_[p_]!='\t')++p_;if(b==p_)throw std::invalid_argument("missing artifact value");return s_.substr(b,p_-b);}
  std::string str(){
   expect('"');std::string o;
   while(p_<s_.size()){unsigned char c=s_[p_++];if(c=='"')return o;if(c<0x20)throw std::invalid_argument("control byte in artifact string");
@@ -137,27 +138,27 @@ void MatchedConditionSet::validate_complete(const std::vector<std::string>&requi
 EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const ana::task::GroundTruth&t)const{
  if(p.instance_id.empty()||t.task_instance_id!=p.instance_id)throw std::invalid_argument("prediction/ground-truth instance identity mismatch");
  EvaluationRecord r;r.run_id=p.run_id;r.condition_id=p.condition_id;r.instance_id=p.instance_id;r.expected_status=t.status;r.predicted_status=p.status;r.error=p.error;
- r.missing_output=p.status==ana::task::AnswerStatus::InsufficientEvidence&&p.answers.empty()&&p.error.size()>0;
+ r.missing_output=!p.output_present;
  r.status_matches=p.status==t.status;
- std::size_t covered=0;for(const auto&expected:t.required_answers){if(std::find_if(p.answers.begin(),p.answers.end(),[&](const auto&a){return a.slot==expected.slot&&a.value==expected.value;})!=p.answers.end())++covered;}
- r.answer_coverage=t.required_answers.empty()?(p.answers.empty()?1.0:0.0):static_cast<double>(covered)/t.required_answers.size();
+ std::size_t covered=0;r.required_answer_count=t.required_answers.size();for(const auto&expected:t.required_answers){if(std::find_if(p.answers.begin(),p.answers.end(),[&](const auto&a){return a.slot==expected.slot&&a.value==expected.value;})!=p.answers.end())++covered;}
+ r.covered_answer_count=covered;r.answer_coverage=t.required_answers.empty()?(p.answers.empty()?1.0:0.0):static_cast<double>(covered)/t.required_answers.size();
  r.exact_match=r.status_matches&&equal_answers(p.answers,t.required_answers);
  if(!t.acceptable_witness_sets.empty()){
   r.witness_metric_applicable=true;std::size_t best=0;std::size_t best_false=std::numeric_limits<std::size_t>::max();
   for(const auto&set:t.acceptable_witness_sets){std::size_t hit=0;for(const auto&id:set)if(std::find(p.witness_ids.begin(),p.witness_ids.end(),id)!=p.witness_ids.end())++hit;
    std::size_t fp=0;for(const auto&id:p.witness_ids)if(std::find(set.begin(),set.end(),id)==set.end())++fp;
    if(hit>best||(hit==best&&fp<best_false)){best=hit;best_false=fp;r.witness_recall=set.empty()?1.0:static_cast<double>(hit)/set.size();r.false_witness_count=fp;}}
-  r.predicted_witness_count=p.witness_ids.size();
+  r.predicted_witness_count=p.witness_ids.size();r.required_witness_count=0;for(const auto&set:t.acceptable_witness_sets)r.required_witness_count=std::max(r.required_witness_count,set.size());r.recalled_witness_count=static_cast<std::size_t>(r.witness_recall*r.required_witness_count+0.5);
  }
  return r;
 }
 MetricSummary IndependentEvaluator::summarize(const std::vector<EvaluationRecord>&records)const{
  MetricSummary m;for(const auto&r:records){++m.examples;if(r.exact_match)++m.exact_matches;if(r.status_matches)++m.status_matches;
-  m.answer_elements+=1; m.answer_elements_covered+=static_cast<std::size_t>(r.answer_coverage>=1.0);
-  if(r.witness_metric_applicable){m.witness_expected+=1;m.witness_recalled+=static_cast<std::size_t>(r.witness_recall>=1.0);m.false_witnesses+=r.false_witness_count;m.witness_predictions+=r.predicted_witness_count;}
+  m.answer_elements+=r.required_answer_count;m.answer_elements_covered+=r.covered_answer_count;
+  if(r.witness_metric_applicable){m.witness_expected+=r.required_witness_count;m.witness_recalled+=r.recalled_witness_count;m.false_witnesses+=r.false_witness_count;m.witness_predictions+=r.predicted_witness_count;}
   if(r.missing_output)++m.missing_outputs;
  }
- if(m.examples){m.exact_match_rate=static_cast<double>(m.exact_matches)/m.examples;m.status_accuracy=static_cast<double>(m.status_matches)/m.examples;m.answer_coverage=static_cast<double>(m.answer_elements_covered)/m.answer_elements;}
+ if(m.examples){m.exact_match_rate=static_cast<double>(m.exact_matches)/m.examples;m.status_accuracy=static_cast<double>(m.status_matches)/m.examples;m.answer_coverage=m.answer_elements?static_cast<double>(m.answer_elements_covered)/m.answer_elements:1.0;}
  if(m.witness_expected)m.witness_recall=static_cast<double>(m.witness_recalled)/m.witness_expected;
  if(m.witness_predictions)m.false_witness_rate=static_cast<double>(m.false_witnesses)/m.witness_predictions;
  return m;
