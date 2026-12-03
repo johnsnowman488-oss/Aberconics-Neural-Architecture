@@ -40,6 +40,29 @@ public:
     }
 };
 
+class FailingArchitecture final : public ana::experiment::ArchitectureAdapter {
+public:
+    ana::experiment::Prediction execute(const ana::experiment::TaskInput&) override {
+        throw std::runtime_error("fixture architecture failure");
+    }
+};
+
+class FailingPredictionSink final : public ana::experiment::ArtifactSink {
+public:
+    explicit FailingPredictionSink(const std::filesystem::path& path) : sink_(path) {}
+    void begin(const ana::experiment::ExperimentConfig& c, const ana::experiment::RunContext& x) override {
+        sink_.begin(c, x);
+    }
+    void write_prediction(const ana::experiment::Prediction&) override {
+        throw std::runtime_error("fixture artifact sink failure");
+    }
+    void write_evaluation(const ana::experiment::Evaluation& e) override { sink_.write_evaluation(e); }
+    void finish(const ana::experiment::ExperimentConfig& c, const ana::experiment::RunContext& x,
+                const ana::experiment::RunResult& r) override { sink_.finish(c, x, r); }
+private:
+    ana::experiment::JsonlArtifactSink sink_;
+};
+
 class FixtureEvaluator final : public ana::experiment::Evaluator {
 public:
     ana::experiment::Evaluation evaluate(const std::string& id,
@@ -164,6 +187,31 @@ int main(int argc, char** argv) {
             invalid_evaluator, invalid_sink);
         require(rejected.status == ana::experiment::RunStatus::Failed,
                 "invalid config was not rejected");
+
+        require(first.wall_nanoseconds > 0 && first.process_cpu_nanoseconds > 0,
+                "full-cycle wall/CPU resource measurements were not captured");
+
+        FixtureTasks architecture_failure_tasks;
+        FailingArchitecture failing_architecture;
+        FixtureEvaluator architecture_failure_evaluator;
+        ana::experiment::JsonlArtifactSink architecture_failure_sink(root / "architecture-failure");
+        const auto architecture_failure = ana::experiment::ExperimentRunner{}.run(
+            make_config(root / "architecture-failure"), make_context(), architecture_failure_tasks,
+            failing_architecture, architecture_failure_evaluator, architecture_failure_sink);
+        require(architecture_failure.status == ana::experiment::RunStatus::Failed &&
+                architecture_failure.predictions_written == 0,
+                "architecture exception was not recorded as failed");
+
+        FixtureTasks sink_failure_tasks;
+        EchoArchitecture sink_failure_architecture;
+        FixtureEvaluator sink_failure_evaluator;
+        FailingPredictionSink sink_failure_sink(root / "sink-failure");
+        const auto sink_failure = ana::experiment::ExperimentRunner{}.run(
+            make_config(root / "sink-failure"), make_context(), sink_failure_tasks,
+            sink_failure_architecture, sink_failure_evaluator, sink_failure_sink);
+        require(sink_failure.status == ana::experiment::RunStatus::Failed &&
+                sink_failure.predictions_written == 0,
+                "artifact sink exception was not recorded as failed");
 
         // Strict external bootstrap config rejects unknown keys.
         const auto config_file = root / "runner.conf";
