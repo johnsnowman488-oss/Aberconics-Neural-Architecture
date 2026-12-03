@@ -30,7 +30,7 @@ ResidualMlpParameters combine_parameters(const SemanticAwareResidualMlpParameter
         throw std::invalid_argument("semantic residual projection has incorrect shape");
     ResidualMlpParameters combined = p.numeric;
     combined.input_dim += p.semantic_dim;
-    combined.version += "/semantic-aware-fixed-projection-v1";
+    combined.version += "/semantic-aware-fixed-projection-v1-ana-semantic-feature-hash-v1-d" + std::to_string(p.semantic_dim);
     std::vector<double> w1;
     w1.reserve(p.numeric.hidden_dim * combined.input_dim);
     for (std::size_t h = 0; h < p.numeric.hidden_dim; ++h) {
