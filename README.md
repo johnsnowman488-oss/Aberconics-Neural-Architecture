@@ -5,7 +5,7 @@ ANA is a C++17 research architecture combining neural processing, explicit tempo
 ## Current development state
 
 - ANA-0.5 bounded integration baseline is established.
-- The semantic relational encoding correction is implemented on `ana-0.5.x/semantic-relational-encoding`; PR #9 is open as a draft and CI-01–CI-10 passed at the current implementation checkpoint.
+- The semantic relational encoding and deterministic semantic-aware neural projection are being iterated on `ana-0.5.x/semantic-relational-encoding` within PR #9; expanded CI is pending.
 - The correction exposes typed relation records alongside the existing numerical count-summary input.
 - The flat vector-valued SOE substrate remains the only active architecture in this track.
 - Neural parameters remain fixed; no training, online learning, adaptive routing or structural growth is enabled.
@@ -37,7 +37,7 @@ ANA is a C++17 research architecture combining neural processing, explicit tempo
 
 ## Architecture boundary
 
-The active runtime contains one flat SOE memory bank, an explicit relational store and a frozen reference residual MLP. Hierarchical SOE, adaptive hierarchy, pruning/growth, online operator learning, neural training and HLG leptograph M0–M3 operator integration are outside the current correction.
+The active runtime contains one flat SOE memory bank, an explicit relational store and replaceable neural processors. The legacy frozen residual MLP remains the count-summary control; a deterministic semantic-aware residual MLP consumes a signed-hash projection of typed relation content. Its weights are fixed, not trained. Hierarchical SOE, adaptive hierarchy, pruning/growth, online operator learning, neural training and HLG leptograph M0–M3 operator integration remain outside the current correction.
 
 ## Upstream research sources
 
