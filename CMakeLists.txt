@@ -8,12 +8,14 @@ add_library(ana_memory src/ana_memory.cpp)
 add_library(ana_relational src/ana_relational.cpp)
 add_library(ana_neural src/ana_neural.cpp)
 add_library(ana_semantic src/ana_semantic.cpp)
+add_library(ana_world src/ana_world.cpp)
 target_include_directories(ana_memory PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_include_directories(ana_relational PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_include_directories(ana_neural PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_include_directories(ana_semantic PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
+target_include_directories(ana_world PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_link_libraries(ana_semantic PUBLIC ana_relational ana_neural)
-foreach(target ana_memory ana_relational ana_neural ana_semantic)
+foreach(target ana_memory ana_relational ana_neural ana_semantic ana_world)
   target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()
 
@@ -60,6 +62,10 @@ add_executable(ana_semantic_projection_experiment tests/semantic_projection_expe
 target_link_libraries(ana_semantic_projection_experiment PRIVATE ana_semantic)
 add_test(NAME ANA_Semantic_Projection_Experiment COMMAND ana_semantic_projection_experiment ${CMAKE_BINARY_DIR}/ana_semantic_projection_experiment.csv)
 
+add_executable(ana_world_model_tests tests/world_model_tests.cpp)
+target_link_libraries(ana_world_model_tests PRIVATE ana_world)
+add_test(NAME ANA_World_Model_Contracts COMMAND ana_world_model_tests)
+
 add_library(ana_temporal src/ana_temporal.cpp)
 target_include_directories(ana_temporal PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_link_libraries(ana_temporal PUBLIC ana_memory)
@@ -90,7 +96,7 @@ target_link_libraries(ana_ablation_tests PRIVATE ana_orchestrator)
 add_test(NAME ANA_Seven_Condition_Ablation COMMAND ana_ablation_tests)
 add_executable(ana_resource_probe tests/resource_probe.cpp)
 target_link_libraries(ana_resource_probe PRIVATE ana_temporal ana_relational)
-install(TARGETS ana_memory ana_relational ana_neural ana_semantic ana_temporal ana_orchestrator ana_checkpoint
+install(TARGETS ana_memory ana_relational ana_neural ana_semantic ana_world ana_temporal ana_orchestrator ana_checkpoint
         EXPORT ANAArchitectureTargets
         ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(DIRECTORY include/ DESTINATION include)
