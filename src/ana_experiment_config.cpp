@@ -37,7 +37,10 @@ public:
         std::string result;
         while (position_ < input_.size()) {
             const unsigned char ch = static_cast<unsigned char>(input_[position_++]);
-            if (ch == '"') return result;
+            if (ch == '"') {
+                if (!valid_utf8(result)) throw std::invalid_argument("invalid UTF-8 in JSON string");
+                return result;
+            }
             if (ch < 0x20) throw std::invalid_argument("unescaped control byte in JSON string");
             if (ch != '\\') {
                 result.push_back(static_cast<char>(ch));
@@ -76,6 +79,42 @@ public:
         return static_cast<std::uint64_t>(std::stoull(input_.substr(start, position_ - start)));
     }
 private:
+    static bool valid_utf8(const std::string& value) {
+        std::size_t i = 0;
+        const auto continuation = [&value](std::size_t index) {
+            return index < value.size() &&
+                (static_cast<unsigned char>(value[index]) & 0xc0u) == 0x80u;
+        };
+        while (i < value.size()) {
+            const unsigned char first = static_cast<unsigned char>(value[i]);
+            if (first <= 0x7fu) { ++i; continue; }
+            if (first >= 0xc2u && first <= 0xdfu) {
+                if (!continuation(i + 1)) return false;
+                i += 2; continue;
+            }
+            if (first >= 0xe0u && first <= 0xefu) {
+                if (i + 2 >= value.size() || !continuation(i + 2)) return false;
+                const unsigned char second = static_cast<unsigned char>(value[i + 1]);
+                if ((first == 0xe0u && (second < 0xa0u || second > 0xbfu)) ||
+                    (first == 0xedu && (second < 0x80u || second > 0x9fu)) ||
+                    (first != 0xe0u && first != 0xedu && (second < 0x80u || second > 0xbfu)))
+                    return false;
+                i += 3; continue;
+            }
+            if (first >= 0xf0u && first <= 0xf4u) {
+                if (i + 3 >= value.size() || !continuation(i + 2) || !continuation(i + 3))
+                    return false;
+                const unsigned char second = static_cast<unsigned char>(value[i + 1]);
+                if ((first == 0xf0u && (second < 0x90u || second > 0xbfu)) ||
+                    (first == 0xf4u && (second < 0x80u || second > 0x8fu)) ||
+                    (first != 0xf0u && first != 0xf4u && (second < 0x80u || second > 0xbfu)))
+                    return false;
+                i += 4; continue;
+            }
+            return false;
+        }
+        return true;
+    }
     unsigned escaped_unicode() {
         const unsigned first = unicode_unit();
         if (first >= 0xd800 && first <= 0xdbff) {
