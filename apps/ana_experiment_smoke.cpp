@@ -56,8 +56,9 @@ int main(int argc, char** argv) {
     TinyTasks tasks;
     SemanticAwareFixture architecture;
     FixtureEvaluator evaluator;
+    ana::experiment::JsonlArtifactSink sink(config.output_directory);
     const auto result = ana::experiment::ExperimentRunner{}.run(
-        config, context, tasks, architecture, evaluator);
+        config, context, tasks, architecture, evaluator, sink);
     std::cout << "run_status=" << ana::experiment::run_status_name(result.status)
               << " examples=" << result.examples_completed;
     if (!result.error.empty()) std::cout << " error=" << result.error;
