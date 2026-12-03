@@ -292,3 +292,45 @@ The build manifest records GNU C++ 15.2.0, CMake 4.5.1, Linux x86_64, C++17 and 
 Resource measurements cover 20,000 SOE steps at D={1,4,16}, C={1,2,4}, and relational counts 10/100/1000. Observed SOE wall time was about 0.63–1.67 ms and relational insert/retrieve about 0.011–0.656 ms on the recorded runner. Payload/RSS caveats remain as stated in the roadmap. No task-accuracy, generalisation, learning-efficacy or large-scale performance claim follows from these measurements or passing CI.
 
 ANA-0.5 is COMPLETE for its bounded engineering acceptance scope. ANA-0.6 is READY FOR FORMAL ENTRY-GATE REVIEW only; it is not started or automatically authorised. ANA-E1 and learning-enabled work remain NOT AUTHORISED pending separate protocol and approval. PR #7 is the review vehicle and remains unmerged until the review/merge action.
+
+
+---
+
+## ANA-0.5 merged-mainline correction and ANA-0.6 planning baseline — 2026-12-03
+
+**This is the authoritative current-state record and supersedes earlier intermediate entries below/above wherever their branch, PR, gate or status statements conflict.**
+
+### ANA-0.5 final status
+
+- ANA-0.5 PR #7 was squash-merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf` on 2026-12-02.
+- The final roadmap/research reconciliation commit `850ebed190559ad70c353dd72cfa788dde49cacf` and implementation were included in the merged mainline.
+- Fresh post-documentation push run #71 (`46913435095`) and PR run #72 (`46913460426`) passed CI-01–CI-09; additional PR workflow #121 (`46913460676`) passed.
+- The authoritative WP-01–WP-08 bounded acceptance, artifact inventory, metrics caveats and deferred capabilities are in `research/ANA_0_5_INTEGRATION_PLAN.md` sections 8.2–8.3 and the merged implementation. Older records saying PR #7 is open/draft/unmerged or ANA-0.5 is still blocked are historical snapshots only.
+
+### Current architecture freeze
+
+ANA-0.6 retains one flat vector-valued SOE bank. The state vector is (u\in\mathbb{R}^{D}); the trace matrix is (\chi\in\mathbb{R}^{C\times D}). The C exponential channels are parallel timescales within one memory bank, not hierarchy levels. The implementation retains input-driven and negative-feedback modes. No hierarchical vector-memory bank, cross-level coupling, adaptive depth, pruning or growth is implemented or included in 0.6.
+
+The rest of the frozen reference is the ANA-owned bounded typed relational store, frozen residual MLP, learning-disabled/read-only orchestrator and ANA-0.5 checkpoint/replay contract. Relation context supplied to the MLP is a bounded numeric summary, not a semantic encoding of relation contents. No task-level accuracy, learning, prediction, generalisation or efficiency advantage is established.
+
+### ANA-0.6 planning disposition
+
+ANA-0.6 is **PLANNING / DESIGN REVIEW**. Implementation has not started. The accepted planning direction is recorded in:
+- `research/ANA_0_6_DEVELOPMENT_PLAN.md`;
+- `research/ANA_0_6_SYNTHETIC_TASK_SPEC.md`;
+- `docs/DEVELOPMENT_ROADMAP.md`;
+- `DECISIONS.md`, decision D-0014.
+
+Proposed work packages are WP-09 runner; WP-10 task/world/dataset contracts and generators; WP-11 named conditions and baseline registry; WP-12 evaluator and per-example evidence; WP-13 portable artifacts/import/replay; WP-14 resource/scaling; WP-15 integrated CI campaigns. Proposed campaigns are CI-10–CI-16. The synthetic families are relational, temporal, revision/contradiction and combined temporal-relational reasoning.
+
+The design requires an embedded C++ runner initially; one common world/evidence model; independently implemented ground truth; task-family generators validated on hand-authored and exhaustive small-world fixtures; world-separated development/validation/test partitions; opaque randomized IDs; matched-world comparisons; and explicit condition-specific information access. C++17/CMake/CPU-first remains the validated implementation baseline; no Python dependency is introduced.
+
+### Gates
+
+- **0.6 entry:** formal review of the merged 0.5 baseline and approval of the 0.6 interface/acceptance design. This documentation update does not itself start implementation.
+- **0.6 exit:** WP-09–WP-15 and CI-10–CI-16 pass; all four synthetic families have validated generators/oracles/witnesses; matched-input and split-isolation checks pass; per-example evidence reconstructs metrics; portable artifacts replay under a declared compatibility policy; resource artifacts and all ledgers align to one commit.
+- **ANA-E1:** remains NOT_AUTHORISED until a separate task protocol, partitions, baselines, metrics, resource ceilings and explicit approval are frozen.
+- **Learning-enabled work:** separate research question/protocol and approval required.
+- **Hierarchy:** outside ANA-0.6; any later flat-vs-hierarchical comparison requires matched total trace capacity and compute, explicit cross-level influence measures and stability checks.
+
+No scientific capability claim is promoted by this planning record.
