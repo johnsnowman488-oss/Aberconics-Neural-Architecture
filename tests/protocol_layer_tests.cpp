@@ -78,8 +78,8 @@ int main(int argc,char**argv){
   require(summary.examples==2&&summary.exact_matches==1,"exact-match aggregate is not reconstructable");
   require(summary.answer_elements==4&&summary.answer_elements_covered==3&&summary.answer_coverage==0.75,
           "answer-element aggregate denominators are incorrect");
-  require(summary.witness_expected==4&&summary.witness_recalled==3&&summary.witness_recall==0.75,
-          "witness recall aggregate is incorrect");
+  require(summary.witness_examples==2&&summary.witness_expected==4&&summary.witness_recalled==3&&summary.witness_recall==0.75,
+          "witness recall aggregate/denominator is incorrect");
   require(summary.false_witnesses==1&&summary.witness_predictions==4&&summary.false_witness_rate==0.25,
           "false-witness aggregate is incorrect");
 
@@ -115,6 +115,8 @@ int main(int argc,char**argv){
   auto f3rr=evaluator.evaluate(f3rp,f3retract.instance,f3retract.ground_truth);
   require(f3rr.revision_metric.applicable&&f3rr.revision_metric.exact,
           "F3 no-match retraction did not require the decisive revision evidence");
+  require(f3rr.false_witness_count==1&&f3rr.predicted_witness_count==1,
+          "no-match false witness was not penalized");
 
   auto f4=ana::task::generators::make_f4_combined(15,"metric-f4");
   PredictionRecord f4p;f4p.instance_id=f4.instance.id;f4p.world_id=f4.source_world.id();f4p.seed=15;
@@ -160,6 +162,11 @@ int main(int argc,char**argv){
 
   PredictionRecord missing=p;missing.output_present=false;
   require(evaluator.evaluate(missing,truth).missing_output,"missing output was not explicitly scored");
+  ana::task::GroundTruth no_answer;no_answer.task_instance_id="empty-instance";
+  no_answer.status=ana::task::AnswerStatus::InsufficientEvidence;no_answer.evaluator_rationale="no admissible evidence";
+  PredictionRecord empty_missing;empty_missing.instance_id="empty-instance";empty_missing.output_present=false;
+  require(evaluator.evaluate(empty_missing,no_answer).answer_coverage==0.0,
+          "missing output received full coverage on an empty-answer task");
 
   const auto root=argc>1?std::filesystem::path(argv[1]):std::filesystem::temp_directory_path()/"ana-wp11-13-protocol";
   std::filesystem::remove_all(root);std::filesystem::create_directories(root);
