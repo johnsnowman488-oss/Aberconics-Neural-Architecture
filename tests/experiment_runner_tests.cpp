@@ -165,6 +165,52 @@ int main(int argc, char** argv) {
         require(rejected.status == ana::experiment::RunStatus::Failed,
                 "invalid config was not rejected");
 
+        // Strict external bootstrap config rejects unknown keys.
+        const auto config_file = root / "runner.conf";
+        {
+            std::ofstream out(config_file);
+            out << "schema_version=1\nrun_id=config-loaded\noutput_directory=" << (root / "from-config").string()
+                << "\ntask_provider_id=fixture\narchitecture_condition_id=semantic-aware-fixed\n"
+                << "evaluator_id=fixture-evaluator\nseed=17\nexpected_examples=2\n";
+        }
+        const auto loaded = ana::experiment::load_config_file(config_file);
+        require(loaded.run_id == "config-loaded" && loaded.expected_examples == 2,
+                "external config values were not loaded");
+        {
+            std::ofstream out(config_file, std::ios::app);
+            out << "unexpected_field=value\n";
+        }
+        bool unknown_rejected = false;
+        try { (void)ana::experiment::load_config_file(config_file); }
+        catch (const std::invalid_argument&) { unknown_rejected = true; }
+        require(unknown_rejected, "unknown config field was not rejected");
+
+        FixtureTasks interrupted_tasks;
+        EchoArchitecture interrupted_architecture;
+        FixtureEvaluator interrupted_evaluator;
+        ana::experiment::JsonlArtifactSink interrupted_sink(root / "interrupted");
+        int interrupt_checks = 0;
+        const auto interrupted = ana::experiment::ExperimentRunner{}.run(
+            make_config(root / "interrupted"), make_context(), interrupted_tasks,
+            interrupted_architecture, interrupted_evaluator, interrupted_sink,
+            [&interrupt_checks]() { return ++interrupt_checks > 1; });
+        require(interrupted.status == ana::experiment::RunStatus::Interrupted &&
+                interrupted.examples_completed == 1 && interrupted.predictions_written == 1 &&
+                interrupted.evaluations_written == 1,
+                "interrupted run did not preserve completed example boundary");
+        require(read_all(root / "interrupted" / "run_manifest.json").find("\\"status\\": \\"interrupted\\"") != std::string::npos,
+                "interrupted status was not persisted");
+        FixtureTasks replay_tasks;
+        const auto replay = execute(root / "interrupted", replay_tasks);
+        require(replay.status == ana::experiment::RunStatus::Failed,
+                "existing run directory was silently overwritten");
+
+        const auto captured = ana::experiment::RunContext::capture(17, "config-sha", "dataset-sha");
+        require(!captured.source_revision.empty() && captured.source_revision != "unknown" &&
+                !captured.compiler_id.empty() && !captured.compiler_version.empty() &&
+                !captured.build_type.empty() && !captured.platform.empty(),
+                "automatic build metadata capture is incomplete");
+
         std::cout << "WP-09 experiment runner smoke tests passed\n";
         return 0;
     } catch (const std::exception& error) {
