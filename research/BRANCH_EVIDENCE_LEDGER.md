@@ -165,42 +165,12 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - PR remains draft; no merge was performed. ANA-0.6 has not been started.
 
 
-## ANA-0.5.x semantic relational encoding — validation checkpoint 2026-12-03
+---
 
-- Branch: `ana-0.5.x/semantic-relational-encoding`; PR #9 is open/draft against `main`.
-- Base: merged ANA-0.5 commit `70723a5332eae4efc3470365c16982237c5469cf`.
-- Validated head: `4cca58665f883b5c77749accf1bcc8213208a733`.
-- PR workflow run #74 (`47131410462`) completed SUCCESS with CI-01–CI-10 all green.
-- CI-10 semantic A/B artifact `15737560025` was downloaded and inspected: count-only A and semantic-sidecar B each retrieved two facts; B emitted two canonical records and zero overflow; both frozen-MLP outputs were 2. The sidecar distinguishes same-count graph content but is not consumed by the current MLP.
-- New ANA-owned C++17 encoder ports selected HLG relation semantics; no HLG Python runtime or M0–M3 operator implementation is imported. Source provenance pins remain those recorded above.
-- PR #9 remains draft/open; no merge performed. ANA-0.6 and ANA-E1 remain gated/not authorised.
+## ANA-0.5 merged-mainline and ANA-0.6 planning correction — 2026-12-03
 
+The authoritative current ANA mainline is `70723a5332eae4efc3470365c16982237c5469cf`. ANA-0.5 PR #7 has been squash-merged and closed. Its final merged implementation and documentation were revalidated by push run #71 (`46913435095`) and PR run #72 (`46913460426`), with CI-01–CI-09 successful; additional PR workflow #121 (`46913460676`) passed.
 
-## PR #9 semantic-aware projection iteration — 2026-12-03
+Earlier entries in this ledger that state PR #7 is open/draft/unmerged, that ANA-0.5 is still on a working branch, or that the runtime has not been accepted are historical snapshots and are superseded by the merged mainline. The bounded acceptance and artifact limitations are recorded in `research/ANA_0_5_INTEGRATION_PLAN.md`.
 
-- Work remains on `ana-0.5.x/semantic-relational-encoding`; no new branch or PR was created.
-- Added signed categorical feature hashing with role-aware relation tokens, exact temporal tokenisation, ten bounded summary coordinates and collision diagnostics.
-- Added fixed-weight `SemanticAwareResidualMlp`; the legacy count-only `ResidualMlp` remains unchanged as the control.
-- Added orchestrator projection generation, cycle trace/checkpoint serialization and a semantic-aware runtime replay test. CI-10 and CI-09 sanitizer selection now include the new runtime test.
-- Added the A/B/C semantic sensitivity artifact and ANA-SRP-01 protocol. The output is intended to show A/B invariance and C sensitivity for equal-count graphs, not task accuracy.
-- Validation status at this ledger update: CI pending; do not mark this iteration accepted until complete C++17 build/CTest, ASan/UBSan, package/install, artifact inspection and PR review pass.
-
-
-## PR #9 semantic projection experiment strengthening — 2026-12-03
-
-- Work remains on `ana-0.5.x/semantic-relational-encoding`; no new branch or PR.
-- Added `tests/semantic_projection_experiment.cpp`, registered as `ANA_Semantic_Projection_Experiment`, and wired into CI-10.
-- The experiment emits dimension/seed/perturbation rows for 128D/256D/512D; direction/predicate/subject/object/event-time perturbations; five deterministic fixed-weight seeds; connected/disconnected explicit two-edge path; and resource timing/payload estimates.
-- CI-10 uploads the experiment CSV as `ana-05-semantic-projection-experiment`. The separate artifact must be downloaded and inspected; successful test completion alone does not establish the empirical trade-off.
-- Evidence status: implementation committed; CI and artifact inspection pending. No semantic-reasoning, task-accuracy or performance advantage claim is authorised.
-
-
-## PR #9 ANA-SRP-01 revision 0.2 validation — 2026-12-03
-
-- Validated code commit `cb411bb42ba5d3e33209a18efa05315e644e2992`; PR workflow run #113 (`47140919196`) completed SUCCESS with CI-01–CI-10 green.
-- Full C++17 CTest 20/20, targeted ASan/UBSan 7/7, semantic CI-10 3/3.
-- Artifact `ana-05-semantic-projection-experiment` ID `15743238044` downloaded and inspected; 93 CSV rows including header: 75 isolated perturbations, 15 connected/disconnected path probes, 3 resource rows.
-- All tests passed at 128D/256D/512D over five deterministic fixed-weight seeds; 1e-6 minimum neural output delta enforced. Mean collisions 4.6/4.0/3.0; mean output delta 0.007395/0.007340/0.006739.
-- Median resource comparison: count-only 76 ns/cycle; projector-only 9.02–9.51 µs; full semantic path 11.63–18.59 µs. Retained payload estimate 330 B vs 2,329/3,353/5,401 B. Estimates exclude transient allocations and RSS.
-- Interpretation: content changes influence fixed neural representations; no semantic reasoning, task accuracy or composition discovery claim. 128D is a provisional low-cost reference only. The prototype's overhead requires optimisation and scale testing.
-- PR #9 remains open/draft and unmerged. ANA-0.6 and ANA-E1 remain gated.
+ANA-0.6 is now in planning/design review only. Its proposed work and task design are documented in `research/ANA_0_6_DEVELOPMENT_PLAN.md` and `research/ANA_0_6_SYNTHETIC_TASK_SPEC.md`. The architecture is frozen to one flat vector SOE bank for 0.6. The exponential channels are not hierarchy levels. No hierarchical vector SOE, adaptive depth, pruning or growth is implemented or included in this stage. ANA-E1 and learning-enabled campaigns remain separately gated.

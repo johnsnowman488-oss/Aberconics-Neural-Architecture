@@ -1,0 +1,293 @@
+# ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
+
+**Status:** Proposed development plan; design review required before implementation  
+**Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
+**Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
+**Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
+
+## 1. Purpose and claim boundary
+
+ANA-0.6 converts the validated ANA-0.5 component runtime into a reproducible experimental system. It must make it possible to generate controlled tasks, run named architecture conditions, evaluate outputs independently, retain per-example evidence, reproduce a run and measure the resource cost of each condition.
+
+The stage answers an engineering question first: **can ANA be tested systematically and fairly?** It does not assume that structured memory is sufficient, that SOE improves temporal reasoning, that the neural processor benefits from context, or that ANA is more efficient than conventional systems.
+
+A green CI campaign validates the experiment infrastructure and its fixtures. It is not evidence of task capability or scientific superiority. Task-level capability claims require a separately frozen protocol and approval.
+
+## 2. Fixed baseline and explicit exclusions
+
+### 2.1 Architecture held fixed
+
+- One flat vector SOE temporal-memory bank with (u\in\mathbb{R}^{D}) and (\chi\in\mathbb{R}^{C\times D}).
+- Existing input-driven and negative-feedback update modes and their accepted update ordering.
+- Existing ANA-owned typed relational store and its bounded semantics.
+- Existing frozen residual-MLP interface and fixed parameters.
+- Learning-disabled orchestration and read-only relational visibility as implemented in ANA-0.5.
+- C++17 CPU-first execution and deterministic seeded experiment generation.
+
+The SOE channel count (C) is not a hierarchy depth. Increasing (C) adds exponential traces within the same flat bank.
+
+### 2.2 Explicitly out of scope
+
+- Hierarchical vector SOE, multiple coupled banks or level-specific stores.
+- Adaptive hierarchy, conditional depth, pruning, growth or learned coupling.
+- Neural training, backpropagation, optimisers, online learning or consolidation.
+- Predictive-learning claims or forecast campaigns.
+- Full HLG leptograph M0–M2 operator parity.
+- Large external benchmark campaigns before controlled task validation.
+- GPU acceleration and distributed execution.
+- Requiring Python for runtime, generator, conversion, training, evaluation or experiment orchestration.
+
+A later hierarchy comparison must be a separately scoped stage with matched total trace capacity and compute; it must not be smuggled into the 0.6 flat baseline.
+
+## 3. Design principles
+
+1. **One common experiment substrate, multiple task families.** Generators share identity, evidence, time, revision, seed, ground-truth and evaluator contracts.
+2. **Separation of concerns.** World generation, task construction, answer-key generation, ANA execution and scoring are separate modules.
+3. **Matched conditions.** Architecture variants receive the same permitted world facts, query, evidence ordering policy, seeds, splits and resource accounting.
+4. **Independent ground truth.** The answer-key engine must not call ANA's relational store or reuse the implementation under test.
+5. **No hidden leakage.** Answer keys, witness IDs, generator internals and split metadata unavailable to the system are never passed into the runtime input.
+6. **Difficulty is multidimensional.** Vary evidence volume, path depth, distractors, ambiguity, temporal complexity and revision depth independently.
+7. **Per-example evidence first.** Aggregate metrics must be reconstructable from retained predictions and evaluation records.
+8. **Reproducibility is specified, not assumed.** Record source SHA, build environment, configuration, seeds, dataset fingerprints, run identity and artifact digests.
+9. **Negative outcomes are retained.** Preserve failed cells, missing predictions, invalid outputs, timeouts and superseded protocols.
+10. **C++ native.** All required generator, runner, evaluator and serialization paths are implemented and executed in C++.
+
+## 4. Work packages and acceptance criteria
+
+### WP-09 — Embedded experiment execution engine
+
+**Purpose:** provide a single C++ experiment lifecycle linking the ANA libraries directly, without a separate process controller in the first iteration.
+
+**Interfaces / responsibilities**
+- `ExperimentRunner`: validate configuration, instantiate task source and architecture condition, execute examples, collect results and close the run.
+- `RunContext`: run ID, source revision, build/environment identity, seed, config fingerprint and dataset fingerprint.
+- `ExperimentConfig`: versioned, validated configuration with explicit defaults and rejection of unknown/invalid values.
+- `RunLifecycle`: created → validated → running → completed / failed / interrupted; no silent completion.
+- `ArtifactSink`: write machine-readable metadata, per-example outputs, metrics, traces and resource records to a run-scoped directory.
+- `TaskProvider`, `ArchitectureFactory` and `Evaluator` are injected interfaces; the runner does not contain task-specific logic.
+
+**Acceptance**
+- Same executable and configuration run locally and in CI.
+- Fixed source/config/seed/dataset gives identical generated inputs and deterministic discrete outputs on the supported toolchain.
+- Invalid config, missing task provider, incomplete run and runtime failure have explicit statuses.
+- Every run records source SHA, compiler/CMake/build mode, platform, config, seeds, task/generator versions and input fingerprints.
+- A run cannot be labelled complete if expected per-example outputs or required artifacts are missing.
+- Resource timing separates generation, setup, inference, evaluation and serialization.
+- A tiny end-to-end fixture can run without external data or Python.
+
+### WP-10 — Task, world and dataset contracts
+
+**Purpose:** define common C++ interfaces and deterministic generators for controlled synthetic tasks.
+
+**Core interfaces**
+- `SyntheticWorld`: entities, typed facts, events, validity intervals, revisions and provenance.
+- `TaskSpec`: family/version, target capability, generation constraints, difficulty dimensions and answer policy.
+- `TaskInstance`: instance ID, permitted evidence, query, split/world identity and declared difficulty; no answer key.
+- `GroundTruth`: expected answer, answerability status and minimal/acceptable witness sets; stored separately from the instance input.
+- `TaskGenerator`: deterministic generation from explicit seed/config.
+- `ReferenceSolver`: independent correctness oracle for generator validation, not a competitor or part of ANA.
+- `DatasetManifest`: generator version, seed policy, world/instance counts, split fingerprints and schema version.
+
+**Initial task families**
+1. Relational composition and retrieval.
+2. Temporal validity and event ordering.
+3. Revision, supersession, provenance and contradiction handling.
+4. Combined temporal-relational multi-hop reasoning.
+
+**Acceptance**
+- All task families use shared identity/evidence/time/validity/provenance conventions.
+- Generator and ground-truth code do not depend on ANA runtime implementation.
+- Same seed and generator version reproduce identical world, instances, answer keys and fingerprints.
+- Hand-authored edge fixtures cover empty/no-result, unique, ambiguous, conflict, interval boundary, out-of-order observation, revision and unanswerable cases.
+- An independent reference solver agrees with the ground-truth engine on exhaustive small worlds and generated validation samples.
+- Train/validation/test-like partitions are world-separated; test worlds and answer keys are not used for configuration tuning.
+- Randomised IDs and evidence order prevent positional/name shortcuts.
+- Each task family has positive, negative, ambiguous and unanswerable cases where semantically appropriate.
+
+### WP-11 — Configuration and baseline registry
+
+**Purpose:** declare architecture conditions as named, versioned configurations and enforce matched information access.
+
+**Initial no-learning conditions**
+- Relational-only structured execution.
+- Flat SOE-only temporal path.
+- Frozen neural-only path with explicitly declared input access.
+- SOE + relational, without neural processing.
+- Neural + SOE.
+- Neural + relational.
+- Full learning-disabled ANA.
+
+The seven ANA-0.5 subsystem combinations are retained as the component-availability vocabulary. However, each task family must specify which conditions are meaningful and what information each condition receives. A condition that cannot answer a task due to missing capability is recorded as not applicable only with rationale; it is not silently dropped.
+
+**Controls**
+- Remove or mask relevant evidence.
+- Disable SOE retrieval while preserving other inputs.
+- Shuffle evidence order without changing its content.
+- Remove provenance or revision metadata.
+- Add plausible distractors or contradictory evidence.
+- Replace neural output with declared deterministic passthrough where appropriate.
+
+**Acceptance**
+- Configs are schema-versioned and named; no hidden matrix expansion.
+- Comparisons use identical worlds, queries, split membership and seeds.
+- Information access, update opportunities, query budget, memory capacity and compute budget are declared per condition.
+- All unavailable or non-applicable comparisons are recorded.
+- Baseline implementations have version, source, parameter count (where relevant), tuning budget and runtime environment recorded.
+- No learned baseline is required for 0.6; learned external baselines are deferred until their training/evaluation protocol is separately approved.
+
+### WP-12 — Evaluation and evidence model
+
+**Purpose:** use common, capability-specific scoring across task families.
+
+**Core per-example record**
+- run/task/config/instance IDs;
+- prediction and structured output status;
+- expected answer and answerability status in evaluator-only output;
+- exact/partial match and required answer-element coverage;
+- supporting witness IDs, witness recall and false-witness count;
+- path validity, temporal validity and revision correctness where applicable;
+- abstention/ambiguity/conflict handling;
+- error, timeout and missing-output status;
+- component diagnostics and resource measurements.
+
+**Metrics**
+- Exact match and partial answer coverage.
+- Supporting-witness recall and false-witness rate.
+- Relation-path correctness and composition precision.
+- Temporal interval correctness, including half-open boundary tests.
+- Revision/supersession and provenance correctness.
+- Ambiguity, conflict and abstention precision/recall.
+- Runtime, latency distribution, throughput, peak RSS, state/trace payload and operation counters where available.
+- Paired per-instance condition differences and uncertainty across independently generated worlds/seeds.
+
+**Acceptance**
+- Evaluator is independent of the architecture implementation.
+- Metrics are versioned and fully defined, including denominators and missing-output treatment.
+- Every aggregate can be reconstructed from per-example records.
+- Report per-seed and per-world results, dispersion/uncertainty, failed cells and missing outputs.
+- Retrieval, structured reasoning, temporal association, learning, prediction and generalisation remain separate claim categories.
+- No single aggregate score hides task-family failures.
+
+### WP-13 — Portable artifacts, checkpoint import and replay
+
+**Purpose:** extend ANA-0.5 typed in-memory snapshots and canonical JSON export into portable experiment artifacts.
+
+**Acceptance**
+- Versioned schemas for run manifest, config, dataset manifest, task instance, prediction, trace and checkpoint.
+- JSON import with strict schema/version validation, bounds checks and rejection of unknown incompatible required fields.
+- Cross-process checkpoint restore test for the supported schema.
+- Replay validates source/config/dataset identity and reports incompatibility explicitly.
+- Canonical serialization has stable field ordering and number formatting.
+- Reproducibility fingerprint is kept distinct from cryptographic artifact-integrity digest. Do not describe FNV-1a as cryptographic.
+- Floating-point equivalence policy states where bitwise identity is required and where tolerance-based equivalence is used; cross-toolchain bitwise identity is not assumed.
+- Corrupt/truncated artifacts and altered manifests are detected.
+- Schema migration policy and backward-compatibility tests are documented.
+
+### WP-14 — Resource and scaling campaigns
+
+**Purpose:** measure cost by subsystem and full task cycle, not only isolated 0.5 microbenchmarks.
+
+**Independent sweep dimensions**
+- world entities/facts and relation density;
+- relational path depth and branching;
+- SOE state dimension (D), channel count (C), sequence length and step count;
+- event horizon, delay and retrieval frequency;
+- revision count and historical query depth;
+- distractor volume and concurrent query count;
+- task family and architecture condition.
+
+**Acceptance**
+- Separate generation, initialization, temporal update, relational query, neural inference, evaluation and serialization costs.
+- Report median and tail latency, throughput, peak RSS, persistent state size, trace/artifact size and per-example cost.
+- Record machine/compiler/build mode and repeat count.
+- Include small CI-safe smoke sweeps and larger explicitly labelled scheduled/manual campaigns.
+- No extrapolation beyond measured ranges without a declared model and uncertainty.
+- Flat SOE remains the only temporal-memory architecture in 0.6; C/D sweeps are channel/dimension scaling, not hierarchy tests.
+
+### WP-15 — Integrated CI and experiment campaigns
+
+**Proposed campaigns**
+| CI | Campaign | Required evidence |
+|---|---|---|
+| CI-10 | Experiment runner lifecycle | run manifests, status transitions, deterministic fixture |
+| CI-11 | Task contracts and generators | generated worlds, split manifests, seed/fingerprint checks |
+| CI-12 | Ground truth and reference validation | hand fixtures, exhaustive small-world comparison, oracle report |
+| CI-13 | Configurations and matched baselines | named config manifest, matched-input proof, condition applicability |
+| CI-14 | Evaluator and per-example evidence | predictions, witnesses, metric reconstruction report |
+| CI-15 | Serialization, import and replay | canonical JSON, schema validation, cross-process replay and corruption tests |
+| CI-16 | Integrated synthetic campaign and resources | per-family reports, resource CSV, environment manifest, failure/missing-cell report |
+
+Independent campaigns should run as distinct CI jobs where practical. CI must not hide different configurations inside an opaque aggregate matrix. Larger scaling campaigns may be scheduled/manual, but must use the same versioned runner and artifact contract.
+
+**Acceptance**
+- CI-10–CI-16 pass on one frozen commit.
+- All required artifacts are uploaded and inspectable.
+- CI includes deterministic tiny worlds and edge cases; it does not claim scientific task performance.
+- Repeated run checks compare expected deterministic fields.
+- Failures preserve logs and partial artifacts.
+
+## 5. Synthetic task design summary
+
+The normative task design is in [ANA-0.6 Synthetic Task Specification](ANA_0_6_SYNTHETIC_TASK_SPEC.md). In brief:
+
+- A shared generated world contains entities, typed relations, events, temporal validity, revisions and evidence provenance.
+- Four task families derive matched questions from that world: relational, temporal, revision/contradiction and combined multi-hop.
+- Difficulty dimensions are independently controlled, not bundled into one easy/medium/hard score.
+- Ground truth and witness paths are generated by an independent oracle and are never exposed to ANA.
+- Splits are separated by generated world and include both instance and structural generalisation controls.
+- Every generated instance is validated for answerability, ambiguity, conflict and witness correctness.
+
+## 6. Implementation sequence
+
+The proposed dependency-aware sequence is:
+
+1. **Design freeze:** approve the common data model, run/task/evidence schemas, answer semantics, C++ interfaces and acceptance criteria.
+2. **WP-09 skeleton:** runner lifecycle and artifact manifest using a hand-authored tiny fixture.
+3. **WP-10 core model:** world, evidence, event, interval and revision contracts; deterministic world generator.
+4. **WP-10 family generators:** relational first, then temporal, revision, then combined.
+5. **WP-12 oracle/evaluator:** validate each family against hand-authored and exhaustive small-world fixtures before broad generation.
+6. **WP-11 conditions:** add named configurations and matched-input enforcement.
+7. **WP-13 persistence/replay:** portable manifests, JSON import and cross-process restore.
+8. **WP-14 measurements:** instrument the full cycle and controlled scaling sweeps.
+9. **WP-15 CI integration:** CI-10–CI-16, artifact audit and final acceptance review.
+
+This order allows generator/evaluator correctness to be established before architecture comparisons are trusted. WP-11 may be developed alongside task interfaces after the shared contracts stabilise, but no campaign is interpreted until its matched-input checks pass.
+
+## 7. ANA-0.6 exit gate
+
+ANA-0.6 is complete only when, at one identifiable commit:
+
+1. WP-09–WP-15 acceptance criteria are met or explicitly waived with rationale.
+2. C++ runner, task generators, ground-truth engine and evaluator execute without Python.
+3. All four synthetic task families have deterministic generators, validated answer keys and witness sets.
+4. Matched-world and split-isolation checks pass.
+5. Named architecture conditions have explicit information-access and applicability declarations.
+6. Per-example evidence and aggregate metrics are reconstructable.
+7. Portable artifacts import, validate and replay across processes under the supported compatibility policy.
+8. Resource measurements cover task and component costs with machine/build metadata.
+9. CI-10–CI-16 pass and required artifacts are retained.
+10. README, roadmap, research register, task specification, dataset/baseline registry, architecture docs and claim ledger agree on the freeze SHA and limitations.
+
+Passing this gate means the experimental infrastructure is ready. It does **not** mean that ANA has demonstrated task capability, learning benefit, predictive ability, generalisation or efficiency advantage.
+
+## 8. Separate authorisation gates
+
+- **ANA-E1:** requires a separately frozen protocol specifying task instances, splits, baselines, metrics, resource ceilings, statistical/replication policy and explicit user approval.
+- **Learning-enabled ANA:** requires a separate research question, training protocol, leakage controls, learned baseline, compute budget and explicit approval.
+- **Hierarchical vector SOE:** requires a separately approved matched-capacity comparison against the flat baseline. It is not part of ANA-0.6.
+- **External benchmarks:** require per-dataset licence, split, contamination, task-fit and baseline review.
+
+## 9. Open decisions for design review
+
+The following must be resolved before implementation begins:
+
+1. Final world/evidence schema and identifier conventions.
+2. Whether world generation is purely programmatic or supports a small hand-authored fixture format in addition to C++ generation.
+3. Canonical answer representation for multi-answer, ambiguous, conflicting and unanswerable questions.
+4. Initial world-separated split policy and minimum number of independent seeds/worlds for infrastructure validation.
+5. Exact baseline input adapters and which of the seven conditions are meaningful for each family.
+6. JSON schema/version strategy and cryptographic digest implementation/dependency.
+7. CI-safe resource limits and which larger sweeps are scheduled/manual.
+8. Whether the first runner writes JSON Lines per-example records or another streaming format; output must be append-safe and recoverable after interruption.
+
+No implementation should begin until these decisions are reviewed and the interfaces/acceptance ledger are frozen.
