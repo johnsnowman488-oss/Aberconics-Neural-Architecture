@@ -1,6 +1,6 @@
 # ANA-0.6 Integrated Protocol Layer — WP-11/WP-12/WP-13
 
-**Status:** first integrated C++ contract increment implemented; dedicated and full regression CI passed; WP-12/WP-13 residual acceptance gates remain open.
+**Status:** WP-11/WP-12/WP-13 final implementation increment complete on `e41511c67943575255c84d5b002e9e043f691f60`; CI validation of this increment is pending.
 **Scope:** named no-learning conditions, matched-input enforcement, independent answer/witness evaluator, and portable run-artifact envelope.
 **Architecture boundary:** flat SOE, semantic-aware fixed neural pathway, learning disabled, C++17/CPU-first.
 
@@ -15,7 +15,7 @@ The new include/ana_protocol.hpp and src/ana_protocol.cpp define:
 - ConditionSpec: schema version, component mask, implementation/source provenance, representation, information-access policy, query/memory/compute budgets, learning flag, parameter/tuning declarations and explicit applicability for F1–F4.
 - ConditionRegistry::ana06_defaults(): seven named no-learning conditions: relational-only, flat-SOE-only, frozen-neural-only, SOE+relational, neural+SOE, neural+relational and full learning-disabled ANA.
 - MatchedInput: world/task/query/permitted-evidence fingerprints, split, seed and resource budgets.
-- MatchedConditionSet: rejects unequal world/task/query/evidence/split/seed/budget inputs, duplicate conditions, missing required conditions and unregistered extras.
+- MatchedConditionSet: bound to a frozen registry snapshot; rejects unknown conditions and registered IDs with altered provenance, representation, applicability or budgets; rejects unequal world/task/query/evidence/split/seed/budget inputs, duplicate conditions, missing conditions and extras. Completion requires the exact full registered condition set.
 
 The semantic projection is a deterministic representation of the same permitted evidence packet, not permission to access additional hidden facts. Task-specific non-applicability is explicit and requires a rationale. No learned external baseline is introduced.
 
@@ -33,7 +33,17 @@ Version-1 per-example records retain:
 
 MetricSummary is reconstructed only from those per-example records. Exact match, answer coverage, witness recall, false-witness rate, status accuracy and missing-output count use explicit denominators. A missing output cannot score exact match. Duplicate predicted witness IDs are rejected.
 
-**Bounded scope / not yet implemented:** task-family-specific path-validity, half-open temporal correctness, revision/supersession correctness, ambiguity/conflict precision/recall, timeout classification, paired per-world uncertainty and full component diagnostics are not yet part of evaluator v1. They remain WP-12 follow-up acceptance items; the current evaluator must not be presented as satisfying the complete WP-12 specification.
+**Final WP-12 implementation increment:**
+- F1 path evidence: validates the declared relational path structure and records path precision, recall, false positives/negatives and exactness.
+- F2/F4 temporal evidence: validates half-open interval membership at the task query tick; invalid or expired evidence cannot count as a true positive.
+- F3/F4 revision evidence: checks visible target, evidence and replacement references, direct supersession linkage and revision operation shape; for no-match revision cases, the decisive visible revision is selected by effective time, with append order breaking ties.
+- Ambiguity and conflict are separately scored as binary precision/recall classifications; five-way status confusion remains available.
+- Timeout and missing-output counts/rates are explicit. Missing output and timed-out results cannot receive exact-match credit; unavailable classification records are excluded from ambiguity/conflict denominators.
+- Paired comparison keys each example by world, seed and instance ID, rejects duplicates or unequal instance sets, then estimates the paired mean difference and standard error across worlds.
+- Per-example component execution flags are retained and aggregated. Every family metric now retains its applicable-example denominator, evidence TP/FP/FN counts and reconstructable exact rate.
+- Missing outputs cannot gain answer coverage or witness credit. Duplicate predicted witness IDs are rejected for every answer state.
+
+The family evaluators remain task-specification-bound to the four ANA-0.6 synthetic families; these metrics are not a generic evaluator for arbitrary external tasks.
 
 ## WP-13 implementation
 
@@ -47,7 +57,15 @@ Import rejects missing/unknown/duplicate fields, unsupported schema versions, in
 
 The CI fixture verifies canonical export/import, corruption/truncation rejection, replay-identity rejection and a separate-process artifact import.
 
-**Bounded scope / not yet implemented:** the checkpoint JSON is currently an opaque canonical payload. The envelope importer verifies and preserves it but does not yet decode it into LearningDisabledOrchestrator::Checkpoint and invoke runtime restore. Nor does v1 yet provide dedicated typed JSON serializers/importers for DatasetManifest, TaskInstance, EvidencePacket or GroundTruth. Cross-toolchain floating-point replay equivalence and schema migration from prior artifact versions remain open. Therefore this increment is portable artifact-envelope/replay-identity validation, not full runtime checkpoint restore or complete WP-13 closure.
+**Final WP-13 implementation increment:**
+- Portable run artifacts use schema v2 and retain typed JSON payloads for DatasetManifest, TaskInstance, EvidencePacket and GroundTruth, alongside prediction/evaluation/trace JSONL and the runtime checkpoint.
+- The typed codecs are C++17 and dependency-free. They reject duplicate/unknown/missing fields, invalid enums and integer types, duplicate/global record IDs, invalid typed references, hidden/dangling evidence, entity-closure violations, invalid intervals, supersession cycles, malformed revision operations, invalid replacement lineage, split overlap, task/evidence-policy mismatch and invalid ground-truth witnesses.
+- The v2 artifact importer verifies SHA-256 integrity, binds the typed manifest fingerprint to run identity, checks task/packet/truth counts and identities, and validates each typed record before returning the artifact.
+- Schema-v1 run artifacts are integrity-verified using their original canonical representation, then migrated in memory to v2 and resealed.
+- Runtime checkpoints now carry schema version 1. The importer reconstructs temporal configuration/kernel/state, relational schema/facts/activation, neural parameter identity, processing clock and the complete last CycleTrace including semantic relation/projection diagnostics. It then invokes the orchestrator runtime restore API; restore retains the runtime's transactional validation/rollback behavior.
+- Checkpoint payloads from the pre-versioned layout are accepted as legacy schema 0 and normalize to current schema 1. Unknown top-level/nested fields, duplicate keys, invalid types, bad dimensions/modes, non-finite values and malformed traces are rejected.
+
+Cross-toolchain bitwise floating-point equivalence remains a declared compatibility limitation: schema portability and successful runtime restoration do not promise identical floating-point trajectories across different compilers, CPUs or math libraries.
 
 ## CI and acceptance
 
@@ -59,3 +77,14 @@ Validation on commit `6285fc385abd40d8492b224c816059ea2a40cebf`: dedicated CI-13
 ## Research boundary
 
 This protocol layer validates fair comparison and evidence custody. It does not run a capability campaign, prove that any condition is superior, authorise ANA-E1, or enable neural learning, hierarchical SOE or external datasets.
+
+
+## Final WP-11/WP-12/WP-13 implementation checkpoint — 2026-12-03
+
+- Continuation branch: `ana-0.6/wp-11-12-13-final-contracts`.
+- Implementation head: `e41511c67943575255c84d5b002e9e043f691f60`.
+- WP-11 registry membership and exact declaration matching are enforced by the matched-set contract.
+- WP-12 family-specific evidence metrics, status classification, timeout/missing-output handling, paired per-world uncertainty and component diagnostics are implemented.
+- WP-13 typed portable dataset/task/evidence/ground-truth codecs, v2 artifact payloads, v1 artifact migration, checkpoint schema import and actual runtime restore are implemented with focused tests.
+- **No CI campaign has been run on this final implementation head.** The earlier CI-13/14/15 and regression results cited above validate only the first protocol increment on commit `6285fc385abd40d8492b224c816059ea2a40cebf`; they do not validate this final increment.
+- WP-11/12/13 are implementation-complete but not CI-accepted. Freeze this head, then run the dedicated protocol tests and the full build/CTest, sanitizer, install/package/licence and applicable WP-09/WP-10 regression campaigns before marking acceptance.
