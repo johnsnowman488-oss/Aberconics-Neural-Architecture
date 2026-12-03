@@ -292,3 +292,28 @@ The build manifest records GNU C++ 15.2.0, CMake 4.5.1, Linux x86_64, C++17 and 
 Resource measurements cover 20,000 SOE steps at D={1,4,16}, C={1,2,4}, and relational counts 10/100/1000. Observed SOE wall time was about 0.63–1.67 ms and relational insert/retrieve about 0.011–0.656 ms on the recorded runner. Payload/RSS caveats remain as stated in the roadmap. No task-accuracy, generalisation, learning-efficacy or large-scale performance claim follows from these measurements or passing CI.
 
 ANA-0.5 is COMPLETE for its bounded engineering acceptance scope. ANA-0.6 is READY FOR FORMAL ENTRY-GATE REVIEW only; it is not started or automatically authorised. ANA-E1 and learning-enabled work remain NOT AUTHORISED pending separate protocol and approval. PR #7 is the review vehicle and remains unmerged until the review/merge action.
+
+
+## ANA-0.5.x semantic relational encoding correction — 2026-12-03
+
+**Branch:** `ana-0.5.x/semantic-relational-encoding`  
+**Parent:** merged ANA-0.5 baseline `70723a5332eae4efc3470365c16982237c5469cf`  
+**Status:** implementation authored; CI and review pending. This section supersedes earlier statements that semantic encoding is wholly deferred, but does not retroactively alter the ANA-0.5 baseline acceptance claim.
+
+### Five packages
+
+| Package | Current implementation | Acceptance status |
+|---|---|---|
+| SR-01 Semantic record contract | Typed record/batch fields, optional-field availability, explicit context absence, retrieval status and bounded overflow | Authored; review pending |
+| SR-02 Deterministic encoder | C++17 encoder sorts by fact ID, carries provenance/times/revision/activation and schema rules | Authored; CTest pending |
+| SR-03 Runtime integration | NeuralInput sidecar, orchestrator trace and canonical checkpoint serialization | Authored; integration/replay CI pending |
+| SR-04 Regression | Dedicated tests for same-count semantic distinction, direction/predicate, provenance, validity, revision, canonical ordering and overflow | Authored; CI pending |
+| SR-05 Matched A/B | Equal numeric count-summary with and without typed sidecar; frozen MLP output equality explicitly retained as a control | Authored; artifact/CI pending |
+
+The current MLP does not consume the typed sidecar; the semantic encoder does not produce a learned embedding. This is a representation and information-flow experiment only. No task accuracy, learned interpretation, generalisation or retention claim is made.
+
+The sidecar is bounded to 256 records by default. Overflow count is explicit. Context is marked unavailable because the current RelationFact contract has no context member. The store's event_time is the current validity lower bound; no independent valid_from field is fabricated. HLG M0–M3 operator-valued integration remains out of scope.
+
+### Required closeout
+
+Run full C++17 build and all CTest jobs; inspect sanitizer, package/install and deterministic checkpoint evidence; inspect `ana_semantic_encoding_ab.csv`; then review and merge only if all declared tests pass. Until then ANA-0.6 remains gated and ANA-E1 remains unauthorised.
