@@ -188,6 +188,9 @@ int main(int argc, char** argv) {
             // written back to the authoritative relational Store.
             auto broken_path = base;
             broken_path.records[1].subject = "carol";
+            require(base.records.size() == broken_path.records.size() &&
+                    base.composition_rules.size() == broken_path.composition_rules.size(),
+                    "composition control changed record or rule count");
             const auto path_projection = projector.project(base);
             const auto broken_projection = projector.project(broken_path);
             const double path_distance = distance(path_projection.values, broken_projection.values);
@@ -241,11 +244,6 @@ int main(int argc, char** argv) {
                       baseline_bytes, semantic_bytes);
         }
 
-        // Ensure the composition probe was not merely a schema-count difference:
-        // both connected and broken variants retain exactly the same records/rules.
-        require(base.records.size() == broken_path.records.size() &&
-                base.composition_rules.size() == broken_path.composition_rules.size(),
-                "composition control changed record or rule count");
         report.flush();
         require(bool(report), "semantic projection experiment report write failed");
         std::cout << "Semantic projection experiment passed; checksum="
