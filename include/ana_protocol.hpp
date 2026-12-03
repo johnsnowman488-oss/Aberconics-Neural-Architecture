@@ -147,10 +147,12 @@ struct ReplayIdentity {
 };
 
 struct PortableRunArtifact {
-    std::uint32_t schema_version=1;
+    std::uint32_t schema_version=2;
     std::string run_id, source_revision, config_fingerprint, dataset_fingerprint;
     std::string condition_id, evaluator_version;
     std::string predictions_jsonl, evaluations_jsonl, traces_jsonl, checkpoint_json;
+    // Typed, evaluator-side portable payloads. These are never copied into runtime inputs.
+    std::string dataset_manifest_json, task_instances_jsonl, evidence_packets_jsonl, ground_truth_jsonl;
     std::string integrity_sha256;
     void validate() const;
     std::string canonical_json(bool include_digest=true) const;
