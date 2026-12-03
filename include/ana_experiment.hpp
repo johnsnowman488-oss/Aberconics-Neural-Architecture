@@ -43,6 +43,8 @@ struct RunContext {
     static RunContext capture(std::uint64_t seed,
                               std::string config_fingerprint,
                               std::string dataset_fingerprint);
+    static RunContext capture(const ExperimentConfig& config,
+                              std::string dataset_fingerprint);
 };
 
 struct TaskInput {
