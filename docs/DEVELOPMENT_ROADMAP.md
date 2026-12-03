@@ -187,3 +187,10 @@ The next bounded iteration on the existing semantic-relational branch introduces
 Three matched conditions are now required: A = legacy count-summary + legacy frozen MLP; B = identical numeric values plus typed semantic sidecar + the same legacy MLP; C = identical numeric values plus semantic projection + semantic-aware fixed MLP. A/B should remain invariant to changed relation content; C should respond to the changed projection. This demonstrates an information pathway, not semantic understanding or task correctness. No training or online learning is enabled.
 
 Implementation adds projection and processor APIs, orchestrator integration, trace/checkpoint persistence, a semantic-aware runtime replay test and an expanded CI-10 campaign. See [ANA-SRP-01](../research/SEMANTIC_AWARE_PROJECTION_PROTOCOL.md). CI and artifact inspection are pending. Keep work on PR #9; no ANA-0.6 entry and no ANA-E1 task campaign are authorised by this iteration.
+
+
+### PR #9 semantic projection experiment strengthening — 2026-12-03
+
+The semantic-aware iteration is expanded under ANA-SRP-01 revision 0.2 on the existing PR #9 branch. A C++17 experiment executable compares projection dimensions 128D/256D/512D; isolates direction, predicate, subject, object and temporal perturbations; uses five deterministic fixed-weight seeds; compares an explicitly supplied connected two-edge relation path with a same-size disconnected chain; and measures count-only, projector-only and full semantic-path runtime plus owned-payload memory estimates.
+
+The experiment is a sensitivity and overhead screen. The composition probe does not claim that the neural component discovers paths or executes HLG composition, and no inferred facts are written back to the relational store. Resource memory is an owned-capacity estimate, not RSS. CI-10 publishes a separate CSV artifact. Acceptance requires full C++17 build/CTest, targeted ASan/UBSan, install/package, successful per-seed assertions and artifact inspection. No learning, ANA-E1, or ANA-0.6 entry is authorised by this work.
