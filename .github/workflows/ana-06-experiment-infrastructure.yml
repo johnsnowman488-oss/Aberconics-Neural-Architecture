@@ -1,0 +1,51 @@
+name: ANA-0.6 Experimental Infrastructure
+
+on:
+  push:
+    branches: [docs/ana-0-6-planning-ledger]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'apps/**'
+      - '.github/workflows/ana-06-experiment-infrastructure.yml'
+      - 'research/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'apps/**'
+      - '.github/workflows/ana-06-experiment-infrastructure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci-10-experiment-runner:
+    name: CI-10 — WP-09 runner lifecycle and deterministic fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build runner, lifecycle tests and smoke executable
+        run: cmake --build build --target ana_experiment_runner_tests ana_experiment_smoke --parallel 2
+      - name: Test lifecycle, deterministic records and incomplete-run handling
+        run: ctest --test-dir build -R ANA_Experiment_Runner_Lifecycle --output-on-failure
+      - name: Execute standalone tiny fixture
+        run: ./build/ana_experiment_smoke build/ana-06-wp09-smoke
+      - name: Validate artifact files exist and are non-empty
+        run: |
+          test -s build/ana-06-wp09-smoke/run_manifest.json
+          test -s build/ana-06-wp09-smoke/predictions.jsonl
+          test -s build/ana-06-wp09-smoke/evaluations.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-06-wp09-runner-smoke
+          path: build/ana-06-wp09-smoke/
