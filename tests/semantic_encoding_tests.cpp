@@ -81,6 +81,18 @@ int main() {
                 "semantic projection dimension mismatch");
         require(projection_a.values != projection_b.values,
                 "semantic projection failed to distinguish equal-count relation graphs");
+        // Isolate direction from predicate identity: same predicate, same record
+        // count, same timestamps/provenance, but subject and object roles reversed.
+        auto direction_variant = a;
+        std::swap(direction_variant.records[0].subject, direction_variant.records[0].object);
+        const auto direction_projection = projector.project(direction_variant);
+        require(direction_projection.values != projection_a.values,
+                "semantic projection lost subject/object direction");
+        auto predicate_variant = a;
+        predicate_variant.records[0].predicate += "_changed";
+        const auto predicate_projection = projector.project(predicate_variant);
+        require(predicate_projection.values != projection_a.values,
+                "semantic projection ignored a predicate-only change");
         auto input_order_reversed = input_a;
         std::reverse(input_order_reversed.semantic_relations.records.begin(),
                      input_order_reversed.semantic_relations.records.end());
@@ -115,6 +127,16 @@ int main() {
         const auto semantic_output_b = semantic_mlp.process(input_b);
         require(semantic_output_a.representation != semantic_output_b.representation,
                 "semantic-aware MLP output did not respond to changed relation semantics");
+        auto direction_input = input_a;
+        direction_input.semantic_relations = direction_variant;
+        direction_input.semantic_projection = direction_projection;
+        require(semantic_mlp.process(direction_input).representation != semantic_output_a.representation,
+                "semantic-aware MLP output did not respond to subject/object reversal");
+        auto predicate_input = input_a;
+        predicate_input.semantic_relations = predicate_variant;
+        predicate_input.semantic_projection = predicate_projection;
+        require(semantic_mlp.process(predicate_input).representation != semantic_output_a.representation,
+                "semantic-aware MLP output did not respond to predicate-only change");
         require(semantic_output_a.parameter_version.find("semantic-aware-fixed-projection-v1") != std::string::npos,
                 "semantic-aware parameter version does not identify the projection");
         require(semantic_output_a.parameter_version.find("fixture-sine-weights-v1") != std::string::npos,
