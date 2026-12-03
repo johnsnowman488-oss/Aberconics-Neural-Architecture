@@ -201,5 +201,5 @@ add_executable(ana_resource_campaign tests/resource_campaign.cpp)
 target_link_libraries(ana_resource_campaign PRIVATE
   ana_task_generators ana_protocol ana_temporal ana_relational ana_neural ana_portable Threads::Threads)
 add_test(NAME ANA_Resource_Campaign_Smoke
-  COMMAND ana_resource_campaign f4_combined full_learning_disabled_ana small
+  COMMAND ana_resource_campaign f4_combined full_learning_disabled_ana baseline small
           ${CMAKE_BINARY_DIR}/ana-resource-smoke.csv)
