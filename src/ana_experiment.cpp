@@ -135,7 +135,8 @@ void JsonlArtifactSink::write_evaluation(const Evaluation& e) {
     evaluations_.flush(); if(!evaluations_)throw std::runtime_error("failed writing evaluation artifact");
 }
 void JsonlArtifactSink::finish(const ExperimentConfig& c,const RunContext& x,const RunResult& r) {
-    if(predictions_.is_open())predictions_.close(); if(evaluations_.is_open())evaluations_.close();
+    if (predictions_.is_open()) predictions_.close();
+    if (evaluations_.is_open()) evaluations_.close();
     if(started_)write_manifest(output_directory_/"run_manifest.json",c,x,r);
 }
 RunResult ExperimentRunner::run(const ExperimentConfig& c,const RunContext& x,TaskProvider& tasks,
