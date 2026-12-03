@@ -3,7 +3,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <map>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -17,8 +16,8 @@ void require(bool value, const char* message) {
 class FixtureTasks final : public ana::experiment::TaskProvider {
 public:
     explicit FixtureTasks(std::size_t declared = 2) : declared_(declared) {
-        items_ = {{"opaque-01", "{\\"question\\":\\"first\\"}"},
-                  {"opaque-02", "{\\"question\\":\\"second\\"}"}};
+        items_ = {{"opaque-01", "{\"question\":\"first\"}"},
+                  {"opaque-02", "{\"question\":\"second\"}"}};
     }
     std::size_t expected_examples() const noexcept override { return declared_; }
     bool next(ana::experiment::TaskInput& input) override {
@@ -44,7 +43,7 @@ public:
     ana::experiment::Evaluation evaluate(const std::string& id,
                                           const ana::experiment::Prediction& prediction) override {
         return {id, prediction.payload.find("question") != std::string::npos
-                        ? "{\\"fixture_pass\\":true}" : "{\\"fixture_pass\\":false}"};
+                        ? "{\"fixture_pass\":true}" : "{\"fixture_pass\":false}"};
     }
 };
 
@@ -116,7 +115,7 @@ int main(int argc, char** argv) {
         require(failed.status == ana::experiment::RunStatus::Failed,
                 "incomplete task provider was not marked failed");
         require(failed.examples_completed == 2, "partial output was not retained");
-        require(read_all(root / "incomplete" / "run_manifest.json").find("\\"status\\": \\"failed\\"") != std::string::npos,
+        require(read_all(root / "incomplete" / "run_manifest.json").find("\"status\": \"failed\"") != std::string::npos,
                 "incomplete run manifest did not retain failed status");
 
         auto invalid = make_config(root / "invalid");
