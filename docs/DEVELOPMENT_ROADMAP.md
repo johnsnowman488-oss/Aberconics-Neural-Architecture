@@ -1,8 +1,8 @@
 # ANA Development Roadmap
 
 **Snapshot:** 2026-12-03  
-**Current stage:** ANA-0.6 planning and design review  
-**Mainline baseline:** `70723a5332eae4efc3470365c16982237c5469cf`
+**Current stage:** ANA-0.6 WP-10 shared world/task/dataset contract implementation  
+**Mainline baseline:** `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
 
@@ -15,7 +15,7 @@ Stage progression is evidence-gated. A valid negative or inconclusive result can
 | ANA-0.3 | Architecture responsibilities, alternatives and interfaces | Specification complete; amended by implemented ANA-0.5 scope |
 | ANA-0.4 | Mathematical/numerical audit and bounded stability/fitting investigations | Bounded engineering disposition complete; open mathematical questions remain in the numerical ledgers |
 | ANA-0.5 | C++ integrated learning-disabled runtime | Complete within bounded scope; merged to main |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **Planning/design review; implementation not started** |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09 complete and CI-validated; WP-10 next on PR #8** |
 | ANA-E1 | First confirmatory capability experiment | Not authorised; requires separate frozen protocol and explicit approval |
 
 ## ANA-0.5 — authoritative implementation baseline
@@ -135,4 +135,4 @@ The design review blockers are resolved in [ANA-0.6 Design Decisions](../researc
 
 Initial partition allocation is 32 development / 16 validation / 16 held-out worlds for infrastructure validation only. Answerability uses `resolved`, `no_match`, `insufficient_evidence`, `ambiguous` and `conflict`. World records use opaque IDs, logical time ticks, half-open validity intervals and append-only revisions. Artifacts use versioned JSON, append-safe JSONL and SHA-256 integrity, with runtime and evaluator-only records isolated. C++17 generators coexist with schema-matched hand-authored JSON fixtures.
 
-**Implementation has begun on PR #8, starting with WP-09.** The first increment is the embedded runner lifecycle and artifact contract. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling are provisional guardrails to validate, not yet performance guarantees. Broad resource sweeps remain scheduled/manual. ANA-E1, learning-enabled work, hierarchy and semantic-projector optimisation remain separately deferred.
+**WP-09 runner/lifecycle/reproducibility acceptance is complete on PR #8.** CI-10 and the full ANA-0.5 CI-01–CI-09 regression/sanitizer/package campaign passed on the validated PR tree; artifacts were inspected and recorded in the evidence ledger. The next implementation package is WP-10 shared world/task/dataset contracts. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling remain provisional guardrails to validate, not performance guarantees. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling are provisional guardrails to validate, not yet performance guarantees. Broad resource sweeps remain scheduled/manual. ANA-E1, learning-enabled work, hierarchy and semantic-projector optimisation remain separately deferred.
