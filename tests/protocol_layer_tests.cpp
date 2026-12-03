@@ -49,6 +49,13 @@ int main(int argc,char**argv){
   rejected=false;try{auto learned=registry.at("full_learning_disabled_ana");learned.learning_enabled=true;learned.validate();}catch(const std::invalid_argument&){rejected=true;}
   require(rejected,"learning-enabled condition entered ANA-0.6 registry");
 
+  rejected=false;try{auto invalid=registry.at("full_learning_disabled_ana");invalid.applicability["f5_unknown"]="applicable";invalid.validate();}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"condition registry accepted an unknown task-family applicability key");
+  rejected=false;try{auto invalid=registry.at("full_learning_disabled_ana");invalid.query_budget=0;invalid.validate();}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"condition registry accepted an undeclared/zero query budget");
+  rejected=false;try{auto invalid=registry.at("full_learning_disabled_ana");invalid.parameter_count="not_applicable";invalid.validate();}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"neural condition accepted a non-applicable parameter-count declaration");
+
   ana::task::GroundTruth truth;truth.task_instance_id="i-001";truth.status=ana::task::AnswerStatus::Resolved;
   truth.required_answers={{"project","p1"},{"manager","m1"}};
   truth.acceptable_witness_sets={{"w1","w2"},{"w1","w3"}};
