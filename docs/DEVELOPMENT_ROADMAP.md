@@ -1,7 +1,7 @@
 # ANA Development Roadmap
 
 **Snapshot:** 2026-12-03  
-**Current stage:** ANA-0.6 WP-10-B task/evidence/ground-truth and dataset partition contracts  
+**Current stage:** ANA-0.6 WP-10-B task/evidence/ground-truth and dataset partition implementation/validation  
 **Mainline baseline:** `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
@@ -15,7 +15,9 @@ Stage progression is evidence-gated. A valid negative or inconclusive result can
 | ANA-0.3 | Architecture responsibilities, alternatives and interfaces | Specification complete; amended by implemented ANA-0.5 scope |
 | ANA-0.4 | Mathematical/numerical audit and bounded stability/fitting investigations | Bounded engineering disposition complete; open mathematical questions remain in the numerical ledgers |
 | ANA-0.5 | C++ integrated learning-disabled runtime | Complete within bounded scope; merged to main |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09 and WP-10-A complete/CI-validated; WP-10-B next on PR #8** |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09 and WP-10-A accepted; WP-10-B implementation/CI acceptance in progress on PR #8** |
+| ANA-0.7 | Developmental experience and selective learning | Planned; entry gated on ANA-0.6 exit and a separately approved learning/retention protocol |
+| ANA-0.8 | External data, transfer and generalisation | Planned; entry gated on ANA-0.7 evidence and per-dataset adoption review |
 | ANA-E1 | First confirmatory capability experiment | Not authorised; requires separate frozen protocol and explicit approval |
 
 ## ANA-0.5 — authoritative implementation baseline
@@ -114,6 +116,56 @@ Exit means the experiment infrastructure is ready. It does not automatically aut
 - **Adaptive structure:** pruning, growth, conditional activation and dynamic depth require separate mechanisms, ablations and evidence.
 - **External validation:** select public benchmarks only after task fit, licence, split integrity, contamination risk and baseline feasibility are reviewed.
 
+## ANA-0.7 — Developmental Experience and Selective Learning (planned; entry gated)
+
+**Purpose:** move from independent task execution to a persistent learner whose experience accumulates across successive tasks. Synthetic tasks become developmental encounters as well as controlled evaluations: ANA attempts, receives permitted feedback, retains selected experience and is later tested on retrieval and reuse.
+
+**Invariant:** first establish the strongest valid learning-disabled result for each task. SOE/HLG structured execution remains an independently testable capability. Neural learning is introduced only where it demonstrates additional capability, transfer, robustness or efficiency. No separate general-purpose Experience Vault is introduced.
+
+**Planned work packages (not authorised for implementation until the entry gate passes):**
+
+| WP | Scope | Required outcome |
+|---|---|---|
+| WP-16 | SOE historical experience retrieval | Query-conditioned retrieval of selected historical tails/snapshots, with explicit retention and resource limits |
+| WP-17 | HLG evidence/context/trajectory integration | Selected neural evidence and SOE-tail references connected to contextual and multi-trajectory histories; ambiguity, novelty and revision lifecycle validated |
+| WP-18 | Experience lifecycle and association | Prequential task/prediction/outcome/evidence lifecycle; distinguish observations, inferences, predictions and verified outcomes |
+| WP-19 | Selective online learning | Trainable semantic-aware processor, permitted feedback, explicit update triggers and learning-disabled/fixed-weight controls |
+| WP-20 | Developmental checkpointing | Independently freeze/fork neural weights, optimiser state, SOE state, HLG context and evidence/revision state; restore and continue reproducibly |
+| WP-21 | Synthetic developmental curriculum | Sequential acquisition, retention, retrieval, correction, composition and transfer tests across task encounters |
+| WP-22 | Resource and retention governance | Measure cumulative storage, retrieval, update and training cost; enforce evidence-based bounded/selective retention |
+
+**ANA-0.7 entry gate:**
+1. ANA-0.6 exit gate is satisfied at one identifiable commit, including WP-09–WP-15, CI-10–CI-16, validated F1–F4 generator/oracle contracts, evaluator isolation, portable artifacts/replay and resource evidence.
+2. The learning-enabled research question and protocol are separately approved, including allowed feedback, prequential ordering, held-out evaluation, leakage controls, update policy, baselines, compute budget and rollback criteria.
+3. SOE tail-retention semantics and limits are specified without claiming the compressed SOE bank can exactly reconstruct arbitrary history; exact selected history is retained only through explicit bounded tail/snapshot records.
+4. HLG reuse inputs and exact source/licence provenance are pinned; context/trajectory activation, novelty/abstention, evidence revision and retrieval lifecycle have testable contracts.
+5. The no-learning and fixed-weight modes remain runnable and comparable; candidate learning/checkpoints cannot overwrite the accepted reference state.
+6. A developmental checkpoint includes architecture/schema manifest, neural weights and optimiser state when present, SOE state/tails, HLG contexts/trajectories, evidence/revisions, task history and deterministic continuation metadata.
+7. Resource budgets and CI-safe versus scheduled/manual campaign boundaries are declared before training begins.
+
+Passing the gate authorises only the approved 0.7 scope; it does not assert learning benefit. CI success remains engineering evidence, while cumulative learning claims require task-level evaluation.
+
+## ANA-0.8 — External Data, Transfer and Generalisation (planned; entry gated)
+
+**Purpose:** determine whether accumulated synthetic experience transfers to unfamiliar and externally sourced tasks, rather than producing competence confined to ANA's own generators.
+
+Candidate sources include bAbI, CLUTRR, HotpotQA, MuSiQue, TimeQA, TORQUE, RULER, LongBench, LongMemEval and LoCoMo. Their presence in the registry is not approval to train on or evaluate them.
+
+**ANA-0.8 entry gate:**
+1. ANA-0.7 demonstrates reproducible cumulative experience: earlier tasks measurably support later retrieval/reuse under frozen evaluation, with retention and forgetting reported.
+2. The learning-disabled structured baseline and fixed-weight semantic-aware condition remain preserved as matched references.
+3. Synthetic-to-external transfer questions, task mappings, capability claims, metrics, baselines and resource budgets are preregistered before confirmatory use.
+4. Every dataset has a reviewed version/release, licence and permitted-use status, provenance/checksum, original and adapted split policy, contamination assessment and preprocessing record.
+5. Training, validation and held-out data remain separated; held-out labels/answer keys are unavailable to the learner and configuration-selection process.
+6. Baseline access, retrieval corpus, model/pretraining status, parameter/compute budgets and tool access are matched or explicitly qualified.
+7. Resource and retention costs are measured over the full developmental lifecycle, not only per-query inference.
+
+The stage evaluates transfer, generalisation, retention, adaptation and practical cost. External benchmark adoption and ANA-E1-style confirmatory claims require their own explicit protocol and approval.
+
+## Progression invariant across 0.6–0.8
+
+ANA's task lifecycle must distinguish solving from learning. For each task, establish what SOE and HLG can accomplish without neural parameter updates before attributing additional value to learning. Retain prediction-before-feedback ordering, keep evaluator-only ground truth isolated, preserve negative and forgetting results, and measure accuracy/coverage/witness recall alongside latency, CPU, memory, storage and training cost. Architecture versions and developmental state versions remain independently identifiable.
+
 ## Research progression rules
 
 - Freeze task, split, baseline, metric and resource definitions before confirmatory runs.
@@ -135,4 +187,4 @@ The design review blockers are resolved in [ANA-0.6 Design Decisions](../researc
 
 Initial partition allocation is 32 development / 16 validation / 16 held-out worlds for infrastructure validation only. Answerability uses `resolved`, `no_match`, `insufficient_evidence`, `ambiguous` and `conflict`. World records use opaque IDs, logical time ticks, half-open validity intervals and append-only revisions. Artifacts use versioned JSON, append-safe JSONL and SHA-256 integrity, with runtime and evaluator-only records isolated. C++17 generators coexist with schema-matched hand-authored JSON fixtures.
 
-**WP-09 runner/lifecycle/reproducibility and WP-10-A shared world model acceptance are complete on PR #8.** CI-10, CI-11 and the full ANA-0.5 CI-01–CI-09 regression/sanitizer/package campaign passed; artifacts were inspected and recorded in the evidence ledger. The next implementation package is WP-10-B task/evidence/ground-truth separation and world-level dataset partitions. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling remain provisional guardrails to validate, not performance guarantees. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling are provisional guardrails to validate, not yet performance guarantees. Broad resource sweeps remain scheduled/manual. ANA-E1, learning-enabled work, hierarchy and semantic-projector optimisation remain separately deferred.
+**WP-09 runner/lifecycle/reproducibility and WP-10-A shared world model acceptance are complete on PR #8.** CI-10, CI-11 and the full ANA-0.5 CI-01–CI-09 regression/sanitizer/package campaign passed; artifacts were inspected and recorded in the evidence ledger. WP-10-B now has a first C++ contract implementation and dedicated task/evidence test target under review; its CI acceptance is pending. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling remain provisional guardrails to validate, not performance guarantees. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling are provisional guardrails to validate, not yet performance guarantees. Broad resource sweeps remain scheduled/manual. ANA-E1, learning-enabled work, hierarchy and semantic-projector optimisation remain separately deferred.

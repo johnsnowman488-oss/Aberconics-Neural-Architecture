@@ -1,7 +1,7 @@
 # ANA Research Register
 
-**Snapshot:** 2026-12-02  
-**Register version:** 0.2
+**Snapshot:** 2026-12-03  
+**Register version:** 0.3
 
 | ID | Objective | Current status | Required output | Next decision |
 |---|---|---|---|---|
@@ -9,9 +9,11 @@
 | ANA-0.2 | HLG/Aberconics source audit | COMPLETE; HLG GPL-3.0 merged | Source/API inventory, branch lineage, licence disposition | Pin only used components |
 | ANA-0.3 | Architecture responsibilities and contracts | COMPLETE; amended neural default | Component contracts and flat/hierarchical alternatives | Implement bounded flat reference |
 | ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
-| ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — bounded engineering acceptance passed at 5407add | WP-01–WP-08, interfaces, implementation, CI-01–CI-09 and artifact evidence | Formal ANA-0.6 entry-gate decision |
-| ANA-0.6 | Reproducible experiment harness | NOT_STARTED — entry gate defined | Task/config schemas, runner, artifact registry, metrics and controlled task environments | Start only after ANA-0.5 gate |
-| ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation after ANA-0.6 |
+| ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — merged to main at `70723a5332eae4efc3470365c16982237c5469cf` | WP-01–WP-08, CI-01–CI-09 and inspected artifacts | Preserve as learning-disabled reference |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | IN PROGRESS — WP-09 and WP-10-A accepted; WP-10-B implementation/CI acceptance in progress on PR #8 | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, artifacts/replay, resources and CI-10–CI-16 | Complete WP-10-B then continue WP-10-C/D and WP-11–WP-15 |
+| ANA-0.7 | Developmental experience and selective learning | PLANNED — ENTRY GATED | SOE historical-tail retrieval, HLG evidence/context/trajectory integration, selective learning, developmental checkpoints and sequential synthetic curriculum | Enter only after ANA-0.6 exit and separate learning/retention protocol approval |
+| ANA-0.8 | External data, transfer and generalisation | PLANNED — ENTRY GATED | External dataset adaptation, synthetic-to-external transfer, retention/forgetting and matched baselines | Enter only after ANA-0.7 evidence and dataset-specific licence/protocol review |
+| ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation and explicit approval |
 
 ## ANA-0.5 work-package status
 
@@ -30,9 +32,9 @@
 
 CI-01 contracts/build; CI-02 SOE memory regression; CI-03 HLG relational semantics; CI-04 neural processor; CI-05 deterministic replay and checkpoint/restore; CI-06 integrated runtime; CI-07 component influence/ablation; CI-08 resource accounting; CI-09 dependency/licence/build reproducibility. Independent tests/jobs run concurrently where inputs and outputs are disjoint. Full acceptance rules are in ANA_0_5_INTEGRATION_PLAN.md.
 
-## ANA-0.6 entry gate
+## ANA-0.6 entry and exit gates
 
-All nine conditions in docs/DEVELOPMENT_ROADMAP.md must be satisfied and evidenced at one identifiable commit: integrated C++ build/tests; deterministic learning-disabled runtime; SOE guardrails; HLG relation semantics and lineage; replaceable residual-MLP interface; component influence/ablation; reproducible configs/state/traces/artifacts; CI-01–CI-09 and resource/sanitizer evidence; synchronized research and licence ledgers. Passing CI is implementation evidence, not scientific validation.
+The ANA-0.6 entry gate was satisfied by the merged ANA-0.5 baseline and accepted 0.6 design decisions. ANA-0.6 is now in implementation on PR #8. Its exit gate is defined in `docs/DEVELOPMENT_ROADMAP.md` and `research/ANA_0_6_DEVELOPMENT_PLAN.md`: WP-09–WP-15, validated F1–F4 generators/oracles and witnesses, matched-input/split isolation, reconstructable per-example metrics, portable artifact import/replay, resource evidence, CI-10–CI-16, and synchronized ledgers at one identifiable commit. Passing CI is implementation evidence, not scientific validation.
 
 ## Open research questions
 
@@ -381,3 +383,16 @@ This entry supersedes the immediately preceding ANA-0.6 planning-only status and
 - Independent C++17 `ana_world` library implements the WP-10-A shared typed world records and validation/fingerprint contract. It does not depend on ANA runtime libraries or alter the existing relation Store contract.
 - CI-11 run `47159557742` SUCCESS; world model build and tests passed. Full CI-01–CI-09 regression run `47160156415` SUCCESS; CI-01 complete build/CTest and CI-09 ASan/UBSan/package/license checks passed. The sanitizer log includes `ANA_World_Model_Contracts`; install artifact `15753321180` (SHA-256 `b96d328f941de9d92d6d0e0c3dda89ad5d3334e664f6aa15bc9c7294661bc802`) contains the public header and static library.
 - WP-10-A is **accepted/complete**. WP-10-B is next: separate task input from evaluator-only ground truth, define permitted-evidence packets and world-level partition manifests. F1–F4 generators and independent oracle tests remain outstanding.
+
+
+## ANA-0.6 implementation and progression checkpoint — 2026-12-03
+
+- Current implementation/review vehicle: PR #8, branch `docs/ana-0-6-planning-ledger`; prior head before this WP-10-B increment: `6b8cf0ef23f2b157e667e3b8ef9837d48ed377df`.
+- ANA-0.5 is complete and merged to main at `70723a5332eae4efc3470365c16982237c5469cf`. ANA-0.6 remains flat-SOE, semantic-aware, fixed-neural-parameter and learning-disabled. No hierarchy, neural training or external benchmark campaign is brought into 0.6.
+- WP-09 is accepted with CI-10 and regression/sanitizer/package evidence. WP-10-A is accepted with the independent C++17 world model and CI-11 world-model contract evidence.
+- WP-10-B now has an integrated C++ contract target and dedicated CI-11 task/evidence job. Acceptance remains pending the resulting CI and regression evidence; this record does not pre-empt those results.
+- WP-10-B runtime TaskInstance/EvidencePacket excludes GroundTruth, split membership, generator state and canonical hidden-world fingerprints. Evaluator-side DatasetManifest retains canonical world fingerprints and split membership. Evidence allow-lists govern facts, events, eligible revisions and entity closure. The five serialized answer states are `resolved`, `no_match`, `insufficient_evidence`, `ambiguous` and `conflict`; `no_match` requires a closed-world policy.
+- Developmental principle: each task must establish the strongest valid learning-disabled SOE/HLG result before neural learning is credited. A task is a potential cumulative experience, not merely a disposable benchmark sample. Prediction precedes feedback; updates follow evaluation; evaluator-only truth remains inaccessible to the learner.
+- ANA-0.7 is planned for SOE historical-tail retrieval, HLG selected-evidence/context/trajectory integration, experience lifecycle, selective online learning, developmental checkpointing, sequential synthetic curriculum and resource governance. It is gated on 0.6 exit plus a separately approved learning/retention protocol.
+- ANA-0.8 is planned for external datasets and transfer/generalisation. It is gated on reproducible 0.7 cumulative-retention evidence and per-dataset licence, provenance, split, contamination, baseline and resource review.
+- These roadmap entries do not authorise ANA-E1, online learning or external benchmark use. Each requires its own explicit protocol and approval.

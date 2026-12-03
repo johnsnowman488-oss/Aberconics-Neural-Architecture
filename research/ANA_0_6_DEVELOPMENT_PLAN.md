@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** WP-09 and WP-10-A accepted; WP-10-B task/evidence/ground-truth contracts are next  
+**Status:** WP-09 and WP-10-A accepted; WP-10-B task/evidence/ground-truth contract implementation is under integration and CI acceptance  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
@@ -86,6 +86,42 @@ A later hierarchy comparison must be a separately scoped stage with matched tota
 - At this historical checkpoint WP-09 was only partially implemented. The final WP-09 acceptance record below supersedes this status. CI-11–CI-16 remain future WP-10–WP-15 campaigns.
 
 ### WP-10 — Task, world and dataset contracts
+
+### WP-10-B — Task, permitted-evidence, ground-truth and partition contracts
+
+**Purpose:** turn the accepted WP-10-A canonical world into a strict task-facing input contract while keeping evaluator truth and split metadata outside runtime-visible records.
+
+**Runtime-facing types**
+- `TaskSpec`: versioned family, answer policy, query, optional query time, reasoning-depth bound and evidence-policy identity.
+- `EvidencePacket`: world identity plus only the allow-listed evidence records, facts, events, eligible revision records and the entity closure required by those visible records.
+- `TaskInstance`: opaque task ID, world ID, TaskSpec, permitted EvidencePacket and explicit permitted evidence IDs. It contains no expected answer, answerability status, witness set, split membership, generator state or canonical hidden-world fingerprint.
+- Packet fingerprints depend only on packet-visible records. A hidden fact/entity/revision change must not alter the runtime packet or its fingerprint when permitted evidence is unchanged.
+
+**Evaluator-side types**
+- `GroundTruth`: task ID, one of the five canonical answer states, answer elements, alternative sufficient witness sets and evaluator rationale. It is stored and passed only through evaluator-side paths.
+- `DatasetManifest`: dataset/version plus world IDs and canonical world fingerprints partitioned into development, validation and held-out groups. It is never passed to TaskInstance or EvidencePacket.
+- Dataset validation checks the actual source world's canonical fingerprint against the evaluator-side manifest, rather than exposing that fingerprint through the runtime packet.
+
+**Evidence and revision rules**
+- An explicit evidence-ID allow-list is authoritative. Unknown or duplicate IDs are rejected.
+- Facts/events are included only when their source evidence is allowed. Entities are closed over only from included fact/event references.
+- A revision is included only when its own evidence and its target and replacement records (when applicable) are all present in the permitted packet. This prevents a revision record from disclosing hidden record identities or lineage.
+- Every included evidence record must match the TaskSpec evidence-policy identity.
+- `no_match` is valid only under a declared closed-world policy. Open-world absence is not proof of no match; use `insufficient_evidence` when completeness is not established.
+- `resolved`, `ambiguous` and `conflict` require answer/candidate elements and at least one permitted witness alternative. `no_match` and `insufficient_evidence` carry neither answers nor witnesses.
+
+**WP-10-B acceptance**
+1. C++17 task-contract library builds independently against `ana_world` and is installed with its public header.
+2. Task/evidence packets exclude ground truth, split labels, generator state and hidden canonical-world fingerprints.
+3. Packet fingerprint is invariant to changes confined to hidden world records when permitted evidence is unchanged.
+4. Allow-list validation rejects unknown/duplicate IDs, omitted/altered/extra records, policy mismatches and incorrect entity/revision closure.
+5. Ground-truth validation enforces the five canonical statuses, answer/witness requirements, witness permission and closed-world requirement for `no_match`.
+6. Dataset manifests reject duplicate world membership, unknown worlds and source-world fingerprint drift without disclosing split/fingerprint metadata to runtime.
+7. Hand-authored tests cover resolved, no-match, insufficient, ambiguous, conflict, hidden evidence, revision visibility, split overlap and deterministic fingerprints.
+8. Dedicated CI-11 task-contract job and the applicable full regression/sanitizer/package checks pass; artifacts and exact commit are recorded before WP-10-B is marked accepted.
+
+WP-10-B defines contracts only. It does not implement F1–F4 generators, the independent reference solver, architecture adapters or task-capability campaigns; those remain subsequent WP-10-C/D and WP-11/WP-12 work.
+
 
 **Purpose:** define common C++ interfaces and deterministic generators for controlled synthetic tasks.
 
@@ -322,3 +358,13 @@ The accepted decisions and rationale are specified in `research/ANA_0_6_DESIGN_D
 - CI-11 run `47159557742` passed the independent world-model build and contract tests on commit `c6ba50f8054f6a62570407c58d8650d173b1b164`.
 - Full ANA-0.5 regression run `47160156415` passed CI-01–CI-09 on commit `f6b5cb978361e9d6e9ae26beb6c81032dfe3cfda`. CI-01 full build/CTest passed. CI-09 ASan/UBSan explicitly ran `ANA_World_Model_Contracts`; package verification and inspected artifact `15753321180` (SHA-256 `b96d328f941de9d92d6d0e0c3dda89ad5d3334e664f6aa15bc9c7294661bc802`) include `stage/include/ana_world.hpp` and `stage/lib/libana_world.a`. CI-10 run `47160155846` also passed.
 - WP-10-A is complete. Next is WP-10-B: task/instance/ground-truth separation, permitted-evidence packets and world-level dataset partitions. F1–F4 generators and reference-oracle validation are not yet implemented.
+
+
+## Developmental progression beyond ANA-0.6 — planning boundary
+
+ANA-0.7 (Developmental Experience and Selective Learning) and ANA-0.8 (External Data, Transfer and Generalisation) are planned, separately gated stages. They are not additions to the 0.6 implementation scope.
+
+- ANA-0.7 is entered only after the complete ANA-0.6 exit gate and a separately approved learning/retention protocol. Its planned work covers SOE historical-tail retrieval, HLG selected evidence/context/trajectory integration, experience lifecycle, selective online learning, developmental checkpointing, sequential synthetic curriculum and resource governance.
+- ANA-0.8 is entered only after ANA-0.7 demonstrates reproducible cumulative retention/reuse and after each external dataset passes licence, provenance, task-fit, split, contamination, baseline and resource review.
+- Across both stages, each task first establishes the strongest valid learning-disabled SOE/HLG capability. Neural learning is credited only for measured additional benefit. Predictions are recorded before feedback; evaluator-only ground truth never enters runtime inputs.
+- Architecture version and developmental state version are independently recorded. No separate general-purpose Experience Vault is planned: SOE retains temporal state/tails, HLG organises selected evidence and trajectories, and neural parameters retain learned adaptations.
