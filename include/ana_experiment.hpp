@@ -93,6 +93,7 @@ struct RunResult {
     std::uint64_t serialization_nanoseconds = 0;
     std::uint64_t wall_nanoseconds = 0;
     std::uint64_t process_cpu_nanoseconds = 0;
+    // Process-lifetime RSS high-water mark (not isolated per-run); zero means unavailable.
     std::uint64_t process_peak_rss_bytes = 0;
 };
 
