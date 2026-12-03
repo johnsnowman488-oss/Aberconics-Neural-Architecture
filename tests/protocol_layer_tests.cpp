@@ -70,7 +70,7 @@ int main(int argc,char**argv){
   PredictionRecord missing=p;missing.output_present=false;
   require(evaluator.evaluate(missing,truth).missing_output,"missing output was not explicitly scored");
 
-  const auto root=std::filesystem::temp_directory_path()/"ana-wp11-13-protocol";
+  const auto root=argc>1?std::filesystem::path(argv[1]):std::filesystem::temp_directory_path()/"ana-wp11-13-protocol";
   std::filesystem::remove_all(root);std::filesystem::create_directories(root);
   const auto path=root/"portable-run.json";auto artifact=fixture_artifact();artifact.write(path);
   auto imported=PortableRunArtifact::read(path);
@@ -80,8 +80,8 @@ int main(int argc,char**argv){
   require(std::system(command.c_str())==0,"separate-process artifact import/replay verification failed");
   rejected=false;try{imported.require_replay_identity({"other-source","config-fp","dataset-fp","full_learning_disabled_ana","ana-evaluator-v1"});}catch(const std::invalid_argument&){rejected=true;}
   require(rejected,"replay accepted a source revision mismatch");
-  std::ofstream corrupt(path,std::ios::binary|std::ios::trunc);corrupt<<artifact.canonical_json().substr(0,artifact.canonical_json().size()-12);corrupt.close();
-  rejected=false;try{(void)PortableRunArtifact::read(path);}catch(const std::exception&){rejected=true;}
+  const auto corrupt_path=root/"corrupt.json";std::ofstream corrupt(corrupt_path,std::ios::binary|std::ios::trunc);corrupt<<artifact.canonical_json().substr(0,artifact.canonical_json().size()-12);corrupt.close();
+  rejected=false;try{(void)PortableRunArtifact::read(corrupt_path);}catch(const std::exception&){rejected=true;}
   require(rejected,"truncated artifact was accepted");
   std::cout<<"ANA-0.6 WP-11/12/13 integrated protocol checks passed\n";
   return 0;
