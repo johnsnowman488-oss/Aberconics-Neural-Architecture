@@ -164,8 +164,8 @@ jobs:
             stage/
             build-asan/Testing/Temporary/LastTest.log
 
-  ci-10-semantic-relations:
-    name: CI-10 — semantic relational encoding and matched A/B
+  ci-05x-semantic-relations:
+    name: ANA-0.5.x — semantic relational encoding and projection evidence
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
