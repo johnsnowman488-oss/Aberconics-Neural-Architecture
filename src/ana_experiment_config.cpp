@@ -35,8 +35,6 @@ std::string ExperimentConfig::fingerprint() const {
         hash *= 1099511628211ull;
     };
     add(std::to_string(schema_version));
-    add(run_id);
-    add(output_directory);
     add(task_provider_id);
     add(architecture_condition_id);
     add(evaluator_id);
