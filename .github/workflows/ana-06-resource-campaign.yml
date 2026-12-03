@@ -47,11 +47,23 @@ jobs:
       - name: Capture build environment
         run: |
           { uname -a; cmake --version; c++ --version; } > build/ana-06-environment.txt
-      - name: Run isolated condition/family resource measurement
+      - name: Run isolated condition/family resource measurements
         run: |
           mkdir -p build/ana-06-resource
-          ./build/ana_resource_campaign "${{ matrix.family }}" "${{ matrix.condition }}" "${{ github.event.inputs.scale || 'small' }}" \
-            "build/ana-06-resource/${{ matrix.family }}-${{ matrix.condition }}.csv"
+          CAMPAIGN_SCALE="${{ github.event.inputs.scale || 'small' }}"
+          if [[ "$CAMPAIGN_SCALE" == "full" ]]; then
+            AXES="soe_dimension soe_channels relation_volume path_depth branching distractor_volume sequence_horizon revision_depth concurrent_queries retrieval_frequency temporal_step profile"
+            LEVELS="small full"
+          else
+            AXES="baseline"
+            LEVELS="small"
+          fi
+          for axis in $AXES; do
+            for level in $LEVELS; do
+              output="build/ana-06-resource/${{ matrix.family }}-${{ matrix.condition }}-$axis-$level.csv"
+              ./build/ana_resource_campaign "${{ matrix.family }}" "${{ matrix.condition }}" "$axis" "$level" "$output"
+            done
+          done
       - name: Retain per-cell resource report
         if: always()
         uses: actions/upload-artifact@v4
