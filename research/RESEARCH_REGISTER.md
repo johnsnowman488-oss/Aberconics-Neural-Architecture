@@ -365,3 +365,12 @@ This entry supersedes the immediately preceding ANA-0.6 planning-only status and
 - Full existing ANA-0.5 CI workflow `47148033277` SUCCESS: CI-01–CI-09 plus semantic relational encoding/projection evidence all passed. CI-01 complete build/CTest passed; CI-09 ASan/UBSan included the runner lifecycle test and package install verified the public runner header/library.
 - WP-09 first increment is validated; WP-09 is not complete. CI-11–CI-16, automatic environment metadata, external config loading/schema validation, interruption recovery and broader resource accounting remain to be implemented.
 - PR #8 remains draft/open. ANA-E1, learning-enabled processing and hierarchical SOE remain separately gated.
+
+
+## ANA-0.6 WP-09 accepted and closed — 2026-12-03
+
+- Validation commit: `2b3fc4c378940ad8eac1e362b48a54cca99d2a11` on PR #8; branch remains open/draft and unmerged.
+- WP-09 lifecycle/reproducibility acceptance passed. CI-10 run `47157017598` SUCCESS; artifact `15750614012`, SHA-256 `569bf423e15212c91770ccad155e865698c03f9361088fb8616002d25fd93afa`. Inspected run manifest and separated prediction/evaluation JSONL streams.
+- ANA-0.5 regression run `47157017419` SUCCESS: CI-01–CI-09 plus semantic encoding/projection campaign passed. CI-09 sanitizer, install/package and licence audit passed. Install artifact `15752640347`, SHA-256 `0be385b54dc063ca6ecd6e231356e0ad170a441e1ae62c92ee4edc65971a8719`; public runner header and static library are present.
+- WP-09 includes strict JSON config loading/validation, deterministic config fingerprint checks, source/build metadata capture, cooperative interruption/no-resume policy, failure injection and wall/CPU/RSS resource fields. RSS is process-lifetime peak; use fresh processes for comparable condition peaks.
+- WP-09 is **closed/accepted**. Begin WP-10 shared world/task/dataset contracts. This closes infrastructure only; it does not establish task capability or authorise ANA-E1, neural learning, hierarchical SOE or projector optimisation.
