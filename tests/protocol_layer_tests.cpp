@@ -48,6 +48,12 @@ int main(int argc,char**argv){
   require(rejected,"unequal evidence access was accepted as a matched comparison");
   rejected=false;try{auto learned=registry.at("full_learning_disabled_ana");learned.learning_enabled=true;learned.validate();}catch(const std::invalid_argument&){rejected=true;}
   require(rejected,"learning-enabled condition entered ANA-0.6 registry");
+  rejected=false;try{auto forged=registry.at("full_learning_disabled_ana");forged.compute_budget+=1;MatchedConditionSet bad;bad.add(forged,input);}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"matched set accepted a registered ID with altered budget/provenance");
+  rejected=false;try{auto forged=registry.at("unregistered_condition");MatchedConditionSet bad;bad.add(forged,input);}catch(const std::exception&){rejected=true;}
+  require(rejected,"matched set accepted an unregistered condition");
+  rejected=false;try{auto incomplete=ids;incomplete.pop_back();matched.validate_complete(incomplete);}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"matched set accepted a partial registry as complete");
 
   rejected=false;try{auto invalid=registry.at("full_learning_disabled_ana");invalid.applicability["f5_unknown"]="applicable";invalid.validate();}catch(const std::invalid_argument&){rejected=true;}
   require(rejected,"condition registry accepted an unknown task-family applicability key");
@@ -113,6 +119,11 @@ int main(int argc,char**argv){
   auto f4r=evaluator.evaluate(f4p,f4.instance,f4.ground_truth);
   require(f4r.path_metric.exact&&f4r.temporal_metric.exact&&f4r.revision_metric.exact,
           "F4 combined path/time/revision evidence was not validated");
+  require(f4r.ambiguity_metric.applicable&&f4r.conflict_metric.applicable,
+          "ambiguity/conflict classification metrics were not emitted");
+  const auto component_summary=evaluator.summarize({f4r});
+  require(component_summary.temporal_executions==0&&component_summary.relational_executions==0&&component_summary.neural_executions==0,
+          "component execution diagnostics do not preserve actual per-example flags");
 
   auto timeout=f1p;timeout.timed_out=true;
   const auto timeout_record=evaluator.evaluate(timeout,f1.ground_truth);
@@ -122,6 +133,8 @@ int main(int argc,char**argv){
   const auto paired=evaluator.summarize_paired(paired_left,paired_right);
   require(paired.paired_worlds==2&&paired.mean_exact_match_difference==0.5,
           "paired per-world comparison was not reconstructed");
+  rejected=false;try{auto unpaired=paired_right;unpaired[0].instance_id="different-instance";evaluator.summarize_paired(paired_left,unpaired);}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"paired evaluator silently dropped an unmatched instance");
 
   PredictionRecord missing=p;missing.output_present=false;
   require(evaluator.evaluate(missing,truth).missing_output,"missing output was not explicitly scored");
