@@ -1,7 +1,8 @@
 #include "ana_task_generators.hpp"
 
 #include <iostream>
-#include <stdexcept>
+#include <algorithm>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
