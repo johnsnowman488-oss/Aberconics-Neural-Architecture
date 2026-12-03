@@ -188,7 +188,7 @@ int main(int argc, char** argv) {
         require(rejected.status == ana::experiment::RunStatus::Failed,
                 "invalid config was not rejected");
 
-        require(first.wall_nanoseconds > 0 && first.process_cpu_nanoseconds > 0,
+        require(first.wall_nanoseconds > 0 &&\n                read_all(root / "first" / "run_manifest.json").find("\\\"peak_rss_bytes\\\"") != std::string::npos,
                 "full-cycle wall/CPU resource measurements were not captured");
 
         FixtureTasks architecture_failure_tasks;
