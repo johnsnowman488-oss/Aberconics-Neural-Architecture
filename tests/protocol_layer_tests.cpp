@@ -193,6 +193,11 @@ int main(int argc,char**argv){
   auto typed_imported=PortableRunArtifact::parse(typed.canonical_json());
   require(typed_imported.schema_version==2&&typed_imported.task_instances_jsonl==typed.task_instances_jsonl,
           "typed task payload did not survive sealed artifact import");
+  const auto typed_path=root/"portable-task-run.json";typed.write(typed_path);
+  const auto typed_file=PortableRunArtifact::read(typed_path);
+  require(typed_file.dataset_manifest_json==typed.dataset_manifest_json&&
+          typed_file.evidence_packets_jsonl==typed.evidence_packets_jsonl&&typed_file.ground_truth_jsonl==typed.ground_truth_jsonl,
+          "typed portable run artifact file import changed payloads");
   auto legacy=fixture_artifact();legacy.schema_version=1;legacy.seal();
   auto migrated=PortableRunArtifact::parse(legacy.canonical_json());
   require(migrated.schema_version==2&&migrated.checkpoint_json==legacy.checkpoint_json,
