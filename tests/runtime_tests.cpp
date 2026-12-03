@@ -25,8 +25,10 @@ int main(){try{
  require(result.trace.cycle_id=="cycle-1"&&result.trace.observation_id=="obs-1"&&result.trace.seed==7,"cycle trace identity missing");
  require(result.trace.observation_features.size()==1&&result.trace.temporal_readout.size()==1&&result.trace.neural_input.size()==4&&result.trace.neural_output.size()==2,"cycle trace component values missing");
  require(result.trace.retrieved_fact_ids.size()==1&&result.trace.retrieved_fact_ids[0]=="f1","cycle trace evidence IDs missing");require(result.retrieval_status==ana::relational::RetrievalStatus::Unique,"orchestrator did not preserve unique retrieval status");require(result.trace.relational_query.subject&&*result.trace.relational_query.subject=="entity-a","cycle trace omitted relational query input");
+ require(result.trace.semantic_relations.records.size()==1&&result.trace.semantic_relations.records[0].subject=="entity-a","orchestrator omitted typed semantic relation record");
  auto final_checkpoint=orchestrator.checkpoint();require(final_checkpoint.has_last_trace,"checkpoint omitted last cycle trace");const auto final_bytes=ana::runtime::canonical_checkpoint(final_checkpoint);
  require(final_bytes.find("\"valid_until\":10")!=std::string::npos&&final_bytes.find("\"known_by\"")!=std::string::npos,"canonical checkpoint omitted relation validity/schema");
+ require(final_bytes.find("\"semantic_relations\"")!=std::string::npos&&final_bytes.find("\"evidence_id\":\"evidence-1\"")!=std::string::npos,"canonical checkpoint omitted semantic relation/provenance");
  const auto final_hash=ana::runtime::checkpoint_hash(final_checkpoint);require(final_hash.size()==16&&final_hash==ana::runtime::checkpoint_hash(final_checkpoint),"checkpoint hash is not deterministic or malformed");require(final_bytes.find("\"relational_query\":{\"subject\":\"entity-a\"")!=std::string::npos,"canonical checkpoint omitted relational query trace");
  std::ofstream checkpoint_file("ana_checkpoint.json");require(bool(checkpoint_file),"cannot open checkpoint artifact");checkpoint_file<<final_bytes<<"\n";checkpoint_file.flush();require(bool(checkpoint_file),"checkpoint artifact write failed");
  std::ofstream hash_file("ana_checkpoint.hash");require(bool(hash_file),"cannot open checkpoint hash artifact");hash_file<<final_hash<<"\n";hash_file.flush();require(bool(hash_file),"checkpoint hash artifact write failed");
@@ -50,6 +52,5 @@ int main(){try{
  require(failed,"expected downstream failure not raised");require(memory.state().time==before.state.time&&memory.state().u==before.state.u&&memory.state().chi==before.state.chi,"failed cycle did not roll back temporal state");
  const auto failed_checkpoint=failing.checkpoint();require(failed_checkpoint.has_last_trace&&!failed_checkpoint.last_trace.error.empty(),"failed cycle diagnostic trace missing");require(ana::runtime::canonical_checkpoint(failed_checkpoint).find("deliberate downstream failure")!=std::string::npos,"canonical checkpoint omitted failure diagnostic");
  std::ofstream failed_file("ana_failed_checkpoint.json");require(bool(failed_file),"cannot open failed checkpoint artifact");failed_file<<ana::runtime::canonical_checkpoint(failed_checkpoint)<<"\n";failed_file.flush();require(bool(failed_file),"failed checkpoint artifact write failed");
-
  std::cout<<"ANA runtime contracts passed\n";return 0;
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
