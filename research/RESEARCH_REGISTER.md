@@ -344,3 +344,15 @@ No scientific capability claim is promoted by this planning record.
 - Answer statuses: resolved, no_match, insufficient_evidence, ambiguous, conflict. Open/closed-world policy is declared per task.
 - Artifact contract: versioned JSON manifests, append-safe JSONL, SHA-256 integrity; FNV-1a remains a non-cryptographic reproducibility fingerprint. Runtime and evaluator-only records remain separate.
 - WP-09 implementation begins on PR #8. Initial deliverable is a C++17 embedded runner lifecycle, validated config, injected interfaces, run manifest and recoverable per-example artifacts. No task capability campaign is authorised.
+
+
+## ANA-0.6 current implementation evidence — 2026-12-03
+
+This entry supersedes the immediately preceding ANA-0.6 planning-only status and earlier ANA-0.5 semantic-input descriptions where they conflict.
+
+- PR #9 semantic-aware relation pathway is merged to main at `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`.
+- PR #8 design decisions are accepted in `research/ANA_0_6_DESIGN_DECISIONS.md`. The sole neural pathway in ANA-0.6 is semantic-aware: fixed semantic projection + typed relation sidecar + unchanged numeric observation/temporal features. No count-only neural variant or comparison.
+- Initial partition allocation is 32/16/16 world-level development/validation/held-out for infrastructure validation only. E1 sample-size/power policy remains open.
+- WP-09 first implementation increment is on `docs/ana-0-6-planning-ledger`, head `63955cb77053c18502708446dfe2140f7c8be326`.
+- CI-10 run `47147134151` SUCCESS. The runner lifecycle test, deterministic repeat records, partial-output failure handling and standalone smoke passed. Artifact `15746811899` is retained with SHA-256 `8f5e752c6daa2d44488b6f8af06b64c4ecad5cb19be7873ffa17f5cf3ac82d94`.
+- WP-09 remains in progress pending complete regression/sanitizer/package validation and remaining lifecycle acceptance. This CI result validates the runner smoke fixture only; it is not task capability evidence.
