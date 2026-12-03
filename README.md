@@ -44,6 +44,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 - [ANA-0.3 architecture specification](research/ANA_0_3_ARCHITECTURE_SPECIFICATION.md)
 - [ANA-0.5 integration plan and evidence](research/ANA_0_5_INTEGRATION_PLAN.md)
 - [ANA-0.6 accepted design decisions](research/ANA_0_6_DESIGN_DECISIONS.md)
+- [ANA-0.6 shared world model contracts (WP-10-A)](research/ANA_0_6_WORLD_MODEL_CONTRACTS.md)
 - [ANA-0.6 development plan and acceptance ledger](research/ANA_0_6_DEVELOPMENT_PLAN.md)
 - [ANA-0.6 synthetic task specification](research/ANA_0_6_SYNTHETIC_TASK_SPEC.md)
 - [Research register](research/RESEARCH_REGISTER.md)
