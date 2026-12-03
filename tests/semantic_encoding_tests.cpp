@@ -134,6 +134,11 @@ int main() {
                << projection_a.token_count << "," << projection_a.collision_count << ",0,"
                << a.records[0].subject << "," << a.records[0].predicate << ","
                << a.records[0].object << "," << frozen.process(input_a).representation[0] << "\n";
+        report << "B_semantic_sidecar_alternative_graph,2," << b.records.size() << "," << b.overflow << ","
+               << projection_b.token_count << "," << projection_b.collision_count << ","
+               << std::sqrt(projection_distance_squared) << ","
+               << b.records[0].subject << "," << b.records[0].predicate << ","
+               << b.records[0].object << "," << frozen.process(input_b).representation[0] << "\n";
         report << "C_semantic_aware_projection,2," << a.records.size() << "," << a.overflow << ","
                << projection_a.token_count << "," << projection_a.collision_count << ",0,"
                << a.records[0].subject << "," << a.records[0].predicate << ","
