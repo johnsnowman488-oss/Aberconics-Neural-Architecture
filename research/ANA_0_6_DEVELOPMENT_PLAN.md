@@ -75,6 +75,14 @@ A later hierarchy comparison must be a separately scoped stage with matched tota
 - Resource timing separates generation, setup, inference, evaluation and serialization.
 - A tiny end-to-end fixture can run without external data or Python.
 
+
+**Implementation checkpoint — 2026-12-03 (first increment only):**
+- Added `include/ana_experiment.hpp` and `src/ana_experiment.cpp` with versioned config validation, explicit lifecycle status, injected `TaskProvider`, `ArchitectureAdapter`, `Evaluator` and `ArtifactSink` contracts, and a JSONL file sink.
+- Added `apps/ana_experiment_smoke.cpp` and `tests/experiment_runner_tests.cpp`; tests cover deterministic repeat output, invalid configuration, early provider exhaustion, unexpected extra records and retention of completed partial records.
+- Run manifest records source/build/config/dataset identifiers and separate generation, setup, inference, evaluation and serialization timings. Runtime predictions and evaluator records are separate JSONL streams.
+- Dedicated CI-10 run `47147134151` passed on branch head `63955cb77053c18502708446dfe2140f7c8be326`; CTest lifecycle test passed, standalone smoke returned `run_status=completed examples=1`, and artifact `15746811899` (`ana-06-wp09-runner-smoke`) was uploaded with SHA-256 `8f5e752c6daa2d44488b6f8af06b64c4ecad5cb19be7873ffa17f5cf3ac82d94`.
+- This is a successful WP-09 first increment, not completion of WP-09. Source/build metadata injection, richer config loading/schema validation, interruption recovery semantics, broader failure injection and full-run resource instrumentation remain to be completed. The full regression/sanitizer/package workflows are still pending at this checkpoint.
+
 ### WP-10 — Task, world and dataset contracts
 
 **Purpose:** define common C++ interfaces and deterministic generators for controlled synthetic tasks.
