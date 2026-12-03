@@ -16,3 +16,15 @@ Claims are atomic and tied to specific evidence. A claim may be narrowed, reject
 ## Claim discipline
 
 Do not promote a claim from NOT_TESTED based solely on a successful build, unit test, synthetic example, or one seed. Link every status change to protocol, run, artifact and independent replication where applicable.
+
+
+## Semantic projection claim boundary — 2026-12-03
+
+| Claim | Evidence currently available | Status |
+|---|---|---|
+| Typed relation contents can be deterministically projected into a bounded neural feature vector | ANA-SRP-01 implementation and projection invariance/sensitivity tests; CI pending | PENDING_VALIDATION |
+| Fixed semantic-aware MLP output responds to changed relation content under matched numeric input | Equal-count synthetic graph pair; same fixed parameters; CI pending | PENDING_VALIDATION |
+| ANA understands the meaning of the projected relations or performs correct relational reasoning | No held-out task evaluation or semantic correctness measure | NOT_TESTED |
+| Semantic projection improves task accuracy, retention, prediction or generalisation | No task-facing experiment | NOT_TESTED |
+
+A projection-induced output difference is an information-flow/sensitivity result only. It must not be promoted to a reasoning or learning claim.
