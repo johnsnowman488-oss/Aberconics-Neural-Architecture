@@ -15,15 +15,15 @@ The SOE channels are multiple exponential timescales within one flat memory bank
 
 ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf). These results establish bounded engineering contracts, not task accuracy, learning, prediction, generalisation or architecture superiority.
 
-**ANA-0.6 WP-09 is complete; WP-10-A shared typed world records and validation are implemented and CI-validated on PR #8. WP-10-B task/evidence/ground-truth separation is next.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
+**ANA-0.6 WP-09 and WP-10-A are accepted; WP-10-B task/evidence/ground-truth contracts are integrated and awaiting dedicated CI acceptance on PR #8.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
 
 ## Current priorities
 
-1. Implement the WP-09 embedded experiment runner and its lifecycle/artifact contracts.
-2. Implement shared WP-10 world/task contracts and deterministic generators.
-3. Validate the independent WP-12 ground-truth engine before architecture comparisons.
-4. Add named conditions, portable artifacts, resource campaigns and CI-10–CI-16.
-5. Seek separate approval for any confirmatory ANA-E1 campaign; 0.6 completion does not automatically authorise it.
+1. Complete WP-10-B task, permitted-evidence, ground-truth and world-partition contract acceptance.
+2. Implement WP-10-C F1–F3 generators and independent oracle checks; implement WP-10-D F4 only after those pass.
+3. Complete WP-11–WP-15: matched conditions, independent evaluation, portable replay, resource campaigns and CI-10–CI-16.
+4. Preserve the strongest learning-disabled SOE/HLG result for every task before attributing value to neural learning.
+5. Keep ANA-0.7 developmental learning and ANA-0.8 external datasets separately gated; neither is authorised by 0.6 completion.
 
 ## Research principles
 
@@ -71,3 +71,10 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 - [Relational Grassmannian / HLG research](https://github.com/johnsnowman488-oss/relational-grassmannian-research)
 
 HLG-derived relation semantics are reused within the GPL-3.0 scope and attribution recorded in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the component-reuse ledger. ANA does not import the HLG Python experiment runner.
+
+
+## Planned progression after ANA-0.6
+
+- **ANA-0.7 — Developmental Experience and Selective Learning:** a persistent learner accumulates and reuses experience across successive synthetic tasks. SOE retains temporal state and selected historical tails; HLG organises selected neural evidence, context and trajectories; neural updates are selective and feedback-governed. Developmental checkpoints preserve weights, optimiser state, SOE/HLG experience and provenance independently of architecture version.
+- **ANA-0.8 — External Data, Transfer and Generalisation:** after cumulative synthetic retention is reproducible, introduce reviewed external datasets and test transfer, generalisation, forgetting and resource cost. Each dataset requires licence, provenance, split, contamination and baseline review.
+- These are planned, entry-gated stages, not part of ANA-0.6. The 0.6 flat-SOE and learning-disabled freeze is unchanged. No separate general-purpose Experience Vault is planned.
