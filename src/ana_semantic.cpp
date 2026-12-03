@@ -179,7 +179,13 @@ SemanticProjection SemanticFeatureProjector::project(const SemanticRelationBatch
 
     long double event_sum = 0.0L, observed_sum = 0.0L, valid_until_sum = 0.0L;
     long double active_count = 0.0L, valid_count = 0.0L, supersedes_count = 0.0L, context_count = 0.0L;
-    for (const auto& r : batch.records) {
+    std::vector<const SemanticRelationRecord*> canonical_records;
+    canonical_records.reserve(batch.records.size());
+    for (const auto& record : batch.records) canonical_records.push_back(&record);
+    std::sort(canonical_records.begin(), canonical_records.end(),
+              [](const auto* a, const auto* b) { return a->fact_id < b->fact_id; });
+    for (const auto* record : canonical_records) {
+        const auto& r = *record;
         if (!std::isfinite(r.event_time) || !std::isfinite(r.observed_time) ||
             (r.valid_until_available && !std::isfinite(r.valid_until)))
             throw std::invalid_argument("semantic relation contains non-finite temporal metadata");
