@@ -29,3 +29,9 @@ jobs:
         run: cmake --build build --target ana_protocol_layer_tests --parallel 2
       - name: Run registry, matched-input, evaluator, metric and portable artifact checks
         run: ctest --test-dir build -R ANA_Protocol_WP11_WP12_WP13 --output-on-failure
+      - name: Retain portable run artifact for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-06-wp11-13-portable-run
+          path: build/protocol-test-output/portable-run.json
+          if-no-files-found: error
