@@ -397,3 +397,8 @@ This entry supersedes the immediately preceding ANA-0.6 planning-only status and
 - ANA-0.8 is planned for external datasets and transfer/generalisation. It is gated on reproducible 0.7 cumulative-retention evidence and per-dataset licence, provenance, split, contamination, baseline and resource review.
 - These roadmap entries do not authorise ANA-E1, online learning or external benchmark use. Each requires its own explicit protocol and approval.
 - WP-10-C is now the active next increment: implement deterministic F1 relational, F2 temporal and F3 revision generators, validate them against hand-authored and exhaustive small-world oracle fixtures, and preserve world-level split isolation. F4 remains gated on F1–F3 acceptance.
+
+ 
+## WP-10-C implementation checkpoint — 2026-12-03
+
+Implementation commit `ae983cf032b383df2680747fde558da29e5cc1e3` adds the C++17 F1 relational, F2 temporal and F3 revision generators and independent reference routines. F3 covers replace, correct, retract and reinstate scenarios; retraction is a closed-world no-match task. Tests include deterministic 256-seed sweeps per family, exhaustive 64-world F1 graph subsets, 24 F2 interval-boundary combinations, revision chains of depths 1–4, witness checks and world-level split isolation. Dedicated CI-11 generator run `47183523688` is pending; this is an implementation checkpoint, not acceptance. F4 remains gated.
