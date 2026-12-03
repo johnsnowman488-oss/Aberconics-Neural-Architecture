@@ -153,6 +153,23 @@ int main(int argc,char**argv){
   const auto corrupt_path=root/"corrupt.json";std::ofstream corrupt(corrupt_path,std::ios::binary|std::ios::trunc);corrupt<<artifact.canonical_json().substr(0,artifact.canonical_json().size()-12);corrupt.close();
   rejected=false;try{(void)PortableRunArtifact::read(corrupt_path);}catch(const std::exception&){rejected=true;}
   require(rejected,"truncated artifact was accepted");
+
+  ana::task::DatasetManifest manifest;manifest.id="protocol-dataset";manifest.dataset_version="0.6";
+  manifest.development.push_back({f1.source_world.id(),f1.source_world.fingerprint()});
+  auto typed=fixture_artifact();
+  typed.dataset_manifest_json=ana::portable::export_dataset_manifest(manifest);
+  typed.task_instances_jsonl=ana::portable::export_task_instance(f1.instance)+"\n";
+  typed.evidence_packets_jsonl=ana::portable::export_evidence_packet(f1.instance.permitted_input)+"\n";
+  typed.ground_truth_jsonl=ana::portable::export_ground_truth(f1.ground_truth)+"\n";
+  typed.seal();
+  auto typed_imported=PortableRunArtifact::parse(typed.canonical_json());
+  require(typed_imported.schema_version==2&&typed_imported.task_instances_jsonl==typed.task_instances_jsonl,
+          "typed task payload did not survive sealed artifact import");
+  auto legacy=fixture_artifact();legacy.schema_version=1;legacy.seal();
+  auto migrated=PortableRunArtifact::parse(legacy.canonical_json());
+  require(migrated.schema_version==2&&migrated.checkpoint_json==legacy.checkpoint_json,
+          "legacy v1 artifact did not migrate to v2");
+
   std::cout<<"ANA-0.6 WP-11/12/13 integrated protocol checks passed\n";
   return 0;
  }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}
