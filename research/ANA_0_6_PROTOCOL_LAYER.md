@@ -23,7 +23,7 @@ The semantic projection is a deterministic representation of the same permitted 
 
 IndependentEvaluator is a separate protocol module and has no dependency on the ANA runtime/orchestrator. It compares structured answer slots and status against evaluator-only GroundTruth, and scores alternative acceptable witness sets by the best-supported alternative.
 
-Version-1 per-example records retain:
+Version-2 per-example records retain:
 - exact answer/status match;
 - answer-element coverage with explicit required/covered element counts;
 - supporting-witness recall with explicit required/recalled witness counts;
@@ -59,7 +59,7 @@ The CI fixture verifies canonical export/import, corruption/truncation rejection
 
 **Final WP-13 implementation increment:**
 - Portable run artifacts use schema v2 and retain typed JSON payloads for DatasetManifest, TaskInstance, EvidencePacket and GroundTruth, alongside prediction/evaluation/trace JSONL and the runtime checkpoint.
-- The typed codecs are C++17 and dependency-free. They reject duplicate/unknown/missing fields, invalid enums and integer types, duplicate/global record IDs, invalid typed references, hidden/dangling evidence, entity-closure violations, invalid intervals, supersession cycles, malformed revision operations, invalid replacement lineage, split overlap, task/evidence-policy mismatch and invalid ground-truth witnesses.
+- The typed codecs are C++17 and dependency-free; DatasetManifest, EvidencePacket, TaskInstance and GroundTruth payloads each carry an explicit codec schema version. They reject duplicate/unknown/missing fields, invalid enums and integer types, duplicate/global record IDs, invalid typed references, hidden/dangling evidence, entity-closure violations, invalid intervals, supersession cycles, malformed revision operations, invalid replacement lineage, split overlap, task/evidence-policy mismatch and invalid ground-truth witnesses.
 - The v2 artifact importer verifies SHA-256 integrity, binds the typed manifest fingerprint to run identity, checks task/packet/truth counts and identities, and validates each typed record before returning the artifact.
 - Schema-v1 run artifacts are integrity-verified using their original canonical representation, then migrated in memory to v2 and resealed.
 - Runtime checkpoints now carry schema version 1. The importer reconstructs temporal configuration/kernel/state, relational schema/facts/activation, neural parameter identity, processing clock and the complete last CycleTrace including semantic relation/projection diagnostics. It then invokes the orchestrator runtime restore API; restore retains the runtime's transactional validation/rollback behavior.
@@ -82,9 +82,9 @@ This protocol layer validates fair comparison and evidence custody. It does not 
 ## Final WP-11/WP-12/WP-13 implementation checkpoint — 2026-12-03
 
 - Continuation branch: `ana-0.6/wp-11-12-13-final-contracts`.
-- Implementation head: `e41511c67943575255c84d5b002e9e043f691f60`.
+- Implementation code-freeze candidate: `4d95d295a3d9a816014a13ce90e97b1c6aedb783`.
 - WP-11 registry membership and exact declaration matching are enforced by the matched-set contract.
 - WP-12 family-specific evidence metrics, status classification, timeout/missing-output handling, paired per-world uncertainty and component diagnostics are implemented.
-- WP-13 typed portable dataset/task/evidence/ground-truth codecs, v2 artifact payloads, v1 artifact migration, checkpoint schema import and actual runtime restore are implemented with focused tests.
+- WP-13 typed portable dataset/task/evidence/ground-truth codecs, v2 artifact payloads, v1 artifact migration, checkpoint schema import and actual runtime restore are implemented with focused tests. Typed task artifacts are retained as a separate CI artifact for inspection.
 - **No CI campaign has been run on this final implementation head.** The earlier CI-13/14/15 and regression results cited above validate only the first protocol increment on commit `6285fc385abd40d8492b224c816059ea2a40cebf`; they do not validate this final increment.
 - WP-11/12/13 are implementation-complete but not CI-accepted. Freeze this head, then run the dedicated protocol tests and the full build/CTest, sanitizer, install/package/licence and applicable WP-09/WP-10 regression campaigns before marking acceptance.
