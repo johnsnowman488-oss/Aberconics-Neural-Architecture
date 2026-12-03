@@ -38,7 +38,7 @@ std::string json_quote(const std::string& value) {
 void require_nonempty(const std::string& value, const char* field) {
     if(value.empty()) throw std::invalid_argument(std::string("experiment config missing ")+field);
 }
-std::uint64_t peak_rss_bytes() {
+std::uint64_t process_peak_rss_bytes() {
 #if defined(__unix__) || defined(__APPLE__)
     rusage usage{};
     if(getrusage(RUSAGE_SELF,&usage)!=0) return 0;
@@ -83,7 +83,7 @@ void write_manifest(const std::filesystem::path& path, const ExperimentConfig& c
             << "  \"serialization_nanoseconds\": " << r.serialization_nanoseconds << ",\n"
             << "  \"wall_nanoseconds\": " << r.wall_nanoseconds << ",\n"
             << "  \"process_cpu_nanoseconds\": " << r.process_cpu_nanoseconds << ",\n"
-            << "  \"peak_rss_bytes\": " << r.peak_rss_bytes << ",\n"
+            << "  \"process_peak_rss_bytes\": " << r.process_peak_rss_bytes << ",\n"
             << "  \"error\": " << json_quote(r.error) << "\n}\n";
         out.flush(); if(!out) throw std::runtime_error("failed writing run manifest");
     }
@@ -147,7 +147,7 @@ RunResult ExperimentRunner::run(const ExperimentConfig& c,const RunContext& x,Ta
         const auto cpu_end=std::clock();
         if(cpu_start!=static_cast<std::clock_t>(-1)&&cpu_end!=static_cast<std::clock_t>(-1))
             r.process_cpu_nanoseconds=static_cast<std::uint64_t>((static_cast<double>(cpu_end-cpu_start)/CLOCKS_PER_SEC)*1e9);
-        r.peak_rss_bytes=peak_rss_bytes();
+        r.process_peak_rss_bytes=process_peak_rss_bytes();
     };
     try {
         const auto setup=Clock::now(); c.validate();
