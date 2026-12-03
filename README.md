@@ -15,14 +15,14 @@ The SOE channels are multiple exponential timescales within one flat memory bank
 
 ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf). These results establish bounded engineering contracts, not task accuracy, learning, prediction, generalisation or architecture superiority.
 
-**ANA-0.6 is in planning and design review; implementation has not started.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
+**ANA-0.6 design decisions are accepted and WP-09 implementation has begun on PR #8.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
 
 ## Current priorities
 
-1. Finalise the ANA-0.6 development and synthetic-task specifications.
-2. Review interfaces, acceptance criteria, CI campaigns, resource controls and the 0.6 entry/exit gates.
-3. Only after design approval, implement the experiment infrastructure in staged C++ work packages.
-4. Validate task generators and ground truth independently before drawing architecture conclusions.
+1. Implement the WP-09 embedded experiment runner and its lifecycle/artifact contracts.
+2. Implement shared WP-10 world/task contracts and deterministic generators.
+3. Validate the independent WP-12 ground-truth engine before architecture comparisons.
+4. Add named conditions, portable artifacts, resource campaigns and CI-10–CI-16.
 5. Seek separate approval for any confirmatory ANA-E1 campaign; 0.6 completion does not automatically authorise it.
 
 ## Research principles
@@ -59,7 +59,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 |---|---|---|
 | ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
 | ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
-| ANA-0.6 | **Planning / design review** | Experiment infrastructure and controlled synthetic-task framework; no implementation or E1 authorisation yet |
+| ANA-0.6 | **Implementation started (WP-09)** | Accepted design; embedded C++ runner first; no E1 authorisation |
 | ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
 | Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 
