@@ -50,7 +50,7 @@ int main(int argc,char**argv){
   require(rejected,"learning-enabled condition entered ANA-0.6 registry");
   rejected=false;try{auto forged=registry.at("full_learning_disabled_ana");forged.compute_budget+=1;MatchedConditionSet bad;bad.add(forged,input);}catch(const std::invalid_argument&){rejected=true;}
   require(rejected,"matched set accepted a registered ID with altered budget/provenance");
-  rejected=false;try{auto forged=registry.at("unregistered_condition");MatchedConditionSet bad;bad.add(forged,input);}catch(const std::exception&){rejected=true;}
+  rejected=false;try{auto forged=registry.at("full_learning_disabled_ana");forged.id="unregistered_condition";MatchedConditionSet bad;bad.add(forged,input);}catch(const std::invalid_argument&){rejected=true;}
   require(rejected,"matched set accepted an unregistered condition");
   rejected=false;try{auto incomplete=ids;incomplete.pop_back();matched.validate_complete(incomplete);}catch(const std::invalid_argument&){rejected=true;}
   require(rejected,"matched set accepted a partial registry as complete");
