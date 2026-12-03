@@ -1,6 +1,6 @@
 # ANA-0.6 Synthetic Task Specification
 
-**Status:** Proposed design; requires review before implementation  
+**Status:** Accepted implementation contract; see [ANA-0.6 Design Decisions](ANA_0_6_DESIGN_DECISIONS.md)  
 **Parent:** [ANA-0.6 Development Plan](ANA_0_6_DEVELOPMENT_PLAN.md)  
 **Execution language:** C++17; deterministic generation and evaluation
 
@@ -345,7 +345,7 @@ The synthetic task suite must support the following no-learning reference condit
 - neural + relational;
 - full learning-disabled ANA.
 
-The task protocol must explicitly define the input adapter for each condition. In particular, the ANA-0.5 neural input includes observation features, temporal readout and a bounded relation-count summary; that summary is not a semantic relation encoder. Therefore, 0.6 must not claim that the frozen MLP understands typed relation contents unless a separate typed context encoding is designed, implemented and validated.
+The task protocol must explicitly define the input adapter for each condition. In particular, the ANA-0.5 neural input includes observation features, temporal readout and a bounded relation-count summary; that summary is not a semantic relation encoder. Therefore, all 0.6 conditions that include neural processing use the merged semantic-aware pathway: the declared numerical observation/temporal input plus the typed semantic relation sidecar and deterministic fixed semantic projection. There is no count-only neural variant or count-only-versus-semantic comparison campaign. This pathway provides semantic content to a fixed processor; it does not establish learned semantic understanding, path discovery or task capability. The relational Store remains authoritative and receives no inferred neural facts.
 
 A relational-only rule engine may be the natural structured execution floor for F1/F3/F4. SOE-only may be meaningful for delayed temporal association only when the input representation and memory readout can carry the relevant information. Neural-only results must state exactly what input is available. Do not force every condition onto every task simply to fill a table.
 
