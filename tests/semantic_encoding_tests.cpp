@@ -73,13 +73,68 @@ int main() {
         require(frozen.process(input_a).representation == frozen.process(input_b).representation,
                 "frozen count-only MLP unexpectedly consumed typed semantic sidecar");
 
+        neural::SemanticFeatureProjector projector(128);
+        const auto projection_a = projector.project(a);
+        const auto projection_b = projector.project(b);
+        require(projection_a.values.size() == 128 && projection_b.values.size() == 128,
+                "semantic projection dimension mismatch");
+        require(projection_a.values != projection_b.values,
+                "semantic projection failed to distinguish equal-count relation graphs");
+        auto input_order_reversed = input_a;
+        std::reverse(input_order_reversed.semantic_relations.records.begin(),
+                     input_order_reversed.semantic_relations.records.end());
+        const auto projection_reordered = projector.project(input_order_reversed.semantic_relations);
+        require(projection_a.values == projection_reordered.values,
+                "semantic projection depends on record ordering");
+        auto temporal_variant = a;
+        temporal_variant.records[0].event_time += 0.5;
+        require(projector.project(temporal_variant).values != projection_a.values,
+                "semantic projection ignored event-time changes");
+
+        neural::SemanticAwareResidualMlpParameters semantic_parameters;
+        semantic_parameters.numeric = p;
+        semantic_parameters.numeric.version = "fixed-semantic-ab-v1";
+        semantic_parameters.semantic_dim = 128;
+        semantic_parameters.semantic_w1.resize(128);
+        for (std::size_t i = 0; i < 128; ++i)
+            semantic_parameters.semantic_w1[i] = std::sin(static_cast<double>(i + 1) * 0.31);
+        semantic_parameters.semantic_residual_projection.assign(128, 0.0);
+        neural::SemanticAwareResidualMlp semantic_mlp(semantic_parameters);
+        input_a.semantic_projection = projection_a;
+        input_b.semantic_projection = projection_b;
+        const auto semantic_output_a = semantic_mlp.process(input_a);
+        const auto semantic_output_b = semantic_mlp.process(input_b);
+        require(semantic_output_a.representation != semantic_output_b.representation,
+                "semantic-aware MLP output did not respond to changed relation semantics");
+        require(semantic_output_a.parameter_version.find("semantic-aware-fixed-projection-v1") != std::string::npos,
+                "semantic-aware parameter version does not identify the projection");
+        bool missing_projection_rejected = false;
+        try { semantic_mlp.process(count_only); }
+        catch (const std::invalid_argument&) { missing_projection_rejected = true; }
+        require(missing_projection_rejected, "semantic-aware MLP accepted a missing projection");
+
+        double projection_distance_squared = 0.0;
+        for (std::size_t i = 0; i < projection_a.values.size(); ++i) {
+            const double d = projection_a.values[i] - projection_b.values[i];
+            projection_distance_squared += d * d;
+        }
         std::ofstream report("ana_semantic_encoding_ab.csv");
         require(bool(report), "cannot open semantic A/B report");
-        report << "variant,retrieved_count,encoded_count,overflow,first_subject,first_predicate,first_object,mlp_output\n";
-        report << "A_count_summary,2,0,0,,,," << frozen.process(neural::NeuralInput{{2.0,2.0},{1,1},{}}).representation[0] << "\n";
-        report << "B_semantic_sidecar,2," << a.records.size() << "," << a.overflow << ","
+        report << "variant,retrieved_count,encoded_count,overflow,projection_tokens,projection_collisions,projection_distance_from_A,first_subject,first_predicate,first_object,mlp_output\n";
+        report << "A_count_summary,2,0,0,0,0,0,,,," << frozen.process(count_only).representation[0] << "\n";
+        report << "B_semantic_sidecar_count_only,2," << a.records.size() << "," << a.overflow << ","
+               << projection_a.token_count << "," << projection_a.collision_count << ",0,"
                << a.records[0].subject << "," << a.records[0].predicate << ","
                << a.records[0].object << "," << frozen.process(input_a).representation[0] << "\n";
+        report << "C_semantic_aware_projection,2," << a.records.size() << "," << a.overflow << ","
+               << projection_a.token_count << "," << projection_a.collision_count << ",0,"
+               << a.records[0].subject << "," << a.records[0].predicate << ","
+               << a.records[0].object << "," << semantic_output_a.representation[0] << "\n";
+        report << "C_semantic_aware_alternative_graph,2," << b.records.size() << "," << b.overflow << ","
+               << projection_b.token_count << "," << projection_b.collision_count << ","
+               << std::sqrt(projection_distance_squared) << ","
+               << b.records[0].subject << "," << b.records[0].predicate << ","
+               << b.records[0].object << "," << semantic_output_b.representation[0] << "\n";
         report.flush();
         require(bool(report), "semantic A/B report write failed");
         std::cout << "Semantic relational encoding contracts passed\n";
