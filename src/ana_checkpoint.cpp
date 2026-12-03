@@ -6,6 +6,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <map>
+#include <set>
 #include <variant>
 #include <vector>
 #include <cmath>
@@ -117,7 +118,12 @@ ana::runtime::CycleTrace cycle_trace(const CheckpointJson&j){
 }
 }
 LearningDisabledOrchestrator::Checkpoint parse_checkpoint_json(const std::string&json){
- const auto root=CheckpointJsonParser(json).parse();LearningDisabledOrchestrator::Checkpoint cp;
+ const auto root=CheckpointJsonParser(json).parse();
+ const auto& fields=root.object();const bool legacy=!fields.count("schema_version");
+ const std::set<std::string> allowed={"schema_version","temporal","relational_schema","relation_count","relations","neural_parameter_version","last_processing_time","has_last_trace","last_trace"};
+ if(fields.size()!=(legacy?allowed.size()-1:allowed.size()))throw std::invalid_argument("checkpoint has missing or unknown top-level fields");
+ for(const auto&field:fields)if(!allowed.count(field.first))throw std::invalid_argument("unknown checkpoint field: "+field.first);
+ if(!legacy&&root.at("schema_version").uint()!=1)throw std::invalid_argument("unsupported checkpoint schema version");
  const auto&t=root.at("temporal");auto&ts=cp.temporal;
  const auto dim=t.at("dimension").uint(),channels=t.at("channels").uint();if(dim>std::numeric_limits<std::size_t>::max()||channels>std::numeric_limits<std::size_t>::max())throw std::invalid_argument("checkpoint dimensions overflow");
  ts.config.dimension=static_cast<std::size_t>(dim);ts.config.channels=static_cast<std::size_t>(channels);ts.config.dt=t.at("dt").number();ts.config.leak=t.at("leak").number();auto mode=t.at("mode").uint();if(mode>1)throw std::invalid_argument("checkpoint temporal mode invalid");ts.config.mode=static_cast<ana::Mode>(mode);
