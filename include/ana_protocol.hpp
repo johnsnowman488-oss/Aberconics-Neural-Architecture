@@ -83,7 +83,8 @@ struct EvaluationRecord {
     bool status_matches=false;
     double answer_coverage=0.0;
     double witness_recall=0.0;
-    std::size_t false_witness_count=0;\n    std::size_t predicted_witness_count=0;
+    std::size_t false_witness_count=0;
+    std::size_t predicted_witness_count=0;
     std::size_t required_answer_count=0, covered_answer_count=0;
     std::size_t required_witness_count=0, recalled_witness_count=0;
     bool witness_metric_applicable=false;
