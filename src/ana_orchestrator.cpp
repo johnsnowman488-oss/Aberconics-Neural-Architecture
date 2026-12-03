@@ -3,6 +3,17 @@
 #include <stdexcept>
 #include <utility>
 namespace ana::runtime {
+namespace {
+const char* retrieval_name(relational::RetrievalStatus status) {
+ switch (status) {
+ case relational::RetrievalStatus::NoResult: return "NoResult";
+ case relational::RetrievalStatus::Unique: return "Unique";
+ case relational::RetrievalStatus::Ambiguous: return "Ambiguous";
+ case relational::RetrievalStatus::Conflict: return "Conflict";
+ }
+ return "Unknown";
+}
+}
 LearningDisabledOrchestrator::LearningDisabledOrchestrator(temporal::TemporalProcessor&t,relational::Store&r,const neural::NeuralProcessor&n,std::size_t d):temporal_(t),relations_(r),neural_(n),feature_dimension_(d){
  if(!d||temporal_.state().u.size()!=d)throw Error(ErrorCode::InvalidDimension,"orchestrator feature and temporal dimensions must match");
  if(neural_.input_dimension()!=2*d+2)throw Error(ErrorCode::InvalidDimension,"neural input dimension must equal 2*feature_dimension+2");
@@ -20,6 +31,12 @@ CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const
   const auto stats=options.use_relational?relations_.Inspect():relational::StoreStats{};
   trace.retrieval_status=retrieval.status;trace.relational_conflicts=retrieval.conflicts;
   for(const auto& fact:facts)trace.retrieved_fact_ids.push_back(fact.id);
+  neural::SemanticRelationBatch semantic_batch;
+  if(options.use_relational) {
+   neural::SemanticRelationEncoder encoder;
+   semantic_batch=encoder.encode(relations_.snapshot(),facts,retrieval_name(retrieval.status),retrieval.conflicts);
+  }
+  trace.semantic_relations=semantic_batch;
   if(retrieval.status==relational::RetrievalStatus::Conflict)throw Error(ErrorCode::ComponentFailure,"relational functional-predicate conflict");
   neural::NeuralOutput output;
   if(options.use_neural){
@@ -27,8 +44,19 @@ CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const
    input.values.insert(input.values.end(),o.features.begin(),o.features.end());
    if(options.use_temporal)input.values.insert(input.values.end(),temporal_.readout().begin(),temporal_.readout().end());
    else input.values.insert(input.values.end(),feature_dimension_,0.0);
+   // Retain the legacy count summary as a matched baseline/diagnostic channel.
    input.values.push_back(static_cast<double>(facts.size()));input.values.push_back(static_cast<double>(stats.active_count));
-   input.available.assign(input.values.size(),1);trace.neural_input=input.values;
+   input.available.assign(input.values.size(),1);
+   input.semantic_relations=semantic_batch;
+   if (neural_.semantic_input_dimension() > 0) {
+    neural::SemanticFeatureProjector projector(neural_.semantic_input_dimension());
+    input.semantic_projection=projector.project(semantic_batch);
+    trace.semantic_projection=input.semantic_projection.values;
+    trace.semantic_projection_version=input.semantic_projection.version;
+    trace.semantic_projection_token_count=input.semantic_projection.token_count;
+    trace.semantic_projection_collision_count=input.semantic_projection.collision_count;
+   }
+   trace.neural_input=input.values;
    output=neural_.process(input);trace.neural_output=output.representation;
   }
   CycleResult result;result.cycle_id=c.cycle_id;

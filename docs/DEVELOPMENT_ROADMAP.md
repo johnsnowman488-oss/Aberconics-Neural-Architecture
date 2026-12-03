@@ -160,3 +160,46 @@ All nine artifacts from push run #69 were downloaded and inspected: build enviro
 ### Gate and PR disposition
 
 ANA-0.5 is COMPLETE for the bounded engineering scope above. This is not a claim that every broader architectural objective is complete. ANA-0.6 is eligible for a formal entry-gate decision, not automatically authorised or started. Its proposed initial scope remains the C++ experiment harness, task/configuration interfaces, deterministic task generators, metrics, artifact capture/import/replay and environment capture. ANA-E1 and all learning-enabled work remain separately gated. PR #7 is the review vehicle for this freeze; no merge is implied by this roadmap record.
+
+
+## ANA-0.5.x semantic relational encoding correction — 2026-12-03
+
+The bounded ANA-0.5 runtime is being extended before ANA-0.6. This is a correction to the relational-to-neural information pathway, not a new architecture stage. Work is isolated on `ana-0.5.x/semantic-relational-encoding`, based on merged ANA-0.5 commit `70723a5332eae4efc3470365c16982237c5469cf`.
+
+Five packages are in scope: SR-01 typed semantic record contract; SR-02 deterministic C++ encoder; SR-03 neural-input/orchestrator/checkpoint integration; SR-04 regression tests; SR-05 matched count-summary versus semantic-sidecar comparison. The detailed contract and acceptance tests are in [SEMANTIC_RELATION_ENCODING.md](SEMANTIC_RELATION_ENCODING.md).
+
+The existing numeric count summary is retained unchanged as the A condition. B adds typed records with fact identity, subject, predicate, object, evidence, event/observation time, optional validity endpoint, supersession, activation, schema inverse/composition/functional rules, retrieval status and conflict witnesses. Records are canonicalised by fact ID. Capacity is bounded and overflow is explicit. Context is unavailable in v1 because RelationFact has no context field; event_time is the current store's validity lower bound, not a newly invented valid_from property.
+
+The current residual MLP receives the typed sidecar through NeuralInput but still computes only from its numeric values. This checkpoint therefore tests information exposure and preservation, not neural interpretation or learned reasoning. Do not claim an A/B accuracy gain from this interface change.
+
+**Architecture freeze:** one flat vector SOE bank only. No hierarchical SOE, adaptive depth, pruning/growth, online operator learning, M0–M3 leptograph operator integration or neural training is included. ANA-0.6 remains gated until this correction is reviewed/merged and its formal entry gate is reconciled; CI and A/B artifact inspection passed at the validation checkpoint below.
+
+
+### Semantic encoding validation checkpoint — 2026-12-03
+
+PR #9 workflow run #74 (`47131410462`) passed CI-01–CI-10 at head `4cca58665f883b5c77749accf1bcc8213208a733`. The full C++17 build and CTest suite passed; targeted ASan/UBSan tests passed; install/package checks verified the semantic header and libraries; deterministic checkpoint/replay included semantic records; and CI-10 passed the dedicated matched A/B test. Artifact `15737560025` was downloaded and inspected. A and B both had two retrieved facts; B carried two semantic records, no overflow, and the frozen MLP output remained 2 in both conditions. The semantic correction is implementation-validated but PR #9 remains draft/open for review. This does not authorise ANA-0.6 or E1.
+
+
+### PR #9 semantic-aware projection iteration — 2026-12-03
+
+The next bounded iteration on the existing semantic-relational branch introduces a deterministic semantic feature projector and a semantic-aware fixed residual MLP. The projector uses role-tagged categorical signed feature hashing plus ten bounded summary coordinates; exact temporal values are also hashed as canonical categorical tokens. Hash collisions are measured and reported. The typed relation batch remains authoritative and is preserved alongside the projected vector.
+
+Three matched conditions are now required: A = legacy count-summary + legacy frozen MLP; B = identical numeric values plus typed semantic sidecar + the same legacy MLP; C = identical numeric values plus semantic projection + semantic-aware fixed MLP. A/B should remain invariant to changed relation content; C should respond to the changed projection. This demonstrates an information pathway, not semantic understanding or task correctness. No training or online learning is enabled.
+
+Implementation adds projection and processor APIs, orchestrator integration, trace/checkpoint persistence, a semantic-aware runtime replay test and an expanded CI-10 campaign. See [ANA-SRP-01](../research/SEMANTIC_AWARE_PROJECTION_PROTOCOL.md). CI and artifact inspection are pending. Keep work on PR #9; no ANA-0.6 entry and no ANA-E1 task campaign are authorised by this iteration.
+
+
+### PR #9 semantic projection experiment strengthening — 2026-12-03
+
+The semantic-aware iteration is expanded under ANA-SRP-01 revision 0.2 on the existing PR #9 branch. A C++17 experiment executable compares projection dimensions 128D/256D/512D; isolates direction, predicate, subject, object and temporal perturbations; uses five deterministic fixed-weight seeds; compares an explicitly supplied connected two-edge relation path with a same-size disconnected chain; and measures count-only, projector-only and full semantic-path runtime plus owned-payload memory estimates.
+
+The experiment is a sensitivity and overhead screen. The composition probe does not claim that the neural component discovers paths or executes HLG composition, and no inferred facts are written back to the relational store. Resource memory is an owned-capacity estimate, not RSS. CI-10 publishes a separate CSV artifact. Acceptance requires full C++17 build/CTest, targeted ASan/UBSan, install/package, successful per-seed assertions and artifact inspection. No learning, ANA-E1, or ANA-0.6 entry is authorised by this work.
+
+
+### PR #9 semantic projection experiment — validation checkpoint 2026-12-03
+
+ANA-SRP-01 revision 0.2 passed PR workflow run #113 (`47140919196`) at validated code commit `cb411bb42ba5d3e33209a18efa05315e644e2992`: CI-01–CI-10 all SUCCESS; full CTest 20/20; targeted ASan/UBSan 7/7; CI-10 3/3. The 93-row semantic projection artifact (`15743238044`) was downloaded and inspected.
+
+All 75 isolated semantic perturbations and 15 explicit connected/disconnected path comparisons passed across 128D/256D/512D and five fixed-weight seeds. Mean collision counts declined modestly (4.6, 4.0, 3.0) with dimension; mean output sensitivity did not improve with dimension (0.007395, 0.007340, 0.006739). The supplied path changed neural output at every tested seed/dimension, but no path discovery or schema composition reasoning is claimed.
+
+Resource median estimates on the CI runner: count-only 76 ns/cycle; projector-only 9.02–9.51 µs/cycle; full semantic path 11.63–18.59 µs/cycle. Retained payload estimate was 330 B count-only versus 2,329/3,353/5,401 B. This shows a substantial prototype overhead; transient allocations and RSS are not measured. 128D remains the provisional low-cost reference, not a proven optimum. Optimisation and larger relation-batch scaling should precede any hot-path or task-capability claim. PR #9 remains open/draft; ANA-0.6 and ANA-E1 remain gated.

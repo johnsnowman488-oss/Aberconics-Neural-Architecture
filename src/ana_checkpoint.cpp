@@ -21,14 +21,26 @@ std::string number(double value){
 void vector_json(std::ostringstream&out,const std::vector<double>&values){out<<'[';for(std::size_t i=0;i<values.size();++i){if(i)out<<',';out<<number(values[i]);}out<<']';}
 void string_vector_json(std::ostringstream&out,const std::vector<std::string>&values){out<<'[';for(std::size_t i=0;i<values.size();++i){if(i)out<<',';out<<quoted_json(values[i]);}out<<']';}
 void optional_number(std::ostringstream&out,const std::optional<double>&value){if(value)out<<number(*value);else out<<"null";}
+void write_semantic(std::ostringstream&out,const neural::SemanticRelationBatch&b){
+ out<<"{\"retrieval_status\":"<<quoted_json(b.retrieval_status)<<",\"total_count\":"<<b.total_count<<",\"overflow_count\":"<<b.overflow_count<<",\"overflow\":"<<(b.overflow?"true":"false")<<",\"records\":[";
+ for(std::size_t i=0;i<b.records.size();++i){if(i)out<<',';const auto&r=b.records[i];
+  out<<"{\"fact_id\":"<<quoted_json(r.fact_id)<<",\"subject\":"<<quoted_json(r.subject)<<",\"predicate\":"<<quoted_json(r.predicate)<<",\"object\":"<<quoted_json(r.object)<<",\"evidence_id\":"<<quoted_json(r.evidence_id)<<",\"event_time\":"<<number(r.event_time)<<",\"observed_time\":"<<number(r.observed_time)<<",\"valid_until_available\":"<<(r.valid_until_available?"true":"false")<<",\"valid_until\":"<<(r.valid_until_available?number(r.valid_until):"null")<<",\"supersedes_available\":"<<(r.supersedes_available?"true":"false")<<",\"supersedes\":"<<(r.supersedes_available?quoted_json(r.supersedes):"null")<<",\"active\":"<<(r.active?"true":"false")<<",\"context_available\":"<<(r.context_available?"true":"false")<<'}';
+ }
+ out<<"],\"inverse_rules\":[";
+ for(std::size_t i=0;i<b.inverse_rules.size();++i){if(i)out<<',';out<<'['<<quoted_json(b.inverse_rules[i].first)<<','<<quoted_json(b.inverse_rules[i].second)<<']';}
+ out<<"],\"composition_rules\":[";
+ for(std::size_t i=0;i<b.composition_rules.size();++i){if(i)out<<',';const auto&r=b.composition_rules[i];out<<"{\"left\":"<<quoted_json(r.left_predicate)<<",\"right\":"<<quoted_json(r.right_predicate)<<",\"result\":"<<quoted_json(r.result_predicate)<<'}';}
+ out<<"],\"functional_predicates\":";string_vector_json(out,b.functional_predicates);out<<",\"conflicts\":[";
+ for(std::size_t i=0;i<b.conflicts.size();++i){if(i)out<<',';out<<'['<<quoted_json(b.conflicts[i].first)<<','<<quoted_json(b.conflicts[i].second)<<']';}
+ out<<"]}";
+}
 void write_trace(std::ostringstream&out,const CycleTrace&t){
  out<<"{\"cycle_id\":"<<quoted_json(t.cycle_id)<<",\"observation_id\":"<<quoted_json(t.observation_id)<<",\"source_id\":"<<quoted_json(t.source_id)<<",\"config_hash\":"<<quoted_json(t.config_hash)<<",\"seed\":"<<t.seed<<",\"event_time\":";optional_number(out,t.event_time);
  out<<",\"relational_query\":{\"subject\":";if(t.relational_query.subject)out<<quoted_json(*t.relational_query.subject);else out<<"null";out<<",\"predicate\":";if(t.relational_query.predicate)out<<quoted_json(*t.relational_query.predicate);else out<<"null";out<<",\"object\":";if(t.relational_query.object)out<<quoted_json(*t.relational_query.object);else out<<"null";out<<",\"source_evidence_id\":";if(t.relational_query.source_evidence_id)out<<quoted_json(*t.relational_query.source_evidence_id);else out<<"null";out<<",\"as_of\":";optional_number(out,t.relational_query.as_of);out<<"},\"observed_time\":"<<number(t.observed_time)<<",\"processing_time\":"<<number(t.processing_time)<<",\"observation_features\":";vector_json(out,t.observation_features);
- out<<",\"temporal_readout\":";vector_json(out,t.temporal_readout);out<<",\"neural_input\":";vector_json(out,t.neural_input);out<<",\"neural_output\":";vector_json(out,t.neural_output);
- out<<",\"retrieved_fact_ids\":";string_vector_json(out,t.retrieved_fact_ids);
- out<<",\"retrieval_status\":"<<static_cast<int>(t.retrieval_status)<<",\"relational_conflicts\":[";
+ out<<",\"temporal_readout\":";vector_json(out,t.temporal_readout);out<<",\"neural_input\":";vector_json(out,t.neural_input);out<<",\"semantic_projection\":";vector_json(out,t.semantic_projection);out<<",\"semantic_projection_version\":"<<quoted_json(t.semantic_projection_version);out<<",\"semantic_projection_token_count\":"<<t.semantic_projection_token_count<<",\"semantic_projection_collision_count\":"<<t.semantic_projection_collision_count;out<<",\"neural_output\":";vector_json(out,t.neural_output);
+ out<<",\"retrieved_fact_ids\":";string_vector_json(out,t.retrieved_fact_ids);out<<",\"retrieval_status\":"<<static_cast<int>(t.retrieval_status)<<",\"relational_conflicts\":[";
  for(std::size_t i=0;i<t.relational_conflicts.size();++i){if(i)out<<',';out<<'['<<quoted_json(t.relational_conflicts[i].first)<<','<<quoted_json(t.relational_conflicts[i].second)<<']';}
- out<<']';
+ out<<"],\"semantic_relations\":";write_semantic(out,t.semantic_relations);
  out<<",\"temporal_executed\":"<<(t.temporal_executed?"true":"false")<<",\"relational_executed\":"<<(t.relational_executed?"true":"false")<<",\"neural_executed\":"<<(t.neural_executed?"true":"false")<<",\"error\":"<<quoted_json(t.error)<<'}';
 }
 }

@@ -292,3 +292,70 @@ The build manifest records GNU C++ 15.2.0, CMake 4.5.1, Linux x86_64, C++17 and 
 Resource measurements cover 20,000 SOE steps at D={1,4,16}, C={1,2,4}, and relational counts 10/100/1000. Observed SOE wall time was about 0.63–1.67 ms and relational insert/retrieve about 0.011–0.656 ms on the recorded runner. Payload/RSS caveats remain as stated in the roadmap. No task-accuracy, generalisation, learning-efficacy or large-scale performance claim follows from these measurements or passing CI.
 
 ANA-0.5 is COMPLETE for its bounded engineering acceptance scope. ANA-0.6 is READY FOR FORMAL ENTRY-GATE REVIEW only; it is not started or automatically authorised. ANA-E1 and learning-enabled work remain NOT AUTHORISED pending separate protocol and approval. PR #7 is the review vehicle and remains unmerged until the review/merge action.
+
+
+## ANA-0.5.x semantic relational encoding correction — 2026-12-03
+
+**Branch:** `ana-0.5.x/semantic-relational-encoding`  
+**Parent:** merged ANA-0.5 baseline `70723a5332eae4efc3470365c16982237c5469cf`  
+**Status:** implementation authored; CI and review pending. This section supersedes earlier statements that semantic encoding is wholly deferred, but does not retroactively alter the ANA-0.5 baseline acceptance claim.
+
+### Five packages
+
+| Package | Current implementation | Acceptance status |
+|---|---|---|
+| SR-01 Semantic record contract | Typed record/batch fields, optional-field availability, explicit context absence, retrieval status and bounded overflow | Authored; review pending |
+| SR-02 Deterministic encoder | C++17 encoder sorts by fact ID, carries provenance/times/revision/activation and schema rules | Authored; CTest pending |
+| SR-03 Runtime integration | NeuralInput sidecar, orchestrator trace and canonical checkpoint serialization | Authored; integration/replay CI pending |
+| SR-04 Regression | Dedicated tests for same-count semantic distinction, direction/predicate, provenance, validity, revision, canonical ordering and overflow | Authored; CI pending |
+| SR-05 Matched A/B | Equal numeric count-summary with and without typed sidecar; frozen MLP output equality explicitly retained as a control | Authored; artifact/CI pending |
+
+The current MLP does not consume the typed sidecar; the semantic encoder does not produce a learned embedding. This is a representation and information-flow experiment only. No task accuracy, learned interpretation, generalisation or retention claim is made.
+
+The sidecar is bounded to 256 records by default. Overflow count is explicit. Context is marked unavailable because the current RelationFact contract has no context member. The store's event_time is the current validity lower bound; no independent valid_from field is fabricated. HLG M0–M3 operator-valued integration remains out of scope.
+
+### Required closeout
+
+Run full C++17 build and all CTest jobs; inspect sanitizer, package/install and deterministic checkpoint evidence; inspect `ana_semantic_encoding_ab.csv`; then review and merge only if all declared tests pass. Until then ANA-0.6 remains gated and ANA-E1 remains unauthorised.
+
+
+### ANA-0.5.x semantic encoding implementation validation — 2026-12-03
+
+- PR #9: `https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/9`, draft/open, based on ANA-0.5 main commit `70723a5332eae4efc3470365c16982237c5469cf`.
+- Validated head: `4cca58665f883b5c77749accf1bcc8213208a733`.
+- PR workflow run #74 (`47131410462`): CI-01–CI-10 all SUCCESS. Full C++17 build and all CTest tests passed; sanitizer, install/package and licence-presence checks passed; runtime checkpoint/replay passed with semantic records included.
+- Semantic A/B artifact ID `15737560025` was downloaded and inspected: A count-summary and B semantic-sidecar both retrieve 2 facts; B encodes 2 records with zero overflow; frozen MLP output is 2 in both conditions. This is expected because the MLP consumes only numeric values. Equal-count/different-content tests show the typed sidecar distinguishes directed/predicate-level content.
+- SR-01–SR-05 are implementation PASS within the typed information-exposure boundary. Neural interpretation, task accuracy, retention, prediction and generalisation remain NOT_TESTED. PR review/merge is pending; ANA-0.6 remains gated and ANA-E1 remains NOT_AUTHORISED.
+
+
+## Semantic-aware neural projection iteration — PR #9 follow-on — 2026-12-03
+
+**Protocol:** `research/SEMANTIC_AWARE_PROJECTION_PROTOCOL.md` (ANA-SRP-01).  
+**Status:** implementation authored on the existing `ana-0.5.x/semantic-relational-encoding` branch; expanded CI and artifact inspection pending.
+
+- Added a deterministic 128D default semantic projector: 118 signed categorical feature-hash coordinates and ten bounded summary coordinates. Role-tagged tokens represent directed subject/predicate/object, fact identity, evidence, revision, activation, availability, retrieval status, schema rules, conflicts and exact temporal values. Collision count is exposed; typed records remain authoritative.
+- Added `SemanticAwareResidualMlp`, which concatenates numeric input and semantic projection before fixed MLP computation using explicit semantic hidden/residual weights. No training or parameter updates are enabled. Legacy `ResidualMlp` remains unchanged and ignores the sidecar/projection.
+- Orchestrator computes a projection only when the selected processor declares a semantic input dimension. CycleTrace and canonical checkpoint include projection values/token/collision diagnostics. Added deterministic runtime checkpoint/replay coverage.
+- Controlled conditions: A legacy count-only baseline; B same processor with typed sidecar only; C semantic-aware processor with the semantic projection. For equal-count/different-content graphs, A and B should match across graphs, while C should differ under identical fixed semantic weights.
+- This tests semantic information sensitivity in the engineered neural path only. It does not establish relation understanding, task correctness, accuracy, retention, generalisation, prediction or learned semantics. ANA-0.6 and ANA-E1 remain gated.
+
+
+## PR #9 semantic projection experiment strengthening — ANA-SRP-01 rev 0.2 — 2026-12-03
+
+- Added C++17 executable `ana_semantic_projection_experiment` and a dedicated CTest campaign on the existing semantic-relational branch.
+- Factorial screen: projection dimensions 128/256/512 × five controlled perturbations (direction, predicate, subject, object, event time) × five deterministic fixed-weight seeds (1, 7, 19, 41, 97).
+- Added connected versus disconnected two-edge path probe with identical record count and schema composition rule. This tests influence of explicitly supplied path content only; no neural path discovery, composition execution, inferred fact or relational write is claimed.
+- Resource report compares count-only MLP, projector-only and full semantic-aware path latency and owned-payload capacity estimates. Memory is not RSS; timings are runner-specific.
+- CI-10 uploads `ana-05-semantic-projection-experiment` separately from the original A/B/C report. Status remains CI/artifact inspection pending at this entry; do not accept until latest PR-head CI and artifact are verified.
+- Flat SOE, learning-disabled execution and authoritative relational store remain unchanged. ANA-0.6 and ANA-E1 remain gated.
+
+
+### ANA-SRP-01 revision 0.2 validation — PR #9 — 2026-12-03
+
+- Validated code commit: `cb411bb42ba5d3e33209a18efa05315e644e2992`; PR run #113 (`47140919196`) completed CI-01–CI-10 SUCCESS.
+- Full CTest 20/20; targeted ASan/UBSan 7/7; CI-10 semantic campaign 3/3.
+- Artifact `ana-05-semantic-projection-experiment` ID `15743238044` downloaded and inspected: 75 perturbation rows, 15 connected/disconnected path rows, 3 resource rows.
+- All perturbations and path probes passed across dimensions 128/256/512 and five fixed-weight seeds with a minimum neural-output sensitivity floor of 1e-6. Mean collision counts 4.6/4.0/3.0; mean output deltas 0.007395/0.007340/0.006739.
+- Median timing: count-only 76 ns/cycle; projector-only 9.02–9.51 µs; full semantic path 11.63–18.59 µs. Retained payload estimates: 330 B count-only vs 2,329/3,353/5,401 B. Temporary projector allocations, allocator overhead and RSS are excluded.
+- Result: semantic input sensitivity is demonstrated for this fixture, but dimensions do not yield monotonic sensitivity gains. 128D is the provisional economical reference. Current projector has a substantial compute/memory overhead and needs optimisation and larger relation-batch scaling before hot-path deployment or any task-level claim.
+- The explicit path probe does not establish neural path discovery or composition reasoning; relational Store remains authoritative. No learning, ANA-E1 or ANA-0.6 authorisation.
