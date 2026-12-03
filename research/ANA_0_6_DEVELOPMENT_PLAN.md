@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** WP-09 and WP-10-A accepted; WP-10-B task/evidence/ground-truth contract implementation is under integration and CI acceptance  
+**Status:** WP-09, WP-10-A and WP-10-B accepted; WP-10-C F1–F3 generators and independent oracle validation are next  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
@@ -369,3 +369,16 @@ ANA-0.7 (Developmental Experience and Selective Learning) and ANA-0.8 (External 
 - ANA-0.8 is entered only after ANA-0.7 demonstrates reproducible cumulative retention/reuse and after each external dataset passes licence, provenance, task-fit, split, contamination, baseline and resource review.
 - Across both stages, each task first establishes the strongest valid learning-disabled SOE/HLG capability. Neural learning is credited only for measured additional benefit. Predictions are recorded before feedback; evaluator-only ground truth never enters runtime inputs.
 - Architecture version and developmental state version are independently recorded. No separate general-purpose Experience Vault is planned: SOE retains temporal state/tails, HLG organises selected evidence and trajectories, and neural parameters retain learned adaptations.
+
+
+## WP-10-B acceptance record — 2026-12-03
+
+**Validation commit:** `3d140fe84b7b871ce7104c0f3c174e54f39560ba` on PR #8.
+
+- Dedicated WP-10-B task/evidence CI-11 run `47179858998`: SUCCESS. C++17 task target built and task/evidence/ground-truth/partition tests passed, including hidden-world packet-fingerprint noninterference and supersession-pointer redaction.
+- WP-10-A shared world-model CI-11 run `47179858921`: SUCCESS.
+- WP-09 runner CI-10 run `47179859026`: SUCCESS.
+- Full ANA-0.5 regression run `47179858879`: SUCCESS across CI-01–CI-09. CI-01 complete C++17 build and full CTest passed; CI-06 integrated learning-disabled runtime passed; CI-09 ASan/UBSan, install/package and licence checks passed.
+- Install/package artifact `15762478028` (`ana-05-install-manifest`) SHA-256: `975a915346da27cb24cb12c79d0247650679820e43960df11d44ef367d29ad4c`.
+- WP-10-B acceptance criteria are met for the defined contract scope. This is implementation/contract evidence, not task-family capability evidence.
+- **WP-10-B status: ACCEPTED. WP-10-C is next.** F1–F3 deterministic generators and independent oracle checks are to be implemented and validated before F4 begins.

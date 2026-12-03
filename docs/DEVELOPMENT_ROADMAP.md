@@ -1,7 +1,7 @@
 # ANA Development Roadmap
 
 **Snapshot:** 2026-12-03  
-**Current stage:** ANA-0.6 WP-10-B task/evidence/ground-truth and dataset partition implementation/validation  
+**Current stage:** ANA-0.6 WP-10-C deterministic F1–F3 generators and independent oracle validation  
 **Mainline baseline:** `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
@@ -15,7 +15,7 @@ Stage progression is evidence-gated. A valid negative or inconclusive result can
 | ANA-0.3 | Architecture responsibilities, alternatives and interfaces | Specification complete; amended by implemented ANA-0.5 scope |
 | ANA-0.4 | Mathematical/numerical audit and bounded stability/fitting investigations | Bounded engineering disposition complete; open mathematical questions remain in the numerical ledgers |
 | ANA-0.5 | C++ integrated learning-disabled runtime | Complete within bounded scope; merged to main |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09 and WP-10-A accepted; WP-10-B implementation/CI acceptance in progress on PR #8** |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09, WP-10-A and WP-10-B accepted/CI-validated on PR #8; WP-10-C next** |
 | ANA-0.7 | Developmental experience and selective learning | Planned; entry gated on ANA-0.6 exit and a separately approved learning/retention protocol |
 | ANA-0.8 | External data, transfer and generalisation | Planned; entry gated on ANA-0.7 evidence and per-dataset adoption review |
 | ANA-E1 | First confirmatory capability experiment | Not authorised; requires separate frozen protocol and explicit approval |
@@ -187,4 +187,4 @@ The design review blockers are resolved in [ANA-0.6 Design Decisions](../researc
 
 Initial partition allocation is 32 development / 16 validation / 16 held-out worlds for infrastructure validation only. Answerability uses `resolved`, `no_match`, `insufficient_evidence`, `ambiguous` and `conflict`. World records use opaque IDs, logical time ticks, half-open validity intervals and append-only revisions. Artifacts use versioned JSON, append-safe JSONL and SHA-256 integrity, with runtime and evaluator-only records isolated. C++17 generators coexist with schema-matched hand-authored JSON fixtures.
 
-**WP-09 runner/lifecycle/reproducibility and WP-10-A shared world model acceptance are complete on PR #8.** CI-10, CI-11 and the full ANA-0.5 CI-01–CI-09 regression/sanitizer/package campaign passed; artifacts were inspected and recorded in the evidence ledger. WP-10-B now has a first C++ contract implementation and dedicated task/evidence test target under review; its CI acceptance is pending. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling remain provisional guardrails to validate, not performance guarantees. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling are provisional guardrails to validate, not yet performance guarantees. Broad resource sweeps remain scheduled/manual. ANA-E1, learning-enabled work, hierarchy and semantic-projector optimisation remain separately deferred.
+**WP-09 runner/lifecycle/reproducibility and WP-10-A shared world model acceptance are complete on PR #8.** CI-10, CI-11 and the full ANA-0.5 CI-01–CI-09 regression/sanitizer/package campaign passed; artifacts were inspected and recorded in the evidence ledger. WP-10-B task/evidence/ground-truth/partition contracts are accepted: dedicated CI-11 task-contract tests passed, and the full C++17 build/CTest, regression, sanitizer, install/package and licence checks passed on validation commit `3d140fe84b7b871ce7104c0f3c174e54f39560ba`. The next package is WP-10-C: F1–F3 deterministic generators and independent oracle validation. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling remain provisional guardrails to validate, not performance guarantees. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling are provisional guardrails to validate, not yet performance guarantees. Broad resource sweeps remain scheduled/manual. ANA-E1, learning-enabled work, hierarchy and semantic-projector optimisation remain separately deferred.
