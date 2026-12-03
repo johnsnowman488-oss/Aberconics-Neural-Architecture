@@ -186,7 +186,7 @@ int main(int argc, char** argv) {
         FixtureEvaluator invalid_evaluator;
         ana::experiment::JsonlArtifactSink invalid_sink(root / "invalid");
         const auto rejected = ana::experiment::ExperimentRunner{}.run(
-            invalid_config, make_context(invalid_config), invalid_tasks, invalid_architecture,
+            invalid_config, make_context(make_config(root / "invalid")), invalid_tasks, invalid_architecture,
             invalid_evaluator, invalid_sink);
         require(rejected.status == ana::experiment::RunStatus::Failed,
                 "invalid config was not rejected");
