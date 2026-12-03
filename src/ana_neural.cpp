@@ -2,6 +2,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace ana::neural {
 namespace {
@@ -12,6 +13,38 @@ void check_finite(const std::vector<double>& values, const char* name) {
 void check_size(const std::vector<double>& values, std::size_t expected, const char* name) {
     if (values.size() != expected) throw std::invalid_argument(std::string(name) + " has incorrect shape");
     check_finite(values, name);
+}
+ResidualMlpParameters combine_parameters(const SemanticAwareResidualMlpParameters& p) {
+    if (!p.semantic_dim)
+        throw std::invalid_argument("semantic-aware MLP requires a positive semantic input dimension");
+    if (!p.numeric.input_dim || !p.numeric.hidden_dim || !p.numeric.output_dim)
+        throw std::invalid_argument("semantic-aware MLP numeric dimensions must be positive");
+    if (p.semantic_w1.size() != p.numeric.hidden_dim * p.semantic_dim)
+        throw std::invalid_argument("semantic_w1 has incorrect shape");
+    if (p.semantic_residual_projection.size() != p.numeric.output_dim * p.semantic_dim)
+        throw std::invalid_argument("semantic residual projection has incorrect shape");
+    ResidualMlpParameters combined = p.numeric;
+    combined.input_dim += p.semantic_dim;
+    combined.version += "/semantic-aware-fixed-projection-v1";
+    std::vector<double> w1;
+    w1.reserve(p.numeric.hidden_dim * combined.input_dim);
+    for (std::size_t h = 0; h < p.numeric.hidden_dim; ++h) {
+        const auto begin = p.numeric.w1.begin() + static_cast<std::ptrdiff_t>(h * p.numeric.input_dim);
+        w1.insert(w1.end(), begin, begin + static_cast<std::ptrdiff_t>(p.numeric.input_dim));
+        const auto semantic_begin = p.semantic_w1.begin() + static_cast<std::ptrdiff_t>(h * p.semantic_dim);
+        w1.insert(w1.end(), semantic_begin, semantic_begin + static_cast<std::ptrdiff_t>(p.semantic_dim));
+    }
+    combined.w1 = std::move(w1);
+    std::vector<double> residual;
+    residual.reserve(p.numeric.output_dim * combined.input_dim);
+    for (std::size_t o = 0; o < p.numeric.output_dim; ++o) {
+        const auto begin = p.numeric.residual_projection.begin() + static_cast<std::ptrdiff_t>(o * p.numeric.input_dim);
+        residual.insert(residual.end(), begin, begin + static_cast<std::ptrdiff_t>(p.numeric.input_dim));
+        const auto semantic_begin = p.semantic_residual_projection.begin() + static_cast<std::ptrdiff_t>(o * p.semantic_dim);
+        residual.insert(residual.end(), semantic_begin, semantic_begin + static_cast<std::ptrdiff_t>(p.semantic_dim));
+    }
+    combined.residual_projection = std::move(residual);
+    return combined;
 }
 }
 
@@ -50,5 +83,28 @@ NeuralOutput ResidualMlp::process(const NeuralInput& input) const {
     }
     out.parameter_version=p_.version;
     return out;
+}
+
+SemanticAwareResidualMlp::SemanticAwareResidualMlp(SemanticAwareResidualMlpParameters parameters)
+    : numeric_input_dimension_(parameters.numeric.input_dim),
+      semantic_dim_(parameters.semantic_dim),
+      combined_(combine_parameters(parameters)) {}
+
+NeuralOutput SemanticAwareResidualMlp::process(const NeuralInput& input) const {
+    if (input.semantic_projection.version != "ana-semantic-feature-hash-v1")
+        throw std::invalid_argument("semantic projection version is unsupported");
+    check_size(input.semantic_projection.values, semantic_dim_, "semantic projection");
+    if (!input.available.empty() && input.available.size() != numeric_input_dimension_)
+        throw std::invalid_argument("numeric availability mask has incorrect shape");
+    NeuralInput combined;
+    combined.values = input.values;
+    combined.values.insert(combined.values.end(),
+                           input.semantic_projection.values.begin(),
+                           input.semantic_projection.values.end());
+    if (!input.available.empty()) {
+        combined.available = input.available;
+        combined.available.insert(combined.available.end(), semantic_dim_, 1);
+    }
+    return combined_.process(combined);
 }
 } // namespace ana::neural
