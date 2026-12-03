@@ -1,26 +1,40 @@
 # Aberconics Neural Architecture (ANA)
 
-ANA is a research programme for a C++-native computational architecture combining learned neural processing, explicit temporal-dynamical memory, and structured relational organisation.
+ANA is a C++-native research programme combining neural processing, explicit temporal-dynamical memory and structured relational organisation. Its central research question is whether an explicit, grounded substrate can perform useful relational and temporal work while reducing what must be learned or repeatedly recomputed by a neural system.
 
-The project has completed its initial research foundation and upstream audit. ANA-0.3 now specifies the competing architecture contracts; no complete architecture or learning system is claimed to exist yet.
+## Current state
+
+**ANA-0.5 is merged to `main` and complete within its bounded engineering scope.** The validated runtime is deterministic, CPU-first, C++17 and learning-disabled. It combines:
+
+- one **flat vector-valued SOE temporal-memory bank** (state vector (u\in\mathbb{R}^{D}), trace matrix (\chi\in\mathbb{R}^{C\times D})); both input-driven and negative-feedback modes are retained;
+- an ANA-owned typed relational store implementing a bounded, HLG-derived subset of relation, composition, provenance, revision and temporal-validity semantics;
+- a replaceable, fixed-parameter residual-MLP processor;
+- a read-only learning-disabled orchestrator, bounded relation-count context, state snapshots, canonical JSON export, deterministic replay and component-influence diagnostics.
+
+The SOE channels are multiple exponential timescales within one flat memory bank. They are **not hierarchical levels**. A persistent hierarchical vector-memory architecture is not implemented or integrated. Hierarchy, adaptive depth, pruning and growth remain deferred research options.
+
+ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf). These results establish bounded engineering contracts, not task accuracy, learning, prediction, generalisation or architecture superiority.
+
+**ANA-0.6 is in planning and design review; implementation has not started.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
 
 ## Current priorities
 
-1. Establish research governance, experiment lineage, and evidence standards.
-2. Audit relevant Aberconics and HLG work, including independent unmerged branches.
-3. Specify component responsibilities and interfaces before implementation.
-4. Verify the mathematical and numerical assumptions required by the first prototype.
-5. Build a small, reproducible C++ integration substrate.
-6. Freeze and execute a controlled first experiment.
+1. Finalise the ANA-0.6 development and synthetic-task specifications.
+2. Review interfaces, acceptance criteria, CI campaigns, resource controls and the 0.6 entry/exit gates.
+3. Only after design approval, implement the experiment infrastructure in staged C++ work packages.
+4. Validate task generators and ground truth independently before drawing architecture conclusions.
+5. Seek separate approval for any confirmatory ANA-E1 campaign; 0.6 completion does not automatically authorise it.
 
 ## Research principles
 
 - A successful build or CI run is implementation evidence, not scientific validation.
-- Retrieval, structured reasoning, learning, prediction, and generalisation are distinct capabilities.
-- Unmerged upstream branches are independent research evidence, not accepted dependencies.
-- Preserve negative, superseded, and inconclusive results.
-- Pin every reused source revision and record its licence and validation status.
+- Retrieval, structured reasoning, temporal association, learning, prediction and generalisation are distinct capabilities.
+- Keep the task generator, ground-truth engine, architecture under test and evaluator independent.
+- Compare architectures on matched worlds, evidence, queries, seeds, splits and resource budgets.
+- Preserve negative, superseded and inconclusive results.
+- Pin reused source revisions and record provenance, licence and validation status.
 - Prefer the smallest experiment that resolves the current research question.
+- ANA runtime, experiment generation, evaluation and orchestration remain C++-native; Python is not a required execution dependency.
 
 ## Repository guide
 
@@ -28,30 +42,30 @@ The project has completed its initial research foundation and upstream audit. AN
 - [Decision register](DECISIONS.md)
 - [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
 - [ANA-0.3 architecture specification](research/ANA_0_3_ARCHITECTURE_SPECIFICATION.md)
+- [ANA-0.5 integration plan and evidence](research/ANA_0_5_INTEGRATION_PLAN.md)
+- [ANA-0.6 development plan and acceptance ledger](research/ANA_0_6_DEVELOPMENT_PLAN.md)
+- [ANA-0.6 synthetic task specification](research/ANA_0_6_SYNTHETIC_TASK_SPEC.md)
 - [Research register](research/RESEARCH_REGISTER.md)
 - [Branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md)
 - [Component reuse ledger](research/COMPONENT_REUSE_LEDGER.md)
+- [Dataset and baseline registry](research/DATASET_BASELINE_REGISTRY.md)
 - [Experiment protocol template](research/EXPERIMENT_PROTOCOL_TEMPLATE.md)
 - [Mathematical audit](research/MATHEMATICAL_AUDIT.md)
 - [Claim ledger](research/CLAIM_LEDGER.md)
-- [Dataset and baseline registry](research/DATASET_BASELINE_REGISTRY.md)
 
-## Current status
+## Stage status
 
-| Area | Status |
-|---|---|
-| Repository foundation | Established; ANA-0.1 merged |
-| Research governance | v0.1 established |
-| Upstream evidence audit | ANA-0.2 complete and merged |
-| Formal architecture specification | ANA-0.3 proposed; alternatives and contracts documented |
-| Mathematical audit | ANA-0.4 next |
-| C++ integration | Not started; no dependency pinned |
-| Experiment harness | Not started |
-| ANA-E1 | Not authorised |
+| Stage | Status | Boundary |
+|---|---|---|
+| ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
+| ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
+| ANA-0.6 | **Planning / design review** | Experiment infrastructure and controlled synthetic-task framework; no implementation or E1 authorisation yet |
+| ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
+| Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 
 ## Upstream research sources
 
 - [Aberconics Framework](https://github.com/johnsnowman488-oss/aberconics-framework)
 - [Relational Grassmannian / HLG research](https://github.com/johnsnowman488-oss/relational-grassmannian-research)
 
-See the [branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md) for pinned snapshots and limitations, and the [ANA-0.2 upstream audit](research/ANA_0_2_UPSTREAM_AUDIT.md) for the detailed evidence and component reuse decisions. These upstream repositories remain independently governed. HLG PR #67 proposes GPL-3.0 licensing alignment; until merged, treat the HLG licence status as pending and do not import HLG source.
+HLG-derived relation semantics are reused within the GPL-3.0 scope and attribution recorded in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the component-reuse ledger. ANA does not import the HLG Python experiment runner.
