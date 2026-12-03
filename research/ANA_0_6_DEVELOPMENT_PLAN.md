@@ -89,6 +89,8 @@ A later hierarchy comparison must be a separately scoped stage with matched tota
 
 **Purpose:** define common C++ interfaces and deterministic generators for controlled synthetic tasks.
 
+**Implementation sequence:** WP-10-A canonical world records/validation/fingerprints; WP-10-B task, permitted-evidence and ground-truth separation plus world-level dataset partitions; WP-10-C F1–F3 generators and independent oracle validation; WP-10-D combined F4 generator only after F1–F3 pass. The WP-10-A contract is specified in [ANA-0.6 Shared World Model Contracts](ANA_0_6_WORLD_MODEL_CONTRACTS.md).
+
 **Core interfaces**
 - `SyntheticWorld`: entities, typed facts, events, validity intervals, revisions and provenance.
 - `TaskSpec`: family/version, target capability, generation constraints, difficulty dimensions and answer policy.
