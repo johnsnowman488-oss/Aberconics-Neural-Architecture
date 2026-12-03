@@ -1,0 +1,37 @@
+name: ANA-0.6 F4 Combined Task Generator
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_task_generators.hpp'
+      - 'src/ana_task_generators.cpp'
+      - 'include/ana_task.hpp'
+      - 'src/ana_task.cpp'
+      - 'include/ana_world.hpp'
+      - 'src/ana_world.cpp'
+      - 'tests/task_f4_generator_tests.cpp'
+      - '.github/workflows/ana-06-f4-combined.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci-11-wp10d-f4:
+    name: CI-11 — WP-10-D F4 combined generator and independent oracle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build F4 generator contract target
+        run: cmake --build build --target ana_task_f4_generator_tests --parallel 2
+      - name: Validate combined path, temporal revision ordering, witnesses and ambiguity
+        run: ctest --test-dir build -R ANA_Task_F4_Combined_Oracle --output-on-failure
