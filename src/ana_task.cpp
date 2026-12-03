@@ -1,6 +1,7 @@
 #include "ana_task.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <iomanip>
 #include <set>
 #include <sstream>
@@ -185,7 +186,6 @@ void TaskInstance::validate_against(const world::SyntheticWorld& source_world) c
 }
 
 std::string TaskInstance::fingerprint() const {
-    validate_against_placeholder:
     require_text(id, "task instance id"); require_text(world_id, "task instance world id");
     spec.validate(); Hash h; h.string(id); h.string(world_id); h.string(spec.fingerprint());
     h.string(permitted_input.fingerprint());
