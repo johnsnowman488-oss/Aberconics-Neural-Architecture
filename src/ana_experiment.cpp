@@ -72,6 +72,8 @@ void write_manifest(const std::filesystem::path& path,
             << "  \"evaluator\": " << json_quote(config.evaluator_id) << ",\n"
             << "  \"expected_examples\": " << config.expected_examples << ",\n"
             << "  \"examples_completed\": " << result.examples_completed << ",\n"
+            << "  \"predictions_written\": " << result.predictions_written << ",\n"
+            << "  \"evaluations_written\": " << result.evaluations_written << ",\n"
             << "  \"generation_nanoseconds\": " << result.generation_nanoseconds << ",\n"
             << "  \"setup_nanoseconds\": " << result.setup_nanoseconds << ",\n"
             << "  \"inference_nanoseconds\": " << result.inference_nanoseconds << ",\n"
@@ -199,17 +201,22 @@ RunResult ExperimentRunner::run(const ExperimentConfig& config,
                 throw std::runtime_error("architecture prediction instance_id mismatch");
             if (prediction.status.empty()) throw std::runtime_error("architecture prediction status is empty");
 
+            const auto prediction_serialization_start = Clock::now();
+            artifacts.write_prediction(prediction);
+            ++result.predictions_written;
+            result.serialization_nanoseconds += elapsed_ns(prediction_serialization_start, Clock::now());
+
             const auto evaluation_start = Clock::now();
             Evaluation evaluation = evaluator.evaluate(input.instance_id, prediction);
             result.evaluation_nanoseconds += elapsed_ns(evaluation_start, Clock::now());
             if (evaluation.instance_id != input.instance_id)
                 throw std::runtime_error("evaluator result instance_id mismatch");
 
-            const auto serialization_start = Clock::now();
-            artifacts.write_prediction(prediction);
+            const auto evaluation_serialization_start = Clock::now();
             artifacts.write_evaluation(evaluation);
+            ++result.evaluations_written;
             ++result.examples_completed;
-            result.serialization_nanoseconds += elapsed_ns(serialization_start, Clock::now());
+            result.serialization_nanoseconds += elapsed_ns(evaluation_serialization_start, Clock::now());
         }
 
         const auto overflow_check_start = Clock::now();
