@@ -93,7 +93,7 @@ The decisions above resolve the design-review blockers. Begin WP-09 with a small
 
 ### WP-09 lifecycle policy clarification
 
-The runner's external bootstrap configuration is a strict version-1 key=value file with exactly the declared fields; unknown, duplicate, missing, malformed and out-of-range values are rejected. This avoids introducing a third-party parser dependency before WP-13 defines canonical JSON import and schema compatibility.
+The runner's external bootstrap configuration is a strict version-1 JSON object with exactly the declared fields; unknown, duplicate, missing, malformed and out-of-range values are rejected. The parser is intentionally scoped to the flat runner-config schema; full portable artifact import and schema compatibility remain WP-13.
 
 Interruption is cooperative and observed only between complete examples. The runner records Interrupted, retains completed prediction/evaluation pairs and finalizes the manifest. WP-09 does not support automatic resume: partial run directories are immutable and cannot be silently reopened or truncated. A retry uses a new run ID/output directory and records its relationship to the interrupted attempt in the campaign layer when WP-10+ supplies that orchestration.
 
