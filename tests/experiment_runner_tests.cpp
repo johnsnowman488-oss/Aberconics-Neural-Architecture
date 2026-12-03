@@ -204,6 +204,19 @@ int main(int argc, char** argv) {
         require(mismatch.status == ana::experiment::RunStatus::Failed &&
                 mismatch.error.find("fingerprint") != std::string::npos,
                 "mismatched run/config fingerprint was not rejected");
+        const auto provenance_config = make_config(root / "unknown-provenance");
+        auto unknown_provenance = make_context(provenance_config);
+        unknown_provenance.compiler_id = "unknown";
+        FixtureTasks provenance_tasks;
+        EchoArchitecture provenance_architecture;
+        FixtureEvaluator provenance_evaluator;
+        ana::experiment::JsonlArtifactSink provenance_sink(root / "unknown-provenance");
+        const auto provenance_failure = ana::experiment::ExperimentRunner{}.run(
+            provenance_config, unknown_provenance, provenance_tasks, provenance_architecture,
+            provenance_evaluator, provenance_sink);
+        require(provenance_failure.status == ana::experiment::RunStatus::Failed &&
+                provenance_failure.error.find("provenance") != std::string::npos,
+                "unknown build provenance was accepted");
 
         require(first.wall_nanoseconds > 0 &&
                 read_all(root / "first" / "run_manifest.json").find("\"process_peak_rss_bytes\"") != std::string::npos,
