@@ -136,6 +136,14 @@ int main(int argc,char**argv) {
                                   static_cast<double>(d),static_cast<double>(d),std::nullopt,std::nullopt});
             }
         }
+        if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) {
+            store.insert({"resource-revision-base","revision-subject","revision_predicate","revision-v0",
+                          "revision-evidence",0.0,0.0,std::nullopt,std::nullopt});
+            for(std::size_t r=0;r<revision_depth;++r)
+                store.Revise(r==0?"resource-revision-base":"resource-revision-"+std::to_string(r-1),
+                             "revision-v"+std::to_string(r+1),static_cast<double>(r+1),
+                             static_cast<double>(r+1),"resource-revision-"+std::to_string(r));
+        }
         const auto setup_stop=Clock::now();
         setup.push_back(elapsed(setup_start,setup_stop));
         persistent_bytes=memory.state().u.size()*sizeof(double)+memory.state().chi.size()*sizeof(double);
