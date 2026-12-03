@@ -198,6 +198,8 @@ int main(int argc,char**argv){
   require(typed_file.dataset_manifest_json==typed.dataset_manifest_json&&
           typed_file.evidence_packets_jsonl==typed.evidence_packets_jsonl&&typed_file.ground_truth_jsonl==typed.ground_truth_jsonl,
           "typed portable run artifact file import changed payloads");
+  rejected=false;try{auto bad_typed=typed;bad_typed.dataset_fingerprint="wrong-manifest-fingerprint";bad_typed.seal();}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"typed artifact accepted a manifest/run fingerprint mismatch");
   auto legacy=fixture_artifact();legacy.schema_version=1;legacy.seal();
   auto migrated=PortableRunArtifact::parse(legacy.canonical_json());
   require(migrated.schema_version==2&&migrated.checkpoint_json==legacy.checkpoint_json,
