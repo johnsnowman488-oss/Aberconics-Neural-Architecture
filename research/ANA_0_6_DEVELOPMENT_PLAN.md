@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** WP-09, WP-10-A/B and bounded WP-10-C F1–F3 generator/oracle scope accepted; WP-10-D F4 implementation pending CI  
+**Status:** WP-09, WP-10-A/B and bounded WP-10-C F1–F3 generator/oracle scope accepted; WP-10-D F4 implementation and dedicated CI passed; full regression/sanitizer campaigns in progress  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
@@ -180,6 +180,13 @@ WP-10-B defines contracts only. It does not implement F1–F4 generators, the in
 6. Tests cover a query outside the path's valid time, a competing valid path that must produce ambiguity, and deterministic generation across a seeded sweep.
 7. Task/evidence validation and world-level split contracts remain enforced; hidden truth and witnesses stay evaluator-only.
 8. Dedicated CI-11 F4 job and the applicable full regression/sanitizer/package campaigns pass. Record the exact validation commit and run IDs before marking WP-10-D accepted.
+
+**Implementation/validation checkpoint — 2026-12-03**
+- Added `make_f4_combined` and the independent `oracle_f4_combined` in the C++17 generator library.
+- The oracle resolves revision history before time filtering, then composes the employment → ownership → management path. The generated correction is observed after its effective tick; the query uses the corrected temporal history.
+- Added deterministic 256-seed tests, answer-slot and witness agreement, an out-of-window insufficient-evidence case, and a competing-management ambiguity case.
+- Dedicated WP-10-D CI-11 run `47185939080` passed, including configure, target build and all F4 oracle tests. Validation commit: `f27a32df4b10a6fd349eb3eb3548e29bf1f02018`.
+- On the same commit, WP-10-C generator CI run `47185938839`, WP-10-A world-model run `47185938873`, WP-10-B task/evidence run `47185938860`, and WP-09 runner run `47185938872` passed. Full ANA-0.5 regression and ANA-0.4 numerical validation campaigns were still running at this checkpoint; WP-10-D is therefore dedicated-CI validated, with integrated regression acceptance pending.
 
 **Boundaries:** F4 validates generator/oracle infrastructure only. It does not authorise ANA-E1, task-capability claims, learning, hierarchy, external benchmarks or changes to the flat learning-disabled ANA-0.6 architecture.
 
