@@ -193,3 +193,14 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - The experiment emits dimension/seed/perturbation rows for 128D/256D/512D; direction/predicate/subject/object/event-time perturbations; five deterministic fixed-weight seeds; connected/disconnected explicit two-edge path; and resource timing/payload estimates.
 - CI-10 uploads the experiment CSV as `ana-05-semantic-projection-experiment`. The separate artifact must be downloaded and inspected; successful test completion alone does not establish the empirical trade-off.
 - Evidence status: implementation committed; CI and artifact inspection pending. No semantic-reasoning, task-accuracy or performance advantage claim is authorised.
+
+
+## PR #9 ANA-SRP-01 revision 0.2 validation — 2026-12-03
+
+- Validated code commit `cb411bb42ba5d3e33209a18efa05315e644e2992`; PR workflow run #113 (`47140919196`) completed SUCCESS with CI-01–CI-10 green.
+- Full C++17 CTest 20/20, targeted ASan/UBSan 7/7, semantic CI-10 3/3.
+- Artifact `ana-05-semantic-projection-experiment` ID `15743238044` downloaded and inspected; 93 CSV rows including header: 75 isolated perturbations, 15 connected/disconnected path probes, 3 resource rows.
+- All tests passed at 128D/256D/512D over five deterministic fixed-weight seeds; 1e-6 minimum neural output delta enforced. Mean collisions 4.6/4.0/3.0; mean output delta 0.007395/0.007340/0.006739.
+- Median resource comparison: count-only 76 ns/cycle; projector-only 9.02–9.51 µs; full semantic path 11.63–18.59 µs. Retained payload estimate 330 B vs 2,329/3,353/5,401 B. Estimates exclude transient allocations and RSS.
+- Interpretation: content changes influence fixed neural representations; no semantic reasoning, task accuracy or composition discovery claim. 128D is a provisional low-cost reference only. The prototype's overhead requires optimisation and scale testing.
+- PR #9 remains open/draft and unmerged. ANA-0.6 and ANA-E1 remain gated.
