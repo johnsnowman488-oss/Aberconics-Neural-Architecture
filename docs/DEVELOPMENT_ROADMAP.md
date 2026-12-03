@@ -127,3 +127,12 @@ Exit means the experiment infrastructure is ready. It does not automatically aut
 ## Historical record
 
 Earlier ANA-0.5 intermediate checkpoint notes and pre-merge PR status were retained in the research register and prior roadmap history. They are superseded by the authoritative merged mainline checkpoint above. The final ANA-0.5 implementation and artifact audit in `research/ANA_0_5_INTEGRATION_PLAN.md` governs current status.
+
+
+## ANA-0.6 design resolution and WP-09 start — 2026-12-03
+
+The design review blockers are resolved in [ANA-0.6 Design Decisions](../research/ANA_0_6_DESIGN_DECISIONS.md). The accepted neural pathway is semantic-aware only: unchanged declared numeric observation/temporal features plus the typed semantic relation sidecar and fixed semantic projection from merged PR #9. No count-only neural variant or redundant count-only comparison will be implemented. Learning remains disabled; the relational Store remains authoritative.
+
+Initial partition allocation is 32 development / 16 validation / 16 held-out worlds for infrastructure validation only. Answerability uses `resolved`, `no_match`, `insufficient_evidence`, `ambiguous` and `conflict`. World records use opaque IDs, logical time ticks, half-open validity intervals and append-only revisions. Artifacts use versioned JSON, append-safe JSONL and SHA-256 integrity, with runtime and evaluator-only records isolated. C++17 generators coexist with schema-matched hand-authored JSON fixtures.
+
+**Implementation has begun on PR #8, starting with WP-09.** The first increment is the embedded runner lifecycle and artifact contract. The five-minute job target, ten-minute timeout and one-gigabyte memory ceiling are provisional guardrails to validate, not yet performance guarantees. Broad resource sweeps remain scheduled/manual. ANA-E1, learning-enabled work, hierarchy and semantic-projector optimisation remain separately deferred.
