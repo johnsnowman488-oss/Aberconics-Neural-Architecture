@@ -195,9 +195,10 @@ install(TARGETS ana_protocol EXPORT ANAArchitectureTargets
 
 
 # ANA-0.6 WP-14: isolated, task-family and registered-condition resource campaign.
+find_package(Threads REQUIRED)
 add_executable(ana_resource_campaign tests/resource_campaign.cpp)
 target_link_libraries(ana_resource_campaign PRIVATE
-  ana_task_generators ana_protocol ana_temporal ana_relational ana_neural ana_portable)
+  ana_task_generators ana_protocol ana_temporal ana_relational ana_neural ana_portable Threads::Threads)
 add_test(NAME ANA_Resource_Campaign_Smoke
   COMMAND ana_resource_campaign f4_combined full_learning_disabled_ana small
           \${CMAKE_BINARY_DIR}/ana-resource-smoke.csv)
