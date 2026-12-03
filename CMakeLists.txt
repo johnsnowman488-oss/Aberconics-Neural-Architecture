@@ -175,6 +175,6 @@ target_link_libraries(ana_protocol PUBLIC ana_task)
 target_compile_options(ana_protocol PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(ana_protocol_layer_tests tests/protocol_layer_tests.cpp)
 target_link_libraries(ana_protocol_layer_tests PRIVATE ana_protocol)
-add_test(NAME ANA_Protocol_WP11_WP12_WP13 COMMAND ana_protocol_layer_tests)
+add_test(NAME ANA_Protocol_WP11_WP12_WP13 COMMAND ana_protocol_layer_tests ${CMAKE_BINARY_DIR}/protocol-test-output)
 install(TARGETS ana_protocol EXPORT ANAArchitectureTargets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
