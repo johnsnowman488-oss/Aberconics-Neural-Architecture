@@ -2,7 +2,8 @@
 
 **Status:** Accepted implementation contract; see [ANA-0.6 Design Decisions](ANA_0_6_DESIGN_DECISIONS.md)  
 **Parent:** [ANA-0.6 Development Plan](ANA_0_6_DEVELOPMENT_PLAN.md)  
-**Execution language:** C++17; deterministic generation and evaluation
+**Execution language:** C++17; deterministic generation and evaluation  
+**Shared record contract:** [ANA-0.6 World Model Contracts](ANA_0_6_WORLD_MODEL_CONTRACTS.md)
 
 ## 1. Purpose
 
