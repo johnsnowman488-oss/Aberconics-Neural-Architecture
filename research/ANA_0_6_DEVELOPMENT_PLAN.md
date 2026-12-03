@@ -106,6 +106,7 @@ A later hierarchy comparison must be a separately scoped stage with matched tota
 - An explicit evidence-ID allow-list is authoritative. Unknown or duplicate IDs are rejected.
 - Facts/events are included only when their source evidence is allowed. Entities are closed over only from included fact/event references.
 - A revision is included only when its own evidence and its target and replacement records (when applicable) are all present in the permitted packet. This prevents a revision record from disclosing hidden record identities or lineage.
+- Fact/event supersession pointers are retained only when the predecessor record is also visible; otherwise the pointer is redacted from the packet so an allowed replacement cannot disclose a hidden predecessor ID.
 - Every included evidence record must match the TaskSpec evidence-policy identity.
 - `no_match` is valid only under a declared closed-world policy. Open-world absence is not proof of no match; use `insufficient_evidence` when completeness is not established.
 - `resolved`, `ambiguous` and `conflict` require answer/candidate elements and at least one permitted witness alternative. `no_match` and `insufficient_evidence` carry neither answers nor witnesses.
@@ -114,7 +115,7 @@ A later hierarchy comparison must be a separately scoped stage with matched tota
 1. C++17 task-contract library builds independently against `ana_world` and is installed with its public header.
 2. Task/evidence packets exclude ground truth, split labels, generator state and hidden canonical-world fingerprints.
 3. Packet fingerprint is invariant to changes confined to hidden world records when permitted evidence is unchanged.
-4. Allow-list validation rejects unknown/duplicate IDs, omitted/altered/extra records, policy mismatches and incorrect entity/revision closure.
+4. Allow-list validation rejects unknown/duplicate IDs, omitted/altered/extra records, policy mismatches and incorrect entity/revision closure, including hidden supersession-pointer redaction.
 5. Ground-truth validation enforces the five canonical statuses, answer/witness requirements, witness permission and closed-world requirement for `no_match`.
 6. Dataset manifests reject duplicate world membership, unknown worlds and source-world fingerprint drift without disclosing split/fingerprint metadata to runtime.
 7. Hand-authored tests cover resolved, no-match, insufficient, ambiguous, conflict, hidden evidence, revision visibility, split overlap and deterministic fingerprints.
