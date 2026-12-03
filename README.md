@@ -15,12 +15,12 @@ The SOE channels are multiple exponential timescales within one flat memory bank
 
 ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf). These results establish bounded engineering contracts, not task accuracy, learning, prediction, generalisation or architecture superiority.
 
-**ANA-0.6 WP-09 and WP-10-A are accepted; WP-10-B task/evidence/ground-truth contracts are integrated and awaiting dedicated CI acceptance on PR #8.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
+**ANA-0.6 WP-09, WP-10-A and WP-10-B are accepted/CI-validated on PR #8. WP-10-C F1–F3 generators and independent oracle validation are next.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
 
 ## Current priorities
 
-1. Complete WP-10-B task, permitted-evidence, ground-truth and world-partition contract acceptance.
-2. Implement WP-10-C F1–F3 generators and independent oracle checks; implement WP-10-D F4 only after those pass.
+1. Implement WP-10-C F1 relational, F2 temporal and F3 revision generators with hand-authored and exhaustive small-world oracle validation.
+2. Implement WP-10-D combined F4 only after F1–F3 pass their independent acceptance checks.
 3. Complete WP-11–WP-15: matched conditions, independent evaluation, portable replay, resource campaigns and CI-10–CI-16.
 4. Preserve the strongest learning-disabled SOE/HLG result for every task before attributing value to neural learning.
 5. Keep ANA-0.7 developmental learning and ANA-0.8 external datasets separately gated; neither is authorised by 0.6 completion.
@@ -61,7 +61,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 |---|---|---|
 | ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
 | ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
-| ANA-0.6 | **WP-10-A accepted; WP-10-B next** | Shared world model build, tests, sanitizers and package checks passed; no E1 authorisation |
+| ANA-0.6 | **WP-09–WP-10-B accepted; WP-10-C next** | Runner, world/task/evidence contracts, full build/CTest, regression, sanitizer and package checks passed; no E1 authorisation |
 | ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
 | Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 
