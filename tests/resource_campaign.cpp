@@ -16,6 +16,7 @@
 #include <numeric>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <sys/resource.h>
 #include <vector>
 
@@ -84,6 +85,9 @@ int main(int argc,char**argv) {
         const std::size_t fact_count=scale=="small"?100:1000;
         const std::size_t dimension=scale=="small"?8:32;
         const std::size_t channels=scale=="small"?2:8;
+        const std::size_t revision_depth=scale=="small"?1:8;
+        const std::size_t query_workers=scale=="small"?1:4;
+        const double time_step=scale=="small"?0.001:0.01;
         auto task=generate(family,71);
         std::vector<Ns> generation,setup,soe,relational,neural,evaluation,serialization,cycle;
         std::size_t persistent_bytes=0,artifact_bytes=0;
@@ -94,7 +98,7 @@ int main(int argc,char**argv) {
             generation.push_back(elapsed(gen_start,gen_stop));
         }
 
-        ana::Config cfg{dimension,channels,0.001,0.2,ana::Mode::InputDriven};
+        ana::Config cfg{dimension,channels,time_step,0.2,ana::Mode::InputDriven};
         ana::Kernel kernel;
         for(std::size_t c=0;c<channels;++c){kernel.gamma.push_back(0.5+0.5*c);kernel.weights.push_back(0.1);}
         ana::State initial;initial.u.assign(dimension,0.0);initial.chi.assign(dimension*channels,0.0);
