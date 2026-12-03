@@ -1,4 +1,5 @@
 #include "ana_protocol.hpp"
+#include "ana_portable.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -411,10 +412,33 @@ PairedMetricSummary IndependentEvaluator::summarize_paired(const std::vector<Eva
  return out;
 }
 void PortableRunArtifact::validate()const{
- if(schema_version!=1||run_id.empty()||source_revision.empty()||config_fingerprint.empty()||dataset_fingerprint.empty()||condition_id.empty()||evaluator_version.empty())
+ if((schema_version!=1&&schema_version!=2)||run_id.empty()||source_revision.empty()||config_fingerprint.empty()||dataset_fingerprint.empty()||condition_id.empty()||evaluator_version.empty())
   throw std::invalid_argument("portable artifact missing required identity or unsupported schema");
- if(predictions_jsonl.size()>64u*1024u*1024u||evaluations_jsonl.size()>64u*1024u*1024u||traces_jsonl.size()>128u*1024u*1024u||checkpoint_json.size()>128u*1024u*1024u)
+ if(predictions_jsonl.size()>64u*1024u*1024u||evaluations_jsonl.size()>64u*1024u*1024u||traces_jsonl.size()>128u*1024u*1024u||checkpoint_json.size()>128u*1024u*1024u||
+    dataset_manifest_json.size()>16u*1024u*1024u||task_instances_jsonl.size()>64u*1024u*1024u||evidence_packets_jsonl.size()>64u*1024u*1024u||ground_truth_jsonl.size()>64u*1024u*1024u)
   throw std::invalid_argument("portable artifact exceeds schema size bound");
+ const bool has_typed=!dataset_manifest_json.empty()||!task_instances_jsonl.empty()||!evidence_packets_jsonl.empty()||!ground_truth_jsonl.empty();
+ if(schema_version==1&&has_typed)throw std::invalid_argument("legacy v1 artifact cannot contain v2 typed payloads");
+ if(has_typed){
+  if(dataset_manifest_json.empty()||task_instances_jsonl.empty()||evidence_packets_jsonl.empty()||ground_truth_jsonl.empty())
+   throw std::invalid_argument("typed portable payload requires manifest, tasks, packets and ground truths");
+  const auto manifest=ana::portable::import_dataset_manifest(dataset_manifest_json);
+  auto lines=[](const std::string&source){
+   std::vector<std::string> out;std::size_t begin=0;
+   while(begin<source.size()){auto end=source.find('\n',begin);if(end==std::string::npos)end=source.size();if(end==begin)throw std::invalid_argument("blank line in typed JSONL payload");out.push_back(source.substr(begin,end-begin));begin=end+1;}
+   if(out.empty())throw std::invalid_argument("typed JSONL payload is empty");return out;
+  };
+  const auto tasks=lines(task_instances_jsonl),packets=lines(evidence_packets_jsonl),truths=lines(ground_truth_jsonl);
+  if(tasks.size()!=packets.size()||tasks.size()!=truths.size())throw std::invalid_argument("typed task/packet/truth JSONL counts differ");
+  for(std::size_t i=0;i<tasks.size();++i){
+   const auto task=ana::portable::import_task_instance(tasks[i]);
+   const auto packet=ana::portable::import_evidence_packet(packets[i]);
+   const auto truth=ana::portable::import_ground_truth(truths[i],task);
+   if(task.permitted_input.fingerprint()!=packet.fingerprint())throw std::invalid_argument("typed packet does not match task evidence packet");
+   (void)manifest.split_for_world(task.world_id);
+   if(truth.task_instance_id!=task.id)throw std::invalid_argument("typed ground truth task identity mismatch");
+  }
+ }
 }
 std::string PortableRunArtifact::canonical_json(bool digest)const{
  std::ostringstream o;o<<"{\"schema_version\":"<<schema_version
@@ -423,6 +447,9 @@ std::string PortableRunArtifact::canonical_json(bool digest)const{
  <<",\"condition_id\":"<<quote(condition_id)<<",\"evaluator_version\":"<<quote(evaluator_version)
  <<",\"predictions_jsonl\":"<<quote(predictions_jsonl)<<",\"evaluations_jsonl\":"<<quote(evaluations_jsonl)
  <<",\"traces_jsonl\":"<<quote(traces_jsonl)<<",\"checkpoint_json\":"<<quote(checkpoint_json);
+ if(schema_version>=2)o<<",\"dataset_manifest_json\":"<<quote(dataset_manifest_json)
+  <<",\"task_instances_jsonl\":"<<quote(task_instances_jsonl)<<",\"evidence_packets_jsonl\":"<<quote(evidence_packets_jsonl)
+  <<",\"ground_truth_jsonl\":"<<quote(ground_truth_jsonl);
  if(digest)o<<",\"integrity_sha256\":"<<quote(integrity_sha256);o<<'}';return o.str();
 }
 void PortableRunArtifact::seal(){validate();integrity_sha256=sha256(canonical_json(false));}
@@ -436,15 +463,27 @@ void PortableRunArtifact::write(const std::filesystem::path&p)const{
  std::error_code ec;std::filesystem::rename(tmp,p,ec);if(ec)throw std::runtime_error("atomic artifact rename failed: "+ec.message());
 }
 PortableRunArtifact PortableRunArtifact::parse(const std::string&json){
- auto m=FlatJsonReader(json).object();const std::set<std::string> expected={"schema_version","run_id","source_revision","config_fingerprint","dataset_fingerprint","condition_id","evaluator_version","predictions_jsonl","evaluations_jsonl","traces_jsonl","checkpoint_json","integrity_sha256"};
+ auto m=FlatJsonReader(json).object();
+ const auto version=m.find("schema_version");if(version==m.end())throw std::invalid_argument("portable artifact has no schema version");
+ PortableRunArtifact a;
+ const std::set<std::string> common={"schema_version","run_id","source_revision","config_fingerprint","dataset_fingerprint","condition_id","evaluator_version","predictions_jsonl","evaluations_jsonl","traces_jsonl","checkpoint_json","integrity_sha256"};
+ const std::set<std::string> v2={"dataset_manifest_json","task_instances_jsonl","evidence_packets_jsonl","ground_truth_jsonl"};
+ const bool legacy=version->second=="1";
+ if(!legacy&&version->second!="2")throw std::invalid_argument("unsupported portable artifact schema_version");
+ std::set<std::string> expected=common;if(!legacy)expected.insert(v2.begin(),v2.end());
  if(m.size()!=expected.size())throw std::invalid_argument("portable artifact has missing or unknown fields");
  for(const auto&k:expected)if(!m.count(k))throw std::invalid_argument("portable artifact missing field: "+k);
- PortableRunArtifact a;const auto v=m.at("schema_version");if(v!="1")throw std::invalid_argument("unsupported portable artifact schema_version");a.schema_version=1;
+ a.schema_version=legacy?1u:2u;
  a.run_id=m.at("run_id");a.source_revision=m.at("source_revision");a.config_fingerprint=m.at("config_fingerprint");a.dataset_fingerprint=m.at("dataset_fingerprint");
  a.condition_id=m.at("condition_id");a.evaluator_version=m.at("evaluator_version");a.predictions_jsonl=m.at("predictions_jsonl");a.evaluations_jsonl=m.at("evaluations_jsonl");
- a.traces_jsonl=m.at("traces_jsonl");a.checkpoint_json=m.at("checkpoint_json");a.integrity_sha256=m.at("integrity_sha256");a.verify();return a;
+ a.traces_jsonl=m.at("traces_jsonl");a.checkpoint_json=m.at("checkpoint_json");a.integrity_sha256=m.at("integrity_sha256");
+ if(!legacy){a.dataset_manifest_json=m.at("dataset_manifest_json");a.task_instances_jsonl=m.at("task_instances_jsonl");a.evidence_packets_jsonl=m.at("evidence_packets_jsonl");a.ground_truth_jsonl=m.at("ground_truth_jsonl");}
+ a.verify();
+ // v1 is verified against its original canonical bytes, then migrated in memory to v2.
+ if(legacy){a.schema_version=2;a.seal();}
+ return a;
 }
 PortableRunArtifact PortableRunArtifact::read(const std::filesystem::path&p){
- std::ifstream in(p,std::ios::binary);if(!in)throw std::runtime_error("cannot open portable artifact");std::ostringstream s;s<<in.rdbuf();if(s.tellp()>static_cast<std::streamoff>(320u*1024u*1024u))throw std::invalid_argument("portable artifact exceeds import bound");return parse(s.str());
+ std::ifstream in(p,std::ios::binary);if(!in)throw std::runtime_error("cannot open portable artifact");std::ostringstream s;s<<in.rdbuf();if(s.tellp()>static_cast<std::streamoff>(512u*1024u*1024u))throw std::invalid_argument("portable artifact exceeds import bound");return parse(s.str());
 }
 } // namespace ana::protocol
