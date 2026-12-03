@@ -254,7 +254,15 @@ int main(int argc, char** argv) {
         require(replay.status == ana::experiment::RunStatus::Failed,
                 "existing run directory was silently overwritten");
 
-        const auto captured = ana::experiment::RunContext::capture(17, "config-sha", "dataset-sha");
+        auto fingerprint_config = make_config(root / "fingerprint");
+        const auto fingerprint_a = fingerprint_config.fingerprint();
+        require(fingerprint_a == fingerprint_config.fingerprint() && fingerprint_a.size() == 16,
+                "config fingerprint is not stable");
+        ++fingerprint_config.seed;
+        require(fingerprint_a != fingerprint_config.fingerprint(),
+                "config fingerprint did not change when a run setting changed");
+        const auto captured = ana::experiment::RunContext::capture(
+            17, make_config(root / "captured").fingerprint(), "dataset-sha");
         require(!captured.source_revision.empty() && captured.source_revision != "unknown" &&
                 !captured.compiler_id.empty() && !captured.compiler_version.empty() &&
                 !captured.build_type.empty() && !captured.platform.empty(),
