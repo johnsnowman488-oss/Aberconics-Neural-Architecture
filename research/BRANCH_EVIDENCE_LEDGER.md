@@ -184,3 +184,12 @@ ANA-0.6 is now in planning/design review only. Its proposed work and task design
 - WP-09 first increment adds C++17 ExperimentRunner, validated config, injected task/architecture/evaluator/artifact-sink interfaces, run manifest, separated JSONL outputs and phase timings.
 - CI-10 run `47147134151` SUCCESS on `63955cb77053c18502708446dfe2140f7c8be326`; CTest lifecycle test and standalone smoke passed. Artifact `15746811899` uploaded; digest `sha256:8f5e752c6daa2d44488b6f8af06b64c4ecad5cb19be7873ffa17f5cf3ac82d94`.
 - WP-09 is **in progress**, not complete. Full regression, sanitizer/package campaign and further lifecycle/recovery acceptance remain pending. ANA-E1, learning, hierarchy and projector optimisation remain deferred.
+
+
+## ANA-0.6 WP-09 validation checkpoint — 2026-12-03
+
+- PR #8 remains open/draft on `docs/ana-0-6-planning-ledger`; no merge performed. PR #9 is merged to `main`; PR #8 branch is based on current `main` (compare reports zero commits behind).
+- Code-validation commit: `03abd09c51bf713ea98dcc23f2e7df6814415e80`. Subsequent commits `076925ec7fe9d618454ba4763bbbcdb36fa263a8` and `c286e9fd9f6215536c64065b4886b03da984b2e9` clarify matched neural input access in docs only.
+- CI-10 run `47148033112`: SUCCESS. Test/build/smoke/artifact steps all passed. The test covers deterministic repeated output, invalid config, early provider exhaustion, unexpected extra tasks, and preservation of a prediction when evaluation throws. Smoke result: `run_status=completed examples=1`. Artifact `15748820653`, digest `sha256:c01d785539098ed6313d9e7756106aae2142bc0adeb490e488f9975f442f7d65`.
+- Existing ANA-0.5 regression workflow run `47148033277`: SUCCESS; CI-01–CI-09 and the ANA-0.5.x semantic encoding/projection campaign all passed. Full C++17 build and CTest passed. CI-09 ASan/UBSan ran the new `ANA_Experiment_Runner_Lifecycle` test and package installation verified the new public header/library. Install artifact `15748785961`, digest `sha256:2d45c6fbf1c3156d29d985fcbe46edf0db20a2732457f39ec2a90b2f3793e882`.
+- WP-09 remains **in progress**: this validates its first runner increment, not the full WP-09 acceptance list. CI-11–CI-16 and the full 0.6 task/evaluator/persistence/resource campaigns remain unimplemented.
