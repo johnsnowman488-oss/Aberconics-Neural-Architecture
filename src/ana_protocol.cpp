@@ -270,14 +270,13 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
  if(unique_witnesses.size()!=p.witness_ids.size())throw std::invalid_argument("prediction contains duplicate witness IDs");
  std::size_t covered=0;r.required_answer_count=t.required_answers.size();
  if(p.output_present)for(const auto&expected:t.required_answers)if(std::find_if(p.answers.begin(),p.answers.end(),[&](const auto&a){return a.slot==expected.slot&&a.value==expected.value;})!=p.answers.end())++covered;
- r.covered_answer_count=covered;r.answer_coverage=t.required_answers.empty()?(p.answers.empty()?1.0:0.0):static_cast<double>(covered)/t.required_answers.size();
+ r.covered_answer_count=covered;r.answer_coverage=t.required_answers.empty()?(p.output_present&&p.answers.empty()?1.0:0.0):static_cast<double>(covered)/t.required_answers.size();
  r.exact_match=r.status_matches&&!r.missing_output&&!r.timed_out&&equal_answers(p.answers,t.required_answers);
- if(!t.acceptable_witness_sets.empty()){
-  r.witness_metric_applicable=true;
-  const auto best=best_witness_set(p,t);std::size_t hit=0;for(const auto&id:best)if(p.output_present&&has_id(p.witness_ids,id))++hit;
-  r.required_witness_count=best.size();r.recalled_witness_count=hit;r.predicted_witness_count=p.output_present?p.witness_ids.size():0;
-  r.witness_recall=best.empty()?1.0:static_cast<double>(hit)/best.size();r.false_witness_count=p.output_present?p.witness_ids.size()-hit:0;
- }
+ r.witness_metric_applicable=true;
+ const auto best=best_witness_set(p,t);std::size_t hit=0;for(const auto&id:best)if(p.output_present&&has_id(p.witness_ids,id))++hit;
+ r.required_witness_count=best.size();r.recalled_witness_count=hit;r.predicted_witness_count=p.output_present?p.witness_ids.size():0;
+ r.witness_recall=best.empty()?0.0:static_cast<double>(hit)/best.size();
+ r.false_witness_count=p.output_present?p.witness_ids.size()-hit:0;
  r.ambiguity_metric.applicable=p.output_present&&!p.timed_out;r.ambiguity_metric.examples=r.ambiguity_metric.applicable?1:0;
  const bool expected_ambiguous=t.status==ana::task::AnswerStatus::Ambiguous;
  const bool predicted_ambiguous=p.output_present&&!p.timed_out&&p.status==ana::task::AnswerStatus::Ambiguous;
@@ -371,7 +370,7 @@ MetricSummary IndependentEvaluator::summarize(const std::vector<EvaluationRecord
  for(const auto&r:records){
   ++m.examples;if(r.exact_match)++m.exact_matches;if(r.status_matches)++m.status_matches;
   m.answer_elements+=r.required_answer_count;m.answer_elements_covered+=r.covered_answer_count;
-  if(r.witness_metric_applicable){m.witness_expected+=r.required_witness_count;m.witness_recalled+=r.recalled_witness_count;m.false_witnesses+=r.false_witness_count;m.witness_predictions+=r.predicted_witness_count;}
+  if(r.witness_metric_applicable){++m.witness_examples;m.witness_expected+=r.required_witness_count;m.witness_recalled+=r.recalled_witness_count;m.false_witnesses+=r.false_witness_count;m.witness_predictions+=r.predicted_witness_count;}
   if(r.missing_output)++m.missing_outputs;if(r.timed_out)++m.timeouts;
   if(r.temporal_executed)++m.temporal_executions;
   if(r.relational_executed)++m.relational_executions;
