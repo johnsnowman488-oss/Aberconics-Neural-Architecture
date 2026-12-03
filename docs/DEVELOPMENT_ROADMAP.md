@@ -1,7 +1,7 @@
 # ANA Development Roadmap
 
 **Snapshot:** 2026-12-03  
-**Current stage:** ANA-0.6 WP-10-D accepted; proceed to WP-11  
+**Current stage:** ANA-0.6 integrated WP-11/WP-12/WP-13 protocol increment; CI validation pending  
 **Mainline baseline:** `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
@@ -15,7 +15,7 @@ Stage progression is evidence-gated. A valid negative or inconclusive result can
 | ANA-0.3 | Architecture responsibilities, alternatives and interfaces | Specification complete; amended by implemented ANA-0.5 scope |
 | ANA-0.4 | Mathematical/numerical audit and bounded stability/fitting investigations | Bounded engineering disposition complete; open mathematical questions remain in the numerical ledgers |
 | ANA-0.5 | C++ integrated learning-disabled runtime | Complete within bounded scope; merged to main |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09, WP-10-A/B and bounded WP-10-C accepted/CI-validated; WP-10-D accepted; dedicated F4 CI-11, full CI-01–CI-09 regression, sanitizers/package and ANA-0.4 validation passed** |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09, WP-10-A/B and bounded WP-10-C accepted/CI-validated; WP-10-D accepted; WP-11/WP-12/WP-13 integrated implementation underway** |
 | ANA-0.7 | Developmental experience and selective learning | Planned; entry gated on ANA-0.6 exit and a separately approved learning/retention protocol |
 | ANA-0.8 | External data, transfer and generalisation | Planned; entry gated on ANA-0.7 evidence and per-dataset adoption review |
 | ANA-E1 | First confirmatory capability experiment | Not authorised; requires separate frozen protocol and explicit approval |
@@ -200,3 +200,14 @@ F1 relational, F2 temporal and F3 revision generator code is now present on PR #
 The deterministic F1 relational, F2 temporal and F3 revision generator/oracle increment is accepted on commit `4bc33ce41bf4734e78c8ca67ad1ba3019b587627`. Dedicated generator CI-11 `47183963231`, full CI-01–CI-09 regression `47183963119`, WP-09 CI-10 `47183963164`, WP-10-A world-model CI-11 `47183963168` and WP-10-B task-contract CI-11 `47183963644` all succeeded on that commit. This includes full C++17 build/CTest, sanitizer, package/install and licence checks. Install manifest artifact: `15763607585`.
 
 The accepted scope is deliberately bounded to deterministic positive relational paths, point-in-time validity, and explicit replace/correct/retract/reinstate revision histories, with independent small-world oracles, semantic witness checks and world-level split isolation. Broader ambiguity/distractor/event-ordering/conflict/late-arrival coverage remains an expansion task. F4 remains gated; these tests establish generator infrastructure correctness, not ANA capability.
+
+
+## ANA-0.6 integrated protocol increment — WP-11/WP-12/WP-13
+
+The next implementation increment combines the architecture-condition registry, independent evaluator and portable run-artifact envelope. The rationale is that fair comparisons, per-example scoring and replayable evidence must share the same condition/run/task identities.
+
+- WP-11 establishes the seven no-learning conditions, explicit task-family applicability and matched-input/budget contracts.
+- WP-12 scores structured answers and acceptable evidence witnesses independently, preserving per-example records and reconstructable denominators.
+- WP-13 packages run/config/dataset/condition/evaluator identity, prediction/evaluation/trace streams and canonical checkpoint payload with SHA-256 integrity and replay identity checks.
+
+Implementation is tracked in [ANA-0.6 Integrated Protocol Layer](../research/ANA_0_6_PROTOCOL_LAYER.md). This is not a claim that WP-11–WP-13 are fully accepted: family-specific evaluator metrics, typed task/dataset import, runtime checkpoint deserialization/restore, schema migration and full floating-point replay policy remain explicit gates. Dedicated CI-13/14/15 and full regression must pass on one frozen commit. WP-14 resource/scaling and WP-15 CI-10–CI-16 integration remain subsequent work.
