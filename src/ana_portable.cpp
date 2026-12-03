@@ -49,7 +49,7 @@ std::uint64_t u64(const Json&j){const auto*n=std::get_if<Number>(&j.value);if(!n
 std::uint32_t u32(const Json&j){auto n=u64(j);if(n>UINT32_MAX)throw std::invalid_argument("integer exceeds uint32");return static_cast<std::uint32_t>(n);}
 std::string str(const Json&j){return j.string();}
 std::string optstr(const Json&j){return j.is_null()?std::string{}:j.string();}
-std::string family_name(task::TaskFamily f){return task::task_family_name(f);}
+std::string family_name(task::TaskFamily f){switch(f){case task::TaskFamily::F1Relational:return "f1_relational";case task::TaskFamily::F2Temporal:return "f2_temporal";case task::TaskFamily::F3Revision:return "f3_revision";case task::TaskFamily::F4Combined:return "f4_combined";}throw std::invalid_argument("unknown task family");}
 task::TaskFamily family(const std::string&s){if(s=="f1_relational")return task::TaskFamily::F1Relational;if(s=="f2_temporal")return task::TaskFamily::F2Temporal;if(s=="f3_revision")return task::TaskFamily::F3Revision;if(s=="f4_combined")return task::TaskFamily::F4Combined;throw std::invalid_argument("unknown task family");}
 std::string policy_name(task::AnswerPolicy p){return task::answer_policy_name(p);}
 task::AnswerPolicy policy(const std::string&s){if(s=="open_world")return task::AnswerPolicy::OpenWorld;if(s=="closed_world")return task::AnswerPolicy::ClosedWorld;throw std::invalid_argument("unknown answer policy");}
