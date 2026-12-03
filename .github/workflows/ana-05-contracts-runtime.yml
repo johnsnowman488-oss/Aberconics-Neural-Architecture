@@ -1,4 +1,8 @@
 name: ANA-0.5 Contracts and Runtime — Acceptance Campaigns
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [research/ana-0-5-contracts-runtime]
