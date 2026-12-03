@@ -33,6 +33,10 @@ int main(){try{
  std::ofstream checkpoint_file("ana_checkpoint.json");require(bool(checkpoint_file),"cannot open checkpoint artifact");checkpoint_file<<final_bytes<<"\n";checkpoint_file.flush();require(bool(checkpoint_file),"checkpoint artifact write failed");
  std::ofstream hash_file("ana_checkpoint.hash");require(bool(hash_file),"cannot open checkpoint hash artifact");hash_file<<final_hash<<"\n";hash_file.flush();require(bool(hash_file),"checkpoint hash artifact write failed");
  store.insert({"f2","entity-c","knows","entity-d","evidence-2",0,0,std::nullopt,std::nullopt});
+ const auto decoded_checkpoint=ana::runtime::parse_checkpoint_json(final_bytes);
+ require(ana::runtime::canonical_checkpoint(decoded_checkpoint)==final_bytes,"typed checkpoint decoder changed canonical state");
+ ana::runtime::restore_checkpoint_json(final_bytes,orchestrator);
+ require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"portable checkpoint did not restore actual runtime state");
  orchestrator.restore(initial_checkpoint);require(store.Inspect().fact_count==1,"relational checkpoint did not restore store");
  auto replay=orchestrator.process(ctx,obs,q);require(replay.neural_output.representation==result.neural_output.representation,"replay output mismatch");
  require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"canonical replay checkpoint mismatch");
@@ -51,6 +55,8 @@ int main(){try{
  try{failing.process({"cycle-fail",{{0.0},2.0,2.0},"cfg-v1",7},{"obs-fail","source-1",{{0.0},2.0,2.0},{0.5}},q);}catch(const std::runtime_error&){failed=true;}
  require(failed,"expected downstream failure not raised");require(memory.state().time==before.state.time&&memory.state().u==before.state.u&&memory.state().chi==before.state.chi,"failed cycle did not roll back temporal state");
  const auto failed_checkpoint=failing.checkpoint();require(failed_checkpoint.has_last_trace&&!failed_checkpoint.last_trace.error.empty(),"failed cycle diagnostic trace missing");require(ana::runtime::canonical_checkpoint(failed_checkpoint).find("deliberate downstream failure")!=std::string::npos,"canonical checkpoint omitted failure diagnostic");
+ const auto failed_bytes=ana::runtime::canonical_checkpoint(failed_checkpoint);
+ require(ana::runtime::canonical_checkpoint(ana::runtime::parse_checkpoint_json(failed_bytes))==failed_bytes,"failed-cycle trace did not survive typed checkpoint import");
  std::ofstream failed_file("ana_failed_checkpoint.json");require(bool(failed_file),"cannot open failed checkpoint artifact");failed_file<<ana::runtime::canonical_checkpoint(failed_checkpoint)<<"\n";failed_file.flush();require(bool(failed_file),"failed checkpoint artifact write failed");
  std::cout<<"ANA runtime contracts passed\n";return 0;
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
