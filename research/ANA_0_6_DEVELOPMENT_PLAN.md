@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** WP-09, WP-10-A/B and bounded WP-10-C F1–F3 generator/oracle scope accepted; WP-10-D F4 implementation, dedicated CI and integrated regression/sanitizer campaigns accepted  
+**Status:** WP-09, WP-10-A/B and bounded WP-10-C F1–F3 generator/oracle scope accepted; WP-10-D F4 accepted; WP-11/WP-12/WP-13 integrated protocol increment implemented, pending dedicated and full regression CI  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
@@ -446,3 +446,20 @@ The F1–F3 generator/oracle implementation and its CI acceptance checks pass on
 **Accepted scope:** deterministic positive F1 two-hop path, F2 point-in-time interval lookup, and F3 replace/correct/retract/reinstate histories; independent reference routines; exhaustive bounded small-world checks; witness correctness; task/ground-truth validation; and world-level partition isolation.
 
 **Remaining breadth work:** expand F1 to generated distractors, multiple paths, ambiguous and no-result cases; expand F2 to event ordering, out-of-order observations, overlapping intervals and gaps; expand F3 to multi-source unresolved conflicts, late-arriving evidence and richer historical-trace questions. These are additional family coverage, not failures of the bounded seed/oracle contracts accepted here. Do not begin F4 until the expanded family requirements and acceptance fixtures are reconciled. CI success is not evidence of ANA task capability.
+
+
+## WP-11/WP-12/WP-13 integrated protocol increment — 2026-12-03
+
+The three work packages are being implemented as one connected C++ protocol layer because condition identity/matched access, evaluator evidence and portable artifact identity must share one contract. Implementation details and explicit boundaries are recorded in [ANA-0.6 Integrated Protocol Layer](ANA_0_6_PROTOCOL_LAYER.md).
+
+**Initial implementation**
+- WP-11: seven named learning-disabled conditions, explicit F1–F4 applicability/rationales, source/implementation/parameter/tuning metadata, and matched world/task/query/evidence/split/seed/resource-budget enforcement.
+- WP-12: independent structured answer/status and alternative-witness scoring, per-example records, explicit denominators, reconstructable aggregate exact match/answer coverage/witness recall/false-witness rate/status accuracy/missing-output counts.
+- WP-13: canonical version-1 JSON run-artifact envelope, source/config/dataset/condition/evaluator replay identity, SHA-256 integrity digest, bounded strict import, corruption/truncation checks and separate-process envelope import.
+
+**Known bounded gaps — do not mark the three WPs complete yet**
+- WP-12 still needs task-family-specific path, temporal, revision, ambiguity/conflict and timeout metrics, plus paired per-world uncertainty/component diagnostics.
+- WP-13 currently preserves the canonical checkpoint as an opaque payload; it does not deserialize it into a runtime checkpoint and call restore. Dedicated typed JSON import/export for DatasetManifest, TaskInstance, EvidencePacket and GroundTruth, schema migration and cross-toolchain floating-point equivalence policy remain open.
+- The separate-process test currently verifies portable envelope import, integrity and replay identity; it is not a runtime checkpoint-restore test.
+
+**Validation:** dedicated CI-13/14/15 workflow is added at `.github/workflows/ana-06-wp11-13-protocol.yml`. Record its exact commit/run and the full build/CTest, sanitizer, package and licence regression evidence before accepting the bounded implementation. No capability campaign or ANA-E1 is authorised by these infrastructure tests.
