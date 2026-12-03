@@ -1,6 +1,6 @@
 # ANA-0.5.x Semantic Relational Encoding
 
-**Status:** semantic-aware projection and expanded sensitivity/resource experiment implemented; CI pending; PR #9 remains open/draft  
+**Status:** semantic-aware projection and expanded sensitivity/resource experiment validated; PR #9 remains open/draft  
 **Branch:** `ana-0.5.x/semantic-relational-encoding`  
 **Baseline:** `70723a5332eae4efc3470365c16982237c5469cf`  
 **Scope:** flat SOE, learning-disabled ANA, C++17; no hierarchy or learning.
@@ -157,3 +157,12 @@ The CSV is emitted as `ana_semantic_projection_experiment.csv` and uploaded by C
 The path probe supplies records explicitly to the projector and neural processor. It tests representation sensitivity to path connectivity; it does not claim that the neural processor performs path search, executes composition, infers new facts or writes to the store. The store remains authoritative.
 
 Resource memory values are capacity-based payload estimates, not RSS. Timing is a small runner-specific microbenchmark. Acceptance and claim limits are specified in [ANA-SRP-01](../research/SEMANTIC_AWARE_PROJECTION_PROTOCOL.md), revision 0.2.
+
+
+### Expanded experiment validation — 2026-12-03
+
+PR run #113 (`47140919196`) passed CI-01–CI-10 at validated code commit `cb411bb42ba5d3e33209a18efa05315e644e2992`. Full CTest passed 20/20, targeted ASan/UBSan passed 7/7, and CI-10 passed all 3 semantic tests. The 93-row experiment artifact (`15743238044`) was downloaded and inspected.
+
+All 75 controlled perturbations and 15 path comparisons passed across 128D/256D/512D and five deterministic 16-hidden-unit fixed-weight seeds. Mean collisions per perturbation were 4.6/4.0/3.0; mean neural output deltas were 0.007395/0.007340/0.006739. The connected/disconnected path output changed at every tested seed and dimension.
+
+Median timing was approximately 76 ns/cycle for count-only, 9.02–9.51 µs for projection alone, and 11.63–18.59 µs for projection plus semantic-aware MLP. Retained payload estimates were 330 B count-only versus 2,329/3,353/5,401 B. These are tiny-fixture CI-runner measures, not production RSS or performance claims. 128D is the provisional economical reference; no dimension is accepted as optimal. See ANA-SRP-01 revision 0.2 for full tables and limitations.
