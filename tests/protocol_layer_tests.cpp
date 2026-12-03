@@ -71,39 +71,39 @@ int main(int argc,char**argv){
 
   // Family-specific evaluator checks use only the task's permitted packet and evaluator truth.
   auto f1=ana::task::generators::make_f1_relational(11,"metric-f1");
-  PredictionRecord f1p;f1p.instance_id=f1.task.id;f1p.world_id=f1.world.id();f1p.seed=11;
+  PredictionRecord f1p;f1p.instance_id=f1.instance.id;f1p.world_id=f1.source_world.id();f1p.seed=11;
   f1p.status=f1.ground_truth.status;f1p.answers=f1.ground_truth.required_answers;
   f1p.witness_ids=f1.ground_truth.acceptable_witness_sets.front();
-  auto f1r=evaluator.evaluate(f1p,f1.task,f1.ground_truth);
+  auto f1r=evaluator.evaluate(f1p,f1.instance,f1.ground_truth);
   require(f1r.path_metric.applicable&&f1r.path_metric.exact,"F1 typed two-hop path was not validated");
 
   auto f2=ana::task::generators::make_f2_temporal(12,"metric-f2");
-  PredictionRecord f2p;f2p.instance_id=f2.task.id;f2p.world_id=f2.world.id();f2p.seed=12;
+  PredictionRecord f2p;f2p.instance_id=f2.instance.id;f2p.world_id=f2.source_world.id();f2p.seed=12;
   f2p.status=f2.ground_truth.status;f2p.answers=f2.ground_truth.required_answers;
   f2p.witness_ids=f2.ground_truth.acceptable_witness_sets.front();
-  auto f2r=evaluator.evaluate(f2p,f2.task,f2.ground_truth);
+  auto f2r=evaluator.evaluate(f2p,f2.instance,f2.ground_truth);
   require(f2r.temporal_metric.applicable&&f2r.temporal_metric.exact,"F2 half-open temporal validity was not scored");
 
   auto f3=ana::task::generators::make_f3_revision(13,"metric-f3",ana::world::RevisionOperation::Correct);
-  PredictionRecord f3p;f3p.instance_id=f3.task.id;f3p.world_id=f3.world.id();f3p.seed=13;
+  PredictionRecord f3p;f3p.instance_id=f3.instance.id;f3p.world_id=f3.source_world.id();f3p.seed=13;
   f3p.status=f3.ground_truth.status;f3p.answers=f3.ground_truth.required_answers;
   f3p.witness_ids=f3.ground_truth.acceptable_witness_sets.front();
-  auto f3r=evaluator.evaluate(f3p,f3.task,f3.ground_truth);
+  auto f3r=evaluator.evaluate(f3p,f3.instance,f3.ground_truth);
   require(f3r.revision_metric.applicable&&f3r.revision_metric.exact,"F3 correction/supersession was not scored");
 
   auto f3retract=ana::task::generators::make_f3_revision(14,"metric-f3-retract",ana::world::RevisionOperation::Retract);
-  PredictionRecord f3rp;f3rp.instance_id=f3retract.task.id;f3rp.world_id=f3retract.world.id();f3rp.seed=14;
+  PredictionRecord f3rp;f3rp.instance_id=f3retract.instance.id;f3rp.world_id=f3retract.source_world.id();f3rp.seed=14;
   f3rp.status=f3retract.ground_truth.status;
-  f3rp.witness_ids={f3retract.task.permitted_input.revisions.back().evidence_id};
-  auto f3rr=evaluator.evaluate(f3rp,f3retract.task,f3retract.ground_truth);
+  f3rp.witness_ids={f3retract.instance.permitted_input.revisions.back().evidence_id};
+  auto f3rr=evaluator.evaluate(f3rp,f3retract.instance,f3retract.ground_truth);
   require(f3rr.revision_metric.applicable&&f3rr.revision_metric.exact,
           "F3 no-match retraction did not require the decisive revision evidence");
 
   auto f4=ana::task::generators::make_f4_combined(15,"metric-f4");
-  PredictionRecord f4p;f4p.instance_id=f4.task.id;f4p.world_id=f4.world.id();f4p.seed=15;
+  PredictionRecord f4p;f4p.instance_id=f4.instance.id;f4p.world_id=f4.source_world.id();f4p.seed=15;
   f4p.status=f4.ground_truth.status;f4p.answers=f4.ground_truth.required_answers;
   f4p.witness_ids=f4.ground_truth.acceptable_witness_sets.front();
-  auto f4r=evaluator.evaluate(f4p,f4.task,f4.ground_truth);
+  auto f4r=evaluator.evaluate(f4p,f4.instance,f4.ground_truth);
   require(f4r.path_metric.exact&&f4r.temporal_metric.exact&&f4r.revision_metric.exact,
           "F4 combined path/time/revision evidence was not validated");
 
