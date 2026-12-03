@@ -19,7 +19,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 
 ## Current priorities
 
-1. Validate the WP-14 per-family/per-condition resource campaign and resolve the remaining temporal-horizon, revision-depth and concurrent-query sweep gaps.
+1. Validate the WP-14 per-family/per-condition resource campaign and complete orthogonal per-factor scaling and a broader independent temporal-horizon grid.
 2. Complete WP-15 CI-10–CI-16 integration, inspect retained artifacts and synchronize the ANA-0.6 exit gate.
 3. Preserve the strongest learning-disabled SOE/HLG result for every task before attributing value to neural learning.
 4. Keep ANA-0.7 developmental learning and ANA-0.8 external datasets separately gated; neither is authorised by 0.6 completion.
