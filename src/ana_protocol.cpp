@@ -142,13 +142,13 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
  r.status_matches=p.status==t.status;
  std::size_t covered=0;r.required_answer_count=t.required_answers.size();for(const auto&expected:t.required_answers){if(std::find_if(p.answers.begin(),p.answers.end(),[&](const auto&a){return a.slot==expected.slot&&a.value==expected.value;})!=p.answers.end())++covered;}
  r.covered_answer_count=covered;r.answer_coverage=t.required_answers.empty()?(p.answers.empty()?1.0:0.0):static_cast<double>(covered)/t.required_answers.size();
- r.exact_match=r.status_matches&&equal_answers(p.answers,t.required_answers);
+ r.exact_match=r.status_matches&&!r.missing_output&&equal_answers(p.answers,t.required_answers);
  if(!t.acceptable_witness_sets.empty()){
-  r.witness_metric_applicable=true;std::size_t best=0;std::size_t best_false=std::numeric_limits<std::size_t>::max();
+  r.witness_metric_applicable=true;std::set<std::string> unique_witnesses(p.witness_ids.begin(),p.witness_ids.end());if(unique_witnesses.size()!=p.witness_ids.size())throw std::invalid_argument("prediction contains duplicate witness IDs");std::size_t best=0;std::size_t best_size=0;std::size_t best_false=std::numeric_limits<std::size_t>::max();
   for(const auto&set:t.acceptable_witness_sets){std::size_t hit=0;for(const auto&id:set)if(std::find(p.witness_ids.begin(),p.witness_ids.end(),id)!=p.witness_ids.end())++hit;
    std::size_t fp=0;for(const auto&id:p.witness_ids)if(std::find(set.begin(),set.end(),id)==set.end())++fp;
-   if(hit>best||(hit==best&&fp<best_false)){best=hit;best_false=fp;r.witness_recall=set.empty()?1.0:static_cast<double>(hit)/set.size();r.false_witness_count=fp;}}
-  r.predicted_witness_count=p.witness_ids.size();r.required_witness_count=0;for(const auto&set:t.acceptable_witness_sets)r.required_witness_count=std::max(r.required_witness_count,set.size());r.recalled_witness_count=static_cast<std::size_t>(r.witness_recall*r.required_witness_count+0.5);
+   if(hit>best||(hit==best&&fp<best_false)){best=hit;best_false=fp;r.witness_recall=set.empty()?1.0:static_cast<double>(hit)/set.size();best_size=set.size();r.false_witness_count=fp;}}
+  r.predicted_witness_count=p.witness_ids.size();r.required_witness_count=best_size;r.recalled_witness_count=best;
  }
  return r;
 }
