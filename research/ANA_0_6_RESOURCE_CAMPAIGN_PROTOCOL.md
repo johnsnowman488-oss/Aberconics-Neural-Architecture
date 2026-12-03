@@ -15,7 +15,7 @@ This is implementation/diagnostic evidence. It does not test or claim task capab
 
 One campaign cell is one (task_family, registered_condition, scale) tuple. CI-16 runs the family/condition Cartesian product as independent GitHub Actions matrix jobs. Each measured cell therefore runs in a fresh process; Linux getrusage(RUSAGE_SELF).ru_maxrss is reported as that process's high-water RSS. Conditions declared not_applicable by the frozen registry are emitted as explicit rows rather than silently omitted.
 
-The small scale is the pull-request smoke campaign. The full scale is selected manually and is not a per-push performance benchmark.
+The small scale is the pull-request smoke profile. The full scale is selected manually and is not a per-push performance benchmark. Both are composite profiles: several dimensions change together, so these two profiles alone do not isolate the causal effect of each factor. Orthogonal per-factor sweeps and a broader independent temporal-horizon grid remain a WP-14 acceptance item.
 
 ## Workloads and recorded fields
 
