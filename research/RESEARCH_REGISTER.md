@@ -338,3 +338,13 @@ Run full C++17 build and all CTest jobs; inspect sanitizer, package/install and 
 - Orchestrator computes a projection only when the selected processor declares a semantic input dimension. CycleTrace and canonical checkpoint include projection values/token/collision diagnostics. Added deterministic runtime checkpoint/replay coverage.
 - Controlled conditions: A legacy count-only baseline; B same processor with typed sidecar only; C semantic-aware processor with the semantic projection. For equal-count/different-content graphs, A and B should match across graphs, while C should differ under identical fixed semantic weights.
 - This tests semantic information sensitivity in the engineered neural path only. It does not establish relation understanding, task correctness, accuracy, retention, generalisation, prediction or learned semantics. ANA-0.6 and ANA-E1 remain gated.
+
+
+## PR #9 semantic projection experiment strengthening — ANA-SRP-01 rev 0.2 — 2026-12-03
+
+- Added C++17 executable `ana_semantic_projection_experiment` and a dedicated CTest campaign on the existing semantic-relational branch.
+- Factorial screen: projection dimensions 128/256/512 × five controlled perturbations (direction, predicate, subject, object, event time) × five deterministic fixed-weight seeds (1, 7, 19, 41, 97).
+- Added connected versus disconnected two-edge path probe with identical record count and schema composition rule. This tests influence of explicitly supplied path content only; no neural path discovery, composition execution, inferred fact or relational write is claimed.
+- Resource report compares count-only MLP, projector-only and full semantic-aware path latency and owned-payload capacity estimates. Memory is not RSS; timings are runner-specific.
+- CI-10 uploads `ana-05-semantic-projection-experiment` separately from the original A/B/C report. Status remains CI/artifact inspection pending at this entry; do not accept until latest PR-head CI and artifact are verified.
+- Flat SOE, learning-disabled execution and authoritative relational store remain unchanged. ANA-0.6 and ANA-E1 remain gated.
