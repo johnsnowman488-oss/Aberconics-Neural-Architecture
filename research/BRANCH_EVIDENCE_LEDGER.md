@@ -165,42 +165,51 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - PR remains draft; no merge was performed. ANA-0.6 has not been started.
 
 
-## ANA-0.5.x semantic relational encoding — validation checkpoint 2026-12-03
+---
 
-- Branch: `ana-0.5.x/semantic-relational-encoding`; PR #9 is open/draft against `main`.
-- Base: merged ANA-0.5 commit `70723a5332eae4efc3470365c16982237c5469cf`.
-- Validated head: `4cca58665f883b5c77749accf1bcc8213208a733`.
-- PR workflow run #74 (`47131410462`) completed SUCCESS with CI-01–CI-10 all green.
-- CI-10 semantic A/B artifact `15737560025` was downloaded and inspected: count-only A and semantic-sidecar B each retrieved two facts; B emitted two canonical records and zero overflow; both frozen-MLP outputs were 2. The sidecar distinguishes same-count graph content but is not consumed by the current MLP.
-- New ANA-owned C++17 encoder ports selected HLG relation semantics; no HLG Python runtime or M0–M3 operator implementation is imported. Source provenance pins remain those recorded above.
-- PR #9 remains draft/open; no merge performed. ANA-0.6 and ANA-E1 remain gated/not authorised.
+## ANA-0.5 merged-mainline and ANA-0.6 planning correction — 2026-12-03
 
+The authoritative current ANA mainline is `70723a5332eae4efc3470365c16982237c5469cf`. ANA-0.5 PR #7 has been squash-merged and closed. Its final merged implementation and documentation were revalidated by push run #71 (`46913435095`) and PR run #72 (`46913460426`), with CI-01–CI-09 successful; additional PR workflow #121 (`46913460676`) passed.
 
-## PR #9 semantic-aware projection iteration — 2026-12-03
+Earlier entries in this ledger that state PR #7 is open/draft/unmerged, that ANA-0.5 is still on a working branch, or that the runtime has not been accepted are historical snapshots and are superseded by the merged mainline. The bounded acceptance and artifact limitations are recorded in `research/ANA_0_5_INTEGRATION_PLAN.md`.
 
-- Work remains on `ana-0.5.x/semantic-relational-encoding`; no new branch or PR was created.
-- Added signed categorical feature hashing with role-aware relation tokens, exact temporal tokenisation, ten bounded summary coordinates and collision diagnostics.
-- Added fixed-weight `SemanticAwareResidualMlp`; the legacy count-only `ResidualMlp` remains unchanged as the control.
-- Added orchestrator projection generation, cycle trace/checkpoint serialization and a semantic-aware runtime replay test. CI-10 and CI-09 sanitizer selection now include the new runtime test.
-- Added the A/B/C semantic sensitivity artifact and ANA-SRP-01 protocol. The output is intended to show A/B invariance and C sensitivity for equal-count graphs, not task accuracy.
-- Validation status at this ledger update: CI pending; do not mark this iteration accepted until complete C++17 build/CTest, ASan/UBSan, package/install, artifact inspection and PR review pass.
+ANA-0.6 is now in planning/design review only. Its proposed work and task design are documented in `research/ANA_0_6_DEVELOPMENT_PLAN.md` and `research/ANA_0_6_SYNTHETIC_TASK_SPEC.md`. The architecture is frozen to one flat vector SOE bank for 0.6. The exponential channels are not hierarchy levels. No hierarchical vector SOE, adaptive depth, pruning or growth is implemented or included in this stage. ANA-E1 and learning-enabled campaigns remain separately gated.
 
 
-## PR #9 semantic projection experiment strengthening — 2026-12-03
+## ANA-0.6 accepted design and WP-09 first implementation — 2026-12-03
 
-- Work remains on `ana-0.5.x/semantic-relational-encoding`; no new branch or PR.
-- Added `tests/semantic_projection_experiment.cpp`, registered as `ANA_Semantic_Projection_Experiment`, and wired into CI-10.
-- The experiment emits dimension/seed/perturbation rows for 128D/256D/512D; direction/predicate/subject/object/event-time perturbations; five deterministic fixed-weight seeds; connected/disconnected explicit two-edge path; and resource timing/payload estimates.
-- CI-10 uploads the experiment CSV as `ana-05-semantic-projection-experiment`. The separate artifact must be downloaded and inspected; successful test completion alone does not establish the empirical trade-off.
-- Evidence status: implementation committed; CI and artifact inspection pending. No semantic-reasoning, task-accuracy or performance advantage claim is authorised.
+- PR #9 merged to `main` at `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`; PR #8 was reconciled as a two-parent merge onto that baseline before further work.
+- PR #8 branch: `docs/ana-0-6-planning-ledger`; implementation head at this checkpoint: `63955cb77053c18502708446dfe2140f7c8be326`.
+- Accepted design record: `research/ANA_0_6_DESIGN_DECISIONS.md`. Semantic-aware neural input is the only neural pathway; no count-only neural variant/comparison. Fixed projection and typed sidecar are available with the unchanged numeric observation/temporal input; learning remains disabled and Store remains authoritative.
+- WP-09 first increment adds C++17 ExperimentRunner, validated config, injected task/architecture/evaluator/artifact-sink interfaces, run manifest, separated JSONL outputs and phase timings.
+- CI-10 run `47147134151` SUCCESS on `63955cb77053c18502708446dfe2140f7c8be326`; CTest lifecycle test and standalone smoke passed. Artifact `15746811899` uploaded; digest `sha256:8f5e752c6daa2d44488b6f8af06b64c4ecad5cb19be7873ffa17f5cf3ac82d94`.
+- WP-09 is **in progress**, not complete. Full regression, sanitizer/package campaign and further lifecycle/recovery acceptance remain pending. ANA-E1, learning, hierarchy and projector optimisation remain deferred.
 
 
-## PR #9 ANA-SRP-01 revision 0.2 validation — 2026-12-03
+## ANA-0.6 WP-09 validation checkpoint — 2026-12-03
 
-- Validated code commit `cb411bb42ba5d3e33209a18efa05315e644e2992`; PR workflow run #113 (`47140919196`) completed SUCCESS with CI-01–CI-10 green.
-- Full C++17 CTest 20/20, targeted ASan/UBSan 7/7, semantic CI-10 3/3.
-- Artifact `ana-05-semantic-projection-experiment` ID `15743238044` downloaded and inspected; 93 CSV rows including header: 75 isolated perturbations, 15 connected/disconnected path probes, 3 resource rows.
-- All tests passed at 128D/256D/512D over five deterministic fixed-weight seeds; 1e-6 minimum neural output delta enforced. Mean collisions 4.6/4.0/3.0; mean output delta 0.007395/0.007340/0.006739.
-- Median resource comparison: count-only 76 ns/cycle; projector-only 9.02–9.51 µs; full semantic path 11.63–18.59 µs. Retained payload estimate 330 B vs 2,329/3,353/5,401 B. Estimates exclude transient allocations and RSS.
-- Interpretation: content changes influence fixed neural representations; no semantic reasoning, task accuracy or composition discovery claim. 128D is a provisional low-cost reference only. The prototype's overhead requires optimisation and scale testing.
-- PR #9 remains open/draft and unmerged. ANA-0.6 and ANA-E1 remain gated.
+- PR #8 remains open/draft on `docs/ana-0-6-planning-ledger`; no merge performed. PR #9 is merged to `main`; PR #8 branch is based on current `main` (compare reports zero commits behind).
+- Code-validation commit: `03abd09c51bf713ea98dcc23f2e7df6814415e80`. Subsequent commits `076925ec7fe9d618454ba4763bbbcdb36fa263a8` and `c286e9fd9f6215536c64065b4886b03da984b2e9` clarify matched neural input access in docs only.
+- CI-10 run `47148033112`: SUCCESS. Test/build/smoke/artifact steps all passed. The test covers deterministic repeated output, invalid config, early provider exhaustion, unexpected extra tasks, and preservation of a prediction when evaluation throws. Smoke result: `run_status=completed examples=1`. Artifact `15748820653`, digest `sha256:c01d785539098ed6313d9e7756106aae2142bc0adeb490e488f9975f442f7d65`.
+- Existing ANA-0.5 regression workflow run `47148033277`: SUCCESS; CI-01–CI-09 and the ANA-0.5.x semantic encoding/projection campaign all passed. Full C++17 build and CTest passed. CI-09 ASan/UBSan ran the new `ANA_Experiment_Runner_Lifecycle` test and package installation verified the new public header/library. Install artifact `15748785961`, digest `sha256:2d45c6fbf1c3156d29d985fcbe46edf0db20a2732457f39ec2a90b2f3793e882`.
+- WP-09 remains **in progress**: this validates its first runner increment, not the full WP-09 acceptance list. CI-11–CI-16 and the full 0.6 task/evaluator/persistence/resource campaigns remain unimplemented.
+
+
+## ANA-0.6 WP-09 completion checkpoint — 2026-12-03
+
+- PR #8 remains open/draft on `docs/ana-0-6-planning-ledger`; no merge performed. Validation commit: `2b3fc4c378940ad8eac1e362b48a54cca99d2a11`; branch remains based on current `main` with zero commits behind.
+- WP-09 is complete for the experiment-runner/lifecycle/reproducibility scope. The strict version-1 JSON bootstrap parser, UTF-8/Unicode validation, config/context fingerprint consistency, automatic build provenance, cooperative interruption with explicit no-resume policy, failure injection and resource instrumentation are implemented and tested.
+- CI-10 run `47157017598`: SUCCESS. Build, lifecycle/repeatability/error tests, standalone smoke, artifact checks and upload all passed. Artifact `15750614012` (`ana-06-wp09-runner-smoke`), SHA-256 `569bf423e15212c91770ccad155e865698c03f9361088fb8616002d25fd93afa`. Inspected ZIP contains `run_manifest.json`, `predictions.jsonl` and `evaluations.jsonl`; manifest records completed 1/1 example, one prediction, one evaluation, source/build/config/dataset metadata and resource fields.
+- Full ANA-0.5 regression run `47157017419`: SUCCESS across CI-01–CI-09 and the semantic encoding/projection campaign. CI-01 full C++17 build/CTest, CI-05 checkpoint/replay, CI-09 ASan/UBSan, package installation, header/library verification and licence checks all passed. Install artifact `15752640347`, SHA-256 `0be385b54dc063ca6ecd6e231356e0ad170a441e1ae62c92ee4edc65971a8719`; inspected contents include `stage/include/ana_experiment.hpp` and `stage/lib/libana_experiment_runner.a`.
+- Resource caveat: process peak RSS is a process-lifetime high-water mark, not a per-run isolated peak. Run each condition in a fresh process for comparable per-condition RSS. Dataset fingerprint remains supplied by the task/dataset layer; WP-10 defines that layer.
+- WP-10 shared world/task/dataset contracts are now the next authorised implementation package. No task-capability or ANA-E1 claim is made. Neural learning, hierarchy and projector optimisation remain deferred.
+
+
+## ANA-0.6 WP-10-A shared world model checkpoint — 2026-12-03
+
+- Added `include/ana_world.hpp` and `src/ana_world.cpp` as independent C++17 library `ana_world`; added `tests/world_model_tests.cpp`, CTest `ANA_World_Model_Contracts`, install/export integration and CI-11.
+- Records cover opaque entities, typed entity/literal fact objects, one evidence ID per assertion, separate event and observation ticks, optional half-open validity, typed event attributes, evidence provenance/availability policy and append-only fact/event revision lineage.
+- Validation enforces global record-ID uniqueness, referential integrity, typed literal validity, interval boundaries, unique event attributes, same-kind supersession links, revision operation/replacement consistency and monotonic revision observation order. Fingerprints are canonical across record insertion order and preserve revision-log order.
+- CI-11 run `47159557742`: SUCCESS; independent C++17 world model build and contract tests passed.
+- Full regression run `47160156415`: SUCCESS across CI-01–CI-09. CI-01 full build/CTest passed. CI-09 ASan/UBSan included `ANA_World_Model_Contracts`; package/install verification includes `ana_world.hpp` and `libana_world.a`. Install artifact `15753321180`, SHA-256 `b96d328f941de9d92d6d0e0c3dda89ad5d3334e664f6aa15bc9c7294661bc802`.
+- CI-10 run `47160155846`: SUCCESS. WP-09 remains closed/accepted. WP-10-A is complete; WP-10-B task/evidence/ground-truth and dataset split contracts are next. No task generators, task capability results or ANA-E1 authorisation are claimed.

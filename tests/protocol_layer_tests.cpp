@@ -1,0 +1,89 @@
+#include "ana_protocol.hpp"
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+using namespace ana::protocol;
+namespace {
+void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
+MatchedInput fixture_input(){
+ return {"world-fp","task-fp","query-fp","evidence-fp","development",42,100,64u*1024u*1024u,1000000};
+}
+PortableRunArtifact fixture_artifact(){
+ PortableRunArtifact a;a.run_id="protocol-smoke-001";a.source_revision="source-sha";
+ a.config_fingerprint="config-fp";a.dataset_fingerprint="dataset-fp";a.condition_id="full_learning_disabled_ana";
+ a.evaluator_version="ana-evaluator-v1";a.predictions_jsonl="{\"instance_id\":\"i1\",\"status\":\"resolved\"}\n";
+ a.evaluations_jsonl="{\"instance_id\":\"i1\",\"exact_match\":true}\n";
+ a.traces_jsonl="{\"instance_id\":\"i1\",\"trace\":\"trace-data\"}\n";
+ a.checkpoint_json="{\"temporal\":{\"dimension\":2,\"state\":[0.25,0.5]}}";a.seal();return a;
+}
+}
+int main(int argc,char**argv){
+ try{
+  if(argc==3&&std::string(argv[1])=="--verify"){
+   auto a=PortableRunArtifact::read(argv[2]);
+   a.require_replay_identity({"source-sha","config-fp","dataset-fp","full_learning_disabled_ana","ana-evaluator-v1"});
+   require(a.checkpoint_json.find("dimension")!=std::string::npos,"checkpoint payload did not survive cross-process import");
+   return 0;
+  }
+  const auto registry=ConditionRegistry::ana06_defaults();
+  require(registry.all().size()==7,"ANA-0.6 registry must expose seven named no-learning conditions");
+  require(registry.at("full_learning_disabled_ana").components==7u,"full ANA component mask mismatch");
+  require(registry.at("flat_soe_only").applicability.at("f1_relational").find("not_applicable:")==0,
+          "task-specific non-applicability rationale missing");
+  require(registry.fingerprint()==ConditionRegistry::ana06_defaults().fingerprint(),"registry fingerprint is not stable");
+
+  MatchedConditionSet matched;const auto input=fixture_input();
+  for(const auto&entry:registry.all())matched.add(entry.second,input);
+  std::vector<std::string> ids;for(const auto&entry:registry.all())ids.push_back(entry.first);
+  matched.validate_complete(ids);require(matched.size()==7,"matched condition count mismatch");
+  auto changed=input;changed.permitted_evidence_fingerprint="different-evidence";
+  bool rejected=false;try{MatchedConditionSet bad;bad.add(registry.at(ids.front()),input);bad.add(registry.at(ids.back()),changed);}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"unequal evidence access was accepted as a matched comparison");
+  rejected=false;try{auto learned=registry.at("full_learning_disabled_ana");learned.learning_enabled=true;learned.validate();}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"learning-enabled condition entered ANA-0.6 registry");
+
+  ana::task::GroundTruth truth;truth.task_instance_id="i-001";truth.status=ana::task::AnswerStatus::Resolved;
+  truth.required_answers={{"project","p1"},{"manager","m1"}};
+  truth.acceptable_witness_sets={{"w1","w2"},{"w1","w3"}};
+  PredictionRecord p;p.run_id="r1";p.condition_id="full_learning_disabled_ana";p.instance_id="i-001";
+  p.status=ana::task::AnswerStatus::Resolved;p.answers={{"project","p1"}};p.witness_ids={"w1","false-witness"};p.latency_nanoseconds=100;
+  IndependentEvaluator evaluator;auto partial=evaluator.evaluate(p,truth);
+  require(!partial.exact_match&&partial.answer_coverage==0.5,"partial answer coverage is incorrect");
+  require(partial.witness_metric_applicable&&partial.witness_recall==0.5&&partial.false_witness_count==1,
+          "supporting-witness metrics are incorrect");
+  PredictionRecord exact=p;exact.answers=truth.required_answers;exact.witness_ids={"w1","w2"};
+  auto complete=evaluator.evaluate(exact,truth);
+  auto summary=evaluator.summarize({partial,complete});
+  require(summary.examples==2&&summary.exact_matches==1,"exact-match aggregate is not reconstructable");
+  require(summary.answer_elements==4&&summary.answer_elements_covered==3&&summary.answer_coverage==0.75,
+          "answer-element aggregate denominators are incorrect");
+  require(summary.witness_expected==4&&summary.witness_recalled==3&&summary.witness_recall==0.75,
+          "witness recall aggregate is incorrect");
+  require(summary.false_witnesses==1&&summary.witness_predictions==4&&summary.false_witness_rate==0.25,
+          "false-witness aggregate is incorrect");
+  PredictionRecord missing=p;missing.output_present=false;
+  require(evaluator.evaluate(missing,truth).missing_output,"missing output was not explicitly scored");
+
+  const auto root=argc>1?std::filesystem::path(argv[1]):std::filesystem::temp_directory_path()/"ana-wp11-13-protocol";
+  std::filesystem::remove_all(root);std::filesystem::create_directories(root);
+  const auto path=root/"portable-run.json";auto artifact=fixture_artifact();artifact.write(path);
+  auto imported=PortableRunArtifact::read(path);
+  imported.require_replay_identity({"source-sha","config-fp","dataset-fp","full_learning_disabled_ana","ana-evaluator-v1"});
+  require(imported.canonical_json()==artifact.canonical_json(),"canonical artifact round trip changed bytes");
+  const std::string command=std::string("\"")+argv[0]+"\" --verify \""+path.string()+"\"";
+  require(std::system(command.c_str())==0,"separate-process artifact import/replay verification failed");
+  rejected=false;try{imported.require_replay_identity({"other-source","config-fp","dataset-fp","full_learning_disabled_ana","ana-evaluator-v1"});}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"replay accepted a source revision mismatch");
+  const auto corrupt_path=root/"corrupt.json";std::ofstream corrupt(corrupt_path,std::ios::binary|std::ios::trunc);corrupt<<artifact.canonical_json().substr(0,artifact.canonical_json().size()-12);corrupt.close();
+  rejected=false;try{(void)PortableRunArtifact::read(corrupt_path);}catch(const std::exception&){rejected=true;}
+  require(rejected,"truncated artifact was accepted");
+  std::cout<<"ANA-0.6 WP-11/12/13 integrated protocol checks passed\n";
+  return 0;
+ }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}
+}

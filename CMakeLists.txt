@@ -8,12 +8,17 @@ add_library(ana_memory src/ana_memory.cpp)
 add_library(ana_relational src/ana_relational.cpp)
 add_library(ana_neural src/ana_neural.cpp)
 add_library(ana_semantic src/ana_semantic.cpp)
+add_library(ana_world src/ana_world.cpp)
+add_library(ana_task src/ana_task.cpp)
 target_include_directories(ana_memory PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_include_directories(ana_relational PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_include_directories(ana_neural PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_include_directories(ana_semantic PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
+target_include_directories(ana_world PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
+target_include_directories(ana_task PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_task PUBLIC ana_world)
 target_link_libraries(ana_semantic PUBLIC ana_relational ana_neural)
-foreach(target ana_memory ana_relational ana_neural ana_semantic)
+foreach(target ana_memory ana_relational ana_neural ana_semantic ana_world ana_task)
   target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()
 
@@ -60,6 +65,14 @@ add_executable(ana_semantic_projection_experiment tests/semantic_projection_expe
 target_link_libraries(ana_semantic_projection_experiment PRIVATE ana_semantic)
 add_test(NAME ANA_Semantic_Projection_Experiment COMMAND ana_semantic_projection_experiment ${CMAKE_BINARY_DIR}/ana_semantic_projection_experiment.csv)
 
+add_executable(ana_world_model_tests tests/world_model_tests.cpp)
+target_link_libraries(ana_world_model_tests PRIVATE ana_world)
+add_test(NAME ANA_World_Model_Contracts COMMAND ana_world_model_tests)
+
+add_executable(ana_task_contract_tests tests/task_contract_tests.cpp)
+target_link_libraries(ana_task_contract_tests PRIVATE ana_task)
+add_test(NAME ANA_Task_Evidence_Contracts COMMAND ana_task_contract_tests)
+
 add_library(ana_temporal src/ana_temporal.cpp)
 target_include_directories(ana_temporal PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_link_libraries(ana_temporal PUBLIC ana_memory)
@@ -90,8 +103,78 @@ target_link_libraries(ana_ablation_tests PRIVATE ana_orchestrator)
 add_test(NAME ANA_Seven_Condition_Ablation COMMAND ana_ablation_tests)
 add_executable(ana_resource_probe tests/resource_probe.cpp)
 target_link_libraries(ana_resource_probe PRIVATE ana_temporal ana_relational)
-install(TARGETS ana_memory ana_relational ana_neural ana_semantic ana_temporal ana_orchestrator ana_checkpoint
+install(TARGETS ana_memory ana_relational ana_neural ana_semantic ana_world ana_task ana_temporal ana_orchestrator ana_checkpoint
         EXPORT ANAArchitectureTargets
         ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(DIRECTORY include/ DESTINATION include)
 install(EXPORT ANAArchitectureTargets NAMESPACE ANA:: DESTINATION lib/cmake/ANAArchitecture)
+
+# Capture build provenance at configure time; "unknown" is rejected by RunContext::capture.
+execute_process(COMMAND git rev-parse --verify HEAD
+  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+  OUTPUT_VARIABLE ANA_GIT_REVISION OUTPUT_STRIP_TRAILING_WHITESPACE
+  ERROR_QUIET)
+if(NOT ANA_GIT_REVISION)
+  set(ANA_GIT_REVISION "unknown")
+endif()
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE "unspecified")
+endif()
+
+# ANA-0.6 WP-09: embedded experiment runner and deterministic hand-fixture smoke.
+add_library(ana_experiment_runner
+  src/ana_experiment.cpp
+  src/ana_experiment_config.cpp
+  src/ana_experiment_environment.cpp)
+target_include_directories(ana_experiment_runner PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_compile_options(ana_experiment_runner PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_definitions(ana_experiment_runner PRIVATE
+  ANA_SOURCE_REVISION=\"${ANA_GIT_REVISION}\"
+  ANA_BUILD_TYPE=\"${CMAKE_BUILD_TYPE}\"
+  ANA_COMPILER_ID=\"${CMAKE_CXX_COMPILER_ID}\"
+  ANA_COMPILER_VERSION=\"${CMAKE_CXX_COMPILER_VERSION}\"
+  ANA_CMAKE_VERSION=\"${CMAKE_VERSION}\"
+  ANA_PLATFORM=\"${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}\")
+
+add_executable(ana_experiment_runner_tests tests/experiment_runner_tests.cpp)
+target_link_libraries(ana_experiment_runner_tests PRIVATE ana_experiment_runner)
+add_test(NAME ANA_Experiment_Runner_Lifecycle
+  COMMAND ana_experiment_runner_tests ${CMAKE_BINARY_DIR}/experiment-runner-test)
+
+add_executable(ana_experiment_smoke apps/ana_experiment_smoke.cpp)
+target_link_libraries(ana_experiment_smoke PRIVATE ana_experiment_runner)
+install(TARGETS ana_experiment_runner EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+
+# ANA-0.6 WP-10-C: deterministic F1-F3 task generators and independent oracle.
+add_library(ana_task_generators src/ana_task_generators.cpp)
+target_include_directories(ana_task_generators PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_task_generators PUBLIC ana_task)
+target_compile_options(ana_task_generators PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(ana_task_generator_tests tests/task_generator_tests.cpp)
+target_link_libraries(ana_task_generator_tests PRIVATE ana_task_generators)
+add_test(NAME ANA_Task_Generators_Oracle COMMAND ana_task_generator_tests)
+install(TARGETS ana_task_generators EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+
+# ANA-0.6 WP-10-D: combined temporal-relational-revision F4 generator and oracle.
+add_executable(ana_task_f4_generator_tests tests/task_f4_generator_tests.cpp)
+target_link_libraries(ana_task_f4_generator_tests PRIVATE ana_task_generators)
+add_test(NAME ANA_Task_F4_Combined_Oracle COMMAND ana_task_f4_generator_tests)
+
+# ANA-0.6 integrated WP-11/WP-12/WP-13 protocol layer.
+add_library(ana_protocol src/ana_protocol.cpp)
+target_include_directories(ana_protocol PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_protocol PUBLIC ana_task)
+target_compile_options(ana_protocol PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(ana_protocol_layer_tests tests/protocol_layer_tests.cpp)
+target_link_libraries(ana_protocol_layer_tests PRIVATE ana_protocol)
+add_test(NAME ANA_Protocol_WP11_WP12_WP13 COMMAND ana_protocol_layer_tests ${CMAKE_BINARY_DIR}/protocol-test-output)
+install(TARGETS ana_protocol EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)

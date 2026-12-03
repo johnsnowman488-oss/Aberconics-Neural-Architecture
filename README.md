@@ -1,47 +1,80 @@
 # Aberconics Neural Architecture (ANA)
 
-ANA is a C++17 research architecture combining neural processing, explicit temporal-dynamical memory and structured relational organisation. The current engineering baseline is a deterministic, learning-disabled, flat SOE runtime with an authoritative typed relational store and replaceable neural-processing interface.
+ANA is a C++-native research programme combining neural processing, explicit temporal-dynamical memory and structured relational organisation. Its central research question is whether an explicit, grounded substrate can perform useful relational and temporal work while reducing what must be learned or repeatedly recomputed by a neural system.
 
-## Current development state
+## Current state
 
-- ANA-0.5 bounded integration baseline is established.
-- The semantic relational encoding and deterministic semantic-aware neural projection are being iterated on `ana-0.5.x/semantic-relational-encoding` within PR #9; expanded CI is pending.
-- The correction exposes typed relation records alongside the existing numerical count-summary input.
-- The flat vector-valued SOE substrate remains the only active architecture in this track.
-- Neural parameters remain fixed; no training, online learning, adaptive routing or structural growth is enabled.
-- ANA-0.6 remains gated pending semantic-correction review, full CI and formal entry-gate reconciliation.
-- ANA-E1 remains unauthorised.
+**ANA-0.5 is merged to `main` and complete within its bounded engineering scope.** The validated runtime is deterministic, CPU-first, C++17 and learning-disabled. It combines:
+
+- one **flat vector-valued SOE temporal-memory bank** (state vector (u\in\mathbb{R}^{D}), trace matrix (\chi\in\mathbb{R}^{C\times D})); both input-driven and negative-feedback modes are retained;
+- an ANA-owned typed relational store implementing a bounded, HLG-derived subset of relation, composition, provenance, revision and temporal-validity semantics;
+- a replaceable, fixed-parameter residual-MLP processor;
+- a read-only learning-disabled orchestrator, bounded relation-count context, state snapshots, canonical JSON export, deterministic replay and component-influence diagnostics.
+
+The SOE channels are multiple exponential timescales within one flat memory bank. They are **not hierarchical levels**. A persistent hierarchical vector-memory architecture is not implemented or integrated. Hierarchy, adaptive depth, pruning and growth remain deferred research options.
+
+ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf). These results establish bounded engineering contracts, not task accuracy, learning, prediction, generalisation or architecture superiority.
+
+**ANA-0.6 WP-09, WP-10-A and WP-10-B are accepted/CI-validated on PR #8. WP-10-C F1–F3 generators and independent oracle validation are next.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
+
+## Current priorities
+
+1. Implement WP-10-C F1 relational, F2 temporal and F3 revision generators with hand-authored and exhaustive small-world oracle validation.
+2. Implement WP-10-D combined F4 only after F1–F3 pass their independent acceptance checks.
+3. Complete WP-11–WP-15: matched conditions, independent evaluation, portable replay, resource campaigns and CI-10–CI-16.
+4. Preserve the strongest learning-disabled SOE/HLG result for every task before attributing value to neural learning.
+5. Keep ANA-0.7 developmental learning and ANA-0.8 external datasets separately gated; neither is authorised by 0.6 completion.
 
 ## Research principles
 
 - A successful build or CI run is implementation evidence, not scientific validation.
-- Retrieval, structured reasoning, learned interpretation, prediction and generalisation are distinct capabilities.
+- Retrieval, structured reasoning, temporal association, learning, prediction and generalisation are distinct capabilities.
+- Keep the task generator, ground-truth engine, architecture under test and evaluator independent.
+- Compare architectures on matched worlds, evidence, queries, seeds, splits and resource budgets.
 - Preserve negative, superseded and inconclusive results.
-- Pin reused source revisions and record licence, provenance and validation status.
-- Keep unsupported context or temporal fields explicitly unavailable; do not infer them.
-- Compare semantic exposure against matched count-summary baselines before making capability claims.
+- Pin reused source revisions and record provenance, licence and validation status.
+- Prefer the smallest experiment that resolves the current research question.
+- ANA runtime, experiment generation, evaluation and orchestration remain C++-native; Python is not a required execution dependency.
 
 ## Repository guide
 
 - [Research governance](AGENTS.md)
 - [Decision register](DECISIONS.md)
 - [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
-- [Semantic relation encoding contract](docs/SEMANTIC_RELATION_ENCODING.md)
+- [ANA-0.3 architecture specification](research/ANA_0_3_ARCHITECTURE_SPECIFICATION.md)
+- [ANA-0.5 integration plan and evidence](research/ANA_0_5_INTEGRATION_PLAN.md)
+- [ANA-0.6 accepted design decisions](research/ANA_0_6_DESIGN_DECISIONS.md)
+- [ANA-0.6 shared world model contracts (WP-10-A)](research/ANA_0_6_WORLD_MODEL_CONTRACTS.md)
+- [ANA-0.6 development plan and acceptance ledger](research/ANA_0_6_DEVELOPMENT_PLAN.md)
+- [ANA-0.6 synthetic task specification](research/ANA_0_6_SYNTHETIC_TASK_SPEC.md)
 - [Research register](research/RESEARCH_REGISTER.md)
 - [Branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md)
 - [Component reuse ledger](research/COMPONENT_REUSE_LEDGER.md)
+- [Dataset and baseline registry](research/DATASET_BASELINE_REGISTRY.md)
 - [Experiment protocol template](research/EXPERIMENT_PROTOCOL_TEMPLATE.md)
 - [Mathematical audit](research/MATHEMATICAL_AUDIT.md)
 - [Claim ledger](research/CLAIM_LEDGER.md)
-- [Dataset and baseline registry](research/DATASET_BASELINE_REGISTRY.md)
 
-## Architecture boundary
+## Stage status
 
-The active runtime contains one flat SOE memory bank, an explicit relational store and replaceable neural processors. The legacy frozen residual MLP remains the count-summary control; a deterministic semantic-aware residual MLP consumes a signed-hash projection of typed relation content. Its weights are fixed, not trained. Hierarchical SOE, adaptive hierarchy, pruning/growth, online operator learning, neural training and HLG leptograph M0–M3 operator integration remain outside the current correction.
+| Stage | Status | Boundary |
+|---|---|---|
+| ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
+| ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
+| ANA-0.6 | **WP-09–WP-10-B accepted; WP-10-C next** | Runner, world/task/evidence contracts, full build/CTest, regression, sanitizer and package checks passed; no E1 authorisation |
+| ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
+| Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 
 ## Upstream research sources
 
 - [Aberconics Framework](https://github.com/johnsnowman488-oss/aberconics-framework)
 - [Relational Grassmannian / HLG research](https://github.com/johnsnowman488-oss/relational-grassmannian-research)
 
-HLG reuse is authorised at repository level under GPL-3.0 following HLG merge commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3`. Preserve notices and selected-source provenance; see the component reuse ledger. ANA uses a C++ semantic port and does not introduce an HLG Python runtime.
+HLG-derived relation semantics are reused within the GPL-3.0 scope and attribution recorded in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the component-reuse ledger. ANA does not import the HLG Python experiment runner.
+
+
+## Planned progression after ANA-0.6
+
+- **ANA-0.7 — Developmental Experience and Selective Learning:** a persistent learner accumulates and reuses experience across successive synthetic tasks. SOE retains temporal state and selected historical tails; HLG organises selected neural evidence, context and trajectories; neural updates are selective and feedback-governed. Developmental checkpoints preserve weights, optimiser state, SOE/HLG experience and provenance independently of architecture version.
+- **ANA-0.8 — External Data, Transfer and Generalisation:** after cumulative synthetic retention is reproducible, introduce reviewed external datasets and test transfer, generalisation, forgetting and resource cost. Each dataset requires licence, provenance, split, contamination and baseline review.
+- These are planned, entry-gated stages, not part of ANA-0.6. The 0.6 flat-SOE and learning-disabled freeze is unchanged. No separate general-purpose Experience Vault is planned.

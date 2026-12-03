@@ -388,3 +388,22 @@ The first executable runtime is deliberately narrower than the full architecture
 5. Restore currently consumes the typed in-memory checkpoint object. The canonical JSON is exported and retained as an artifact, but a portable JSON parser/import path is not implemented. Cross-process restore and cross-toolchain hash equivalence are deferred.
 
 The bounded ANA-0.5 implementation does not claim full HLG leptograph M0–M2 operator parity, task accuracy, learned adaptation, large-scale throughput or GPU performance.
+
+
+---
+
+## ANA-0.5 implementation amendment and ANA-0.6 flat-memory freeze — 2026-12-03
+
+The competing flat and hierarchical vector-memory alternatives in the original ANA-0.3 specification remain a historical design exploration. The implemented ANA-0.5 reference selected the **flat vector-valued SOE bank**, and ANA-0.6 retains that choice.
+
+Current implemented temporal state:
+- vector state (u\in\mathbb{R}^{D});
+- exponential trace matrix (\chi\in\mathbb{R}^{C\times D});
+- C channels with distinct exponential parameters within one shared bank;
+- input-driven and negative-feedback modes.
+
+These channels are multiple timescales, not multiple hierarchical levels. There is no implemented persistent multi-level vector memory or cross-level coupling. The separate upstream scalar `HierarchicalMIN` API is not the current ANA temporal architecture.
+
+The hierarchical alternative remains a possible later research direction, not an active 0.6 work package. Any future comparison must state its hypothesis, match total trace capacity and compute against flat SOE, test zero-coupling controls and measurable level influence, and satisfy configuration-specific numerical guardrails. Adaptive depth, pruning and growth require separate evidence and approval.
+
+ANA-0.6 develops the C++ experimental infrastructure around the flat baseline. See `research/ANA_0_6_DEVELOPMENT_PLAN.md` and `research/ANA_0_6_SYNTHETIC_TASK_SPEC.md`. The first runtime's bounded relation-count context is not a semantic relation embedding; architecture-condition input contracts must preserve this limitation.

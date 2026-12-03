@@ -125,11 +125,25 @@ The C++ relational subsystem is a semantic port; the following Python source fil
 GitHub path history attributes the listed relation-source commits to `johnsnowman488-oss`. This records the provenance evidence available for the selected files; it is not a legal opinion or a blanket claim about every file/contributor in HLG. No HLG Python runtime is linked into ANA.
 
 
+---
 
-## ANA-0.5.x semantic encoding reuse update — 2026-12-03
+## ANA-0.5 merged implementation and ANA-0.6 architecture freeze — 2026-12-03
 
-The semantic record encoder is an ANA-owned C++17 implementation based on the selected HLG relation semantics inspected at commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3`. The current branch does not copy HLG Python source or link a Python runtime. The implementation preserves typed directed facts, stable fact identity, evidence references, event/observation times, optional validity endpoints, supersession, activation and schema-declared inverse/composition/functional-predicate rules. See `docs/SEMANTIC_RELATION_ENCODING.md`.
+### Current implemented temporal memory
 
-The current `RelationFact` has no explicit context member and no separate valid_from member. Context is therefore marked unavailable in the encoder. Event time is the validity lower bound only under the existing `Store::valid_at` behavior. Do not infer additional context or temporal semantics from HLG M3 proposals.
+ANA currently implements an ANA-owned **flat vector-valued SOE temporal-memory bank**. Its state is a vector (u\in\mathbb{R}^{D}) and channel-by-feature traces (\chi\in\mathbb{R}^{C\times D}). The C channels have separate exponential decay/weight parameters but share one flat bank; they are not separate hierarchy levels. Both input-driven and negative-feedback modes are retained. The adapter wraps ANA's own C++ implementation; it does not link the Aberconics Framework runtime as an external library.
 
-HLG leptograph M0–M2 operator-valued routing/composition and M3 context/retrieval proposals remain deferred, separate extensions. The current correction does not implement adaptive routing, learned operators or hierarchical processing. Preserve the source pins and contributor-provenance caveats above; this remains a semantic port rather than a claim of full HLG parity.
+The audited Aberconics `gfe::digital` source pin remains `48228f8c326c0e8546855eb898d374453d705b77`; it is an API/equation reference. The ANA implementation is not represented as a vendored upstream binary.
+
+### Hierarchy disposition
+
+- Persistent Aberconics `HierarchicalMIN` is a distinct scalar-chain reference, not ANA's current vector memory.
+- A persistent multi-level vector SOE hierarchy is **not implemented**.
+- Cross-level coupling, level-specific vector banks, adaptive depth, conditional activation, pruning and growth are **not part of ANA-0.6**.
+- The current decision is to retain flat SOE as the reference while the experimental infrastructure is built. A later hierarchy experiment must have a separate hypothesis and compare against flat SOE with matched total trace elements, information access and compute, plus measurable cross-level influence and stability evidence.
+
+### ANA-0.6 implications
+
+The experiment interfaces should model the temporal processor as a replaceable component with explicit configuration and state dimensions, but the 0.6 baseline instantiates only the current flat bank. C/D sweeps test channel/dimension scaling within that bank; they must not be labelled hierarchy-depth sweeps. The runner and task contracts should not hard-code hierarchy concepts into the common world/task model.
+
+ANA-0.5 merged-mainline evidence is recorded at `70723a5332eae4efc3470365c16982237c5469cf`. This supersedes earlier rows that describe HLG reuse as prohibited/pending or ANA-0.5 runtime as not yet implemented; those rows remain historical audit snapshots. Current HLG reuse remains scoped to the GPL-3.0-authorised semantics and recorded provenance/notice obligations.

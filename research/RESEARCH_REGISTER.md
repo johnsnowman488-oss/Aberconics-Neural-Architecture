@@ -1,7 +1,7 @@
 # ANA Research Register
 
-**Snapshot:** 2026-12-02  
-**Register version:** 0.2
+**Snapshot:** 2026-12-03  
+**Register version:** 0.3
 
 | ID | Objective | Current status | Required output | Next decision |
 |---|---|---|---|---|
@@ -9,9 +9,11 @@
 | ANA-0.2 | HLG/Aberconics source audit | COMPLETE; HLG GPL-3.0 merged | Source/API inventory, branch lineage, licence disposition | Pin only used components |
 | ANA-0.3 | Architecture responsibilities and contracts | COMPLETE; amended neural default | Component contracts and flat/hierarchical alternatives | Implement bounded flat reference |
 | ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
-| ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — bounded engineering acceptance passed at 5407add | WP-01–WP-08, interfaces, implementation, CI-01–CI-09 and artifact evidence | Formal ANA-0.6 entry-gate decision |
-| ANA-0.6 | Reproducible experiment harness | NOT_STARTED — entry gate defined | Task/config schemas, runner, artifact registry, metrics and controlled task environments | Start only after ANA-0.5 gate |
-| ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation after ANA-0.6 |
+| ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — merged to main at `70723a5332eae4efc3470365c16982237c5469cf` | WP-01–WP-08, CI-01–CI-09 and inspected artifacts | Preserve as learning-disabled reference |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | IN PROGRESS — WP-09 and bounded WP-10 accepted; integrated WP-11/WP-12/WP-13 first increment CI-validated; residual WP-12/WP-13 acceptance gates remain | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, artifacts/replay, resources and CI-10–CI-16 | Complete WP-12 family-specific evaluator metrics and WP-13 typed artifact/checkpoint restore contracts; then proceed to WP-14 resource/scaling and WP-15 CI integration |
+| ANA-0.7 | Developmental experience and selective learning | PLANNED — ENTRY GATED | SOE historical-tail retrieval, HLG evidence/context/trajectory integration, selective learning, developmental checkpoints and sequential synthetic curriculum | Enter only after ANA-0.6 exit and separate learning/retention protocol approval |
+| ANA-0.8 | External data, transfer and generalisation | PLANNED — ENTRY GATED | External dataset adaptation, synthetic-to-external transfer, retention/forgetting and matched baselines | Enter only after ANA-0.7 evidence and dataset-specific licence/protocol review |
+| ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation and explicit approval |
 
 ## ANA-0.5 work-package status
 
@@ -30,9 +32,9 @@
 
 CI-01 contracts/build; CI-02 SOE memory regression; CI-03 HLG relational semantics; CI-04 neural processor; CI-05 deterministic replay and checkpoint/restore; CI-06 integrated runtime; CI-07 component influence/ablation; CI-08 resource accounting; CI-09 dependency/licence/build reproducibility. Independent tests/jobs run concurrently where inputs and outputs are disjoint. Full acceptance rules are in ANA_0_5_INTEGRATION_PLAN.md.
 
-## ANA-0.6 entry gate
+## ANA-0.6 entry and exit gates
 
-All nine conditions in docs/DEVELOPMENT_ROADMAP.md must be satisfied and evidenced at one identifiable commit: integrated C++ build/tests; deterministic learning-disabled runtime; SOE guardrails; HLG relation semantics and lineage; replaceable residual-MLP interface; component influence/ablation; reproducible configs/state/traces/artifacts; CI-01–CI-09 and resource/sanitizer evidence; synchronized research and licence ledgers. Passing CI is implementation evidence, not scientific validation.
+The ANA-0.6 entry gate was satisfied by the merged ANA-0.5 baseline and accepted 0.6 design decisions. ANA-0.6 is now in implementation on PR #8. Its exit gate is defined in `docs/DEVELOPMENT_ROADMAP.md` and `research/ANA_0_6_DEVELOPMENT_PLAN.md`: WP-09–WP-15, validated F1–F4 generators/oracles and witnesses, matched-input/split isolation, reconstructable per-example metrics, portable artifact import/replay, resource evidence, CI-10–CI-16, and synchronized ledgers at one identifiable commit. Passing CI is implementation evidence, not scientific validation.
 
 ## Open research questions
 
@@ -294,68 +296,127 @@ Resource measurements cover 20,000 SOE steps at D={1,4,16}, C={1,2,4}, and relat
 ANA-0.5 is COMPLETE for its bounded engineering acceptance scope. ANA-0.6 is READY FOR FORMAL ENTRY-GATE REVIEW only; it is not started or automatically authorised. ANA-E1 and learning-enabled work remain NOT AUTHORISED pending separate protocol and approval. PR #7 is the review vehicle and remains unmerged until the review/merge action.
 
 
-## ANA-0.5.x semantic relational encoding correction — 2026-12-03
+---
 
-**Branch:** `ana-0.5.x/semantic-relational-encoding`  
-**Parent:** merged ANA-0.5 baseline `70723a5332eae4efc3470365c16982237c5469cf`  
-**Status:** implementation authored; CI and review pending. This section supersedes earlier statements that semantic encoding is wholly deferred, but does not retroactively alter the ANA-0.5 baseline acceptance claim.
+## ANA-0.5 merged-mainline correction and ANA-0.6 planning baseline — 2026-12-03
 
-### Five packages
+**This is the authoritative current-state record and supersedes earlier intermediate entries below/above wherever their branch, PR, gate or status statements conflict.**
 
-| Package | Current implementation | Acceptance status |
-|---|---|---|
-| SR-01 Semantic record contract | Typed record/batch fields, optional-field availability, explicit context absence, retrieval status and bounded overflow | Authored; review pending |
-| SR-02 Deterministic encoder | C++17 encoder sorts by fact ID, carries provenance/times/revision/activation and schema rules | Authored; CTest pending |
-| SR-03 Runtime integration | NeuralInput sidecar, orchestrator trace and canonical checkpoint serialization | Authored; integration/replay CI pending |
-| SR-04 Regression | Dedicated tests for same-count semantic distinction, direction/predicate, provenance, validity, revision, canonical ordering and overflow | Authored; CI pending |
-| SR-05 Matched A/B | Equal numeric count-summary with and without typed sidecar; frozen MLP output equality explicitly retained as a control | Authored; artifact/CI pending |
+### ANA-0.5 final status
 
-The current MLP does not consume the typed sidecar; the semantic encoder does not produce a learned embedding. This is a representation and information-flow experiment only. No task accuracy, learned interpretation, generalisation or retention claim is made.
+- ANA-0.5 PR #7 was squash-merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf` on 2026-12-02.
+- The final roadmap/research reconciliation commit `850ebed190559ad70c353dd72cfa788dde49cacf` and implementation were included in the merged mainline.
+- Fresh post-documentation push run #71 (`46913435095`) and PR run #72 (`46913460426`) passed CI-01–CI-09; additional PR workflow #121 (`46913460676`) passed.
+- The authoritative WP-01–WP-08 bounded acceptance, artifact inventory, metrics caveats and deferred capabilities are in `research/ANA_0_5_INTEGRATION_PLAN.md` sections 8.2–8.3 and the merged implementation. Older records saying PR #7 is open/draft/unmerged or ANA-0.5 is still blocked are historical snapshots only.
 
-The sidecar is bounded to 256 records by default. Overflow count is explicit. Context is marked unavailable because the current RelationFact contract has no context member. The store's event_time is the current validity lower bound; no independent valid_from field is fabricated. HLG M0–M3 operator-valued integration remains out of scope.
+### Current architecture freeze
 
-### Required closeout
+ANA-0.6 retains one flat vector-valued SOE bank. The state vector is (u\in\mathbb{R}^{D}); the trace matrix is (\chi\in\mathbb{R}^{C\times D}). The C exponential channels are parallel timescales within one memory bank, not hierarchy levels. The implementation retains input-driven and negative-feedback modes. No hierarchical vector-memory bank, cross-level coupling, adaptive depth, pruning or growth is implemented or included in 0.6.
 
-Run full C++17 build and all CTest jobs; inspect sanitizer, package/install and deterministic checkpoint evidence; inspect `ana_semantic_encoding_ab.csv`; then review and merge only if all declared tests pass. Until then ANA-0.6 remains gated and ANA-E1 remains unauthorised.
+The rest of the frozen reference is the ANA-owned bounded typed relational store, frozen residual MLP, learning-disabled/read-only orchestrator and ANA-0.5 checkpoint/replay contract. Relation context supplied to the MLP is a bounded numeric summary, not a semantic encoding of relation contents. No task-level accuracy, learning, prediction, generalisation or efficiency advantage is established.
 
+### ANA-0.6 planning disposition
 
-### ANA-0.5.x semantic encoding implementation validation — 2026-12-03
+ANA-0.6 is **PLANNING / DESIGN REVIEW**. Implementation has not started. The accepted planning direction is recorded in:
+- `research/ANA_0_6_DEVELOPMENT_PLAN.md`;
+- `research/ANA_0_6_SYNTHETIC_TASK_SPEC.md`;
+- `docs/DEVELOPMENT_ROADMAP.md`;
+- `DECISIONS.md`, decision D-0014.
 
-- PR #9: `https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/9`, draft/open, based on ANA-0.5 main commit `70723a5332eae4efc3470365c16982237c5469cf`.
-- Validated head: `4cca58665f883b5c77749accf1bcc8213208a733`.
-- PR workflow run #74 (`47131410462`): CI-01–CI-10 all SUCCESS. Full C++17 build and all CTest tests passed; sanitizer, install/package and licence-presence checks passed; runtime checkpoint/replay passed with semantic records included.
-- Semantic A/B artifact ID `15737560025` was downloaded and inspected: A count-summary and B semantic-sidecar both retrieve 2 facts; B encodes 2 records with zero overflow; frozen MLP output is 2 in both conditions. This is expected because the MLP consumes only numeric values. Equal-count/different-content tests show the typed sidecar distinguishes directed/predicate-level content.
-- SR-01–SR-05 are implementation PASS within the typed information-exposure boundary. Neural interpretation, task accuracy, retention, prediction and generalisation remain NOT_TESTED. PR review/merge is pending; ANA-0.6 remains gated and ANA-E1 remains NOT_AUTHORISED.
+Proposed work packages are WP-09 runner; WP-10 task/world/dataset contracts and generators; WP-11 named conditions and baseline registry; WP-12 evaluator and per-example evidence; WP-13 portable artifacts/import/replay; WP-14 resource/scaling; WP-15 integrated CI campaigns. Proposed campaigns are CI-10–CI-16. The synthetic families are relational, temporal, revision/contradiction and combined temporal-relational reasoning.
 
+The design requires an embedded C++ runner initially; one common world/evidence model; independently implemented ground truth; task-family generators validated on hand-authored and exhaustive small-world fixtures; world-separated development/validation/test partitions; opaque randomized IDs; matched-world comparisons; and explicit condition-specific information access. C++17/CMake/CPU-first remains the validated implementation baseline; no Python dependency is introduced.
 
-## Semantic-aware neural projection iteration — PR #9 follow-on — 2026-12-03
+### Gates
 
-**Protocol:** `research/SEMANTIC_AWARE_PROJECTION_PROTOCOL.md` (ANA-SRP-01).  
-**Status:** implementation authored on the existing `ana-0.5.x/semantic-relational-encoding` branch; expanded CI and artifact inspection pending.
+- **0.6 entry:** formal review of the merged 0.5 baseline and approval of the 0.6 interface/acceptance design. This documentation update does not itself start implementation.
+- **0.6 exit:** WP-09–WP-15 and CI-10–CI-16 pass; all four synthetic families have validated generators/oracles/witnesses; matched-input and split-isolation checks pass; per-example evidence reconstructs metrics; portable artifacts replay under a declared compatibility policy; resource artifacts and all ledgers align to one commit.
+- **ANA-E1:** remains NOT_AUTHORISED until a separate task protocol, partitions, baselines, metrics, resource ceilings and explicit approval are frozen.
+- **Learning-enabled work:** separate research question/protocol and approval required.
+- **Hierarchy:** outside ANA-0.6; any later flat-vs-hierarchical comparison requires matched total trace capacity and compute, explicit cross-level influence measures and stability checks.
 
-- Added a deterministic 128D default semantic projector: 118 signed categorical feature-hash coordinates and ten bounded summary coordinates. Role-tagged tokens represent directed subject/predicate/object, fact identity, evidence, revision, activation, availability, retrieval status, schema rules, conflicts and exact temporal values. Collision count is exposed; typed records remain authoritative.
-- Added `SemanticAwareResidualMlp`, which concatenates numeric input and semantic projection before fixed MLP computation using explicit semantic hidden/residual weights. No training or parameter updates are enabled. Legacy `ResidualMlp` remains unchanged and ignores the sidecar/projection.
-- Orchestrator computes a projection only when the selected processor declares a semantic input dimension. CycleTrace and canonical checkpoint include projection values/token/collision diagnostics. Added deterministic runtime checkpoint/replay coverage.
-- Controlled conditions: A legacy count-only baseline; B same processor with typed sidecar only; C semantic-aware processor with the semantic projection. For equal-count/different-content graphs, A and B should match across graphs, while C should differ under identical fixed semantic weights.
-- This tests semantic information sensitivity in the engineered neural path only. It does not establish relation understanding, task correctness, accuracy, retention, generalisation, prediction or learned semantics. ANA-0.6 and ANA-E1 remain gated.
+No scientific capability claim is promoted by this planning record.
 
 
-## PR #9 semantic projection experiment strengthening — ANA-SRP-01 rev 0.2 — 2026-12-03
+## ANA-0.6 design freeze and implementation start — 2026-12-03
 
-- Added C++17 executable `ana_semantic_projection_experiment` and a dedicated CTest campaign on the existing semantic-relational branch.
-- Factorial screen: projection dimensions 128/256/512 × five controlled perturbations (direction, predicate, subject, object, event time) × five deterministic fixed-weight seeds (1, 7, 19, 41, 97).
-- Added connected versus disconnected two-edge path probe with identical record count and schema composition rule. This tests influence of explicitly supplied path content only; no neural path discovery, composition execution, inferred fact or relational write is claimed.
-- Resource report compares count-only MLP, projector-only and full semantic-aware path latency and owned-payload capacity estimates. Memory is not RSS; timings are runner-specific.
-- CI-10 uploads `ana-05-semantic-projection-experiment` separately from the original A/B/C report. Status remains CI/artifact inspection pending at this entry; do not accept until latest PR-head CI and artifact are verified.
-- Flat SOE, learning-disabled execution and authoritative relational store remain unchanged. ANA-0.6 and ANA-E1 remain gated.
+- Accepted decisions: `research/ANA_0_6_DESIGN_DECISIONS.md` resolves the world/evidence schema, answer states, matched neural input, initial partitions, artifact integrity/replay, CI/resource split, fixture format and JSONL output.
+- Semantic-aware neural input is the only neural pathway: fixed semantic projection + typed relation sidecar + unchanged numerical observation/temporal feature vector. No count-only neural variant or comparison. PR #9 merged at `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`.
+- Initial partition: 32/16/16 world-level development/validation/held-out allocation for infrastructure validation only; no ANA-E1 power claim.
+- Answer statuses: resolved, no_match, insufficient_evidence, ambiguous, conflict. Open/closed-world policy is declared per task.
+- Artifact contract: versioned JSON manifests, append-safe JSONL, SHA-256 integrity; FNV-1a remains a non-cryptographic reproducibility fingerprint. Runtime and evaluator-only records remain separate.
+- WP-09 implementation begins on PR #8. Initial deliverable is a C++17 embedded runner lifecycle, validated config, injected interfaces, run manifest and recoverable per-example artifacts. No task capability campaign is authorised.
 
 
-### ANA-SRP-01 revision 0.2 validation — PR #9 — 2026-12-03
+## ANA-0.6 current implementation evidence — 2026-12-03
 
-- Validated code commit: `cb411bb42ba5d3e33209a18efa05315e644e2992`; PR run #113 (`47140919196`) completed CI-01–CI-10 SUCCESS.
-- Full CTest 20/20; targeted ASan/UBSan 7/7; CI-10 semantic campaign 3/3.
-- Artifact `ana-05-semantic-projection-experiment` ID `15743238044` downloaded and inspected: 75 perturbation rows, 15 connected/disconnected path rows, 3 resource rows.
-- All perturbations and path probes passed across dimensions 128/256/512 and five fixed-weight seeds with a minimum neural-output sensitivity floor of 1e-6. Mean collision counts 4.6/4.0/3.0; mean output deltas 0.007395/0.007340/0.006739.
-- Median timing: count-only 76 ns/cycle; projector-only 9.02–9.51 µs; full semantic path 11.63–18.59 µs. Retained payload estimates: 330 B count-only vs 2,329/3,353/5,401 B. Temporary projector allocations, allocator overhead and RSS are excluded.
-- Result: semantic input sensitivity is demonstrated for this fixture, but dimensions do not yield monotonic sensitivity gains. 128D is the provisional economical reference. Current projector has a substantial compute/memory overhead and needs optimisation and larger relation-batch scaling before hot-path deployment or any task-level claim.
-- The explicit path probe does not establish neural path discovery or composition reasoning; relational Store remains authoritative. No learning, ANA-E1 or ANA-0.6 authorisation.
+This entry supersedes the immediately preceding ANA-0.6 planning-only status and earlier ANA-0.5 semantic-input descriptions where they conflict.
+
+- PR #9 semantic-aware relation pathway is merged to main at `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`.
+- PR #8 design decisions are accepted in `research/ANA_0_6_DESIGN_DECISIONS.md`. The sole neural pathway in ANA-0.6 is semantic-aware: fixed semantic projection + typed relation sidecar + unchanged numeric observation/temporal features. No count-only neural variant or comparison.
+- Initial partition allocation is 32/16/16 world-level development/validation/held-out for infrastructure validation only. E1 sample-size/power policy remains open.
+- WP-09 first implementation increment is on `docs/ana-0-6-planning-ledger`, head `63955cb77053c18502708446dfe2140f7c8be326`.
+- CI-10 run `47147134151` SUCCESS. The runner lifecycle test, deterministic repeat records, partial-output failure handling and standalone smoke passed. Artifact `15746811899` is retained with SHA-256 `8f5e752c6daa2d44488b6f8af06b64c4ecad5cb19be7873ffa17f5cf3ac82d94`.
+- WP-09 remains in progress pending complete regression/sanitizer/package validation and remaining lifecycle acceptance. This CI result validates the runner smoke fixture only; it is not task capability evidence.
+
+
+## ANA-0.6 WP-09 validation checkpoint — 2026-12-03
+
+- C++ code-validation commit: `03abd09c51bf713ea98dcc23f2e7df6814415e80`.
+- CI-10 `47148033112` SUCCESS. Runner lifecycle/reproducibility/failure tests and standalone smoke passed. Artifact `15748820653`, SHA-256 `c01d785539098ed6313d9e7756106aae2142bc0adeb490e488f9975f442f7d65`.
+- Full existing ANA-0.5 CI workflow `47148033277` SUCCESS: CI-01–CI-09 plus semantic relational encoding/projection evidence all passed. CI-01 complete build/CTest passed; CI-09 ASan/UBSan included the runner lifecycle test and package install verified the public runner header/library.
+- WP-09 first increment is validated; WP-09 is not complete. CI-11–CI-16, automatic environment metadata, external config loading/schema validation, interruption recovery and broader resource accounting remain to be implemented.
+- PR #8 remains draft/open. ANA-E1, learning-enabled processing and hierarchical SOE remain separately gated.
+
+
+## ANA-0.6 WP-09 accepted and closed — 2026-12-03
+
+- Validation commit: `2b3fc4c378940ad8eac1e362b48a54cca99d2a11` on PR #8; branch remains open/draft and unmerged.
+- WP-09 lifecycle/reproducibility acceptance passed. CI-10 run `47157017598` SUCCESS; artifact `15750614012`, SHA-256 `569bf423e15212c91770ccad155e865698c03f9361088fb8616002d25fd93afa`. Inspected run manifest and separated prediction/evaluation JSONL streams.
+- ANA-0.5 regression run `47157017419` SUCCESS: CI-01–CI-09 plus semantic encoding/projection campaign passed. CI-09 sanitizer, install/package and licence audit passed. Install artifact `15752640347`, SHA-256 `0be385b54dc063ca6ecd6e231356e0ad170a441e1ae62c92ee4edc65971a8719`; public runner header and static library are present.
+- WP-09 includes strict JSON config loading/validation, deterministic config fingerprint checks, source/build metadata capture, cooperative interruption/no-resume policy, failure injection and wall/CPU/RSS resource fields. RSS is process-lifetime peak; use fresh processes for comparable condition peaks.
+- WP-09 is **closed/accepted**. Begin WP-10 shared world/task/dataset contracts. This closes infrastructure only; it does not establish task capability or authorise ANA-E1, neural learning, hierarchical SOE or projector optimisation.
+
+
+## ANA-0.6 WP-10-A world model accepted — 2026-12-03
+
+- Independent C++17 `ana_world` library implements the WP-10-A shared typed world records and validation/fingerprint contract. It does not depend on ANA runtime libraries or alter the existing relation Store contract.
+- CI-11 run `47159557742` SUCCESS; world model build and tests passed. Full CI-01–CI-09 regression run `47160156415` SUCCESS; CI-01 complete build/CTest and CI-09 ASan/UBSan/package/license checks passed. The sanitizer log includes `ANA_World_Model_Contracts`; install artifact `15753321180` (SHA-256 `b96d328f941de9d92d6d0e0c3dda89ad5d3334e664f6aa15bc9c7294661bc802`) contains the public header and static library.
+- WP-10-A is **accepted/complete**. WP-10-B is next: separate task input from evaluator-only ground truth, define permitted-evidence packets and world-level partition manifests. F1–F4 generators and independent oracle tests remain outstanding.
+
+
+## ANA-0.6 implementation and progression checkpoint — 2026-12-03
+
+- Current implementation/review vehicle: PR #8, branch `docs/ana-0-6-planning-ledger`; WP-10-B acceptance validation commit: `3d140fe84b7b871ce7104c0f3c174e54f39560ba`.
+- ANA-0.5 is complete and merged to main at `70723a5332eae4efc3470365c16982237c5469cf`. ANA-0.6 remains flat-SOE, semantic-aware, fixed-neural-parameter and learning-disabled. No hierarchy, neural training or external benchmark campaign is brought into 0.6.
+- WP-09 is accepted with CI-10 and regression/sanitizer/package evidence. WP-10-A is accepted with the independent C++17 world model and CI-11 world-model contract evidence.
+- WP-10-B is **accepted** on validation commit `3d140fe84b7b871ce7104c0f3c174e54f39560ba`: task-contract CI-11 run `47179858998` SUCCESS; shared world model run `47179858921` SUCCESS; WP-09 runner CI-10 run `47179859026` SUCCESS; full CI-01–CI-09 regression run `47179858879` SUCCESS, including complete C++17 build/CTest, sanitizers, install/package and licence checks. Install manifest artifact `15762478028`, SHA-256 `975a915346da27cb24cb12c79d0247650679820e43960df11d44ef367d29ad4c`.
+- WP-10-B runtime TaskInstance/EvidencePacket excludes GroundTruth, split membership, generator state and canonical hidden-world fingerprints. Evaluator-side DatasetManifest retains canonical world fingerprints and split membership. Evidence allow-lists govern facts, events, eligible revisions and entity closure; supersession pointers to non-visible predecessors are redacted. The five serialized answer states are `resolved`, `no_match`, `insufficient_evidence`, `ambiguous` and `conflict`; `no_match` requires a closed-world policy. Tests cover hidden-world noninterference, packet tampering, revision visibility, answer-state constraints and partition isolation.
+- Developmental principle: each task must establish the strongest valid learning-disabled SOE/HLG result before neural learning is credited. A task is a potential cumulative experience, not merely a disposable benchmark sample. Prediction precedes feedback; updates follow evaluation; evaluator-only truth remains inaccessible to the learner.
+- ANA-0.7 is planned for SOE historical-tail retrieval, HLG selected-evidence/context/trajectory integration, experience lifecycle, selective online learning, developmental checkpointing, sequential synthetic curriculum and resource governance. It is gated on 0.6 exit plus a separately approved learning/retention protocol.
+- ANA-0.8 is planned for external datasets and transfer/generalisation. It is gated on reproducible 0.7 cumulative-retention evidence and per-dataset licence, provenance, split, contamination, baseline and resource review.
+- These roadmap entries do not authorise ANA-E1, online learning or external benchmark use. Each requires its own explicit protocol and approval.
+- WP-10-C is now the active next increment: implement deterministic F1 relational, F2 temporal and F3 revision generators, validate them against hand-authored and exhaustive small-world oracle fixtures, and preserve world-level split isolation. F4 remains gated on F1–F3 acceptance.
+
+ 
+## WP-10-C implementation checkpoint — 2026-12-03
+
+Implementation commit `ae983cf032b383df2680747fde558da29e5cc1e3` adds the C++17 F1 relational, F2 temporal and F3 revision generators and independent reference routines. F3 covers replace, correct, retract and reinstate scenarios; retraction is a closed-world no-match task. Tests include deterministic 256-seed sweeps per family, exhaustive 64-world F1 graph subsets, 24 F2 interval-boundary combinations, revision chains of depths 1–4, witness checks and world-level split isolation. Dedicated CI-11 generator run `47183523688` is pending; this is an implementation checkpoint, not acceptance. F4 remains gated.
+
+
+## WP-10-C bounded generator/oracle acceptance — 2026-12-03
+
+Implementation/test commit `4bc33ce41bf4734e78c8ca67ad1ba3019b587627` passed dedicated F1–F3 generator CI-11 run `47183963231` and full CI-01–CI-09 regression run `47183963119`. WP-09 CI-10 `47183963164`, WP-10-A world-model CI-11 `47183963168` and WP-10-B task-contract CI-11 `47183963644` also passed on the same commit. The bounded test suite covers 256 deterministic seeds per family, all four F3 revision operations, exhaustive 64-world F1 graphs, 24 F2 interval-boundary cases, F3 revision chains of depths 1–4, semantic witness correctness and three-way world-level split isolation. Install manifest artifact `15763607585` is retained.
+
+WP-10-C is accepted for this bounded generator/oracle contract scope. Broader task-family coverage remains open: F1 distractors/multiple paths/ambiguity/no-result; F2 event ordering, out-of-order observation, overlaps and gaps; F3 multi-source unresolved conflict, late arrivals and richer historical tracing. F4 remains gated on that coverage and its fixtures. No task capability, generalisation or scientific-superiority claim follows from these infrastructure tests.
+
+
+## ANA-0.6 WP-11/WP-12/WP-13 integrated implementation checkpoint — 2026-12-03
+
+The first combined protocol increment is implemented on feature branch `ana-0.6/wp-11-13-integrated-protocol`. See [ANA-0.6 Integrated Protocol Layer](ANA_0_6_PROTOCOL_LAYER.md) for contracts and limitations.
+
+- WP-11: seven named no-learning conditions, explicit applicability and matched input/evidence/budget checks.
+- WP-12: independent answer/status and alternative-witness evaluator, per-example evidence and denominator-correct aggregates.
+- WP-13: canonical JSON run-artifact envelope, SHA-256 integrity, replay identity and separate-process import test.
+
+Dedicated CI-13/14/15 run 47189892277 passed on commit 6285fc385abd40d8492b224c816059ea2a40cebf; full ANA-0.5 CI-01–CI-09 run 47189892525 and ANA-0.4 numerical validation run 47189892596 also passed. Portable artifact 15766887235 was retained. The current increment does not yet implement all WP-12 family-specific metrics or WP-13 typed dataset/task import and runtime checkpoint restore; these remain explicit gates, not silently waived.

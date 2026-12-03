@@ -2,9 +2,9 @@
 
 **Version:** 0.1  
 **Date:** 2026-12-02  
-**Status:** Active implementation plan; engineering/diagnostic scope only  
+**Status:** Completed bounded engineering scope; authoritative plan and implementation evidence record  
 **Parent:** ANA-0.3 architecture specification and ANA-0.4 bounded engineering disposition  
-**Active branch:** research/ana-0-5-contracts-runtime
+**Merged mainline:** 70723a5332eae4efc3470365c16982237c5469cf
 
 ## 1. Objective and claim boundary
 
@@ -148,3 +148,10 @@ Final PR head: `0d2a79b81931f7d86b7eb9511e60a5aee1be8449`; implementation commit
 - WP-01–WP-08 pass within the bounded ANA-0.5 scope described in this plan. Full leptograph routing/operator parity, semantic relation encoding and learning remain explicitly outside that scope.
 
 ANA-0.6 entry is ready for review, not automatically authorized or started. Proposed first scope: reproducible experiment harness, artifact import/replay, environment capture and task/dataset interfaces. Learning-enabled work remains separately gated.
+
+
+## 8.4 Merged-mainline status correction — 2026-12-03
+
+PR #7 was squash-merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`. Fresh post-documentation push run #71 (`46913435095`) and PR run #72 (`46913460426`) passed CI-01–CI-09; additional PR workflow #121 (`46913460676`) passed. The merged `main` branch is the authoritative ANA-0.5 baseline. Earlier text in this historical plan describing PR #7 as open/draft, or ANA-0.6 entry as withheld pending acceptance items that were subsequently closed, is superseded by this final reconciliation and the current roadmap.
+
+ANA-0.5 is complete for its bounded engineering scope. The current temporal-memory architecture is one flat vector-valued SOE bank. ANA-0.6 planning is recorded separately in `ANA_0_6_DEVELOPMENT_PLAN.md` and `ANA_0_6_SYNTHETIC_TASK_SPEC.md`; this file remains the evidence record for 0.5, not the active 0.6 implementation plan.
