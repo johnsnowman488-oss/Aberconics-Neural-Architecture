@@ -79,6 +79,7 @@ private:
 struct SemanticAwareResidualMlpParameters {
     ResidualMlpParameters numeric;
     std::size_t semantic_dim = 0;
+    std::string semantic_version;
     // Fixed semantic weights are explicit parameters; no training is performed.
     std::vector<double> semantic_w1;
     std::vector<double> semantic_residual_projection;
