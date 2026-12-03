@@ -262,6 +262,7 @@ std::string oracle_f3_current_value(const world::SyntheticWorld& w, const std::s
 
 } // namespace ana::task::generators
 
+namespace ana::task::generators {
 
 GeneratedTask make_f4_combined(std::uint64_t seed, const std::string& world_id) {
     StableRng rng(seed);
@@ -301,7 +302,7 @@ GeneratedTask make_f4_combined(std::uint64_t seed, const std::string& world_id) 
     w.add_fact({f_old, project, "owned_by", world::EntityReference{former_owner},
                 ev_old, 1, 1, world::ValidityInterval{1, std::nullopt}, std::nullopt});
     w.add_fact({f_new, project, "owned_by", world::EntityReference{employer},
-                ev_new, 7, 8, world::ValidityInterval{7, std::nullopt}, f_old});
+                ev_new, 5, 8, world::ValidityInterval{5, std::nullopt}, f_old});
     // The correction makes the successor's effective start tick 5, before the
     // query at tick 6. Revision resolution must therefore precede temporal filtering.
     w.add_revision({"revision-" + nonce, world::RevisionTargetKind::Fact, f_old,
@@ -416,3 +417,5 @@ F4OracleResult oracle_f4_combined(const world::SyntheticWorld& w,
     result.acceptable_witness_sets.push_back(matches.front().witnesses);
     return result;
 }
+
+} // namespace ana::task::generators
