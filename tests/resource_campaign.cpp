@@ -70,11 +70,15 @@ void append_csv(const std::string& path,const std::string& row) {
 int main(int argc,char**argv) {
     try {
         if(argc!=6) {
-            std::cerr<<"usage: ana_resource_campaign <family> <condition> <axis> <scale:small|full> <output.csv>\n";
+            std::cerr<<"usage: ana_resource_campaign <family> <condition> <axis> <scale:small|full|temporal_grid_level> <output.csv>\n";
             return 2;
         }
         const std::string family=argv[1],condition_id=argv[2],axis=argv[3],scale=argv[4],path=argv[5];
-        if(scale!="small"&&scale!="full") throw std::invalid_argument("scale must be small or full");
+        const bool temporal_grid_scale = scale=="steps_12_dt_0p001" || scale=="steps_12_dt_0p005" || scale=="steps_12_dt_0p01" ||
+            scale=="steps_50_dt_0p001" || scale=="steps_50_dt_0p005" || scale=="steps_50_dt_0p01" ||
+            scale=="steps_100_dt_0p001" || scale=="steps_100_dt_0p005" || scale=="steps_100_dt_0p01";
+        if(scale!="small"&&scale!="full"&&!(axis=="temporal_grid"&&temporal_grid_scale))
+            throw std::invalid_argument("scale must be small/full or a declared temporal-grid level");
         const auto registry=ana::protocol::ConditionRegistry::ana06_defaults();
         const auto& condition=registry.at(condition_id);
         const auto app=condition.applicability.at(family);
@@ -83,7 +87,7 @@ int main(int argc,char**argv) {
             append_csv(path,family+","+condition_id+","+axis+","+scale+",not_applicable,"+app.substr(15)+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
             return 0;
         }
-        const bool temporal_axis=axis=="soe_dimension"||axis=="soe_channels"||axis=="sequence_horizon"||axis=="temporal_step";
+        const bool temporal_axis=axis=="soe_dimension"||axis=="soe_channels"||axis=="sequence_horizon"||axis=="temporal_step"||axis=="temporal_grid";
         const bool relational_axis=axis=="relation_volume"||axis=="path_depth"||axis=="branching"||axis=="distractor_volume"||axis=="revision_depth"||axis=="concurrent_queries"||axis=="retrieval_frequency";
         std::string component_na_reason;
         if(temporal_axis&&!(condition.components&ana::protocol::bit(ana::protocol::Component::Temporal)))
@@ -110,7 +114,18 @@ int main(int argc,char**argv) {
         else if(axis=="concurrent_queries") query_workers=high?4:1;
         else if(axis=="retrieval_frequency") retrieval_every=high?4:1;
         else if(axis=="temporal_step") time_step=high?0.01:0.001;
-        else if(axis=="profile") {
+        else if(axis=="temporal_grid") {
+            if(scale=="steps_12_dt_0p001"){repeats=12;time_step=0.001;}
+            else if(scale=="steps_12_dt_0p005"){repeats=12;time_step=0.005;}
+            else if(scale=="steps_12_dt_0p01"){repeats=12;time_step=0.01;}
+            else if(scale=="steps_50_dt_0p001"){repeats=50;time_step=0.001;}
+            else if(scale=="steps_50_dt_0p005"){repeats=50;time_step=0.005;}
+            else if(scale=="steps_50_dt_0p01"){repeats=50;time_step=0.01;}
+            else if(scale=="steps_100_dt_0p001"){repeats=100;time_step=0.001;}
+            else if(scale=="steps_100_dt_0p005"){repeats=100;time_step=0.005;}
+            else if(scale=="steps_100_dt_0p01"){repeats=100;time_step=0.01;}
+            else throw std::invalid_argument("unknown temporal-grid level");
+        } else if(axis=="profile") {
             repeats=high?100:12;fact_count=high?1000:100;dimension=high?32:8;
             channels=high?8:2;path_depth=high?6:2;branching=high?8:2;
             revision_depth=high?8:1;query_workers=high?4:1;retrieval_every=high?4:1;
@@ -206,7 +221,10 @@ int main(int argc,char**argv) {
             if(uses_relational) {
                 ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);
                 if(revision_depth>0) (void)store.Trace("resource-revision-"+std::to_string(revision_depth-1));
-                if(path_depth>1) (void)store.Compose("path-fact-0","path-fact-1");
+                for(std::size_t d=0;d+1<path_depth;++d) {
+                    const auto composed=store.Compose("path-fact-"+std::to_string(d),"path-fact-"+std::to_string(d+1));
+                    if(!composed) throw std::runtime_error("path composition fixture failed at depth "+std::to_string(d));
+                }
             }
             b=Clock::now(); if(uses_relational) relational.push_back(elapsed(a,b));
             a=Clock::now(); if(processor) (void)processor->process(input); b=Clock::now();
