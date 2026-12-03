@@ -15,18 +15,20 @@ void require(bool value, const char* message) {
 
 class FixtureTasks final : public ana::experiment::TaskProvider {
 public:
-    explicit FixtureTasks(std::size_t declared = 2) : declared_(declared) {
+    explicit FixtureTasks(std::size_t declared = 2, std::size_t available = 2) : declared_(declared), available_(available) {
         items_ = {{"opaque-01", "{\"question\":\"first\"}"},
-                  {"opaque-02", "{\"question\":\"second\"}"}};
+                  {"opaque-02", "{\"question\":\"second\"}"},
+                  {"opaque-03", "{\"question\":\"third\"}"}};
     }
     std::size_t expected_examples() const noexcept override { return declared_; }
     bool next(ana::experiment::TaskInput& input) override {
-        if (cursor_ >= items_.size()) return false;
+        if (cursor_ >= available_ || cursor_ >= items_.size()) return false;
         input = items_[cursor_++];
         return true;
     }
 private:
     std::size_t declared_;
+    std::size_t available_;
     std::size_t cursor_ = 0;
     std::vector<ana::experiment::TaskInput> items_;
 };
@@ -110,7 +112,7 @@ int main(int argc, char** argv) {
                 read_all(root / "second" / "evaluations.jsonl"),
                 "fixed fixture did not reproduce evaluation records");
 
-        FixtureTasks incomplete(3);
+        FixtureTasks incomplete(2, 1);
         const auto failed = execute(root / "incomplete", incomplete);
         require(failed.status == ana::experiment::RunStatus::Failed,
                 "incomplete task provider was not marked failed");
