@@ -32,15 +32,7 @@ RunContext RunContext::capture(std::uint64_t run_seed, std::string config_hash,
     context.cmake_version = ANA_CMAKE_VERSION;
     context.build_type = ANA_BUILD_TYPE;
     context.platform = ANA_PLATFORM;
-#if defined(_WIN32)
-    context.platform = "windows";
-#elif defined(__APPLE__)
-    context.platform = "macos";
-#elif defined(__linux__)
-    context.platform = "linux";
-#else
-    context.platform = "unknown";
-#endif
+
     context.config_fingerprint = std::move(config_hash);
     context.dataset_fingerprint = std::move(dataset_hash);
     context.seed = run_seed;
