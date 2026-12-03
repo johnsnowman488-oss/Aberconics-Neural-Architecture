@@ -1,0 +1,58 @@
+name: ANA-0.6 WP-14 Resource and Scaling Campaign
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/**'
+      - 'src/**'
+      - 'tests/resource_campaign.cpp'
+      - '.github/workflows/ana-06-resource-campaign.yml'
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: 'Resource sweep size'
+        required: true
+        type: choice
+        options: [small, full]
+        default: full
+
+permissions:
+  contents: read
+
+jobs:
+  ci-16-resource-campaign:
+    name: CI-16 — \${{ matrix.family }} / \${{ matrix.condition }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [f1_relational, f2_temporal, f3_revision, f4_combined]
+        condition:
+          - relational_only
+          - flat_soe_only
+          - frozen_neural_only
+          - soe_relational
+          - neural_soe
+          - neural_relational
+          - full_learning_disabled_ana
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build resource campaign executable
+        run: cmake --build build --target ana_resource_campaign --parallel 2
+      - name: Run isolated condition/family resource measurement
+        run: |
+          mkdir -p build/ana-06-resource
+          ./build/ana_resource_campaign "\${{ matrix.family }}" "\${{ matrix.condition }}" "\${{ inputs.scale || 'small' }}" \
+            "build/ana-06-resource/\${{ matrix.family }}-\${{ matrix.condition }}.csv"
+      - name: Retain per-cell resource report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-06-resource-\${{ matrix.family }}-\${{ matrix.condition }}
+          path: build/ana-06-resource/
+          if-no-files-found: warn
