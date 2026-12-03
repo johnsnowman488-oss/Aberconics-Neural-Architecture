@@ -3,7 +3,7 @@
 **Protocol ID:** ANA-SRP-01  
 **Revision:** 0.2  
 **Branch:** `ana-0.5.x/semantic-relational-encoding`  
-**Status:** expanded experiment implemented; CI and artifact inspection pending  
+**Status:** expanded experiment validated at PR #9 CI run #113; artifact inspected  
 **Execution language:** C++17 only  
 **Architecture:** flat SOE; learning disabled
 
@@ -95,3 +95,41 @@ The timing and payload estimates are runner- and fixture-specific microbenchmark
 - Flat SOE only.
 - No hierarchy, adaptive routing, pruning/growth, neural training, online learning, M0–M3 leptograph operator integration, generated relational writes or ANA-E1 task campaign.
 - ANA-0.6 remains gated pending separate review and entry-gate decision.
+
+
+## Validation and observed results — 2026-12-03
+
+**Validated code commit:** `cb411bb42ba5d3e33209a18efa05315e644e2992`  
+**CI:** PR run #113 (`47140919196`) completed SUCCESS; CI-01–CI-10 all green. Full CTest recorded 20/20 passing; CI-09 targeted ASan/UBSan recorded 7/7 passing; CI-10 recorded 3/3 passing.  
+**Artifact:** `ana-05-semantic-projection-experiment`, ID `15743238044`, downloaded and inspected (93 data rows plus header).
+
+### Sensitivity results
+
+All 75 isolated perturbation pairs (3 dimensions × 5 perturbations × 5 seeds) passed the projection-distance and (10^{-6}) neural-output-delta thresholds. All 15 connected/disconnected path comparisons also passed.
+
+| Dimension | Mean collisions / perturbation | Mean neural output delta | Minimum observed delta |
+|---:|---:|---:|---:|
+| 128D | 4.6 | 0.007395 | 0.000768 |
+| 256D | 4.0 | 0.007340 | 0.000132 |
+| 512D | 3.0 | 0.006739 | 0.000099 |
+
+The mean projection L2 distance for the five perturbation classes was the same across dimensions for this fixture (approximately 0.3615). Increasing dimension modestly reduced hash collisions, but did not improve neural sensitivity monotonically. The connected/disconnected path probe had projection L2 distance 0.365148 at each dimension; mean output deltas were 0.006119 (128D), 0.010746 (256D) and 0.005425 (512D).
+
+### Resource results
+
+Median of five timing trials, each 2,500 iterations, on the CI runner:
+
+| Path | 128D | 256D | 512D |
+|---|---:|---:|---:|
+| Count-only MLP | 76 ns/cycle | 76 ns/cycle | 76 ns/cycle |
+| Projector only | 9.02 µs/cycle | 9.36 µs/cycle | 9.51 µs/cycle |
+| Projector + semantic-aware MLP | 11.63 µs/cycle | 14.08 µs/cycle | 18.59 µs/cycle |
+| Retained payload estimate | 2,329 B | 3,353 B | 5,401 B |
+
+Count-only payload estimate was 330 B. Full semantic path was approximately 152×, 184× and 244× the measured count-only latency, respectively, in this tiny two-fact fixture. These figures are runner-specific and not production benchmarks. Retained payload estimates exclude temporary projector token strings/maps, allocator overhead and process RSS.
+
+### Interpretation
+
+The experiment supports a robust *information-sensitivity pathway* across the tested fixed-weight seeds and controlled input changes. It does not establish semantic correctness or reasoning. Larger dimensions reduced collisions only modestly while increasing retained payload and measured processing cost. 128D is therefore the most economical provisional reference for further testing, not a final dimension selection. The current implementation should not be considered performance-competitive with the count-only path; projector allocation/tokenisation is a clear optimisation target before any hot-path deployment.
+
+The path probe tests sensitivity to an explicitly supplied connected record set versus a disconnected one. It does not show that the neural component discovers paths, executes schema composition or infers new facts. The relational Store remains authoritative.
