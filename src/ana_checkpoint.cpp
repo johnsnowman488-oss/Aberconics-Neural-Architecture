@@ -51,7 +51,7 @@ void write_trace(std::ostringstream&out,const CycleTrace&t){
 }
 std::string canonical_checkpoint(const LearningDisabledOrchestrator::Checkpoint&cp){
  std::ostringstream o;o.imbue(std::locale::classic());const auto&t=cp.temporal;const auto&r=cp.relational;
- o<<"{\"temporal\":{\"dimension\":"<<t.config.dimension<<",\"channels\":"<<t.config.channels<<",\"dt\":"<<number(t.config.dt)<<",\"leak\":"<<number(t.config.leak)<<",\"mode\":"<<static_cast<int>(t.config.mode)<<",\"gamma\":";vector_json(o,t.kernel.gamma);o<<",\"weights\":";vector_json(o,t.kernel.weights);o<<",\"u\":";vector_json(o,t.state.u);o<<",\"chi\":";vector_json(o,t.state.chi);o<<",\"time\":"<<number(t.state.time)<<"},";
+ o<<"{\"schema_version\":1,\"temporal\":{\"dimension\":"<<t.config.dimension<<",\"channels\":"<<t.config.channels<<",\"dt\":"<<number(t.config.dt)<<",\"leak\":"<<number(t.config.leak)<<",\"mode\":"<<static_cast<int>(t.config.mode)<<",\"gamma\":";vector_json(o,t.kernel.gamma);o<<",\"weights\":";vector_json(o,t.kernel.weights);o<<",\"u\":";vector_json(o,t.state.u);o<<",\"chi\":";vector_json(o,t.state.chi);o<<",\"time\":"<<number(t.state.time)<<"},";
  o<<"\"relational_schema\":{\"inverses\":{";bool first=true;for(const auto&entry:r.schema.inverses){if(!first)o<<',';first=false;o<<quoted_json(entry.first)<<':'<<quoted_json(entry.second);}
  o<<"},\"compositions\":[";first=true;for(const auto&entry:r.schema.compositions){if(!first)o<<',';first=false;o<<"{\"left\":"<<quoted_json(entry.first.first)<<",\"right\":"<<quoted_json(entry.first.second)<<",\"result\":"<<quoted_json(entry.second)<<'}';}
  o<<"],\"functional_predicates\":";string_vector_json(o,r.schema.functional_predicates);o<<"},\"relation_count\":"<<r.facts.size()<<",\"relations\":[";
@@ -119,6 +119,7 @@ ana::runtime::CycleTrace cycle_trace(const CheckpointJson&j){
 }
 LearningDisabledOrchestrator::Checkpoint parse_checkpoint_json(const std::string&json){
  const auto root=CheckpointJsonParser(json).parse();
+ LearningDisabledOrchestrator::Checkpoint cp;
  const auto& fields=root.object();const bool legacy=!fields.count("schema_version");
  const std::set<std::string> allowed={"schema_version","temporal","relational_schema","relation_count","relations","neural_parameter_version","last_processing_time","has_last_trace","last_trace"};
  if(fields.size()!=(legacy?allowed.size()-1:allowed.size()))throw std::invalid_argument("checkpoint has missing or unknown top-level fields");
