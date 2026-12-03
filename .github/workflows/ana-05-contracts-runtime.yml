@@ -138,11 +138,11 @@ jobs:
       - name: Configure sanitizers
         run: cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=address,undefined'
       - name: Build and test under sanitizers
-        run: cmake --build build-asan --parallel 2 && ctest --test-dir build-asan -R 'ANA_Runtime_Contracts|ANA_SOE_Adapter_Regression|ANA_Relational_Contracts|ANA_Neural_Contracts|ANA_Seven_Condition_Ablation' --output-on-failure
+        run: cmake --build build-asan --parallel 2 && ctest --test-dir build-asan -R 'ANA_Runtime_Contracts|ANA_SOE_Adapter_Regression|ANA_Relational_Contracts|ANA_Neural_Contracts|ANA_Semantic_Relation_Encoding|ANA_Seven_Condition_Ablation' --output-on-failure
       - name: Install package
         run: cmake -S . -B build-package -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PWD/stage && cmake --build build-package --parallel 2 && cmake --install build-package
       - name: Verify installed headers and libraries
-        run: test -s stage/include/ana_orchestrator.hpp && test -s stage/include/ana_temporal.hpp && test -n "$(find stage/lib -type f)"
+        run: test -s stage/include/ana_orchestrator.hpp && test -s stage/include/ana_temporal.hpp && test -s stage/include/ana_semantic.hpp && test -n "$(find stage/lib -type f)"
       - name: Record build and dependency manifest
         run: |
           {
@@ -163,3 +163,16 @@ jobs:
           path: |
             stage/
             build-asan/Testing/Temporary/LastTest.log
+
+  ci-10-semantic-relations:
+    name: CI-10 — semantic relational encoding and matched A/B
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target ana_semantic_encoding_tests --parallel 2
+      - run: ctest --test-dir build -R ANA_Semantic_Relation_Encoding --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-semantic-encoding-ab
+          path: build/ana_semantic_encoding_ab.csv
