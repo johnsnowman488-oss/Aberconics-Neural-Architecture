@@ -15,7 +15,7 @@ The SOE channels are multiple exponential timescales within one flat memory bank
 
 ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf). These results establish bounded engineering contracts, not task accuracy, learning, prediction, generalisation or architecture superiority.
 
-**ANA-0.6 WP-09 and WP-10-A/B/C/D are accepted within their recorded bounded scopes. WP-11/WP-12/WP-13 final implementation is complete on the continuation branch, with final-increment CI acceptance pending.** The remaining protocol implementation now enforces the frozen condition registry, task-family evaluator metrics, typed portable dataset/task/evidence/ground-truth artifacts, schema migration and actual runtime checkpoint restoration. The next stages are WP-14 resource/scaling evidence and WP-15 CI-10–CI-16 integration/final acceptance. The flat SOE baseline remains fixed throughout this stage.
+**ANA-0.6 WP-09 and WP-10-A/B/C/D are accepted within their recorded bounded scopes. WP-11/WP-12/WP-13 final implementation is complete on the continuation branch, with final-increment CI acceptance pending.** The remaining protocol implementation now enforces the frozen condition registry, task-family evaluator metrics, typed portable dataset/task/evidence/ground-truth artifacts, schema migration and actual runtime checkpoint restoration. The next stages are final protocol CI validation, WP-14 resource/scaling evidence and WP-15 CI-10–CI-16 integration/final acceptance. The flat SOE baseline remains fixed throughout this stage.
 
 ## Current priorities
 
