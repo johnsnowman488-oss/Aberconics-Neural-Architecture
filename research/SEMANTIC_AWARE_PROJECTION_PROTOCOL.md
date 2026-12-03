@@ -1,79 +1,97 @@
 # ANA Semantic-Aware Neural Projection Protocol
 
 **Protocol ID:** ANA-SRP-01  
-**Revision:** 0.1  
+**Revision:** 0.2  
 **Branch:** `ana-0.5.x/semantic-relational-encoding`  
-**Status:** implementation and CI pending  
+**Status:** expanded experiment implemented; CI and artifact inspection pending  
 **Execution language:** C++17 only  
 **Architecture:** flat SOE; learning disabled
 
 ## Research question
 
-Does a deterministic semantic projection of typed relational records create an information pathway that changes the output of ANA's fixed neural processor when relation content changes but the numeric count-summary input remains identical?
+Does a deterministic projection of typed relational records provide a robust, measurable information pathway into ANA's fixed neural processor across projection dimensions, controlled relation changes, fixed-weight seeds and explicit multi-relation paths—and at what runtime and memory cost?
 
-This is a representation sensitivity test. It is not a task-accuracy or learned-reasoning experiment.
+This remains a representation-sensitivity and engineering-overhead experiment. It is not a task-accuracy or learned-reasoning experiment.
 
-## Hypotheses
+## Experimental design
 
-- H1: equal-count relation batches with different directed subjects/predicates/objects produce different semantic projection vectors.
-- H2: a semantic-aware fixed MLP responds differently to those vectors under identical numeric inputs and identical fixed parameters.
-- H3: the legacy count-only MLP remains invariant to sidecar/projection differences.
-- H4: projection is deterministic under record reordering and replay.
-- H5: exact temporal metadata differences remain visible for both ordinary and large timestamp magnitudes.
+### 1. Projection dimension sweep
 
-## Conditions
+Compare **128D, 256D and 512D** under the same relation batches and perturbations. The projector retains ten bounded summary coordinates; the remaining coordinates are signed categorical feature-hash buckets. Report for each run:
+- projection token count and distinct-token bucket collision count;
+- L2 distance from the unperturbed reference projection;
+- absolute neural-output change;
+- dimension, fixed-weight seed and perturbation label.
 
-| Condition | Inputs | Processor |
-|---|---|---|
-| A | Observation + SOE readout + retrieved/active counts | Existing frozen ResidualMlp |
-| B | Same numeric inputs + typed semantic sidecar | Same ResidualMlp |
-| C | Same numeric inputs + typed sidecar + 128D semantic projection | SemanticAwareResidualMlp with fixed semantic weights |
+The dimension sweep is not assumed to improve monotonically. Larger vectors may reduce hash collisions but increase memory and computation.
 
-The relation batches are constructed to have equal counts and controlled differences in direction/roles/predicate. Numeric inputs, observation, SOE state, retrieval count and fixed weights are held constant across the paired comparison.
+### 2. Controlled semantic perturbations
 
-## Projection specification
+Each pair changes one field family only, holding record count, other relation fields, numeric input and processor parameters constant:
+- `direction_only`: swap subject and object in one record;
+- `predicate_only`: change only its predicate;
+- `subject_only`: change only its subject;
+- `object_only`: change only its object;
+- `temporal_only`: change only event time.
 
-The default 128D projection uses 118 signed feature-hash coordinates and ten bounded summary coordinates. Categorical tokens are role-tagged and length-delimited. Tokens cover fact identity, subject, predicate, object, complete directed triple, evidence, event/observation/valid-until timestamps, supersession, activation, availability, retrieval status, schema rules, functional predicates and conflict witnesses. Exact timestamps are canonicalised as categorical tokens as well as contributing to bounded temporal summaries.
+The fixture uses two relation records. Each dimension is tested with five deterministic fixed-weight seeds: 1, 7, 19, 41 and 97. A valid sensitivity result requires nonzero projection distance and nonzero output delta for every controlled pair. Results are not averaged away: per-seed rows are retained.
 
-The last ten coordinates encode bounded event-time, observation-time and valid-until summaries; active, valid-until, supersession and context availability fractions; overflow and conflict fractions; and a saturating retrieved-count summary. Hash-bucket reuse by distinct tokens is reported. Hash collisions are expected to be possible; the authoritative typed batch is retained alongside the projection.
+### 3. Multiple fixed-weight seeds
 
-## Fixed semantic-aware processor
+Weights are generated deterministically from the integer seed and coordinate index using fixed sine/cosine formulae. This avoids dependence on implementation-specific random distributions and makes the exact probe reproducible. The seeds are not trained models and are not samples from a learned parameter distribution. They test whether observed sensitivity is an artefact of one hand-picked fixed probe.
 
-The semantic-aware MLP concatenates the numeric input and semantic projection, then applies the existing residual MLP computation with explicit fixed semantic weights in the hidden and residual paths. An explicit semantic-weight version is required and is included in the neural parameter identity/checkpoint. No optimiser, gradient update, online adaptation or training is enabled.
+### 4. Explicit multi-relation composition/path probe
 
-The reference implementation's numeric weights are kept separate from semantic weights so the count-only baseline remains unchanged. The controlled fixture uses deterministic fixed semantic weights to verify information flow. These are not learned embeddings.
+The connected fixture contains the supplied two-edge chain:
+- `alice --parent_of--> bob`
+- `bob --located_in--> accra`
 
-## Measures and artifact
+Its schema declares `parent_of + located_in -> ancestor_location`. The comparison fixture has the same number of records and the same schema rule, but the second edge's subject is changed so the chain is disconnected. Both batches are explicitly supplied to the projector and neural processor.
 
-The C++ test emits `ana_semantic_encoding_ab.csv` with:
-- retrieved and encoded record counts;
-- overflow;
-- hashed token count and collision count;
-- projection distance from the reference graph;
-- first relation subject/predicate/object for fixture audit;
-- legacy and semantic-aware neural outputs.
+This tests whether the content of a supplied multi-relation path affects the representation. It does **not** test that the neural processor independently discovers the path, executes the schema composition, infers `ancestor_location`, or produces a correct answer. No inferred fact is inserted into the authoritative relational Store; the Store remains the source of truth.
 
-Runtime tests verify that the orchestrator constructs the projection, traces it, serializes it into checkpoints and deterministically replays the same output/checkpoint.
+### 5. Resource comparison
+
+For each projection dimension, compare:
+- count-only frozen MLP processing;
+- projector-only time;
+- full projector-plus-semantic-aware-MLP time.
+
+Each timing is the mean nanoseconds per cycle over 2,500 iterations after warm-up. The same small numeric input and relation batch are used. A checksum consumes outputs to discourage dead-code elimination.
+
+Memory is reported as an **owned payload-capacity estimate**, not process RSS or allocator peak. It includes the NeuralInput object, numeric vectors/mask, typed semantic batch's vector/string capacities and projected vector capacity. The count-only estimate includes the same NeuralInput object plus its numeric values/mask. This is a comparable implementation-level estimate, not a complete process-memory measurement.
+
+## Matched conditions
+
+| Condition | Input | Processor | Purpose |
+|---|---|---|---|
+| A | Numeric observation/count summary | Legacy frozen MLP | Count-only baseline |
+| B | Same numeric values + typed semantic sidecar | Same legacy MLP | Confirms sidecar alone does not change legacy processing |
+| C | Same numeric values + typed sidecar + semantic projection | Fixed semantic-aware MLP | Tests content sensitivity |
+
+The new experiment executable extends C with dimensions, five fixed-weight seeds, five isolated perturbations and the connected/disconnected path comparison. A/B remain unchanged controls.
 
 ## Acceptance criteria
 
-1. H1–H5 tests pass.
-2. A and B outputs are identical for the same numeric input, including when the semantic sidecar differs.
-3. C outputs differ for the controlled equal-count graph pair under the same fixed parameters.
-4. Projection is finite, dimensionally exact, canonical under record reordering and rejects invalid temporal values.
-5. Semantic-aware processing rejects missing/wrong-sized projection input.
-6. Full C++17 build, full CTest, ASan/UBSan, install/package and CI-10 pass.
-7. CSV artifact is inspected before the iteration is marked accepted.
+1. All three dimensions (128/256/512) execute for every perturbation and all five fixed-weight seeds.
+2. Every isolated perturbation produces a nonzero projection L2 distance and a nonzero semantic-aware output delta for every tested seed.
+3. The connected and disconnected path fixtures have equal record/rule counts but produce distinct projections and neural outputs for every seed.
+4. Projection and output values remain finite; the legacy count-only path remains independent of semantic sidecar contents.
+5. The resource report contains baseline, projection-only and full semantic-path timing plus baseline/semantic owned-payload byte estimates for each dimension.
+6. C++17 full build and CTest, ASan/UBSan semantic tests, package/install and CI-10 pass.
+7. The generated CSV artifact is downloaded and inspected before the iteration is accepted.
 
 ## Interpretation and non-claims
 
-A difference in C is evidence that relation features reach the hidden neural computation. It does not establish that the output is semantically correct, that the MLP understands the relation, or that ANA can answer relational tasks. No task accuracy, generalisation, retention, forecasting, learning efficacy or computational advantage claim follows. Those require a later task-facing protocol with held-out examples, suitable baselines, multiple seeds and full resource measurements.
+A nonzero output delta establishes sensitivity of this engineered fixed projection-plus-MLP path to the changed input fields. The path probe establishes sensitivity to the supplied connected versus disconnected record sets. Neither proves relation understanding, correct composition, semantic equivalence, task performance, generalisation, retention, forecasting, learning efficacy or computational advantage.
+
+The timing and payload estimates are runner- and fixture-specific microbenchmarks. They do not establish large-scale throughput, peak RSS, allocator overhead or production suitability. Larger projection dimensions are not presumed better; the result should be judged using collision, sensitivity and resource trade-offs together.
 
 ## Boundaries
 
-- The relational store remains authoritative.
-- The count-summary remains the A/B baseline.
-- Semantic record sidecar is retained for auditability.
+- Relational Store remains authoritative; neural processing is read-only.
+- Numeric count-summary and legacy frozen MLP remain unchanged controls.
+- Semantic records remain typed and auditable alongside projection.
 - Flat SOE only.
-- No hierarchical SOE, adaptive routing, pruning/growth, online operator learning, M0–M3 leptograph operator integration or neural training.
-- ANA-0.6 and ANA-E1 remain separately gated.
+- No hierarchy, adaptive routing, pruning/growth, neural training, online learning, M0–M3 leptograph operator integration, generated relational writes or ANA-E1 task campaign.
+- ANA-0.6 remains gated pending separate review and entry-gate decision.
