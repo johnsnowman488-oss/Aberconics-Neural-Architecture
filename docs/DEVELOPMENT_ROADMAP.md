@@ -1,8 +1,8 @@
 # ANA Development Roadmap
 
 **Snapshot:** 2026-12-03  
-**Current stage:** ANA-0.6 WP-11/WP-12/WP-13 integrated protocol increment CI-validated; residual evaluator/checkpoint-import gates remain  
-**Mainline baseline:** `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`
+**Current stage:** ANA-0.6 WP-09–WP-13 accepted; coordinated WP-14/WP-15 implementation branch active, CI/evidence review pending  
+**Mainline baseline:** `670da3054e1fd82b5ab041a7953293a48b3aeb56` (PR #10 merged)
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
 
@@ -15,7 +15,7 @@ Stage progression is evidence-gated. A valid negative or inconclusive result can
 | ANA-0.3 | Architecture responsibilities, alternatives and interfaces | Specification complete; amended by implemented ANA-0.5 scope |
 | ANA-0.4 | Mathematical/numerical audit and bounded stability/fitting investigations | Bounded engineering disposition complete; open mathematical questions remain in the numerical ledgers |
 | ANA-0.5 | C++ integrated learning-disabled runtime | Complete within bounded scope; merged to main |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09, WP-10-A/B and bounded WP-10-C accepted/CI-validated; WP-10-D accepted; WP-11/WP-12/WP-13 integrated first increment CI-validated; complete residual WP-12/WP-13 acceptance before WP-14** |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09, bounded WP-10-A/B/C/D and WP-11/WP-12/WP-13 accepted; WP-14/WP-15 implementation on branch ana-0.6/wp-14-15-resource-ci-exit; CI and final evidence review pending** |
 | ANA-0.7 | Developmental experience and selective learning | Planned; entry gated on ANA-0.6 exit and a separately approved learning/retention protocol |
 | ANA-0.8 | External data, transfer and generalisation | Planned; entry gated on ANA-0.7 evidence and per-dataset adoption review |
 | ANA-E1 | First confirmatory capability experiment | Not authorised; requires separate frozen protocol and explicit approval |
@@ -43,6 +43,7 @@ Important bounded-scope limitations remain: no full HLG leptograph M0–M2 parit
 
 The normative planning documents are:
 - [ANA-0.6 Development Plan](../research/ANA_0_6_DEVELOPMENT_PLAN.md) — work packages, interfaces, acceptance criteria, CI-10–CI-16, implementation order and gates.
+- [ANA-0.6 Resource Campaign Protocol](../research/ANA_0_6_RESOURCE_CAMPAIGN_PROTOCOL.md) — WP-14 workload dimensions, metrics, process isolation and claim boundaries.
 - [ANA-0.6 Synthetic Task Specification](../research/ANA_0_6_SYNTHETIC_TASK_SPEC.md) — common world model, four task families, difficulty axes, split/leakage policy, witnesses and generator validation.
 - [Dataset and Baseline Registry](../research/DATASET_BASELINE_REGISTRY.md) — candidate datasets and baseline controls.
 
@@ -98,8 +99,8 @@ Independent campaigns should be distinct jobs where practical. Small CI fixtures
 5. WP-12 independent oracle and evaluator validation.
 6. WP-11 named architecture conditions and fairness enforcement.
 7. WP-13 portable artifacts and replay.
-8. WP-14 full-cycle instrumentation and scaling.
-9. WP-15 CI-10–CI-16 integration and artifact review.
+8. WP-14 resource instrumentation and declared scaling campaigns.
+9. WP-15 CI-10–CI-16 integration and artifact review (CI-12 and CI-16 added; CI-13/14/15 remain integrated).
 
 ### ANA-0.6 exit gate
 
@@ -223,3 +224,10 @@ The initial integrated protocol increment has been extended to close the remaini
 - The C++17/CPU-first, flat-SOE, semantic-aware, learning-disabled boundary remains unchanged. No hierarchy, adaptive learning, external benchmarks or ANA-E1 scope was added.
 
 **Implementation and validation status:** WP-11/12/13 accepted on code head f8813ac50a1b20afa220fdc39b862439170ccb8e. Dedicated CI-13/14/15 run 47199896112, full CI-01–CI-09 run 47199892859, CI-10 run 47199892954, WP-10-A/B/C/D runs 47199892858/47199892912/47199892971/47199893083 and ANA-0.4 numerical validation run 47199893055 all passed. Protocol artifact 15770404978 SHA-256 06a4805ac1efa7890c681efbbc9777fe247fb1643a5965dd722979479c3a325e. WP-14 resource/scaling, WP-15 CI integration/final exit review and the overall ANA-0.6 exit gate remain open.
+
+
+### Final implementation increment — WP-14/WP-15
+
+PR #10 is merged at main commit 670da3054e1fd82b5ab041a7953293a48b3aeb56. The coordinated continuation branch ana-0.6/wp-14-15-resource-ci-exit adds a C++ resource campaign, a versioned resource protocol, distinct CI-12 ground-truth validation, and a CI-16 family/condition resource matrix. Existing CI-10/11 and integrated CI-13/14/15 workflows are reused.
+
+**Current status: implementation authored; validation pending.** The resource protocol explicitly distinguishes process high-water RSS from persistent-state estimates and lists unmeasured concurrency, temporal-horizon and revision-depth dimensions. Do not mark WP-14/15 or ANA-0.6 complete until all applicable workflows pass on one commit, artifacts are inspected, the remaining WP-14 scope is resolved, and all ledgers are synchronized.
