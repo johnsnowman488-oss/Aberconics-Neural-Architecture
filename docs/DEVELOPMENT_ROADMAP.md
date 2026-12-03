@@ -1,7 +1,7 @@
 # ANA Development Roadmap
 
 **Snapshot:** 2026-12-03  
-**Current stage:** ANA-0.6 WP-10-D combined F4 generator and independent oracle validation  
+**Current stage:** ANA-0.6 WP-10-D F4 dedicated validation passed; integrated regression review  
 **Mainline baseline:** `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
@@ -15,7 +15,7 @@ Stage progression is evidence-gated. A valid negative or inconclusive result can
 | ANA-0.3 | Architecture responsibilities, alternatives and interfaces | Specification complete; amended by implemented ANA-0.5 scope |
 | ANA-0.4 | Mathematical/numerical audit and bounded stability/fitting investigations | Bounded engineering disposition complete; open mathematical questions remain in the numerical ledgers |
 | ANA-0.5 | C++ integrated learning-disabled runtime | Complete within bounded scope; merged to main |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09, WP-10-A/B and bounded WP-10-C accepted/CI-validated; WP-10-D in implementation on its feature branch** |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09, WP-10-A/B and bounded WP-10-C accepted/CI-validated; WP-10-D implemented and dedicated CI-11 passed; integrated regression/sanitizer campaigns pending** |
 | ANA-0.7 | Developmental experience and selective learning | Planned; entry gated on ANA-0.6 exit and a separately approved learning/retention protocol |
 | ANA-0.8 | External data, transfer and generalisation | Planned; entry gated on ANA-0.7 evidence and per-dataset adoption review |
 | ANA-E1 | First confirmatory capability experiment | Not authorised; requires separate frozen protocol and explicit approval |
