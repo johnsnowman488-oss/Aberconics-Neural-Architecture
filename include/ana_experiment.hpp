@@ -26,8 +26,8 @@ struct ExperimentConfig {
     std::string fingerprint() const;
 };
 
-// Strict UTF-8-independent key=value loader for the runner bootstrap. Unknown,
-// duplicate, missing and malformed keys are rejected. JSON artifact import is WP-13.
+// Strict dependency-free version-1 JSON loader for the flat runner bootstrap schema.
+// Unknown, duplicate, missing and malformed fields are rejected; artifact import is WP-13.
 ExperimentConfig load_config_file(const std::filesystem::path& path);
 
 struct RunContext {
