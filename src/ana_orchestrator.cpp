@@ -52,6 +52,7 @@ CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const
     neural::SemanticFeatureProjector projector(neural_.semantic_input_dimension());
     input.semantic_projection=projector.project(semantic_batch);
     trace.semantic_projection=input.semantic_projection.values;
+    trace.semantic_projection_version=input.semantic_projection.version;
     trace.semantic_projection_token_count=input.semantic_projection.token_count;
     trace.semantic_projection_collision_count=input.semantic_projection.collision_count;
    }
