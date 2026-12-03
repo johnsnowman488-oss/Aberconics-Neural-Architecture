@@ -1,6 +1,6 @@
 # ANA-0.6 Integrated Protocol Layer — WP-11/WP-12/WP-13
 
-**Status:** first integrated C++ contract increment implemented; acceptance pending CI-13/14/15 and full regression.
+**Status:** first integrated C++ contract increment implemented; dedicated and full regression CI passed; WP-12/WP-13 residual acceptance gates remain open.
 **Scope:** named no-learning conditions, matched-input enforcement, independent answer/witness evaluator, and portable run-artifact envelope.
 **Architecture boundary:** flat SOE, semantic-aware fixed neural pathway, learning disabled, C++17/CPU-first.
 
@@ -54,7 +54,7 @@ The CI fixture verifies canonical export/import, corruption/truncation rejection
 Dedicated workflow: .github/workflows/ana-06-wp11-13-protocol.yml.
 It builds and tests the integrated protocol target under C++17. Its tests cover seven-condition registration, explicit applicability, matched-input equality and mismatch rejection, learning-disabled enforcement, exact/partial answer scoring, alternative witness scoring, denominator reconstruction, missing outputs, SHA-256 sealed artifact round trip, replay identity, corruption/truncation and separate-process import.
 
-A successful dedicated CI run is necessary but not sufficient for package closure. Full build/CTest, ASan/UBSan, installation/package/licence checks and all applicable WP-09/WP-10 regression campaigns must also pass on the same frozen commit. Remaining WP-12/WP-13 scope above must be completed or explicitly dispositioned before declaring those work packages accepted.
+Validation on commit `6285fc385abd40d8492b224c816059ea2a40cebf`: dedicated CI-13/14/15 run `47189892277` SUCCESS; full ANA-0.5 CI-01–CI-09 run `47189892525` SUCCESS across all ten jobs; ANA-0.4 numerical validation run `47189892596` SUCCESS across all twelve jobs; WP-10-A/B/C/D runs `47189892492`, `47189892408`, `47189892375`, `47189892412` SUCCESS. Retained portable artifact `15766887235`, SHA-256 `6525d74de155d0492fa5f10ee104f659a5b1a0f94aa3a3b1d3ab2db07984894f`. A successful dedicated CI run is necessary but not sufficient for package closure. Full build/CTest, ASan/UBSan, installation/package/licence checks and all applicable WP-09/WP-10 regression campaigns must also pass on the same frozen commit. Remaining WP-12/WP-13 scope above must be completed or explicitly dispositioned before declaring those work packages accepted.
 
 ## Research boundary
 
