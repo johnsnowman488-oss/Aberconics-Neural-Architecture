@@ -189,7 +189,7 @@ int main(int argc, char** argv) {
                 "invalid config was not rejected");
 
         require(first.wall_nanoseconds > 0 &&
-                read_all(root / "first" / "run_manifest.json").find("\\\"peak_rss_bytes\\\"") != std::string::npos,
+                read_all(root / "first" / "run_manifest.json").find("\"peak_rss_bytes\"") != std::string::npos,
                 "full-cycle wall and peak-memory measurements were not captured");
 
         FixtureTasks architecture_failure_tasks;
@@ -247,7 +247,7 @@ int main(int argc, char** argv) {
                 interrupted.examples_completed == 1 && interrupted.predictions_written == 1 &&
                 interrupted.evaluations_written == 1,
                 "interrupted run did not preserve completed example boundary");
-        require(read_all(root / "interrupted" / "run_manifest.json").find("\\"status\\": \\"interrupted\\"") != std::string::npos,
+        require(read_all(root / "interrupted" / "run_manifest.json").find("\"status\": \"interrupted\"") != std::string::npos,
                 "interrupted status was not persisted");
         FixtureTasks replay_tasks;
         const auto replay = execute(root / "interrupted", replay_tasks);
