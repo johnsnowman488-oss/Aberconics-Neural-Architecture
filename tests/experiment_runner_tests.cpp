@@ -116,9 +116,16 @@ int main(int argc, char** argv) {
         const auto failed = execute(root / "incomplete", incomplete);
         require(failed.status == ana::experiment::RunStatus::Failed,
                 "incomplete task provider was not marked failed");
-        require(failed.examples_completed == 2, "partial output was not retained");
+        require(failed.examples_completed == 1, "partial output was not retained");
         require(read_all(root / "incomplete" / "run_manifest.json").find("\"status\": \"failed\"") != std::string::npos,
                 "incomplete run manifest did not retain failed status");
+
+        FixtureTasks extra(2, 3);
+        const auto extra_failed = execute(root / "extra", extra);
+        require(extra_failed.status == ana::experiment::RunStatus::Failed,
+                "unexpected extra task was not rejected");
+        require(extra_failed.examples_completed == 2,
+                "declared examples were not preserved before extra-task rejection");
 
         FixtureTasks invalid_tasks;
         auto invalid_config = make_config(root / "invalid");
