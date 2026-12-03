@@ -123,3 +123,13 @@ The C++ relational subsystem is a semantic port; the following Python source fil
 | `LICENSE` | `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7` | snapshot root |
 
 GitHub path history attributes the listed relation-source commits to `johnsnowman488-oss`. This records the provenance evidence available for the selected files; it is not a legal opinion or a blanket claim about every file/contributor in HLG. No HLG Python runtime is linked into ANA.
+
+
+
+## ANA-0.5.x semantic encoding reuse update — 2026-12-03
+
+The semantic record encoder is an ANA-owned C++17 implementation based on the selected HLG relation semantics inspected at commit `2e484b162e00ca2d99a9352093c69ddcd136f5f3`. The current branch does not copy HLG Python source or link a Python runtime. The implementation preserves typed directed facts, stable fact identity, evidence references, event/observation times, optional validity endpoints, supersession, activation and schema-declared inverse/composition/functional-predicate rules. See `docs/SEMANTIC_RELATION_ENCODING.md`.
+
+The current `RelationFact` has no explicit context member and no separate valid_from member. Context is therefore marked unavailable in the encoder. Event time is the validity lower bound only under the existing `Store::valid_at` behavior. Do not infer additional context or temporal semantics from HLG M3 proposals.
+
+HLG leptograph M0–M2 operator-valued routing/composition and M3 context/retrieval proposals remain deferred, separate extensions. The current correction does not implement adaptive routing, learned operators or hierarchical processing. Preserve the source pins and contributor-provenance caveats above; this remains a semantic port rather than a claim of full HLG parity.
