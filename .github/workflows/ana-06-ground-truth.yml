@@ -1,0 +1,34 @@
+name: ANA-0.6 Ground Truth and Oracle Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_task_generators.hpp'
+      - 'src/ana_task_generators.cpp'
+      - 'include/ana_task.hpp'
+      - 'src/ana_task.cpp'
+      - 'include/ana_world.hpp'
+      - 'src/ana_world.cpp'
+      - 'tests/task_generator_tests.cpp'
+      - 'tests/task_f4_generator_tests.cpp'
+      - '.github/workflows/ana-06-ground-truth.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci-12-ground-truth:
+    name: CI-12 — independent F1-F4 oracle and witness validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build independent generator/oracle suites
+        run: cmake --build build --target ana_task_generator_tests ana_task_f4_generator_tests --parallel 2
+      - name: Validate F1-F4 fixtures, deterministic seeds, witnesses and world isolation
+        run: ctest --test-dir build -R 'ANA_Task_Generators_Oracle|ANA_Task_F4_Combined_Oracle' --output-on-failure
