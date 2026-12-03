@@ -159,6 +159,16 @@ int main() {
         require(revision_task.permitted_input.facts.size() == 2 &&
                 revision_task.permitted_input.revisions.size() == 1,
                 "permitted revision lineage was not included with target/replacement");
+        auto replacement_only_task = task;
+        replacement_only_task.permitted_evidence_ids = {"ev-revision"};
+        replacement_only_task.permitted_input =
+            make_evidence_packet(world, replacement_only_task.permitted_evidence_ids);
+        replacement_only_task.validate_against(world);
+        require(replacement_only_task.permitted_input.facts.size() == 1 &&
+                !replacement_only_task.permitted_input.facts.front().supersedes &&
+                replacement_only_task.permitted_input.revisions.empty(),
+                "replacement-only packet leaked a hidden predecessor identifier");
+
         require(std::string(answer_status_name(AnswerStatus::Resolved)) == "resolved" &&
                 std::string(answer_status_name(AnswerStatus::Conflict)) == "conflict",
                 "answer-state names differ from the accepted contract");

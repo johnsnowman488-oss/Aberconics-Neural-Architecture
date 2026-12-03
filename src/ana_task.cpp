@@ -160,6 +160,17 @@ EvidencePacket make_evidence_packet(const world::SyntheticWorld& source_world,
         for (const auto& attr : event.attributes)
             if (const auto* ref = std::get_if<world::EntityReference>(&attr.value)) entity_ids.insert(ref->entity_id);
     }
+    // A supersession edge is visible only when both endpoints are visible. Otherwise
+    // redact the pointer rather than leaking the hidden predecessor's opaque ID.
+    for (auto& fact : packet.facts)
+        if (fact.supersedes && !std::any_of(packet.facts.begin(), packet.facts.end(),
+                [&](const auto& candidate) { return candidate.id == *fact.supersedes; }))
+            fact.supersedes.reset();
+    for (auto& event : packet.events)
+        if (event.supersedes && !std::any_of(packet.events.begin(), packet.events.end(),
+                [&](const auto& candidate) { return candidate.id == *event.supersedes; }))
+            event.supersedes.reset();
+
     // Revisions are included only when their own evidence and all referenced records
     // are visible in this packet. This avoids disclosing hidden record IDs or lineage.
     for (const auto& revision : source_world.revisions()) {
