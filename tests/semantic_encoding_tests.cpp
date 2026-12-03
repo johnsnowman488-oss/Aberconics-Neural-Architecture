@@ -16,7 +16,7 @@ int main() {
         relational::Store left(schema), right(schema);
         left.insert({"r1", "alice", "parent_of", "bob", "ev-a", 1.0, 1.1, 8.0, std::nullopt});
         left.insert({"r2", "bob", "located_in", "accra", "ev-b", 2.0, 2.1, std::nullopt, std::nullopt});
-        right.insert({"r1", "bob", "parent_of", "alice", "ev-a", 1.0, 1.1, 8.0, std::nullopt});
+        right.insert({"r1", "bob", "child_of", "alice", "ev-a", 1.0, 1.1, 8.0, std::nullopt});
         right.insert({"r2", "bob", "located_in", "accra", "ev-b", 2.0, 2.1, std::nullopt, std::nullopt});
 
         neural::SemanticRelationEncoder encoder(8);
@@ -25,7 +25,7 @@ int main() {
         require(a.records.size() == 2 && b.records.size() == 2, "record count mismatch");
         require(a.records[0].subject != b.records[0].subject ||
                 a.records[0].object != b.records[0].object, "direction/role change was lost");
-        require(a.records[0].predicate == b.records[0].predicate, "test fixture predicate mismatch");
+        require(a.records[0].predicate != b.records[0].predicate, "predicate change was not encoded");
         require(a.records[0].evidence_id == "ev-a", "provenance was not encoded");
         require(a.records[0].valid_until_available && a.records[0].valid_until == 8.0,
                 "validity endpoint was not encoded");
