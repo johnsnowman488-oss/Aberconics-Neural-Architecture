@@ -15,7 +15,7 @@ The SOE channels are multiple exponential timescales within one flat memory bank
 
 ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf). These results establish bounded engineering contracts, not task accuracy, learning, prediction, generalisation or architecture superiority.
 
-**ANA-0.6 design decisions are accepted; WP-09 runner/lifecycle/reproducibility acceptance is complete on PR #8. WP-10 shared world/task/dataset contracts are next.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
+**ANA-0.6 WP-09 is complete; WP-10-A shared typed world records and validation are implemented and CI-validated on PR #8. WP-10-B task/evidence/ground-truth separation is next.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
 
 ## Current priorities
 
@@ -61,7 +61,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 |---|---|---|
 | ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
 | ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
-| ANA-0.6 | **WP-09 accepted; WP-10 next** | Runner lifecycle/reproducibility CI passed; shared world model begins next; no E1 authorisation |
+| ANA-0.6 | **WP-10-A accepted; WP-10-B next** | Shared world model build, tests, sanitizers and package checks passed; no E1 authorisation |
 | ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
 | Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 
