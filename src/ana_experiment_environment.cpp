@@ -42,4 +42,8 @@ RunContext RunContext::capture(std::uint64_t run_seed, std::string config_hash,
         throw std::invalid_argument("config and dataset fingerprints must be supplied");
     return context;
 }
+RunContext RunContext::capture(const ExperimentConfig& config, std::string dataset_hash) {
+    config.validate();
+    return capture(config.seed, config.fingerprint(), std::move(dataset_hash));
+}
 } // namespace ana::experiment
