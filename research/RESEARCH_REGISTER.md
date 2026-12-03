@@ -326,3 +326,15 @@ Run full C++17 build and all CTest jobs; inspect sanitizer, package/install and 
 - PR workflow run #74 (`47131410462`): CI-01–CI-10 all SUCCESS. Full C++17 build and all CTest tests passed; sanitizer, install/package and licence-presence checks passed; runtime checkpoint/replay passed with semantic records included.
 - Semantic A/B artifact ID `15737560025` was downloaded and inspected: A count-summary and B semantic-sidecar both retrieve 2 facts; B encodes 2 records with zero overflow; frozen MLP output is 2 in both conditions. This is expected because the MLP consumes only numeric values. Equal-count/different-content tests show the typed sidecar distinguishes directed/predicate-level content.
 - SR-01–SR-05 are implementation PASS within the typed information-exposure boundary. Neural interpretation, task accuracy, retention, prediction and generalisation remain NOT_TESTED. PR review/merge is pending; ANA-0.6 remains gated and ANA-E1 remains NOT_AUTHORISED.
+
+
+## Semantic-aware neural projection iteration — PR #9 follow-on — 2026-12-03
+
+**Protocol:** `research/SEMANTIC_AWARE_PROJECTION_PROTOCOL.md` (ANA-SRP-01).  
+**Status:** implementation authored on the existing `ana-0.5.x/semantic-relational-encoding` branch; expanded CI and artifact inspection pending.
+
+- Added a deterministic 128D default semantic projector: 118 signed categorical feature-hash coordinates and ten bounded summary coordinates. Role-tagged tokens represent directed subject/predicate/object, fact identity, evidence, revision, activation, availability, retrieval status, schema rules, conflicts and exact temporal values. Collision count is exposed; typed records remain authoritative.
+- Added `SemanticAwareResidualMlp`, which concatenates numeric input and semantic projection before fixed MLP computation using explicit semantic hidden/residual weights. No training or parameter updates are enabled. Legacy `ResidualMlp` remains unchanged and ignores the sidecar/projection.
+- Orchestrator computes a projection only when the selected processor declares a semantic input dimension. CycleTrace and canonical checkpoint include projection values/token/collision diagnostics. Added deterministic runtime checkpoint/replay coverage.
+- Controlled conditions: A legacy count-only baseline; B same processor with typed sidecar only; C semantic-aware processor with the semantic projection. For equal-count/different-content graphs, A and B should match across graphs, while C should differ under identical fixed semantic weights.
+- This tests semantic information sensitivity in the engineered neural path only. It does not establish relation understanding, task correctness, accuracy, retention, generalisation, prediction or learned semantics. ANA-0.6 and ANA-E1 remain gated.
