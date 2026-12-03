@@ -13,6 +13,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -114,17 +115,24 @@ int main(int argc,char**argv) {
         }
 
         const auto setup_start=Clock::now();
-        ana::Config cfg{dimension,channels,time_step,0.2,ana::Mode::InputDriven};
-        ana::Kernel kernel;
-        for(std::size_t c=0;c<channels;++c){kernel.gamma.push_back(0.5+0.5*c);kernel.weights.push_back(0.1);}
-        ana::State initial;initial.u.assign(dimension,0.0);initial.chi.assign(dimension*channels,0.0);
-        ana::temporal::SoeTemporalAdapter memory(cfg,kernel,initial);
+        const bool uses_temporal=(condition.components&ana::protocol::bit(ana::protocol::Component::Temporal))!=0;
+        const bool uses_relational=(condition.components&ana::protocol::bit(ana::protocol::Component::Relational))!=0;
+        const bool uses_neural=(condition.components&ana::protocol::bit(ana::protocol::Component::Neural))!=0;
+        std::unique_ptr<ana::temporal::SoeTemporalAdapter> memory;
+        if(uses_temporal) {
+            ana::Config cfg{dimension,channels,time_step,0.2,ana::Mode::InputDriven};
+            ana::Kernel kernel;
+            for(std::size_t c=0;c<channels;++c){kernel.gamma.push_back(0.5+0.5*c);kernel.weights.push_back(0.1);}
+            ana::State initial;initial.u.assign(dimension,0.0);initial.chi.assign(dimension*channels,0.0);
+            memory=std::make_unique<ana::temporal::SoeTemporalAdapter>(cfg,kernel,initial);
+        }
         ana::relational::RelationSchema relation_schema;
         for(std::size_t d=0;d+1<path_depth;++d)
             relation_schema.compositions[{"path_edge_"+std::to_string(d),"path_edge_"+std::to_string(d+1)}]="path_edge_"+std::to_string(d+2);
         ana::relational::Store store(relation_schema);
-        ana::neural::SemanticAwareResidualMlp processor=make_neural();
-        if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) {
+        std::unique_ptr<ana::neural::SemanticAwareResidualMlp> processor;
+        if(uses_neural) processor=std::make_unique<ana::neural::SemanticAwareResidualMlp>(make_neural());
+        if(uses_relational) {
             for(std::size_t i=0;i<fact_count;++i) {
                 const auto id="resource-fact-"+std::to_string(i);
                 store.insert({id,"resource-entity-"+std::to_string(i),"resource_predicate",
@@ -149,7 +157,7 @@ int main(int argc,char**argv) {
                                   static_cast<double>(d),static_cast<double>(d),std::nullopt,std::nullopt});
             }
         }
-        if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) {
+        if(uses_relational) {
             store.insert({"resource-revision-base","revision-subject","revision_predicate","revision-v0",
                           "revision-evidence",0.0,0.0,std::nullopt,std::nullopt});
             for(std::size_t r=0;r<revision_depth;++r)
@@ -159,8 +167,8 @@ int main(int argc,char**argv) {
         }
         const auto setup_stop=Clock::now();
         setup.push_back(elapsed(setup_start,setup_stop));
-        persistent_bytes=memory.state().u.size()*sizeof(double)+memory.state().chi.size()*sizeof(double);
-        persistent_bytes+=464u*sizeof(double)+processor.parameter_version().size();
+        if(memory) persistent_bytes=memory->state().u.size()*sizeof(double)+memory->state().chi.size()*sizeof(double);
+        if(processor) persistent_bytes+=464u*sizeof(double)+processor->parameter_version().size();
         const auto stats=store.Inspect();
         persistent_bytes+=stats.fact_count*sizeof(ana::relational::RelationFact);
         for(const auto& f:store.facts()) persistent_bytes+=f.id.size()+f.subject.size()+f.predicate.size()+f.object.size()+f.source_evidence_id.size();
@@ -180,8 +188,8 @@ int main(int argc,char**argv) {
         artifact_bytes=task_json.size()+truth_json.size();
 
         for(std::size_t i=0;i<repeats;++i) {
-            auto a=Clock::now(); if(condition.components&ana::protocol::bit(ana::protocol::Component::Temporal)) memory.advance(forcing); auto b=Clock::now();
-            if(condition.components&ana::protocol::bit(ana::protocol::Component::Temporal)) soe.push_back(elapsed(a,b));
+            auto a=Clock::now(); if(memory) memory->advance(forcing); auto b=Clock::now();
+            if(memory) soe.push_back(elapsed(a,b));
             a=Clock::now();
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) {
                 ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);
@@ -189,18 +197,18 @@ int main(int argc,char**argv) {
                 if(path_depth>1) (void)store.Compose("path-fact-0","path-fact-1");
             }
             b=Clock::now(); if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) relational.push_back(elapsed(a,b));
-            a=Clock::now(); if(condition.components&ana::protocol::bit(ana::protocol::Component::Neural)) (void)processor.process(input); b=Clock::now();
+            a=Clock::now(); if(processor) (void)processor->process(input); b=Clock::now();
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Neural)) neural.push_back(elapsed(a,b));
             a=Clock::now(); evaluated=evaluator.evaluate(prediction,task.instance,task.ground_truth); b=Clock::now(); evaluation.push_back(elapsed(a,b));
             a=Clock::now(); const auto serialized=ana::portable::export_task_instance(task.instance)+ana::portable::export_ground_truth(task.ground_truth); b=Clock::now();
             serialization.push_back(elapsed(a,b)); artifact_bytes=serialized.size();
             a=Clock::now();
-            if(condition.components&ana::protocol::bit(ana::protocol::Component::Temporal)) memory.advance(forcing);
+            if(memory) memory->advance(forcing);
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)){
                 if(i%retrieval_every==0){ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);}
                 if(path_depth>1) (void)store.Compose("path-fact-0","path-fact-1");
             }
-            if(condition.components&ana::protocol::bit(ana::protocol::Component::Neural))(void)processor.process(input);
+            if(processor)(void)processor->process(input);
             (void)evaluator.evaluate(prediction,task.instance,task.ground_truth);
             b=Clock::now();cycle.push_back(elapsed(a,b));
         }
