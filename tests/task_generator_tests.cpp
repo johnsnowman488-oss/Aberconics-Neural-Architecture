@@ -109,6 +109,14 @@ int main() {
                     "F1 oracle disagrees with hand-authored expected path");
             require(f1.ground_truth.acceptable_witness_sets.front().size() == 2,
                     "F1 witness must include both path edges");
+            {
+                std::vector<std::string> edge_evidence;
+                for (const auto& fact : f1.source_world.facts()) edge_evidence.push_back(fact.evidence_id);
+                auto expected = f1.ground_truth.acceptable_witness_sets.front();
+                std::sort(edge_evidence.begin(), edge_evidence.end());
+                std::sort(expected.begin(), expected.end());
+                require(edge_evidence == expected, "F1 witnesses do not identify the actual path edges");
+            }
 
             auto f2 = make_f2_temporal(seed, "f2-world-" + std::to_string(seed));
             auto f2_repeat = make_f2_temporal(seed, "f2-world-" + std::to_string(seed));
@@ -123,6 +131,9 @@ int main() {
                     "F2 half-open end boundary was treated as active");
             require(temporal_fact.validity->contains(temporal_fact.validity->valid_from),
                     "F2 start boundary was not treated as active");
+            require(f2.ground_truth.acceptable_witness_sets.front() ==
+                    std::vector<std::string>{temporal_fact.evidence_id},
+                    "F2 witness does not identify the temporally active fact");
 
             auto f3 = make_f3_revision(seed, "f3-world-" + std::to_string(seed));
             auto f3_repeat = make_f3_revision(seed, "f3-world-" + std::to_string(seed));
@@ -149,6 +160,27 @@ int main() {
                 } else {
                     require(oracle_answer == scenario.ground_truth.required_answers.front().value,
                             "F3 scenario oracle disagrees with answer key");
+                }
+                if (operation == ana::world::RevisionOperation::Replace ||
+                    operation == ana::world::RevisionOperation::Correct) {
+                    const auto& replacement_fact = scenario.source_world.facts().back();
+                    const auto& revision = scenario.source_world.revisions().back();
+                    auto witness = scenario.ground_truth.acceptable_witness_sets.front();
+                    std::sort(witness.begin(), witness.end());
+                    std::vector<std::string> expected{replacement_fact.evidence_id, revision.evidence_id};
+                    std::sort(expected.begin(), expected.end());
+                    require(witness == expected, "F3 replacement witness omits replacement or revision evidence");
+                } else if (operation == ana::world::RevisionOperation::Reinstate) {
+                    const auto& revision = scenario.source_world.revisions().back();
+                    auto witness = scenario.ground_truth.acceptable_witness_sets.front();
+                    std::sort(witness.begin(), witness.end());
+                    std::vector<std::string> expected{scenario.source_world.facts().front().evidence_id,
+                                                      revision.evidence_id};
+                    std::sort(expected.begin(), expected.end());
+                    require(witness == expected, "F3 reinstatement witness omits claim or reinstatement evidence");
+                } else {
+                    require(scenario.ground_truth.acceptable_witness_sets.empty(),
+                            "F3 no-match retraction must not expose a proof witness");
                 }
                 scenario.instance.validate_against(scenario.source_world);
                 scenario.ground_truth.validate_against(scenario.instance, scenario.source_world);
