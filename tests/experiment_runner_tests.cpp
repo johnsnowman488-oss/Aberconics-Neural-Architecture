@@ -49,6 +49,14 @@ public:
     }
 };
 
+class FailingEvaluator final : public ana::experiment::Evaluator {
+public:
+    ana::experiment::Evaluation evaluate(const std::string&,
+                                          const ana::experiment::Prediction&) override {
+        throw std::runtime_error("fixture evaluator failure");
+    }
+};
+
 std::string read_all(const std::filesystem::path& path) {
     std::ifstream in(path, std::ios::binary);
     std::ostringstream out;
@@ -126,6 +134,24 @@ int main(int argc, char** argv) {
                 "unexpected extra task was not rejected");
         require(extra_failed.examples_completed == 2,
                 "declared examples were not preserved before extra-task rejection");
+
+        FixtureTasks evaluation_failure_tasks;
+        EchoArchitecture evaluation_failure_architecture;
+        FailingEvaluator failing_evaluator;
+        ana::experiment::JsonlArtifactSink evaluation_failure_sink(root / "evaluation-failure");
+        const auto evaluation_failure = ana::experiment::ExperimentRunner{}.run(
+            make_config(root / "evaluation-failure"), make_context(), evaluation_failure_tasks,
+            evaluation_failure_architecture, failing_evaluator, evaluation_failure_sink);
+        require(evaluation_failure.status == ana::experiment::RunStatus::Failed,
+                "evaluator exception was not marked failed");
+        require(evaluation_failure.predictions_written == 1 &&
+                evaluation_failure.evaluations_written == 0 &&
+                evaluation_failure.examples_completed == 0,
+                "prediction/evaluation partial counts are inconsistent");
+        require(read_all(root / "evaluation-failure" / "predictions.jsonl").find("opaque-01") != std::string::npos,
+                "prediction was lost after evaluator failure");
+        require(read_all(root / "evaluation-failure" / "evaluations.jsonl").empty(),
+                "failed evaluator unexpectedly emitted a score");
 
         FixtureTasks invalid_tasks;
         auto invalid_config = make_config(root / "invalid");
