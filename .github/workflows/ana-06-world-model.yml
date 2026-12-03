@@ -8,11 +8,9 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'CMakeLists.txt'
       - 'include/ana_world.hpp'
       - 'src/ana_world.cpp'
       - 'tests/world_model_tests.cpp'
-      - '.github/workflows/ana-06-world-model.yml'
       - 'research/ANA_0_6_WORLD_MODEL_CONTRACTS.md'
   workflow_dispatch:
 
