@@ -95,3 +95,20 @@ install(TARGETS ana_memory ana_relational ana_neural ana_semantic ana_temporal a
         ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(DIRECTORY include/ DESTINATION include)
 install(EXPORT ANAArchitectureTargets NAMESPACE ANA:: DESTINATION lib/cmake/ANAArchitecture)
+
+# ANA-0.6 WP-09: embedded experiment runner and deterministic hand-fixture smoke.
+add_library(ana_experiment_runner src/ana_experiment.cpp)
+target_include_directories(ana_experiment_runner PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_compile_options(ana_experiment_runner PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(ana_experiment_runner_tests tests/experiment_runner_tests.cpp)
+target_link_libraries(ana_experiment_runner_tests PRIVATE ana_experiment_runner)
+add_test(NAME ANA_Experiment_Runner_Lifecycle
+  COMMAND ana_experiment_runner_tests ${CMAKE_BINARY_DIR}/experiment-runner-test)
+
+add_executable(ana_experiment_smoke apps/ana_experiment_smoke.cpp)
+target_link_libraries(ana_experiment_smoke PRIVATE ana_experiment_runner)
+install(TARGETS ana_experiment_runner EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
