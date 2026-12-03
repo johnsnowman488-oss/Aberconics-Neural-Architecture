@@ -48,6 +48,13 @@ CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const
    input.values.push_back(static_cast<double>(facts.size()));input.values.push_back(static_cast<double>(stats.active_count));
    input.available.assign(input.values.size(),1);
    input.semantic_relations=semantic_batch;
+   if (neural_.semantic_input_dimension() > 0) {
+    neural::SemanticFeatureProjector projector(neural_.semantic_input_dimension());
+    input.semantic_projection=projector.project(semantic_batch);
+    trace.semantic_projection=input.semantic_projection.values;
+    trace.semantic_projection_token_count=input.semantic_projection.token_count;
+    trace.semantic_projection_collision_count=input.semantic_projection.collision_count;
+   }
    trace.neural_input=input.values;
    output=neural_.process(input);trace.neural_output=output.representation;
   }
