@@ -1,162 +1,129 @@
 # ANA Development Roadmap
 
-**Snapshot:** 2026-12-02  
-**Status:** Active research and engineering plan. Stage progression is evidence-gated, not a promise that every hypothesis succeeds.
+**Snapshot:** 2026-12-03  
+**Current stage:** ANA-0.6 planning and design review  
+**Mainline baseline:** `70723a5332eae4efc3470365c16982237c5469cf`
 
-## ANA-0 — Research foundation and engineering readiness
+Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
 
-1. **0.1 Governance:** research policy, decision register, research register and branch/evidence lineage.
-2. **0.2 Upstream audit:** source/API review, branch-aware evidence inventory, component provenance and licence review.
-3. **0.3 Architecture specification:** separate observation encoding, neural processing, temporal memory, relational evidence and orchestration; preserve flat and hierarchical alternatives.
-4. **0.4 Mathematical/numerical audit:** test declared memory equations and bounded coupling families. Tested reference cases are useful engineering evidence, not a universal operating-envelope proof.
-5. **0.5 Integrated architecture substrate:** C++17 interfaces and deterministic learning-disabled execution joining SOE temporal memory, HLG-derived typed relational organisation and a replaceable neural processor. See [ANA-0.5 integration plan](../research/ANA_0_5_INTEGRATION_PLAN.md).
-6. **0.6 Experiment harness:** task/configuration schemas, deterministic task generators, runner, artifact capture, metrics and reproducible CI. Entry is conditional on the ANA-0.5 gate below.
-7. **0.7 E1 freeze:** authorise a controlled first capability experiment only after harness validation and a frozen protocol.
+## Stage history and current disposition
 
-### ANA-0.5 engineering scope
+| Stage | Purpose | Current disposition |
+|---|---|---|
+| ANA-0.1 | Governance and repository foundation | Complete |
+| ANA-0.2 | Upstream source/API, branch and licence audit | Complete; historical snapshots retained |
+| ANA-0.3 | Architecture responsibilities, alternatives and interfaces | Specification complete; amended by implemented ANA-0.5 scope |
+| ANA-0.4 | Mathematical/numerical audit and bounded stability/fitting investigations | Bounded engineering disposition complete; open mathematical questions remain in the numerical ledgers |
+| ANA-0.5 | C++ integrated learning-disabled runtime | Complete within bounded scope; merged to main |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **Planning/design review; implementation not started** |
+| ANA-E1 | First confirmatory capability experiment | Not authorised; requires separate frozen protocol and explicit approval |
 
-ANA-0.5 is authorised as a bounded engineering track; it is not blocked merely because all open mathematical questions are unresolved. Preserve both established memory modes and update order; finite non-negative SOE weights and finite positive rates; no silent clipping/reset; no convolution-based complete-monotonicity renormalisation; provisional h*gamma_max<=0.1 and T_ref=5/gamma_min; and configuration-specific coupled stability checks. The three-level negative-feedback boundary is not a universal limit.
+## ANA-0.5 — authoritative implementation baseline
 
-The neural default is a small deterministic residual MLP behind an architecture-independent interface. GRU/LSTM, GNN, Transformer and neural state-space processors remain later controlled comparators. Initial parameters are fixed and learning is disabled.
+ANA-0.5 was merged to `main` at [`70723a5332eae4efc3470365c16982237c5469cf`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf), from PR #7. The final documentation reconciliation and implementation evidence are recorded in [ANA-0.5 Integration Plan](../research/ANA_0_5_INTEGRATION_PLAN.md).
 
-HLG reuse is authorised under the HLG repository's merged GPL-3.0 licence. ANA is also GPL-3.0. Reuse is narrow and attributable: adopt typed relation, append-only event/revision, provenance, composition and lineage semantics; do not import the Python research/experiment stack or treat every HLG branch result as validated ANA capability. Pin exact HLG source revisions for any copied/ported implementation and preserve notices.
+Bounded WP-01–WP-08 acceptance passed with CI-01–CI-09. The validated environment was C++17/CMake, CPU-first. Implemented components are:
+- ANA-owned flat vector-valued SOE memory, preserving input-driven and negative-feedback modes;
+- typed relational store with bounded HLG-derived relation, composition, provenance, revision and temporal-validity semantics;
+- fixed-parameter residual MLP behind a replaceable interface;
+- deterministic learning-disabled, read-only relational orchestrator;
+- typed in-memory checkpoint/restore, canonical JSON export and deterministic replay;
+- seven named subsystem conditions and component-influence diagnostics;
+- resource, sanitizer, install/package and dependency/licence evidence.
 
-### ANA-0.5 work packages
+**Memory architecture decision:** retain one flat vector SOE bank. Its (C) exponential channels are timescales within that bank, not separate hierarchical levels. There is no implemented hierarchical vector SOE, cross-level coupling, adaptive depth, pruning or growth.
 
-- **WP-01 Contracts and runtime skeleton:** shared identifiers, clocks, dimensions, errors, state ownership and deterministic cycle boundary.
-- **WP-02 SOE temporal adapter:** wrap the tested ANA/Aberconics vector-memory contract; preserve input-driven and negative-feedback modes; validate state capture/restore and exact update order.
-- **WP-03 HLG relational integration:** ANA C++ typed relation store with Resolve, Compose, Retrieve, Revise, Trace, Activate and Inspect; retain evidence IDs and event/observation/processing times.
-- **WP-04 Neural processor:** NeuralProcessor abstraction and deterministic residual-MLP reference; no learning or parameter mutation in ANA-0.5.
-- **WP-05 Learning-disabled orchestrator:** encode -> temporal update/read -> relational query -> bounded neural context -> output; reject invalid cycles atomically.
-- **WP-06 Observability and state control:** canonical config, state snapshots, traces, component diagnostics, deterministic replay and checkpoint/restore.
-- **WP-07 Influence and ablation tests:** preserve the full seven-condition set (relational only, temporal only, neural only, each of the three pairs, and full ANA), plus one-factor perturbations; demonstrate each component changes only intended pathways.
-- **WP-08 Hardening and research records:** resource accounting, sanitizers, dependency/licence inventory, packaging/install smoke test, updated ledgers and build instructions.
+Important bounded-scope limitations remain: no full HLG leptograph M0–M2 parity; relational-to-neural context is a bounded numeric summary, not semantic relation encoding; relational writes/transactions are not part of the first orchestrator; portable JSON checkpoint import/cross-process restore and cross-toolchain hash equivalence are deferred; FNV-1a is not cryptographic. The 0.5 CI and microbenchmarks do not establish task accuracy, learning, prediction, generalisation or large-scale performance.
 
-WP-01–WP-08 have passed the bounded ANA-0.5 acceptance scope at the final integrated checkpoint recorded below. PASS means the declared engineering contracts and tests passed; it does not imply full HLG operator parity, semantic relational encoding, portable checkpoint import, learning, task accuracy, or scientific validation.
+## ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-## ANA-0.6 — Reproducible experiment harness
+**Objective:** make ANA systematically testable with deterministic C++ task generation, named architecture conditions, independent ground truth, common evaluation, per-example evidence, replayable artifacts and measured resource costs.
 
-ANA-0.6 may begin only after all conditions are met at one identifiable commit:
+The normative planning documents are:
+- [ANA-0.6 Development Plan](../research/ANA_0_6_DEVELOPMENT_PLAN.md) — work packages, interfaces, acceptance criteria, CI-10–CI-16, implementation order and gates.
+- [ANA-0.6 Synthetic Task Specification](../research/ANA_0_6_SYNTHETIC_TASK_SPEC.md) — common world model, four task families, difficulty axes, split/leakage policy, witnesses and generator validation.
+- [Dataset and Baseline Registry](../research/DATASET_BASELINE_REGISTRY.md) — candidate datasets and baseline controls.
 
-1. Integrated C++ runtime builds and passes contract, memory, relational, neural and end-to-end tests on the supported CPU toolchain.
-2. Default learning-disabled execution is deterministic for fixed inputs/configuration; mutable state has explicit ownership and reproducible capture/restore.
-3. SOE modes, update ordering, non-negativity/positive-rate checks and configuration-specific coupling guardrails are enforced. No unsupported universal stability claim is made.
-4. HLG-derived relation operations preserve typed composition, provenance, revision history, temporal validity and explicit ambiguity/conflict/no-result states.
-5. Neural interface is replaceable; residual MLP passes shape, finite-value, determinism and residual-path tests; learning remains disabled.
-6. Component influence/ablation tests establish non-zero, interpretable influence without leakage between stores or silent state mutation.
-7. Canonical configs, seeds, traces, metrics and artifacts are captured and replayable; build/compiler/dependency versions are recorded.
-8. CI-01–CI-09 pass; resource and sanitizer evidence is retained; no blocking correctness or licence issue remains.
-9. Roadmap, research register, component reuse ledger, branch ledger and interface contracts agree on the exact implementation commit and limitations.
+### Fixed 0.6 boundaries
 
-ANA-0.6 unlocks the experiment runner, task/config schemas, deterministic controlled task environments, metrics and artifact registry. It does not authorise ANA-E1 automatically. E1 still requires a separate frozen protocol and approval.
+- Flat vector SOE only; preserve both existing modes and update ordering.
+- Learning-disabled ANA-0.5 runtime and frozen residual MLP remain the reference.
+- C++17/CMake/CPU-first; no Python execution or data-preparation dependency.
+- No hierarchical memory, adaptive depth, pruning/growth or neural learning.
+- External benchmark adoption, ANA-E1 and learning-enabled campaigns require separate approval.
 
-## ANA-1 — Minimal flat architecture
+### Work packages
 
-Use the integrated runtime first with one vector-valued SOE memory bank, explicit relational store and residual-MLP reference. Keep learning disabled. Evaluate retrieval, temporal association, interruption/recovery, multi-hop composition, revision and provenance separately. Preserve the hierarchical vector-memory alternative for later matched testing.
+| WP | Scope | Primary acceptance outcome |
+|---|---|---|
+| WP-09 | Embedded C++ experiment runner | Reproducible run lifecycle, config validation, environment capture and artifact sink |
+| WP-10 | Task/world/dataset interfaces and generators | Four deterministic task families with independent ground truth and split isolation |
+| WP-11 | Named architecture conditions and baseline registry | Matched-world comparisons with explicit information-access contracts |
+| WP-12 | Evaluator, metrics and per-example evidence | Reconstructable capability-specific results and witness/path scoring |
+| WP-13 | Portable artifact schema, JSON import and replay | Validated cross-process restore, corruption detection and compatibility policy |
+| WP-14 | Resource/scaling measurements | Component and full-cycle costs over declared independent scaling dimensions |
+| WP-15 | CI integration and controlled synthetic campaigns | CI-10–CI-16 pass with retained inspectable artifacts |
 
-## ANA-2 — Component contribution and architecture comparisons
+### Task-family order
 
-Compare flat/distributed, recurrent, SOE-conditioned and explicit external-memory alternatives. Use ablations to test whether each component changes the outcome it is intended to influence.
+1. Relational retrieval and composition.
+2. Temporal validity and event ordering.
+3. Revision, supersession, provenance and contradiction.
+4. Combined temporal-relational multi-hop reasoning.
 
-## ANA-3 — Learning necessity and efficiency
+The families share one world/evidence/task/answer contract. A generated world can yield matched questions and controls. Difficulty dimensions (evidence volume, path depth, branching, distractors, temporal complexity and revision depth) are varied independently. Ground truth and witness sets are hidden from ANA and generated/validated independently of the runtime.
 
-Introduce learning in controlled increments. Compare frozen/no-learning execution, selective learning and broader learning. Measure additional capability and computational cost attributable to each mechanism.
+### CI campaigns
 
-## ANA-4 — External validation
+| CI | Campaign |
+|---|---|
+| CI-10 | Experiment runner lifecycle and manifests |
+| CI-11 | Task contracts, deterministic generators and split fingerprints |
+| CI-12 | Ground-truth/reference-solver validation |
+| CI-13 | Named configurations and matched-input enforcement |
+| CI-14 | Evaluator, per-example evidence and metric reconstruction |
+| CI-15 | Serialization, import, cross-process restore, replay and corruption checks |
+| CI-16 | Integrated synthetic campaign, resource measurements and artifact audit |
 
-Evaluate selected public relational, temporal and long-context tasks after checking licence, split integrity, contamination risk, task fit and baseline availability.
+Independent campaigns should be distinct jobs where practical. Small CI fixtures validate infrastructure; larger scaling runs are scheduled/manual and use the same versioned runner.
 
-## ANA-5 — Hierarchical dynamical-neural architecture
+### Implementation order
 
-Introduce multiple timescales and explicit cross-level coupling. Require measurable upper/lower-level influence, configuration-specific stability checks and ablation evidence before accepting hierarchy claims.
+1. Design freeze: world, task, run, answer, witness and artifact schemas.
+2. WP-09 runner skeleton with hand-authored tiny fixture.
+3. WP-10 shared world model and deterministic generation.
+4. WP-10 family generators in relational → temporal → revision → combined order.
+5. WP-12 independent oracle and evaluator validation.
+6. WP-11 named architecture conditions and fairness enforcement.
+7. WP-13 portable artifacts and replay.
+8. WP-14 full-cycle instrumentation and scaling.
+9. WP-15 CI-10–CI-16 integration and artifact review.
 
-## ANA-6 — Learning and structural adaptation
+### ANA-0.6 exit gate
 
-Investigate predictive learning, TD-style error, consolidation, pruning and growth separately before testing combinations. Distinguish parameter learning from structural adaptation.
+At one identifiable commit: WP-09–WP-15 acceptance criteria pass; all four task families have validated deterministic generators and witnesses; matched-world/split checks pass; conditions declare information access; per-example evidence reconstructs aggregate metrics; portable artifacts import/replay under the declared compatibility policy; resource campaigns are retained; CI-10–CI-16 pass; and all governing documents agree on the implementation SHA and limitations.
 
-## ANA-7 — Adaptive architecture and transfer
+Exit means the experiment infrastructure is ready. It does not automatically authorise ANA-E1 or any learning-enabled campaign.
 
-Investigate adaptive hierarchy depth, conditional activation, cross-domain transfer and multimodal inputs only when earlier evidence justifies them.
+## Later research directions (not part of 0.6)
 
-## ANA-8 — Practical and production comparisons
+- **ANA-E1:** controlled learning-disabled capability experiment, separately frozen and authorised.
+- **Neural comparisons:** GRU/LSTM, GNN, Transformer, state-space and retrieval-augmented alternatives under matched task and compute budgets.
+- **Learning necessity:** compare structured execution, selective learning and broader learning only under a separate approved protocol.
+- **Hierarchical vector memory:** consider only after a specific hypothesis justifies it; compare against flat SOE at matched total trace capacity and compute, with measurable cross-level influence and stability checks.
+- **Adaptive structure:** pruning, growth, conditional activation and dynamic depth require separate mechanisms, ablations and evidence.
+- **External validation:** select public benchmarks only after task fit, licence, split integrity, contamination risk and baseline feasibility are reviewed.
 
-Compare mature ANA variants against strong conventional systems under controlled and practical operating conditions.
+## Research progression rules
 
-## Progression rule
+- Freeze task, split, baseline, metric and resource definitions before confirmatory runs.
+- Keep generator, ground-truth engine, architecture and evaluator independent.
+- Use matched worlds and paired per-instance comparisons where possible.
+- Report capability categories separately: retrieval, structured reasoning, temporal association, learning, prediction, generalisation and efficiency.
+- Preserve negative, failed, missing and superseded evidence.
+- Reopen numerical guardrails when the implemented equations, parameter domain or coupling structure changes; do not treat unresolved unrelated questions as blanket blockers.
+- Never interpret CI success as task-level scientific validation.
 
-A stage advances when its predeclared objective is answered well enough to make a decision. A valid negative result can complete a stage. Open mathematical questions remain visible and trigger targeted revalidation when relevant equations, parameter domains or coupling structures change; they must not become blanket blockers to unrelated bounded engineering work.
+## Historical record
 
-
-## ANA-0.5 sequence reconciliation — 2026-12-02
-
-The detailed proposal remains authoritative. This roadmap makes explicit that WP-03 retains entity/context identity and later leptograph grouping/routing as interface evolution points; the first flat typed-fact store does not claim full leptograph parity. WP-05 uses one frozen visibility policy: relational queries see the committed pre-cycle store, and the first runtime performs read-only relational retrieval. Any future observation-derived fact writes must be staged and atomically committed under a separately tested policy. WP-07 acceptance includes all seven subsystem combinations, not only single-component removal. WP-08 includes packaging/install verification alongside sanitizers and provenance.
-
-
-## ANA-0.5 implementation and CI checkpoint — 2026-12-02
-
-At commit `15869919a08a191995b0097ed9e7a492bb3d8f29`, integrated run `46900853301` passed CI-01 through CI-09. WP-01/WP-02/WP-05 have working initial implementations; WP-06 snapshot/checkpoint/replay tests pass; WP-07's seven-condition ablation campaign passes; WP-08's targeted sanitizer, install/package and licence-notice checks and resource probe pass. This is not yet the ANA-0.6 entry decision.
-
-Remaining scope before gate review:
-- WP-03 still needs full acceptance for explicit ambiguity/conflict semantics and remaining relational/leptograph operators; the initial flat C++ store is not full HLG parity.
-- WP-05 currently supplies a bounded count-based relational summary to the MLP, not a semantic relation encoder; the runtime is read-only with respect to facts.
-- WP-06 canonical state snapshot/replay passes, but full per-cycle trace coverage and stable cross-toolchain hash policy remain to be completed.
-- WP-08 source provenance and exact HLG source-revision pinning remain open; CI-09 checked licence/notice presence and package installation, not a legal opinion or exhaustive contributor audit.
-
-CI-09 sanitizer scope is the ANA-0.5 runtime/component test set (runtime, SOE adapter, relational, neural and seven-condition ablation), not every historical ANA-0.4 numerical campaign.
-
-
-## ANA-0.5 final integrated checkpoint — 2026-12-02
-
-The active PR is #7 on `research/ana-0-5-contracts-runtime`, not the separate `research/ana-0-5-roadmap-and-runtime` branch. Implementation commit `18f26c856df9ccc15b5bf7762a0ff33ffef781ab` passed CI-01–CI-09 in both push run #67 (`46911413033`) and PR run #68 (`46911429699`). PR #7 is still a draft and is mergeable; it has not been merged.
-
-### Work-package disposition
-
-- WP-01: bounded shared contracts, dimension/clock rejection and rollback checks passed.
-- WP-02: tested SOE adapter modes, parity, snapshot/restore and timestep guardrails passed.
-- WP-03: bounded typed relational semantics passed, including explicit query outcomes and contradiction detection. This is not full HLG leptograph operator parity.
-- WP-04: frozen residual-MLP reference interface passed. No learning is enabled.
-- WP-05: read-only learning-disabled orchestration passed, including relational conflict propagation and rollback. Neural context remains a count-based summary, not a semantic fact encoder.
-- WP-06: in-memory checkpoint/restore, canonical JSON export, cycle traces, failure diagnostics, FNV-1a fingerprint and deterministic replay passed. JSON import/restore across processes and cross-toolchain hash guarantees remain deferred.
-- WP-07: seven-condition ablation and component-influence probes passed.
-- WP-08: build/dependency manifest, package/install, notice checks, targeted ASan/UBSan and resource artifacts passed.
-
-### Latest measured envelope
-
-The retained resource report covers 20,000 SOE steps for D={1,4,16} and C={1,2,4}, plus relational fact counts of 10, 100 and 1,000. On the recorded Ubuntu/GNU 15.2.0/CMake 4.5.1 runner, SOE probe wall time ranged about 0.59–1.61 ms; the relational insert+retrieve probe ranged about 0.012–0.63 ms. The reported SOE state payload ranged 24–648 bytes. Relational payload bytes are estimates based on object sizes and string lengths; peak RSS is process-level, not isolated per cell. These are microbenchmarks, not large-scale or task-performance evidence.
-
-### Remaining research boundaries and next gate
-
-Full HLG leptograph M0–M2 operators, semantic relational encoding, relational writes/transactions, persistent JSON checkpoint import, cross-toolchain hashing and task-level learning/accuracy remain future work. The selected HLG source snapshot and file hashes are now recorded in the component-reuse and third-party ledgers.
-
-ANA-0.6 is ready for a formal entry-gate review, with experiment harness, artifact replay and dataset/task interfaces as its first scope. It has not been started by this update. ANA-E1 or any learning-enabled campaign remains separately gated.
-
-
-## ANA-0.5 authoritative final reconciliation — 2026-12-02
-
-This entry supersedes the earlier intermediate checkpoint notes above. The final validated implementation head is `5407add28817f26403fae0b5b4c82f8fd9dc7e3f` on `research/ana-0-5-contracts-runtime` (PR #7). Push run #69 (`46912231021`) and PR run #70 (`46912248886`) both completed successfully with CI-01 through CI-09 green. The PR-head run also includes a separate PR workflow run #120 (`46912248864`), successful. The final release CTest log records 17/17 tests passed; the CI-09 ASan/UBSan CTest log records 5/5 scoped tests passed. No test failures were recorded in either retained log.
-
-### Final work-package disposition
-
-- WP-01 — PASS: shared runtime contracts, dimensions/clocks, typed errors, invalid-input rejection and failed-cycle rollback.
-- WP-02 — PASS: ANA-owned SOE adapter, input-driven and negative-feedback parity, snapshot/restore, guardrail and deterministic state fingerprints.
-- WP-03 — PASS within bounded flat scope: typed facts, composition, revision lineage, half-open validity, activation, explicit no-result/unique/ambiguous/conflict outcomes and contradiction checks. Full HLG leptograph M0–M2 operator parity remains deferred.
-- WP-04 — PASS: replaceable frozen residual-MLP interface, deterministic forward path, shape/finite-value validation, availability masking and parameter-version reporting. Learning remains disabled.
-- WP-05 — PASS: learning-disabled read-only orchestrator, pre-cycle relational visibility, bounded count-based relational context, conflict propagation and temporal rollback. Semantic fact encoding and relational writes/transactions remain deferred.
-- WP-06 — PASS within the declared checkpoint contract: typed in-memory snapshots and restore of temporal/relational state, schema and trace metadata; canonical JSON export; successful/conflict/failed-cycle traces; FNV-1a reproducibility fingerprint; deterministic replay. Portable JSON import/cross-process restore and cross-toolchain hash equivalence remain deferred. FNV-1a is not cryptographic.
-- WP-07 — PASS: seven subsystem conditions and component-influence probes retained. These establish implementation-path influence, not task capability or accuracy.
-- WP-08 — PASS within declared hardening scope: C++17/CMake build, dependency/environment and install manifests, package/install smoke checks, notice-presence audit, targeted ASan/UBSan, and SOE/relational resource probes. This is not a formal legal opinion or large-scale performance assessment.
-
-### Retained artifact inspection
-
-All nine artifacts from push run #69 were downloaded and inspected: build environment, SOE adapter report, relational report/fixture, neural report, checkpoint/replay, integrated runtime, ablation report, resource report, and install/dependency manifest.
-
-- The build environment records Linux x86_64, GNU C++ 15.2.0, CMake 4.5.1, C++17 and no external linked runtime package. It pins the HLG semantics reference to `2e484b162e00ca2d99a9352093c69ddcd136f5f3` and Aberconics vector-memory reference to `48228f8c326c0e8546855eb898d374453d705b77`.
-- SOE report contains both memory modes and 16-digit state fingerprints. Neural report records masked and unmasked inputs/outputs and invalid-input rejection. Relational report records three facts, one revision, unique/ambiguous/conflict outcomes and one conflict pair; the fixture retains evidence IDs and event/observation times.
-- Checkpoint artifact contains successful, conflict and failed-cycle JSON snapshots plus hash `c4f5137b625d27bb`. The integrated runtime artifact repeats the successful checkpoint and component reports.
-- Ablation artifact contains all seven named subsystem combinations plus temporal and relational influence rows.
-- Resource artifact records 20,000 SOE steps for D={1,4,16}, C={1,2,4}, and relational counts 10/100/1000. SOE wall times were approximately 0.63–1.67 ms; relational insert/retrieve approximately 0.011–0.656 ms. SOE state payloads were 24–648 bytes. Relational payload is an estimate; peak RSS is process-level. These are runner-specific microbenchmarks only.
-- Install artifact contains installed public headers, static libraries and CMake target exports, plus the sanitizer test log.
-
-### Gate and PR disposition
-
-ANA-0.5 is COMPLETE for the bounded engineering scope above. This is not a claim that every broader architectural objective is complete. ANA-0.6 is eligible for a formal entry-gate decision, not automatically authorised or started. Its proposed initial scope remains the C++ experiment harness, task/configuration interfaces, deterministic task generators, metrics, artifact capture/import/replay and environment capture. ANA-E1 and all learning-enabled work remain separately gated. PR #7 is the review vehicle for this freeze; no merge is implied by this roadmap record.
+Earlier ANA-0.5 intermediate checkpoint notes and pre-merge PR status were retained in the research register and prior roadmap history. They are superseded by the authoritative merged mainline checkpoint above. The final ANA-0.5 implementation and artifact audit in `research/ANA_0_5_INTEGRATION_PLAN.md` governs current status.
