@@ -78,6 +78,15 @@ ana::experiment::RunContext make_context() {
     context.seed = 17;
     return context;
 }
+
+ana::experiment::RunResult execute(const std::filesystem::path& path,
+                                   ana::experiment::TaskProvider& tasks) {
+    EchoArchitecture architecture;
+    FixtureEvaluator evaluator;
+    ana::experiment::JsonlArtifactSink sink(path);
+    return ana::experiment::ExperimentRunner{}.run(
+        make_config(path), make_context(), tasks, architecture, evaluator, sink);
+}
 }
 
 int main(int argc, char** argv) {
@@ -85,20 +94,14 @@ int main(int argc, char** argv) {
         const std::filesystem::path root = argc > 1 ? argv[1] : "experiment-runner-test";
         std::filesystem::remove_all(root);
         FixtureTasks tasks_a;
-        EchoArchitecture architecture_a;
-        FixtureEvaluator evaluator_a;
-        const auto first = ana::experiment::ExperimentRunner{}.run(
-            make_config(root / "first"), make_context(), tasks_a, architecture_a, evaluator_a);
+        const auto first = execute(root / "first", tasks_a);
         require(first.status == ana::experiment::RunStatus::Completed, "tiny fixture run did not complete");
         require(first.examples_completed == 2, "tiny fixture output count mismatch");
         require(ana::experiment::run_status_name(first.status) == std::string("completed"),
                 "completed lifecycle label mismatch");
 
         FixtureTasks tasks_b;
-        EchoArchitecture architecture_b;
-        FixtureEvaluator evaluator_b;
-        const auto second = ana::experiment::ExperimentRunner{}.run(
-            make_config(root / "second"), make_context(), tasks_b, architecture_b, evaluator_b);
+        const auto second = execute(root / "second", tasks_b);
         require(second.status == ana::experiment::RunStatus::Completed, "repeat fixture run failed");
         require(read_all(root / "first" / "predictions.jsonl") ==
                 read_all(root / "second" / "predictions.jsonl"),
@@ -108,23 +111,22 @@ int main(int argc, char** argv) {
                 "fixed fixture did not reproduce evaluation records");
 
         FixtureTasks incomplete(3);
-        EchoArchitecture architecture_c;
-        FixtureEvaluator evaluator_c;
-        const auto failed = ana::experiment::ExperimentRunner{}.run(
-            make_config(root / "incomplete"), make_context(), incomplete, architecture_c, evaluator_c);
+        const auto failed = execute(root / "incomplete", incomplete);
         require(failed.status == ana::experiment::RunStatus::Failed,
                 "incomplete task provider was not marked failed");
         require(failed.examples_completed == 2, "partial output was not retained");
         require(read_all(root / "incomplete" / "run_manifest.json").find("\"status\": \"failed\"") != std::string::npos,
                 "incomplete run manifest did not retain failed status");
 
-        auto invalid = make_config(root / "invalid");
-        invalid.expected_examples = 0;
-        FixtureTasks tasks_d;
-        EchoArchitecture architecture_d;
-        FixtureEvaluator evaluator_d;
+        FixtureTasks invalid_tasks;
+        auto invalid_config = make_config(root / "invalid");
+        invalid_config.expected_examples = 0;
+        EchoArchitecture invalid_architecture;
+        FixtureEvaluator invalid_evaluator;
+        ana::experiment::JsonlArtifactSink invalid_sink(root / "invalid");
         const auto rejected = ana::experiment::ExperimentRunner{}.run(
-            invalid, make_context(), tasks_d, architecture_d, evaluator_d);
+            invalid_config, make_context(), invalid_tasks, invalid_architecture,
+            invalid_evaluator, invalid_sink);
         require(rejected.status == ana::experiment::RunStatus::Failed,
                 "invalid config was not rejected");
 
