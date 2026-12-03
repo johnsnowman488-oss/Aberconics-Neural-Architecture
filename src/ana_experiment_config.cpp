@@ -1,18 +1,18 @@
 #include "ana_experiment.hpp"
 
-#include <cctype>
 #include <fstream>
 #include <set>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 
 namespace ana::experiment {
 namespace {
 std::string trim(std::string value) {
-    const auto first = value.find_first_not_of(" \t\r\n");
+    const auto first = value.find_first_not_of(" \t\r
+");
     if (first == std::string::npos) return {};
-    const auto last = value.find_last_not_of(" \t\r\n");
+    const auto last = value.find_last_not_of(" \t\r
+");
     return value.substr(first, last - first + 1);
 }
 std::uint64_t parse_unsigned(const std::string& value, const char* key) {
@@ -43,14 +43,23 @@ ExperimentConfig load_config_file(const std::filesystem::path& path) {
         if (key.empty() || value.empty())
             throw std::invalid_argument("config line " + std::to_string(line_number) + " has empty key/value");
         if (!seen.insert(key).second) throw std::invalid_argument("duplicate experiment config key: " + key);
-        if (key == "schema_version") config.schema_version = static_cast<std::uint32_t>(parse_unsigned(value, "schema_version"));
+        if (key == "schema_version") {
+            const auto parsed = parse_unsigned(value, "schema_version");
+            if (parsed > UINT32_MAX) throw std::invalid_argument("schema_version is out of range");
+            config.schema_version = static_cast<std::uint32_t>(parsed);
+        }
         else if (key == "run_id") config.run_id = value;
         else if (key == "output_directory") config.output_directory = value;
         else if (key == "task_provider_id") config.task_provider_id = value;
         else if (key == "architecture_condition_id") config.architecture_condition_id = value;
         else if (key == "evaluator_id") config.evaluator_id = value;
         else if (key == "seed") config.seed = parse_unsigned(value, "seed");
-        else if (key == "expected_examples") config.expected_examples = static_cast<std::size_t>(parse_unsigned(value, "expected_examples"));
+        else if (key == "expected_examples") {
+            const auto parsed = parse_unsigned(value, "expected_examples");
+            if (parsed > static_cast<std::uint64_t>(static_cast<std::size_t>(-1)))
+                throw std::invalid_argument("expected_examples is out of range");
+            config.expected_examples = static_cast<std::size_t>(parsed);
+        }
         else throw std::invalid_argument("unknown experiment config key: " + key);
     }
     static const char* required[] = {"schema_version", "run_id", "output_directory",
