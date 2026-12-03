@@ -193,13 +193,24 @@ std::string oracle_f3_current_value(const world::SyntheticWorld& w, const std::s
     std::vector<const world::FactRecord*> candidates;
     for (const auto& fact : w.facts())
         if (fact.subject_id == subject && fact.predicate == predicate) candidates.push_back(&fact);
-    for (const auto* fact : candidates) {
-        bool superseded = false;
-        for (const auto* other : candidates)
-            if (other->supersedes && *other->supersedes == fact->id) superseded = true;
-        if (!superseded) return entity_object(fact->object);
+    std::vector<std::string> revised_targets;
+    for (const auto& revision : w.revisions()) {
+        if (revision.target_kind != world::RevisionTargetKind::Fact || !revision.replacement_id) continue;
+        if (revision.operation != world::RevisionOperation::Replace &&
+            revision.operation != world::RevisionOperation::Correct) continue;
+        const auto replacement = std::find_if(candidates.begin(), candidates.end(),
+            [&](const world::FactRecord* item) { return item->id == *revision.replacement_id; });
+        if (replacement != candidates.end() && (*replacement)->supersedes &&
+            *(*replacement)->supersedes == revision.target_id)
+            revised_targets.push_back(revision.target_id);
     }
-    return {};
+    std::vector<std::string> values;
+    for (const auto* fact : candidates)
+        if (std::find(revised_targets.begin(), revised_targets.end(), fact->id) == revised_targets.end())
+            values.push_back(entity_object(fact->object));
+    std::sort(values.begin(), values.end());
+    values.erase(std::unique(values.begin(), values.end()), values.end());
+    return values.size() == 1 ? values.front() : std::string{};
 }
 
 } // namespace ana::task::generators
