@@ -147,3 +147,16 @@ add_executable(ana_experiment_smoke apps/ana_experiment_smoke.cpp)
 target_link_libraries(ana_experiment_smoke PRIVATE ana_experiment_runner)
 install(TARGETS ana_experiment_runner EXPORT ANAArchitectureTargets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+
+# ANA-0.6 WP-10-C: deterministic F1-F3 task generators and independent oracle.
+add_library(ana_task_generators src/ana_task_generators.cpp)
+target_include_directories(ana_task_generators PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_task_generators PUBLIC ana_task)
+target_compile_options(ana_task_generators PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(ana_task_generator_tests tests/task_generator_tests.cpp)
+target_link_libraries(ana_task_generator_tests PRIVATE ana_task_generators)
+add_test(NAME ANA_Task_Generators_Oracle COMMAND ana_task_generator_tests)
+install(TARGETS ana_task_generators EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
