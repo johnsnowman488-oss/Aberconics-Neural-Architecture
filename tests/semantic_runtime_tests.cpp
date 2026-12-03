@@ -21,6 +21,7 @@ ana::neural::SemanticAwareResidualMlp make_processor() {
     p.numeric.b2 = {0.0, 0.0};
     p.numeric.residual_projection.assign(8, 0.0);
     p.semantic_dim = 128;
+    p.semantic_version = "runtime-sine-weights-v1";
     p.semantic_w1.resize(3 * p.semantic_dim);
     for (std::size_t h = 0; h < 3; ++h)
         for (std::size_t i = 0; i < p.semantic_dim; ++i)
