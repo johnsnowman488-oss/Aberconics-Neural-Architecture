@@ -1,5 +1,6 @@
 #include "ana_orchestrator.hpp"
 #include "ana_checkpoint.hpp"
+#include "ana_protocol.hpp"
 #include <cmath>
 #include <iostream>
 #include <fstream>
@@ -35,8 +36,14 @@ int main(){try{
  store.insert({"f2","entity-c","knows","entity-d","evidence-2",0,0,std::nullopt,std::nullopt});
  const auto decoded_checkpoint=ana::runtime::parse_checkpoint_json(final_bytes);
  require(ana::runtime::canonical_checkpoint(decoded_checkpoint)==final_bytes,"typed checkpoint decoder changed canonical state");
- ana::runtime::restore_checkpoint_json(final_bytes,orchestrator);
- require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"portable checkpoint did not restore actual runtime state");
+ ana::protocol::PortableRunArtifact portable_artifact;
+ portable_artifact.run_id="runtime-restore";portable_artifact.source_revision="source-sha";
+ portable_artifact.config_fingerprint="config-fp";portable_artifact.dataset_fingerprint="dataset-fp";
+ portable_artifact.condition_id="full_learning_disabled_ana";portable_artifact.evaluator_version="ana-evaluator-v2";
+ portable_artifact.checkpoint_json=final_bytes;portable_artifact.seal();
+ const auto imported_artifact=ana::protocol::PortableRunArtifact::parse(portable_artifact.canonical_json());
+ ana::runtime::restore_checkpoint_json(imported_artifact.checkpoint_json,orchestrator);
+ require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"portable run artifact did not restore actual runtime state");
  orchestrator.restore(initial_checkpoint);require(store.Inspect().fact_count==1,"relational checkpoint did not restore store");
  auto replay=orchestrator.process(ctx,obs,q);require(replay.neural_output.representation==result.neural_output.representation,"replay output mismatch");
  require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"canonical replay checkpoint mismatch");
