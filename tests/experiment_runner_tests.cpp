@@ -191,6 +191,20 @@ int main(int argc, char** argv) {
         require(rejected.status == ana::experiment::RunStatus::Failed,
                 "invalid config was not rejected");
 
+        const auto mismatch_config = make_config(root / "fingerprint-mismatch");
+        auto mismatch_context = make_context(mismatch_config);
+        mismatch_context.config_fingerprint = "deliberately-wrong";
+        FixtureTasks mismatch_tasks;
+        EchoArchitecture mismatch_architecture;
+        FixtureEvaluator mismatch_evaluator;
+        ana::experiment::JsonlArtifactSink mismatch_sink(root / "fingerprint-mismatch");
+        const auto mismatch = ana::experiment::ExperimentRunner{}.run(
+            mismatch_config, mismatch_context, mismatch_tasks, mismatch_architecture,
+            mismatch_evaluator, mismatch_sink);
+        require(mismatch.status == ana::experiment::RunStatus::Failed &&
+                mismatch.error.find("fingerprint") != std::string::npos,
+                "mismatched run/config fingerprint was not rejected");
+
         require(first.wall_nanoseconds > 0 &&
                 read_all(root / "first" / "run_manifest.json").find("\"process_peak_rss_bytes\"") != std::string::npos,
                 "full-cycle wall and peak-memory measurements were not captured");
