@@ -499,7 +499,7 @@ The campaign includes controlled revision-chain/lineage queries and concurrent r
 ### WP-15 implementation added
 
 - Added CI-12 as a distinct ground-truth/reference-oracle validation workflow for F1–F4 fixtures, deterministic generation and witnesses.
-- Added CI-16 as a separate four-family × seven-condition matrix. Ordinary PR runs use a small smoke profile; a push to the reserved WP-14/WP-15 exit branch or manual dispatch runs the full orthogonal sweep and composite profile.
+- Added CI-16 as a separate four-family × seven-condition matrix. Ordinary PR runs use a small smoke profile; a push changing `.github/workflows/ana-06-resource-campaign.yml` on the reserved WP-14/WP-15 exit branch, or manual dispatch, runs the full orthogonal sweep and composite profile.
 - Existing CI-10 runner, CI-11 generator/task contracts and integrated CI-13/14/15 protocol workflow are retained rather than duplicated.
 - Per-cell CSV and environment metadata are uploaded even when a cell fails, where produced.
 

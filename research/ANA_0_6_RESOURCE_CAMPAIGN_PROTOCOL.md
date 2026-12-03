@@ -15,7 +15,7 @@ This is implementation/diagnostic evidence. It does not test or claim task capab
 
 One campaign cell is one (task_family, registered_condition, scale) tuple. CI-16 runs the family/condition Cartesian product as independent GitHub Actions matrix jobs. Each measured cell therefore runs in a fresh process; Linux getrusage(RUSAGE_SELF).ru_maxrss is reported as that process's high-water RSS. Conditions declared not_applicable by the frozen registry are emitted as explicit rows rather than silently omitted.
 
-The small scale is the ordinary pull-request smoke profile. A push to the reserved `ana-0.6/wp-14-15-resource-ci-exit` branch executes the full sweep; `workflow_dispatch` with `scale=full` remains available for reproduction. The full sweep isolates each declared factor in a fresh process and includes a separate 3×3 sequence-step × timestep grid. A composite high-load profile is retained only as an end-to-end reference.
+The small scale is the ordinary pull-request smoke profile. A push that changes `.github/workflows/ana-06-resource-campaign.yml` on the reserved `ana-0.6/wp-14-15-resource-ci-exit` branch executes the full sweep; `workflow_dispatch` with `scale=full` remains available for reproduction. The full sweep isolates each declared factor in a fresh process and includes a separate 3×3 sequence-step × timestep grid. A composite high-load profile is retained only as an end-to-end reference.
 
 ## Workloads and recorded fields
 
