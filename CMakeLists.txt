@@ -118,10 +118,10 @@ target_include_directories(ana_experiment_runner PUBLIC
   $<INSTALL_INTERFACE:include>)
 target_compile_options(ana_experiment_runner PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_definitions(ana_experiment_runner PRIVATE
-  ANA_SOURCE_REVISION=\"\${ANA_GIT_REVISION}\"
-  ANA_BUILD_TYPE=\"\${CMAKE_BUILD_TYPE}\"
-  ANA_COMPILER_ID=\"\${CMAKE_CXX_COMPILER_ID}\"
-  ANA_COMPILER_VERSION=\"\${CMAKE_CXX_COMPILER_VERSION}\")
+  ANA_SOURCE_REVISION=\"${ANA_GIT_REVISION}\"
+  ANA_BUILD_TYPE=\"${CMAKE_BUILD_TYPE}\"
+  ANA_COMPILER_ID=\"${CMAKE_CXX_COMPILER_ID}\"
+  ANA_COMPILER_VERSION=\"${CMAKE_CXX_COMPILER_VERSION}\")
 
 add_executable(ana_experiment_runner_tests tests/experiment_runner_tests.cpp)
 target_link_libraries(ana_experiment_runner_tests PRIVATE ana_experiment_runner)
