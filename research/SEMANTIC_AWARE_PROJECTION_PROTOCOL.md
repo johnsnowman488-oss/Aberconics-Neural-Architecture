@@ -34,11 +34,11 @@ Each pair changes one field family only, holding record count, other relation fi
 - `object_only`: change only its object;
 - `temporal_only`: change only event time.
 
-The fixture uses two relation records. Each dimension is tested with five deterministic fixed-weight seeds: 1, 7, 19, 41 and 97. A valid sensitivity result requires nonzero projection distance and nonzero output delta for every controlled pair. Results are not averaged away: per-seed rows are retained.
+The fixture uses two relation records. Each dimension is tested with five deterministic fixed-weight seeds: 1, 7, 19, 41 and 97. A valid sensitivity result requires nonzero projection distance and output delta above the numerical-noise floor for every controlled pair; per-seed minima and ranges must be inspected rather than relying only on pass/fail. Results are not averaged away: per-seed rows are retained.
 
 ### 3. Multiple fixed-weight seeds
 
-Weights are generated deterministically from the integer seed and coordinate index using fixed sine/cosine formulae. This avoids dependence on implementation-specific random distributions and makes the exact probe reproducible. The seeds are not trained models and are not samples from a learned parameter distribution. They test whether observed sensitivity is an artefact of one hand-picked fixed probe.
+Each probe uses a 16-unit hidden layer. Weights are generated deterministically from the integer seed, hidden-unit index and coordinate index using a splitmix-style 64-bit integer mixer mapped to signed floating-point weights. This avoids dependence on implementation-specific random distributions and makes the exact probe reproducible. The seeds are not trained models and are not samples from a learned parameter distribution. They test whether observed sensitivity is an artefact of one hand-picked fixed probe.
 
 ### 4. Explicit multi-relation composition/path probe
 
