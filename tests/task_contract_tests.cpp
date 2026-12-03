@@ -101,7 +101,7 @@ int main() {
         auto stale_task = task;
         stale_task.permitted_input.world_id = "different-world";
         require_invalid([&] { stale_task.validate_against(world); },
-                        "task packet from a stale world fingerprint was accepted");
+                        "task packet with a mismatched world identity was accepted");
 
         auto wrong_policy = task;
         wrong_policy.spec.evidence_policy_id = "other-policy";
@@ -115,6 +115,17 @@ int main() {
         no_match.validate_against(closed_world_task, world);
         require_invalid([&] { no_match.validate_against(task, world); },
                         "open-world no_match was accepted without a complete evidence policy");
+        GroundTruth ambiguous;
+        ambiguous.task_instance_id = task.id;
+        ambiguous.status = AnswerStatus::Ambiguous;
+        ambiguous.required_answers = {{"candidate", "e-org"}};
+        ambiguous.acceptable_witness_sets = {{"ev-visible"}};
+        ambiguous.evaluator_rationale = "Multiple compatible candidates remain.";
+        ambiguous.validate_against(task, world);
+        GroundTruth conflict = ambiguous;
+        conflict.status = AnswerStatus::Conflict;
+        conflict.evaluator_rationale = "Permitted evidence contains unresolved incompatible claims.";
+        conflict.validate_against(task, world);
         GroundTruth insufficient;
         insufficient.task_instance_id = task.id; insufficient.status = AnswerStatus::InsufficientEvidence;
         insufficient.evaluator_rationale = "The task policy does not permit enough evidence.";
@@ -122,7 +133,7 @@ int main() {
 
         GroundTruth bad_no_match = no_match;
         bad_no_match.required_answers = {{"answer", "unexpected"}};
-        require_invalid([&] { bad_no_match.validate_against(task, world); },
+        require_invalid([&] { bad_no_match.validate_against(closed_world_task, world); },
                         "no-match status with an answer was accepted");
         GroundTruth bad_answer = truth;
         bad_answer.acceptable_witness_sets.clear();

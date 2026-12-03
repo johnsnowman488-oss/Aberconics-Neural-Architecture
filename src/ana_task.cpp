@@ -2,11 +2,8 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <iomanip>
 #include <set>
-#include <sstream>
 #include <stdexcept>
-#include <type_traits>
 
 namespace ana::task {
 namespace {
@@ -55,10 +52,6 @@ void add_object(Hash& h, const world::ObjectValue& object) {
         const auto& literal = std::get<world::TypedLiteral>(object);
         h.byte(1); h.string(literal.datatype); h.string(literal.lexical_value);
     }
-}
-
-bool contains(const std::vector<std::string>& values, const std::string& value) {
-    return std::find(values.begin(), values.end(), value) != values.end();
 }
 
 } // namespace
