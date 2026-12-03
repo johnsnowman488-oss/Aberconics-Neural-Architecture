@@ -348,3 +348,14 @@ Run full C++17 build and all CTest jobs; inspect sanitizer, package/install and 
 - Resource report compares count-only MLP, projector-only and full semantic-aware path latency and owned-payload capacity estimates. Memory is not RSS; timings are runner-specific.
 - CI-10 uploads `ana-05-semantic-projection-experiment` separately from the original A/B/C report. Status remains CI/artifact inspection pending at this entry; do not accept until latest PR-head CI and artifact are verified.
 - Flat SOE, learning-disabled execution and authoritative relational store remain unchanged. ANA-0.6 and ANA-E1 remain gated.
+
+
+### ANA-SRP-01 revision 0.2 validation — PR #9 — 2026-12-03
+
+- Validated code commit: `cb411bb42ba5d3e33209a18efa05315e644e2992`; PR run #113 (`47140919196`) completed CI-01–CI-10 SUCCESS.
+- Full CTest 20/20; targeted ASan/UBSan 7/7; CI-10 semantic campaign 3/3.
+- Artifact `ana-05-semantic-projection-experiment` ID `15743238044` downloaded and inspected: 75 perturbation rows, 15 connected/disconnected path rows, 3 resource rows.
+- All perturbations and path probes passed across dimensions 128/256/512 and five fixed-weight seeds with a minimum neural-output sensitivity floor of 1e-6. Mean collision counts 4.6/4.0/3.0; mean output deltas 0.007395/0.007340/0.006739.
+- Median timing: count-only 76 ns/cycle; projector-only 9.02–9.51 µs; full semantic path 11.63–18.59 µs. Retained payload estimates: 330 B count-only vs 2,329/3,353/5,401 B. Temporary projector allocations, allocator overhead and RSS are excluded.
+- Result: semantic input sensitivity is demonstrated for this fixture, but dimensions do not yield monotonic sensitivity gains. 128D is the provisional economical reference. Current projector has a substantial compute/memory overhead and needs optimisation and larger relation-batch scaling before hot-path deployment or any task-level claim.
+- The explicit path probe does not establish neural path discovery or composition reasoning; relational Store remains authoritative. No learning, ANA-E1 or ANA-0.6 authorisation.
