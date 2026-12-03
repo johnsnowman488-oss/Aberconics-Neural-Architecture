@@ -155,6 +155,19 @@ target_include_directories(ana_task_generators PUBLIC
   $<INSTALL_INTERFACE:include>)
 target_link_libraries(ana_task_generators PUBLIC ana_task)
 target_compile_options(ana_task_generators PRIVATE -Wall -Wextra -Wpedantic)
+
+# ANA-0.6 WP-13: strict typed portable dataset/task/evidence/ground-truth codecs.
+add_library(ana_portable src/ana_portable.cpp)
+target_include_directories(ana_portable PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_portable PUBLIC ana_task)
+target_compile_options(ana_portable PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(ana_portable_codec_tests tests/portable_codec_tests.cpp)
+target_link_libraries(ana_portable_codec_tests PRIVATE ana_portable ana_task_generators)
+add_test(NAME ANA_Typed_Portable_Codecs COMMAND ana_portable_codec_tests)
+install(TARGETS ana_portable EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 add_executable(ana_task_generator_tests tests/task_generator_tests.cpp)
 target_link_libraries(ana_task_generator_tests PRIVATE ana_task_generators)
 add_test(NAME ANA_Task_Generators_Oracle COMMAND ana_task_generator_tests)
