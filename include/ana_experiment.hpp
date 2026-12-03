@@ -4,12 +4,12 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <string>
 
 namespace ana::experiment {
 
 enum class RunStatus { Created, Validated, Running, Completed, Failed, Interrupted };
-
 const char* run_status_name(RunStatus status) noexcept;
 
 struct ExperimentConfig {
@@ -21,9 +21,12 @@ struct ExperimentConfig {
     std::string evaluator_id;
     std::uint64_t seed = 0;
     std::size_t expected_examples = 0;
-
     void validate() const;
 };
+
+// Strict UTF-8-independent key=value loader for the runner bootstrap. Unknown,
+// duplicate, missing and malformed keys are rejected. JSON artifact import is WP-13.
+ExperimentConfig load_config_file(const std::filesystem::path& path);
 
 struct RunContext {
     std::string source_revision;
@@ -34,6 +37,9 @@ struct RunContext {
     std::string config_fingerprint;
     std::string dataset_fingerprint;
     std::uint64_t seed = 0;
+    static RunContext capture(std::uint64_t seed,
+                              std::string config_fingerprint,
+                              std::string dataset_fingerprint);
 };
 
 struct TaskInput {
@@ -41,13 +47,11 @@ struct TaskInput {
     // Opaque architecture-facing payload. The runner never adds evaluator data.
     std::string payload;
 };
-
 struct Prediction {
     std::string instance_id;
     std::string status = "ok";
     std::string payload;
 };
-
 struct Evaluation {
     std::string instance_id;
     std::string payload;
@@ -59,18 +63,14 @@ public:
     virtual std::size_t expected_examples() const noexcept = 0;
     virtual bool next(TaskInput& input) = 0;
 };
-
 class ArchitectureAdapter {
 public:
     virtual ~ArchitectureAdapter() = default;
     virtual Prediction execute(const TaskInput& input) = 0;
 };
-
 class Evaluator {
 public:
     virtual ~Evaluator() = default;
-    // Evaluator owns access to ground truth. It receives an ID and prediction,
-    // never a mutable architecture-facing task object.
     virtual Evaluation evaluate(const std::string& instance_id,
                                 const Prediction& prediction) = 0;
 };
@@ -86,6 +86,9 @@ struct RunResult {
     std::uint64_t inference_nanoseconds = 0;
     std::uint64_t evaluation_nanoseconds = 0;
     std::uint64_t serialization_nanoseconds = 0;
+    std::uint64_t wall_nanoseconds = 0;
+    std::uint64_t process_cpu_nanoseconds = 0;
+    std::uint64_t peak_rss_bytes = 0;
 };
 
 class ArtifactSink {
@@ -109,7 +112,6 @@ public:
     void finish(const ExperimentConfig& config,
                 const RunContext& context,
                 const RunResult& result) override;
-
 private:
     std::filesystem::path output_directory_;
     std::ofstream predictions_;
@@ -119,12 +121,15 @@ private:
 
 class ExperimentRunner {
 public:
+    // Interruption is observed only between examples. Interrupted runs preserve
+    // completed records and are terminal; automatic resume is deliberately unsupported.
     RunResult run(const ExperimentConfig& config,
                   const RunContext& context,
                   TaskProvider& tasks,
                   ArchitectureAdapter& architecture,
                   Evaluator& evaluator,
-                  ArtifactSink& artifacts) const;
+                  ArtifactSink& artifacts,
+                  const std::function<bool()>& should_interrupt = {}) const;
 };
 
 } // namespace ana::experiment
