@@ -269,7 +269,7 @@ int main(int argc, char** argv) {
             17, make_config(root / "captured").fingerprint(), "dataset-sha");
         require(!captured.source_revision.empty() && captured.source_revision != "unknown" &&
                 !captured.compiler_id.empty() && !captured.compiler_version.empty() &&
-                !captured.build_type.empty() && !captured.platform.empty(),
+                !captured.cmake_version.empty() && !captured.build_type.empty() && !captured.platform.empty(),
                 "automatic build metadata capture is incomplete");
 
         std::cout << "WP-09 experiment runner smoke tests passed\n";
