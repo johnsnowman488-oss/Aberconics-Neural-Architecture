@@ -2,6 +2,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <string>
 
 namespace ana::experiment {
@@ -77,9 +79,40 @@ struct RunResult {
     RunStatus status = RunStatus::Created;
     std::size_t examples_completed = 0;
     std::string error;
+    std::uint64_t generation_nanoseconds = 0;
+    std::uint64_t setup_nanoseconds = 0;
     std::uint64_t inference_nanoseconds = 0;
     std::uint64_t evaluation_nanoseconds = 0;
     std::uint64_t serialization_nanoseconds = 0;
+};
+
+class ArtifactSink {
+public:
+    virtual ~ArtifactSink() = default;
+    virtual void begin(const ExperimentConfig& config, const RunContext& context) = 0;
+    virtual void write_prediction(const Prediction& prediction) = 0;
+    virtual void write_evaluation(const Evaluation& evaluation) = 0;
+    virtual void finish(const ExperimentConfig& config,
+                        const RunContext& context,
+                        const RunResult& result) = 0;
+};
+
+class JsonlArtifactSink final : public ArtifactSink {
+public:
+    explicit JsonlArtifactSink(std::filesystem::path output_directory);
+    ~JsonlArtifactSink() override;
+    void begin(const ExperimentConfig& config, const RunContext& context) override;
+    void write_prediction(const Prediction& prediction) override;
+    void write_evaluation(const Evaluation& evaluation) override;
+    void finish(const ExperimentConfig& config,
+                const RunContext& context,
+                const RunResult& result) override;
+
+private:
+    std::filesystem::path output_directory_;
+    std::ofstream predictions_;
+    std::ofstream evaluations_;
+    bool started_ = false;
 };
 
 class ExperimentRunner {
@@ -88,7 +121,8 @@ public:
                   const RunContext& context,
                   TaskProvider& tasks,
                   ArchitectureAdapter& architecture,
-                  Evaluator& evaluator) const;
+                  Evaluator& evaluator,
+                  ArtifactSink& artifacts) const;
 };
 
 } // namespace ana::experiment
