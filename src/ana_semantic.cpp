@@ -3,6 +3,10 @@
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <iomanip>
+#include <limits>
+#include <locale>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -20,6 +24,13 @@ std::string field(const char* role, const std::string& value) {
 }
 std::string triple(const SemanticRelationRecord& r) {
     return field("S", r.subject) + "|" + field("P", r.predicate) + "|" + field("O", r.object);
+}
+std::string exact_number(double value) {
+    if (!std::isfinite(value)) throw std::invalid_argument("semantic relation contains non-finite temporal metadata");
+    std::ostringstream out;
+    out.imbue(std::locale::classic());
+    out << std::setprecision(std::numeric_limits<double>::max_digits10) << value;
+    return out.str();
 }
 double bounded_mean(long double sum, std::size_t count) {
     if (!count) return 0.0;
@@ -125,6 +136,10 @@ SemanticProjection SemanticFeatureProjector::project(const SemanticRelationBatch
         tokens.push_back(field("object", r.object));
         tokens.push_back(field("evidence", r.evidence_id));
         tokens.push_back("triple:" + triple(r));
+        tokens.push_back(field("event-time", exact_number(r.event_time)));
+        tokens.push_back(field("observed-time", exact_number(r.observed_time)));
+        if (r.valid_until_available)
+            tokens.push_back(field("valid-until", exact_number(r.valid_until)));
         tokens.push_back(std::string("active:") + (r.active ? "true" : "false"));
         tokens.push_back(std::string("valid-until-available:") + (r.valid_until_available ? "true" : "false"));
         tokens.push_back(std::string("supersedes-available:") + (r.supersedes_available ? "true" : "false"));
