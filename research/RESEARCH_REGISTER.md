@@ -356,3 +356,12 @@ This entry supersedes the immediately preceding ANA-0.6 planning-only status and
 - WP-09 first implementation increment is on `docs/ana-0-6-planning-ledger`, head `63955cb77053c18502708446dfe2140f7c8be326`.
 - CI-10 run `47147134151` SUCCESS. The runner lifecycle test, deterministic repeat records, partial-output failure handling and standalone smoke passed. Artifact `15746811899` is retained with SHA-256 `8f5e752c6daa2d44488b6f8af06b64c4ecad5cb19be7873ffa17f5cf3ac82d94`.
 - WP-09 remains in progress pending complete regression/sanitizer/package validation and remaining lifecycle acceptance. This CI result validates the runner smoke fixture only; it is not task capability evidence.
+
+
+## ANA-0.6 WP-09 validation checkpoint — 2026-12-03
+
+- C++ code-validation commit: `03abd09c51bf713ea98dcc23f2e7df6814415e80`.
+- CI-10 `47148033112` SUCCESS. Runner lifecycle/reproducibility/failure tests and standalone smoke passed. Artifact `15748820653`, SHA-256 `c01d785539098ed6313d9e7756106aae2142bc0adeb490e488f9975f442f7d65`.
+- Full existing ANA-0.5 CI workflow `47148033277` SUCCESS: CI-01–CI-09 plus semantic relational encoding/projection evidence all passed. CI-01 complete build/CTest passed; CI-09 ASan/UBSan included the runner lifecycle test and package install verified the public runner header/library.
+- WP-09 first increment is validated; WP-09 is not complete. CI-11–CI-16, automatic environment metadata, external config loading/schema validation, interruption recovery and broader resource accounting remain to be implemented.
+- PR #8 remains draft/open. ANA-E1, learning-enabled processing and hierarchical SOE remain separately gated.
