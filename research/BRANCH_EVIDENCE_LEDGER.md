@@ -203,3 +203,13 @@ ANA-0.6 is now in planning/design review only. Its proposed work and task design
 - Full ANA-0.5 regression run `47157017419`: SUCCESS across CI-01–CI-09 and the semantic encoding/projection campaign. CI-01 full C++17 build/CTest, CI-05 checkpoint/replay, CI-09 ASan/UBSan, package installation, header/library verification and licence checks all passed. Install artifact `15752640347`, SHA-256 `0be385b54dc063ca6ecd6e231356e0ad170a441e1ae62c92ee4edc65971a8719`; inspected contents include `stage/include/ana_experiment.hpp` and `stage/lib/libana_experiment_runner.a`.
 - Resource caveat: process peak RSS is a process-lifetime high-water mark, not a per-run isolated peak. Run each condition in a fresh process for comparable per-condition RSS. Dataset fingerprint remains supplied by the task/dataset layer; WP-10 defines that layer.
 - WP-10 shared world/task/dataset contracts are now the next authorised implementation package. No task-capability or ANA-E1 claim is made. Neural learning, hierarchy and projector optimisation remain deferred.
+
+
+## ANA-0.6 WP-10-A shared world model checkpoint — 2026-12-03
+
+- Added `include/ana_world.hpp` and `src/ana_world.cpp` as independent C++17 library `ana_world`; added `tests/world_model_tests.cpp`, CTest `ANA_World_Model_Contracts`, install/export integration and CI-11.
+- Records cover opaque entities, typed entity/literal fact objects, one evidence ID per assertion, separate event and observation ticks, optional half-open validity, typed event attributes, evidence provenance/availability policy and append-only fact/event revision lineage.
+- Validation enforces global record-ID uniqueness, referential integrity, typed literal validity, interval boundaries, unique event attributes, same-kind supersession links, revision operation/replacement consistency and monotonic revision observation order. Fingerprints are canonical across record insertion order and preserve revision-log order.
+- CI-11 run `47159557742`: SUCCESS; independent C++17 world model build and contract tests passed.
+- Full regression run `47160156415`: SUCCESS across CI-01–CI-09. CI-01 full build/CTest passed. CI-09 ASan/UBSan included `ANA_World_Model_Contracts`; package/install verification includes `ana_world.hpp` and `libana_world.a`. Install artifact `15753321180`, SHA-256 `b96d328f941de9d92d6d0e0c3dda89ad5d3334e664f6aa15bc9c7294661bc802`.
+- CI-10 run `47160155846`: SUCCESS. WP-09 remains closed/accepted. WP-10-A is complete; WP-10-B task/evidence/ground-truth and dataset split contracts are next. No task generators, task capability results or ANA-E1 authorisation are claimed.
