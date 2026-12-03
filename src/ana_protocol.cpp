@@ -264,18 +264,19 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
  r.expected_status=t.status;r.predicted_status=p.status;r.error=p.error;r.missing_output=!p.output_present;r.timed_out=p.timed_out;
  r.temporal_executed=p.temporal_executed;r.relational_executed=p.relational_executed;r.neural_executed=p.neural_executed;
  r.status_matches=p.output_present&&!p.timed_out&&p.status==t.status;
+ std::set<std::string> unique_witnesses(p.witness_ids.begin(),p.witness_ids.end());
+ if(unique_witnesses.size()!=p.witness_ids.size())throw std::invalid_argument("prediction contains duplicate witness IDs");
  std::size_t covered=0;r.required_answer_count=t.required_answers.size();
  if(p.output_present)for(const auto&expected:t.required_answers)if(std::find_if(p.answers.begin(),p.answers.end(),[&](const auto&a){return a.slot==expected.slot&&a.value==expected.value;})!=p.answers.end())++covered;
  r.covered_answer_count=covered;r.answer_coverage=t.required_answers.empty()?(p.answers.empty()?1.0:0.0):static_cast<double>(covered)/t.required_answers.size();
  r.exact_match=r.status_matches&&!r.missing_output&&!r.timed_out&&equal_answers(p.answers,t.required_answers);
  if(!t.acceptable_witness_sets.empty()){
-  r.witness_metric_applicable=true;std::set<std::string> unique(p.witness_ids.begin(),p.witness_ids.end());
-  if(unique.size()!=p.witness_ids.size())throw std::invalid_argument("prediction contains duplicate witness IDs");
+  r.witness_metric_applicable=true;
   const auto best=best_witness_set(p,t);std::size_t hit=0;for(const auto&id:best)if(p.output_present&&has_id(p.witness_ids,id))++hit;
   r.required_witness_count=best.size();r.recalled_witness_count=hit;r.predicted_witness_count=p.output_present?p.witness_ids.size():0;
   r.witness_recall=best.empty()?1.0:static_cast<double>(hit)/best.size();r.false_witness_count=p.output_present?p.witness_ids.size()-hit:0;
  }
- r.ambiguity_metric.applicable=true;
+ r.ambiguity_metric.applicable=p.output_present&&!p.timed_out;
  const bool expected_ambiguous=t.status==ana::task::AnswerStatus::Ambiguous;
  const bool predicted_ambiguous=p.output_present&&!p.timed_out&&p.status==ana::task::AnswerStatus::Ambiguous;
  r.ambiguity_metric.expected=expected_ambiguous?1:0;
@@ -283,7 +284,7 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
  r.ambiguity_metric.false_positive=!expected_ambiguous&&predicted_ambiguous?1:0;
  r.ambiguity_metric.false_negative=expected_ambiguous&&!predicted_ambiguous?1:0;
  finish_metric(r.ambiguity_metric);
- r.conflict_metric.applicable=true;
+ r.conflict_metric.applicable=p.output_present&&!p.timed_out;
  const bool expected_conflict=t.status==ana::task::AnswerStatus::Conflict;
  const bool predicted_conflict=p.output_present&&!p.timed_out&&p.status==ana::task::AnswerStatus::Conflict;
  r.conflict_metric.expected=expected_conflict?1:0;
@@ -303,11 +304,12 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
   std::set<std::string> expected;
   for(const auto& f:instance.permitted_input.facts)if(has_id(best,f.evidence_id))expected.insert(f.evidence_id);
   std::set<std::string> predicted;
-  for(const auto& f:instance.permitted_input.facts)if(has_id(p.witness_ids,f.evidence_id))predicted.insert(f.evidence_id);
+  if(p.output_present)for(const auto& f:instance.permitted_input.facts)if(has_id(p.witness_ids,f.evidence_id))predicted.insert(f.evidence_id);
   r.path_metric.expected=expected.size();
   for(const auto&id:predicted){if(expected.count(id))++r.path_metric.true_positive;else ++r.path_metric.false_positive;}
   for(const auto&id:expected)if(!predicted.count(id))++r.path_metric.false_negative;
   finish_metric(r.path_metric);
+  if(!p.output_present||p.timed_out)r.path_metric.exact=false;
   if(r.path_metric.exact&&!fact_path_valid(instance,t,p.witness_ids)){
    r.path_metric.exact=false;++r.path_metric.false_positive;finish_metric(r.path_metric);
   }
@@ -315,7 +317,7 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
  if((family==ana::task::TaskFamily::F2Temporal||family==ana::task::TaskFamily::F4Combined)&&instance.spec.query_time){
   r.temporal_metric.applicable=true;std::set<std::string> expected,predicted;
   for(const auto& f:instance.permitted_input.facts)if(has_id(best,f.evidence_id))expected.insert(f.evidence_id);
-  for(const auto& f:instance.permitted_input.facts)if(has_id(p.witness_ids,f.evidence_id))predicted.insert(f.evidence_id);
+  if(p.output_present)for(const auto& f:instance.permitted_input.facts)if(has_id(p.witness_ids,f.evidence_id))predicted.insert(f.evidence_id);
   r.temporal_metric.expected=expected.size();
   for(const auto&id:predicted){
    const auto it=std::find_if(instance.permitted_input.facts.begin(),instance.permitted_input.facts.end(),[&](const auto&f){return f.evidence_id==id;});
@@ -324,6 +326,7 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
   }
   for(const auto&id:expected)if(!predicted.count(id))++r.temporal_metric.false_negative;
   finish_metric(r.temporal_metric);
+  if(!p.output_present||p.timed_out)r.temporal_metric.exact=false;
  }
  if(family==ana::task::TaskFamily::F3Revision||family==ana::task::TaskFamily::F4Combined){
   r.revision_metric.applicable=true;std::set<std::string> expected,predicted;
@@ -337,7 +340,7 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
    }
    for(const auto& item:latest)expected.insert(item.second->evidence_id);
   }
-  for(const auto& revision:instance.permitted_input.revisions)if(has_id(p.witness_ids,revision.evidence_id))predicted.insert(revision.evidence_id);
+  if(p.output_present)for(const auto& revision:instance.permitted_input.revisions)if(has_id(p.witness_ids,revision.evidence_id))predicted.insert(revision.evidence_id);
   r.revision_metric.expected=expected.size();
   for(const auto&id:predicted){
    const auto it=std::find_if(instance.permitted_input.revisions.begin(),instance.permitted_input.revisions.end(),[&](const auto&v){return v.evidence_id==id;});
@@ -395,10 +398,10 @@ PairedMetricSummary IndependentEvaluator::summarize_paired(const std::vector<Eva
    throw std::invalid_argument("duplicate right paired evaluation identity");
  }
  if(l.size()!=r.size())throw std::invalid_argument("paired conditions contain different instance sets");
- std::map<std::pair<std::string,std::uint64_t>,std::vector<double>> by_world;
+ std::map<std::string,std::vector<double>> by_world;
  for(const auto&entry:l){
   auto it=r.find(entry.first);if(it==r.end())throw std::invalid_argument("paired condition is missing a world/seed/instance");
-  by_world[{std::get<0>(entry.first),std::get<1>(entry.first)}].push_back(entry.second-it->second);
+  by_world[std::get<0>(entry.first)].push_back(entry.second-it->second);
  }
  std::vector<double> differences;
  for(const auto&entry:by_world){
