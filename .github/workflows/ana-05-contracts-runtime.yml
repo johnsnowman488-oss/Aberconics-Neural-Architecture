@@ -170,9 +170,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --target ana_semantic_encoding_tests ana_semantic_runtime_tests --parallel 2
-      - run: ctest --test-dir build -R 'ANA_Semantic_Relation_Encoding|ANA_Semantic_Aware_Runtime' --output-on-failure
+      - run: cmake --build build --target ana_semantic_encoding_tests ana_semantic_runtime_tests ana_semantic_projection_experiment --parallel 2
+      - run: ctest --test-dir build -R 'ANA_Semantic_Relation_Encoding|ANA_Semantic_Aware_Runtime|ANA_Semantic_Projection_Experiment' --output-on-failure
       - uses: actions/upload-artifact@v4
         with:
           name: ana-05-semantic-encoding-ab
           path: build/ana_semantic_encoding_ab.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-05-semantic-projection-experiment
+          path: build/ana_semantic_projection_experiment.csv
