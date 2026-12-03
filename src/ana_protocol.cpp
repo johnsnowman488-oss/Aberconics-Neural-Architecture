@@ -426,6 +426,7 @@ void PortableRunArtifact::validate()const{
   if(dataset_manifest_json.empty()||task_instances_jsonl.empty()||evidence_packets_jsonl.empty()||ground_truth_jsonl.empty())
    throw std::invalid_argument("typed portable payload requires manifest, tasks, packets and ground truths");
   const auto manifest=ana::portable::import_dataset_manifest(dataset_manifest_json);
+  if(manifest.fingerprint()!=dataset_fingerprint)throw std::invalid_argument("typed dataset manifest fingerprint differs from run identity");
   auto lines=[](const std::string&source){
    std::vector<std::string> out;std::size_t begin=0;
    while(begin<source.size()){auto end=source.find('\n',begin);if(end==std::string::npos)end=source.size();if(end==begin)throw std::invalid_argument("blank line in typed JSONL payload");out.push_back(source.substr(begin,end-begin));begin=end+1;}
