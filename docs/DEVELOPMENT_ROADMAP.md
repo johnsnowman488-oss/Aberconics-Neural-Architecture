@@ -172,7 +172,7 @@ The existing numeric count summary is retained unchanged as the A condition. B a
 
 The current residual MLP receives the typed sidecar through NeuralInput but still computes only from its numeric values. This checkpoint therefore tests information exposure and preservation, not neural interpretation or learned reasoning. Do not claim an A/B accuracy gain from this interface change.
 
-**Architecture freeze:** one flat vector SOE bank only. No hierarchical SOE, adaptive depth, pruning/growth, online operator learning, M0–M3 leptograph operator integration or neural training is included. ANA-0.6 remains gated until this branch passes complete CI, artifact inspection and formal roadmap/register review.
+**Architecture freeze:** one flat vector SOE bank only. No hierarchical SOE, adaptive depth, pruning/growth, online operator learning, M0–M3 leptograph operator integration or neural training is included. ANA-0.6 remains gated until this correction is reviewed/merged and its formal entry gate is reconciled; CI and A/B artifact inspection passed at the validation checkpoint below.
 
 
 ### Semantic encoding validation checkpoint — 2026-12-03
