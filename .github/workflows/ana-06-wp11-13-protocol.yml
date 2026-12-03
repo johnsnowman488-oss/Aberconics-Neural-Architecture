@@ -40,5 +40,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ana-06-wp11-13-portable-run
-          path: build/protocol-test-output/portable-run.json
+          path: |
+            build/protocol-test-output/portable-run.json
+            build/protocol-test-output/portable-task-run.json
           if-no-files-found: error
