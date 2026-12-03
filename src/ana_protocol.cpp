@@ -10,6 +10,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <utility>
+#include <tuple>
 
 namespace ana::protocol {
 namespace {
