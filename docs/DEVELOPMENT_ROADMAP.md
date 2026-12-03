@@ -160,3 +160,16 @@ All nine artifacts from push run #69 were downloaded and inspected: build enviro
 ### Gate and PR disposition
 
 ANA-0.5 is COMPLETE for the bounded engineering scope above. This is not a claim that every broader architectural objective is complete. ANA-0.6 is eligible for a formal entry-gate decision, not automatically authorised or started. Its proposed initial scope remains the C++ experiment harness, task/configuration interfaces, deterministic task generators, metrics, artifact capture/import/replay and environment capture. ANA-E1 and all learning-enabled work remain separately gated. PR #7 is the review vehicle for this freeze; no merge is implied by this roadmap record.
+
+
+## ANA-0.5.x semantic relational encoding correction — 2026-12-03
+
+The bounded ANA-0.5 runtime is being extended before ANA-0.6. This is a correction to the relational-to-neural information pathway, not a new architecture stage. Work is isolated on `ana-0.5.x/semantic-relational-encoding`, based on merged ANA-0.5 commit `70723a5332eae4efc3470365c16982237c5469cf`.
+
+Five packages are in scope: SR-01 typed semantic record contract; SR-02 deterministic C++ encoder; SR-03 neural-input/orchestrator/checkpoint integration; SR-04 regression tests; SR-05 matched count-summary versus semantic-sidecar comparison. The detailed contract and acceptance tests are in [SEMANTIC_RELATION_ENCODING.md](SEMANTIC_RELATION_ENCODING.md).
+
+The existing numeric count summary is retained unchanged as the A condition. B adds typed records with fact identity, subject, predicate, object, evidence, event/observation time, optional validity endpoint, supersession, activation, schema inverse/composition/functional rules, retrieval status and conflict witnesses. Records are canonicalised by fact ID. Capacity is bounded and overflow is explicit. Context is unavailable in v1 because RelationFact has no context field; event_time is the current store's validity lower bound, not a newly invented valid_from property.
+
+The current residual MLP receives the typed sidecar through NeuralInput but still computes only from its numeric values. This checkpoint therefore tests information exposure and preservation, not neural interpretation or learned reasoning. Do not claim an A/B accuracy gain from this interface change.
+
+**Architecture freeze:** one flat vector SOE bank only. No hierarchical SOE, adaptive depth, pruning/growth, online operator learning, M0–M3 leptograph operator integration or neural training is included. ANA-0.6 remains gated until this branch passes complete CI, artifact inspection and formal roadmap/register review.
