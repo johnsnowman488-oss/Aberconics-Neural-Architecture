@@ -89,7 +89,10 @@ int main(int argc,char**argv){
   f1p.status=f1.ground_truth.status;f1p.answers=f1.ground_truth.required_answers;
   f1p.witness_ids=f1.ground_truth.acceptable_witness_sets.front();
   auto f1r=evaluator.evaluate(f1p,f1.instance,f1.ground_truth);
-  require(f1r.path_metric.applicable&&f1r.path_metric.exact,"F1 typed two-hop path was not validated");
+  require(f1r.path_metric.applicable&&f1r.path_metric.examples==1&&f1r.path_metric.exact,"F1 typed two-hop path was not validated");
+  auto broken_path=f1p;broken_path.witness_ids={f1.instance.permitted_input.evidence.front().id};
+  const auto broken_path_record=evaluator.evaluate(broken_path,f1.instance,f1.ground_truth);
+  require(!broken_path_record.path_metric.exact,"F1 evaluator accepted an incomplete witness path");
 
   auto f2=ana::task::generators::make_f2_temporal(12,"metric-f2");
   PredictionRecord f2p;f2p.instance_id=f2.instance.id;f2p.world_id=f2.source_world.id();f2p.seed=12;
@@ -120,11 +123,24 @@ int main(int argc,char**argv){
   auto f4r=evaluator.evaluate(f4p,f4.instance,f4.ground_truth);
   require(f4r.path_metric.exact&&f4r.temporal_metric.exact&&f4r.revision_metric.exact,
           "F4 combined path/time/revision evidence was not validated");
-  require(f4r.ambiguity_metric.applicable&&f4r.conflict_metric.applicable,
+  require(f4r.ambiguity_metric.applicable&&f4r.conflict_metric.applicable&&
+          f4r.ambiguity_metric.examples==1&&f4r.conflict_metric.examples==1,
           "ambiguity/conflict classification metrics were not emitted");
+  auto ambiguous_truth=truth;ambiguous_truth.status=ana::task::AnswerStatus::Ambiguous;
+  auto ambiguous_prediction=p;ambiguous_prediction.status=ana::task::AnswerStatus::Ambiguous;
+  const auto ambiguity=evaluator.evaluate(ambiguous_prediction,ambiguous_truth);
+  require(ambiguity.ambiguity_metric.true_positive==1&&ambiguity.ambiguity_metric.recall==1.0,
+          "ambiguity precision/recall classification is incorrect");
+  auto conflict_truth=truth;conflict_truth.status=ana::task::AnswerStatus::Conflict;
+  auto conflict_prediction=p;conflict_prediction.status=ana::task::AnswerStatus::Conflict;
+  const auto conflict=evaluator.evaluate(conflict_prediction,conflict_truth);
+  require(conflict.conflict_metric.true_positive==1&&conflict.conflict_metric.recall==1.0,
+          "conflict precision/recall classification is incorrect");
   const auto component_summary=evaluator.summarize({f4r});
   require(component_summary.temporal_executions==0&&component_summary.relational_executions==0&&component_summary.neural_executions==0,
           "component execution diagnostics do not preserve actual per-example flags");
+  require(component_summary.path_metric.examples==1&&component_summary.temporal_metric.examples==1&&component_summary.revision_metric.examples==1,
+          "family metric example denominators are not reconstructable");
 
   auto timeout=f1p;timeout.timed_out=true;
   const auto timeout_record=evaluator.evaluate(timeout,f1.ground_truth);
