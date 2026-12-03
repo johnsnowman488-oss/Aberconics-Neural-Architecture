@@ -6,8 +6,6 @@ concurrency:
 on:
   push:
     branches: [research/ana-0-4-numerical-core, research/ana-04-negative-feedback-foundations]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
