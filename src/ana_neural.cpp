@@ -15,8 +15,8 @@ void check_size(const std::vector<double>& values, std::size_t expected, const c
     check_finite(values, name);
 }
 ResidualMlpParameters combine_parameters(const SemanticAwareResidualMlpParameters& p) {
-    if (!p.semantic_dim)
-        throw std::invalid_argument("semantic-aware MLP requires a positive semantic input dimension");
+    if (p.semantic_dim <= 10)
+        throw std::invalid_argument("semantic-aware MLP requires a projection dimension greater than ten");
     if (!p.numeric.input_dim || !p.numeric.hidden_dim || !p.numeric.output_dim)
         throw std::invalid_argument("semantic-aware MLP numeric dimensions must be positive");
     if (p.numeric.version.empty())
