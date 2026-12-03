@@ -78,7 +78,7 @@ private:
     unsigned escaped_unicode() {
         const unsigned first = unicode_unit();
         if (first >= 0xd800 && first <= 0xdbff) {
-            if (position_ + 2 > input_.size() || input_[position_] != '\\\\' || input_[position_ + 1] != 'u')
+            if (position_ + 2 > input_.size() || input_[position_] != '\\' || input_[position_ + 1] != 'u')
                 throw std::invalid_argument("JSON high surrogate requires a paired escape");
             position_ += 2;
             const unsigned second = unicode_unit();
