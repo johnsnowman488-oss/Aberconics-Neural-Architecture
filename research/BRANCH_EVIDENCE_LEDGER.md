@@ -184,3 +184,12 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - Added orchestrator projection generation, cycle trace/checkpoint serialization and a semantic-aware runtime replay test. CI-10 and CI-09 sanitizer selection now include the new runtime test.
 - Added the A/B/C semantic sensitivity artifact and ANA-SRP-01 protocol. The output is intended to show A/B invariance and C sensitivity for equal-count graphs, not task accuracy.
 - Validation status at this ledger update: CI pending; do not mark this iteration accepted until complete C++17 build/CTest, ASan/UBSan, package/install, artifact inspection and PR review pass.
+
+
+## PR #9 semantic projection experiment strengthening — 2026-12-03
+
+- Work remains on `ana-0.5.x/semantic-relational-encoding`; no new branch or PR.
+- Added `tests/semantic_projection_experiment.cpp`, registered as `ANA_Semantic_Projection_Experiment`, and wired into CI-10.
+- The experiment emits dimension/seed/perturbation rows for 128D/256D/512D; direction/predicate/subject/object/event-time perturbations; five deterministic fixed-weight seeds; connected/disconnected explicit two-edge path; and resource timing/payload estimates.
+- CI-10 uploads the experiment CSV as `ana-05-semantic-projection-experiment`. The separate artifact must be downloaded and inspected; successful test completion alone does not establish the empirical trade-off.
+- Evidence status: implementation committed; CI and artifact inspection pending. No semantic-reasoning, task-accuracy or performance advantage claim is authorised.
