@@ -12,6 +12,7 @@ on:
       - 'include/**'
       - 'src/**'
       - 'tests/resource_campaign.cpp'
+      - '.github/workflows/ana-06-resource-campaign.yml'
   workflow_dispatch:
     inputs:
       scale:
@@ -49,7 +50,7 @@ jobs:
       - name: Run isolated condition/family resource measurements
         run: |
           mkdir -p build/ana-06-resource
-          if [[ "${{ github.event_name }}" == "push" ]]; then
+          if [[ "${{ github.event_name }}" == "push" || "${{ github.event.pull_request.head.ref }}" == "ana-0.6/wp-14-15-resource-ci-exit" ]]; then
             CAMPAIGN_SCALE="full"
           else
             CAMPAIGN_SCALE="${{ github.event.inputs.scale || 'small' }}"
