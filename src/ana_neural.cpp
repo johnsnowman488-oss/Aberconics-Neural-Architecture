@@ -19,8 +19,8 @@ ResidualMlpParameters combine_parameters(const SemanticAwareResidualMlpParameter
         throw std::invalid_argument("semantic-aware MLP requires a projection dimension greater than ten");
     if (!p.numeric.input_dim || !p.numeric.hidden_dim || !p.numeric.output_dim)
         throw std::invalid_argument("semantic-aware MLP numeric dimensions must be positive");
-    if (p.numeric.version.empty())
-        throw std::invalid_argument("semantic-aware MLP requires a numeric parameter version");
+    if (p.numeric.version.empty() || p.semantic_version.empty())
+        throw std::invalid_argument("semantic-aware MLP requires numeric and semantic parameter versions");
     if (p.numeric.w1.size() != p.numeric.hidden_dim * p.numeric.input_dim ||
         p.numeric.residual_projection.size() != p.numeric.output_dim * p.numeric.input_dim)
         throw std::invalid_argument("semantic-aware MLP numeric input weights have incorrect shape");
@@ -30,7 +30,7 @@ ResidualMlpParameters combine_parameters(const SemanticAwareResidualMlpParameter
         throw std::invalid_argument("semantic residual projection has incorrect shape");
     ResidualMlpParameters combined = p.numeric;
     combined.input_dim += p.semantic_dim;
-    combined.version += "/semantic-aware-fixed-projection-v1-ana-semantic-feature-hash-v1-d" + std::to_string(p.semantic_dim);
+    combined.version += "/semantic-aware-fixed-projection-v1-ana-semantic-feature-hash-v1-d" + std::to_string(p.semantic_dim) + "/" + p.semantic_version;
     std::vector<double> w1;
     w1.reserve(p.numeric.hidden_dim * combined.input_dim);
     for (std::size_t h = 0; h < p.numeric.hidden_dim; ++h) {
