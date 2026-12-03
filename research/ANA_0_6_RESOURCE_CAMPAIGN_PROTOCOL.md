@@ -54,3 +54,24 @@ Configure with CMake in Release mode, build ana_resource_campaign, then run one 
     ana_resource_campaign f4_combined full_learning_disabled_ana small resource.csv
 
 For an inspectable per-cell memory measurement, execute each tuple in a fresh process. The CI-16 matrix is the reference implementation of that isolation rule.
+
+
+## Orthogonal manual sweep grid
+
+The full CI-16 dispatch no longer relies only on the composite profile. It executes each factor in a separate fresh process, changing only the named factor while holding the other workload dimensions at the small baseline:
+
+- SOE state dimension D
+- SOE channel count C
+- relational fact volume
+- relation path depth
+- branching factor
+- distractor volume
+- sequence horizon (step count)
+- revision-chain depth and lineage query depth
+- concurrent read-query worker count
+- retrieval frequency
+- SOE timestep / temporal horizon
+
+The composite profile remains as an end-to-end high-load reference, but it is not used to infer one-factor effects. Conditions without the component required by a factor receive explicit component-specific not-applicable rows. The PR smoke run executes only the baseline cell; dispatching CI-16 with scale=full runs both low/high values for every orthogonal factor and the composite profile.
+
+External architecture baselines, energy measurement and multi-process throughput remain outside this ANA-0.6 implementation gate.
