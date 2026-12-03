@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** Design decisions accepted; WP-09 runner/lifecycle/reproducibility acceptance complete; WP-10 is next  
+**Status:** WP-09 and WP-10-A accepted; WP-10-B task/evidence/ground-truth contracts are next  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
