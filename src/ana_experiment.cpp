@@ -2,7 +2,6 @@
 
 #include <chrono>
 #include <filesystem>
-#include <fstream>
 #include <stdexcept>
 #include <utility>
 
@@ -73,6 +72,8 @@ void write_manifest(const std::filesystem::path& path,
             << "  \"evaluator\": " << json_quote(config.evaluator_id) << ",\n"
             << "  \"expected_examples\": " << config.expected_examples << ",\n"
             << "  \"examples_completed\": " << result.examples_completed << ",\n"
+            << "  \"generation_nanoseconds\": " << result.generation_nanoseconds << ",\n"
+            << "  \"setup_nanoseconds\": " << result.setup_nanoseconds << ",\n"
             << "  \"inference_nanoseconds\": " << result.inference_nanoseconds << ",\n"
             << "  \"evaluation_nanoseconds\": " << result.evaluation_nanoseconds << ",\n"
             << "  \"serialization_nanoseconds\": " << result.serialization_nanoseconds << ",\n"
@@ -115,87 +116,118 @@ void ExperimentConfig::validate() const {
     if (expected_examples == 0) throw std::invalid_argument("expected_examples must be greater than zero");
 }
 
+JsonlArtifactSink::JsonlArtifactSink(std::filesystem::path output_directory)
+    : output_directory_(std::move(output_directory)) {}
+
+JsonlArtifactSink::~JsonlArtifactSink() {
+    if (predictions_.is_open()) predictions_.close();
+    if (evaluations_.is_open()) evaluations_.close();
+}
+
+void JsonlArtifactSink::begin(const ExperimentConfig& config, const RunContext& context) {
+    std::filesystem::create_directories(output_directory_);
+    predictions_.open(output_directory_ / "predictions.jsonl", std::ios::binary | std::ios::trunc);
+    evaluations_.open(output_directory_ / "evaluations.jsonl", std::ios::binary | std::ios::trunc);
+    if (!predictions_ || !evaluations_)
+        throw std::runtime_error("cannot open per-example artifact streams");
+    started_ = true;
+    RunResult initial;
+    initial.status = RunStatus::Running;
+    write_manifest(output_directory_ / "run_manifest.json", config, context, initial);
+}
+
+void JsonlArtifactSink::write_prediction(const Prediction& prediction) {
+    if (!started_) throw std::logic_error("artifact sink has not begun");
+    predictions_ << "{\"instance_id\":" << json_quote(prediction.instance_id)
+                 << ",\"status\":" << json_quote(prediction.status)
+                 << ",\"payload\":" << json_quote(prediction.payload) << "}\n";
+    predictions_.flush();
+    if (!predictions_) throw std::runtime_error("failed writing prediction artifact");
+}
+
+void JsonlArtifactSink::write_evaluation(const Evaluation& evaluation) {
+    if (!started_) throw std::logic_error("artifact sink has not begun");
+    evaluations_ << "{\"instance_id\":" << json_quote(evaluation.instance_id)
+                 << ",\"payload\":" << json_quote(evaluation.payload) << "}\n";
+    evaluations_.flush();
+    if (!evaluations_) throw std::runtime_error("failed writing evaluation artifact");
+}
+
+void JsonlArtifactSink::finish(const ExperimentConfig& config,
+                               const RunContext& context,
+                               const RunResult& result) {
+    if (predictions_.is_open()) predictions_.close();
+    if (evaluations_.is_open()) evaluations_.close();
+    if (started_) write_manifest(output_directory_ / "run_manifest.json", config, context, result);
+}
+
 RunResult ExperimentRunner::run(const ExperimentConfig& config,
                                 const RunContext& context,
                                 TaskProvider& tasks,
                                 ArchitectureAdapter& architecture,
-                                Evaluator& evaluator) const {
+                                Evaluator& evaluator,
+                                ArtifactSink& artifacts) const {
     RunResult result;
-    const std::filesystem::path output(config.output_directory);
+    bool sink_started = false;
     try {
+        const auto setup_start = Clock::now();
         config.validate();
         if (tasks.expected_examples() != config.expected_examples)
             throw std::invalid_argument("task provider count does not match experiment config");
         if (context.seed != config.seed)
             throw std::invalid_argument("run context seed does not match experiment config");
         result.status = RunStatus::Validated;
-        std::filesystem::create_directories(output);
-        std::ofstream predictions(output / "predictions.jsonl", std::ios::binary | std::ios::trunc);
-        std::ofstream evaluations(output / "evaluations.jsonl", std::ios::binary | std::ios::trunc);
-        if (!predictions || !evaluations) throw std::runtime_error("cannot open per-example artifact streams");
-
+        artifacts.begin(config, context);
+        sink_started = true;
         result.status = RunStatus::Running;
-        write_manifest(output / "run_manifest.json", config, context, result);
+        result.setup_nanoseconds = elapsed_ns(setup_start, Clock::now());
 
         TaskInput input;
         while (result.examples_completed < config.expected_examples) {
-            if (!tasks.next(input)) throw std::runtime_error("task provider ended before expected example count");
+            const auto generation_start = Clock::now();
+            const bool available = tasks.next(input);
+            result.generation_nanoseconds += elapsed_ns(generation_start, Clock::now());
+            if (!available) throw std::runtime_error("task provider ended before expected example count");
             if (input.instance_id.empty()) throw std::runtime_error("task provider emitted empty instance_id");
 
             const auto inference_start = Clock::now();
             Prediction prediction = architecture.execute(input);
-            const auto inference_end = Clock::now();
-            result.inference_nanoseconds += elapsed_ns(inference_start, inference_end);
+            result.inference_nanoseconds += elapsed_ns(inference_start, Clock::now());
             if (prediction.instance_id != input.instance_id)
                 throw std::runtime_error("architecture prediction instance_id mismatch");
             if (prediction.status.empty()) throw std::runtime_error("architecture prediction status is empty");
 
             const auto evaluation_start = Clock::now();
             Evaluation evaluation = evaluator.evaluate(input.instance_id, prediction);
-            const auto evaluation_end = Clock::now();
-            result.evaluation_nanoseconds += elapsed_ns(evaluation_start, evaluation_end);
+            result.evaluation_nanoseconds += elapsed_ns(evaluation_start, Clock::now());
             if (evaluation.instance_id != input.instance_id)
                 throw std::runtime_error("evaluator result instance_id mismatch");
 
             const auto serialization_start = Clock::now();
-            predictions << "{\"instance_id\":" << json_quote(prediction.instance_id)
-                        << ",\"status\":" << json_quote(prediction.status)
-                        << ",\"payload\":" << json_quote(prediction.payload) << "}\n";
-            evaluations << "{\"instance_id\":" << json_quote(evaluation.instance_id)
-                        << ",\"payload\":" << json_quote(evaluation.payload) << "}\n";
-            predictions.flush();
-            evaluations.flush();
-            if (!predictions || !evaluations) throw std::runtime_error("failed writing per-example artifact");
+            artifacts.write_prediction(prediction);
+            artifacts.write_evaluation(evaluation);
             ++result.examples_completed;
             result.serialization_nanoseconds += elapsed_ns(serialization_start, Clock::now());
         }
 
-        if (tasks.next(input)) throw std::runtime_error("task provider emitted more examples than declared");
-        predictions.close();
-        evaluations.close();
-        if (!predictions || !evaluations) throw std::runtime_error("failed closing per-example artifact streams");
+        const auto overflow_check_start = Clock::now();
+        const bool extra = tasks.next(input);
+        result.generation_nanoseconds += elapsed_ns(overflow_check_start, Clock::now());
+        if (extra) throw std::runtime_error("task provider emitted more examples than declared");
+
         result.status = RunStatus::Completed;
-        write_manifest(output / "run_manifest.json", config, context, result);
+        artifacts.finish(config, context, result);
     } catch (const std::exception& error) {
         result.status = RunStatus::Failed;
         result.error = error.what();
-        try {
-            if (!output.empty()) {
-                std::filesystem::create_directories(output);
-                write_manifest(output / "run_manifest.json", config, context, result);
-            }
-        } catch (...) {
-            // Preserve the primary run failure; callers still receive it.
+        if (sink_started) {
+            try { artifacts.finish(config, context, result); } catch (...) {}
         }
     } catch (...) {
         result.status = RunStatus::Failed;
         result.error = "non-standard exception";
-        try {
-            if (!output.empty()) {
-                std::filesystem::create_directories(output);
-                write_manifest(output / "run_manifest.json", config, context, result);
-            }
-        } catch (...) {
+        if (sink_started) {
+            try { artifacts.finish(config, context, result); } catch (...) {}
         }
     }
     return result;
