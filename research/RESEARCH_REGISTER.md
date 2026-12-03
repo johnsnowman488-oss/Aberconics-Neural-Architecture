@@ -374,3 +374,10 @@ This entry supersedes the immediately preceding ANA-0.6 planning-only status and
 - ANA-0.5 regression run `47157017419` SUCCESS: CI-01–CI-09 plus semantic encoding/projection campaign passed. CI-09 sanitizer, install/package and licence audit passed. Install artifact `15752640347`, SHA-256 `0be385b54dc063ca6ecd6e231356e0ad170a441e1ae62c92ee4edc65971a8719`; public runner header and static library are present.
 - WP-09 includes strict JSON config loading/validation, deterministic config fingerprint checks, source/build metadata capture, cooperative interruption/no-resume policy, failure injection and wall/CPU/RSS resource fields. RSS is process-lifetime peak; use fresh processes for comparable condition peaks.
 - WP-09 is **closed/accepted**. Begin WP-10 shared world/task/dataset contracts. This closes infrastructure only; it does not establish task capability or authorise ANA-E1, neural learning, hierarchical SOE or projector optimisation.
+
+
+## ANA-0.6 WP-10-A world model accepted — 2026-12-03
+
+- Independent C++17 `ana_world` library implements the WP-10-A shared typed world records and validation/fingerprint contract. It does not depend on ANA runtime libraries or alter the existing relation Store contract.
+- CI-11 run `47159557742` SUCCESS; world model build and tests passed. Full CI-01–CI-09 regression run `47160156415` SUCCESS; CI-01 complete build/CTest and CI-09 ASan/UBSan/package/license checks passed. The sanitizer log includes `ANA_World_Model_Contracts`; install artifact `15753321180` (SHA-256 `b96d328f941de9d92d6d0e0c3dda89ad5d3334e664f6aa15bc9c7294661bc802`) contains the public header and static library.
+- WP-10-A is **accepted/complete**. WP-10-B is next: separate task input from evaluator-only ground truth, define permitted-evidence packets and world-level partition manifests. F1–F4 generators and independent oracle tests remain outstanding.
