@@ -81,7 +81,7 @@ struct EvaluationRecord {
     bool exact_match=false;
     double answer_coverage=0.0;
     double witness_recall=0.0;
-    std::size_t false_witness_count=0;
+    std::size_t false_witness_count=0;\n    std::size_t predicted_witness_count=0;
     bool witness_metric_applicable=false;
     bool missing_output=false;
     std::string error;
@@ -89,7 +89,7 @@ struct EvaluationRecord {
 
 struct MetricSummary {
     std::size_t examples=0, exact_matches=0, answer_elements=0, answer_elements_covered=0;
-    std::size_t witness_expected=0, witness_recalled=0, false_witnesses=0;
+    std::size_t witness_expected=0, witness_recalled=0, false_witnesses=0, witness_predictions=0;
     std::size_t missing_outputs=0, status_matches=0;
     double exact_match_rate=0.0, answer_coverage=0.0, witness_recall=0.0;
     double false_witness_rate=0.0, status_accuracy=0.0;
