@@ -258,6 +258,10 @@ int main(int argc, char** argv) {
         const auto fingerprint_a = fingerprint_config.fingerprint();
         require(fingerprint_a == fingerprint_config.fingerprint() && fingerprint_a.size() == 16,
                 "config fingerprint is not stable");
+        auto same_settings_different_run = make_config(root / "different-output");
+        same_settings_different_run.run_id = "different-run-id";
+        require(fingerprint_a == same_settings_different_run.fingerprint(),
+                "run identity/output path incorrectly changed the configuration fingerprint");
         ++fingerprint_config.seed;
         require(fingerprint_a != fingerprint_config.fingerprint(),
                 "config fingerprint did not change when a run setting changed");
