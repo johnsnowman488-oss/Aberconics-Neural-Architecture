@@ -316,8 +316,9 @@ GeneratedTask make_f4_combined(std::uint64_t seed, const std::string& world_id) 
                          "combined_temporal_relational_revision",
                          "Which project was owned by the person's employer when the person joined, and who managed it then?",
                          query_time, 3);
-    auto truth = truth_for(task, "project_entity", project,
-                           {ev_join, ev_new, ev_revision, ev_manager},
+    std::vector<std::string> witnesses{ev_join, ev_new, ev_revision, ev_manager};
+    std::sort(witnesses.begin(), witnesses.end());
+    auto truth = truth_for(task, "project_entity", project, witnesses,
                            "Resolve the backdated ownership correction, apply the query-time filter, then compose the employment/ownership/management path.");
     truth.required_answers.push_back({"manager_entity", manager});
     task.validate_against(w);
