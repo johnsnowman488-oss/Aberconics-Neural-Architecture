@@ -84,7 +84,7 @@ int main(int argc,char**argv) {
         const auto app=condition.applicability.at(family);
         if(app.rfind("not_applicable:",0)==0) {
             append_csv(path,"family,condition,axis,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,temporal_horizon_seconds,concurrent_query_workers,concurrent_query_total_ns,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes");
-            append_csv(path,family+","+condition_id+","+axis+","+scale+",not_applicable,"+app.substr(15)+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
+            append_csv(path,family+","+condition_id+","+axis+","+scale+",not_applicable,"+app.substr(15)+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
             return 0;
         }
         const bool temporal_axis=axis=="soe_dimension"||axis=="soe_channels"||axis=="sequence_horizon"||axis=="temporal_step"||axis=="temporal_grid";
@@ -96,7 +96,7 @@ int main(int argc,char**argv) {
             component_na_reason="condition_has_no_relational_component";
         if(!component_na_reason.empty()) {
             append_csv(path,"family,condition,axis,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,temporal_horizon_seconds,concurrent_query_workers,concurrent_query_total_ns,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes");
-            append_csv(path,family+","+condition_id+","+axis+","+scale+",not_applicable,"+component_na_reason+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
+            append_csv(path,family+","+condition_id+","+axis+","+scale+",not_applicable,"+component_na_reason+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
             return 0;
         }
         const bool high=scale=="full";
