@@ -2,6 +2,7 @@
 
 #include "ana_task.hpp"
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -65,7 +66,8 @@ private:
 };
 
 struct PredictionRecord {
-    std::string run_id, condition_id, instance_id;
+    std::string run_id, condition_id, instance_id, world_id;
+    std::uint64_t seed=0;
     ana::task::AnswerStatus status=ana::task::AnswerStatus::InsufficientEvidence;
     std::vector<ana::task::AnswerElement> answers;
     std::vector<std::string> witness_ids;
@@ -73,10 +75,20 @@ struct PredictionRecord {
     std::uint64_t peak_memory_bytes=0;
     std::string error;
     bool output_present=true;
+    bool timed_out=false;
+    bool temporal_executed=false, relational_executed=false, neural_executed=false;
+};
+
+struct FamilyMetric {
+    bool applicable=false;
+    std::size_t expected=0, true_positive=0, false_positive=0, false_negative=0;
+    double precision=0.0, recall=0.0;
+    bool exact=false;
 };
 
 struct EvaluationRecord {
-    std::string run_id, condition_id, instance_id;
+    std::string run_id, condition_id, instance_id, world_id;
+    std::uint64_t seed=0;
     ana::task::AnswerStatus expected_status=ana::task::AnswerStatus::InsufficientEvidence;
     ana::task::AnswerStatus predicted_status=ana::task::AnswerStatus::InsufficientEvidence;
     bool exact_match=false;
@@ -88,24 +100,39 @@ struct EvaluationRecord {
     std::size_t required_answer_count=0, covered_answer_count=0;
     std::size_t required_witness_count=0, recalled_witness_count=0;
     bool witness_metric_applicable=false;
-    bool missing_output=false;
+    FamilyMetric path_metric, temporal_metric, revision_metric;
+    bool missing_output=false, timed_out=false;
+    bool temporal_executed=false, relational_executed=false, neural_executed=false;
     std::string error;
 };
 
 struct MetricSummary {
     std::size_t examples=0, exact_matches=0, answer_elements=0, answer_elements_covered=0;
     std::size_t witness_expected=0, witness_recalled=0, false_witnesses=0, witness_predictions=0;
-    std::size_t missing_outputs=0, status_matches=0;
+    std::size_t missing_outputs=0, status_matches=0, timeouts=0;
     double exact_match_rate=0.0, answer_coverage=0.0, witness_recall=0.0;
-    double false_witness_rate=0.0, status_accuracy=0.0;
+    double false_witness_rate=0.0, status_accuracy=0.0, timeout_rate=0.0;
+    FamilyMetric path_metric, temporal_metric, revision_metric;
+    std::array<std::array<std::size_t,5>,5> status_confusion{};
+};
+
+struct PairedMetricSummary {
+    std::size_t paired_worlds=0;
+    double mean_exact_match_difference=0.0;
+    double standard_error=0.0;
 };
 
 class IndependentEvaluator {
 public:
-    static constexpr std::uint32_t MetricVersion=1;
+    static constexpr std::uint32_t MetricVersion=2;
     EvaluationRecord evaluate(const PredictionRecord& prediction,
                               const ana::task::GroundTruth& truth) const;
+    EvaluationRecord evaluate(const PredictionRecord& prediction,
+                              const ana::task::TaskInstance& instance,
+                              const ana::task::GroundTruth& truth) const;
     MetricSummary summarize(const std::vector<EvaluationRecord>& records) const;
+    PairedMetricSummary summarize_paired(const std::vector<EvaluationRecord>& left,
+                                         const std::vector<EvaluationRecord>& right) const;
 };
 
 struct ReplayIdentity {
