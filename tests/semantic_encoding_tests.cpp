@@ -117,6 +117,8 @@ int main() {
                 "semantic-aware MLP output did not respond to changed relation semantics");
         require(semantic_output_a.parameter_version.find("semantic-aware-fixed-projection-v1") != std::string::npos,
                 "semantic-aware parameter version does not identify the projection");
+        require(semantic_output_a.parameter_version.find("fixture-sine-weights-v1") != std::string::npos,
+                "semantic-aware parameter version does not identify fixed semantic weights");
         bool missing_projection_rejected = false;
         try { semantic_mlp.process(count_only); }
         catch (const std::invalid_argument&) { missing_projection_rejected = true; }
