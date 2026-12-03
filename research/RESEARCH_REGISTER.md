@@ -10,7 +10,7 @@
 | ANA-0.3 | Architecture responsibilities and contracts | COMPLETE; amended neural default | Component contracts and flat/hierarchical alternatives | Implement bounded flat reference |
 | ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
 | ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — merged to main at `70723a5332eae4efc3470365c16982237c5469cf` | WP-01–WP-08, CI-01–CI-09 and inspected artifacts | Preserve as learning-disabled reference |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | IN PROGRESS — WP-09, WP-10-A/B and bounded WP-10-C accepted/CI-validated; WP-10 COMPLETE — bounded F1–F4 generator/oracle scope accepted; dedicated and integrated CI passed | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, artifacts/replay, resources and CI-10–CI-16 | Proceed to WP-11 configuration/baseline registry, then WP-12–WP-15 under the existing 0.6 gates |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | IN PROGRESS — WP-09 and bounded WP-10 accepted; integrated WP-11/WP-12/WP-13 protocol increment implemented, pending CI and remaining acceptance gates | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, artifacts/replay, resources and CI-10–CI-16 | Validate and complete the integrated WP-11/WP-12/WP-13 protocol layer; then proceed to WP-14 resource/scaling and WP-15 CI integration |
 | ANA-0.7 | Developmental experience and selective learning | PLANNED — ENTRY GATED | SOE historical-tail retrieval, HLG evidence/context/trajectory integration, selective learning, developmental checkpoints and sequential synthetic curriculum | Enter only after ANA-0.6 exit and separate learning/retention protocol approval |
 | ANA-0.8 | External data, transfer and generalisation | PLANNED — ENTRY GATED | External dataset adaptation, synthetic-to-external transfer, retention/forgetting and matched baselines | Enter only after ANA-0.7 evidence and dataset-specific licence/protocol review |
 | ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation and explicit approval |
@@ -409,3 +409,14 @@ Implementation commit `ae983cf032b383df2680747fde558da29e5cc1e3` adds the C++17 
 Implementation/test commit `4bc33ce41bf4734e78c8ca67ad1ba3019b587627` passed dedicated F1–F3 generator CI-11 run `47183963231` and full CI-01–CI-09 regression run `47183963119`. WP-09 CI-10 `47183963164`, WP-10-A world-model CI-11 `47183963168` and WP-10-B task-contract CI-11 `47183963644` also passed on the same commit. The bounded test suite covers 256 deterministic seeds per family, all four F3 revision operations, exhaustive 64-world F1 graphs, 24 F2 interval-boundary cases, F3 revision chains of depths 1–4, semantic witness correctness and three-way world-level split isolation. Install manifest artifact `15763607585` is retained.
 
 WP-10-C is accepted for this bounded generator/oracle contract scope. Broader task-family coverage remains open: F1 distractors/multiple paths/ambiguity/no-result; F2 event ordering, out-of-order observation, overlaps and gaps; F3 multi-source unresolved conflict, late arrivals and richer historical tracing. F4 remains gated on that coverage and its fixtures. No task capability, generalisation or scientific-superiority claim follows from these infrastructure tests.
+
+
+## ANA-0.6 WP-11/WP-12/WP-13 integrated implementation checkpoint — 2026-12-03
+
+The first combined protocol increment is implemented on feature branch `ana-0.6/wp-11-13-integrated-protocol`. See [ANA-0.6 Integrated Protocol Layer](ANA_0_6_PROTOCOL_LAYER.md) for contracts and limitations.
+
+- WP-11: seven named no-learning conditions, explicit applicability and matched input/evidence/budget checks.
+- WP-12: independent answer/status and alternative-witness evaluator, per-example evidence and denominator-correct aggregates.
+- WP-13: canonical JSON run-artifact envelope, SHA-256 integrity, replay identity and separate-process import test.
+
+Dedicated CI-13/14/15 is pending. Full regression is required before bounded acceptance. The current increment does not yet implement all WP-12 family-specific metrics or WP-13 typed dataset/task import and runtime checkpoint restore; these remain explicit gates, not silently waived.
