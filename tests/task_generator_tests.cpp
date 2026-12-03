@@ -13,10 +13,85 @@ namespace {
 void require(bool value, const char* message) {
     if (!value) throw std::runtime_error(message);
 }
+
+void exhaustive_f1_small_worlds() {
+    using namespace ana::world;
+    const char* nodes[] = {"s", "m", "a"};
+    struct Edge { const char* subject; const char* predicate; const char* object; };
+    const Edge edges[] = {{"s","p","m"},{"s","p","a"},{"m","q","m"},{"m","q","a"},{"a","q","m"},{"a","q","a"}};
+    for (unsigned mask = 0; mask < (1u << 6u); ++mask) {
+        SyntheticWorld w("oracle-f1-" + std::to_string(mask), mask, GeneratorVersion);
+        for (const auto* id : nodes) w.add_entity({id, "node", std::nullopt});
+        for (unsigned i = 0; i < 6; ++i) if (mask & (1u << i)) {
+            const auto ev = "ev-" + std::to_string(i);
+            w.add_evidence({ev, "source-" + ev, "hand-authored", "edge", "generator-visible-v1"});
+            w.add_fact({"fact-" + std::to_string(i), edges[i].subject, edges[i].predicate,
+                        EntityReference{edges[i].object}, ev, 0, 0, std::nullopt, std::nullopt});
+        }
+        w.validate();
+        std::vector<std::string> expected;
+        for (const auto& first : w.facts()) if (first.subject_id == "s" && first.predicate == "p") {
+            const auto middle = std::get<EntityReference>(first.object).entity_id;
+            for (const auto& second : w.facts())
+                if (second.subject_id == middle && second.predicate == "q")
+                    expected.push_back(std::get<EntityReference>(second.object).entity_id);
+        }
+        std::sort(expected.begin(), expected.end());
+        expected.erase(std::unique(expected.begin(), expected.end()), expected.end());
+        require(oracle_f1_two_hop(w, "s", "p", "q") ==
+                (expected.size() == 1 ? expected.front() : std::string{}), "F1 exhaustive oracle mismatch");
+    }
+}
+void exhaustive_f2_boundaries() {
+    using namespace ana::world;
+    unsigned index = 0;
+    for (LogicalTime start = -1; start <= 1; ++start)
+        for (LogicalTime end = 0; end <= 2; ++end) if (end > start)
+            for (LogicalTime query = -1; query <= 2; ++query) {
+                const auto n = index++;
+                SyntheticWorld w("oracle-f2-" + std::to_string(n), n, GeneratorVersion);
+                w.add_entity({"s","person",std::nullopt}); w.add_entity({"o","organisation",std::nullopt});
+                w.add_evidence({"ev","source","hand-authored","interval","generator-visible-v1"});
+                w.add_fact({"f","s","p",EntityReference{"o"},"ev",query,query,ValidityInterval{start,end},std::nullopt});
+                w.validate();
+                const bool expected = query >= start && query < end;
+                require((!oracle_f2_at_time(w,"s","p",query).empty()) == expected,
+                        "F2 exhaustive interval boundary mismatch");
+            }
+}
+void exhaustive_f3_revision_chains() {
+    using namespace ana::world;
+    for (unsigned length = 1; length <= 4; ++length) {
+        SyntheticWorld w("oracle-f3-" + std::to_string(length), length, GeneratorVersion);
+        w.add_entity({"s","project",std::nullopt});
+        for (unsigned i = 0; i <= length; ++i) w.add_entity({"v"+std::to_string(i),"person",std::nullopt});
+        std::string previous;
+        for (unsigned i = 0; i <= length; ++i) {
+            const auto ev = "ev"+std::to_string(i), fact = "f"+std::to_string(i);
+            w.add_evidence({ev,"source-"+ev,"hand-authored","claim","generator-visible-v1"});
+            w.add_fact({fact,"s","p",EntityReference{"v"+std::to_string(i)},ev,i,i,std::nullopt,
+                        previous.empty()?std::nullopt:std::optional<std::string>(previous)});
+            if (!previous.empty()) {
+                const auto rev="rev"+std::to_string(i);
+                w.add_evidence({rev,"source-"+rev,"hand-authored","correction","generator-visible-v1"});
+                w.add_revision({"r"+std::to_string(i),RevisionTargetKind::Fact,previous,
+                                RevisionOperation::Correct,i+1,i,rev,fact});
+            }
+            previous=fact;
+        }
+        w.validate();
+        require(oracle_f3_current_value(w,"s","p")=="v"+std::to_string(length),
+                "F3 exhaustive revision-chain mismatch");
+    }
+}
+
 }
 
 int main() {
     try {
+        exhaustive_f1_small_worlds();
+        exhaustive_f2_boundaries();
+        exhaustive_f3_revision_chains();
         // Hand-authored contract checks and exhaustive small seed sweeps. The oracle
         // implementations are intentionally separate from task construction.
         for (std::uint64_t seed = 0; seed < 256; ++seed) {
