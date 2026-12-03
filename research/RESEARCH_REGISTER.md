@@ -334,3 +334,13 @@ The design requires an embedded C++ runner initially; one common world/evidence 
 - **Hierarchy:** outside ANA-0.6; any later flat-vs-hierarchical comparison requires matched total trace capacity and compute, explicit cross-level influence measures and stability checks.
 
 No scientific capability claim is promoted by this planning record.
+
+
+## ANA-0.6 design freeze and implementation start — 2026-12-03
+
+- Accepted decisions: `research/ANA_0_6_DESIGN_DECISIONS.md` resolves the world/evidence schema, answer states, matched neural input, initial partitions, artifact integrity/replay, CI/resource split, fixture format and JSONL output.
+- Semantic-aware neural input is the only neural pathway: fixed semantic projection + typed relation sidecar + unchanged numerical observation/temporal feature vector. No count-only neural variant or comparison. PR #9 merged at `41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d`.
+- Initial partition: 32/16/16 world-level development/validation/held-out allocation for infrastructure validation only; no ANA-E1 power claim.
+- Answer statuses: resolved, no_match, insufficient_evidence, ambiguous, conflict. Open/closed-world policy is declared per task.
+- Artifact contract: versioned JSON manifests, append-safe JSONL, SHA-256 integrity; FNV-1a remains a non-cryptographic reproducibility fingerprint. Runtime and evaluator-only records remain separate.
+- WP-09 implementation begins on PR #8. Initial deliverable is a C++17 embedded runner lifecycle, validated config, injected interfaces, run manifest and recoverable per-example artifacts. No task capability campaign is authorised.
