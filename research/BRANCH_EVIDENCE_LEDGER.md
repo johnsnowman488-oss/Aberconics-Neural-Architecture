@@ -163,3 +163,14 @@ ANA foundation PR #1 has since merged to `main` as `1192acbccc8c1834fd41b0cb095d
 - Push run #67 (`46911413033`) and PR run #68 (`46911429699`) both completed all nine ANA-0.5 campaigns successfully.
 - Final retained artifact set is listed in the ANA-0.5 integration plan section 8.3.
 - PR remains draft; no merge was performed. ANA-0.6 has not been started.
+
+
+---
+
+## ANA-0.5 merged-mainline and ANA-0.6 planning correction — 2026-12-03
+
+The authoritative current ANA mainline is `70723a5332eae4efc3470365c16982237c5469cf`. ANA-0.5 PR #7 has been squash-merged and closed. Its final merged implementation and documentation were revalidated by push run #71 (`46913435095`) and PR run #72 (`46913460426`), with CI-01–CI-09 successful; additional PR workflow #121 (`46913460676`) passed.
+
+Earlier entries in this ledger that state PR #7 is open/draft/unmerged, that ANA-0.5 is still on a working branch, or that the runtime has not been accepted are historical snapshots and are superseded by the merged mainline. The bounded acceptance and artifact limitations are recorded in `research/ANA_0_5_INTEGRATION_PLAN.md`.
+
+ANA-0.6 is now in planning/design review only. Its proposed work and task design are documented in `research/ANA_0_6_DEVELOPMENT_PLAN.md` and `research/ANA_0_6_SYNTHETIC_TASK_SPEC.md`. The architecture is frozen to one flat vector SOE bank for 0.6. The exponential channels are not hierarchy levels. No hierarchical vector SOE, adaptive depth, pruning or growth is implemented or included in this stage. ANA-E1 and learning-enabled campaigns remain separately gated.
