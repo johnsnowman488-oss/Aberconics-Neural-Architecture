@@ -172,8 +172,12 @@ void MatchedConditionSet::add(const ConditionSpec&c,const MatchedInput&i){
 }
 void MatchedConditionSet::validate_complete(const std::vector<std::string>&required)const{
  if(required.empty())throw std::invalid_argument("required condition set is empty");
- for(const auto&id:required)if(!entries_.count(id))throw std::invalid_argument("missing required condition: "+id);
- if(entries_.size()!=required.size())throw std::invalid_argument("matched set contains undeclared extra conditions");
+ std::set<std::string> unique;
+ for(const auto&id:required){
+  if(id.empty()||!unique.insert(id).second)throw std::invalid_argument("required condition list contains an empty or duplicate ID");
+  if(!entries_.count(id))throw std::invalid_argument("missing required condition: "+id);
+ }
+ if(entries_.size()!=unique.size())throw std::invalid_argument("matched set contains undeclared extra conditions");
 }
 namespace {
 std::size_t status_index(ana::task::AnswerStatus s){
