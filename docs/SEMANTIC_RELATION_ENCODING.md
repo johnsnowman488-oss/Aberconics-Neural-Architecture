@@ -1,6 +1,6 @@
 # ANA-0.5.x Semantic Relational Encoding
 
-**Status:** semantic-aware projection iteration implemented; CI pending; PR #9 remains open/draft  
+**Status:** semantic-aware projection and expanded sensitivity/resource experiment implemented; CI pending; PR #9 remains open/draft  
 **Branch:** `ana-0.5.x/semantic-relational-encoding`  
 **Baseline:** `70723a5332eae4efc3470365c16982237c5469cf`  
 **Scope:** flat SOE, learning-disabled ANA, C++17; no hierarchy or learning.
@@ -141,3 +141,19 @@ A changed C output demonstrates semantic sensitivity of the engineered projectio
 - Missing projection or wrong dimensions are rejected.
 - The orchestrator includes projection diagnostics and replay reproduces the same checkpoint.
 - Full C++17 build, CTest, sanitizers, install/package and the expanded CI-10 campaign pass before this iteration is accepted.
+
+
+## Expanded semantic projection experiment — ANA-SRP-01 revision 0.2
+
+A separate C++17 executable, `ana_semantic_projection_experiment`, extends the initial 128D probe with:
+- projection dimensions 128D, 256D and 512D;
+- isolated direction, predicate, subject, object and event-time perturbations;
+- five deterministic fixed-weight seeds (1, 7, 19, 41, 97) per dimension/perturbation;
+- a connected two-edge path versus a same-size disconnected chain, retaining the same declared composition rule;
+- count-only MLP, projector-only and full semantic-path timing, plus owned-payload memory estimates.
+
+The CSV is emitted as `ana_semantic_projection_experiment.csv` and uploaded by CI-10 as `ana-05-semantic-projection-experiment`. The existing `ana_semantic_encoding_ab.csv` remains the A/B/C matched baseline artifact.
+
+The path probe supplies records explicitly to the projector and neural processor. It tests representation sensitivity to path connectivity; it does not claim that the neural processor performs path search, executes composition, infers new facts or writes to the store. The store remains authoritative.
+
+Resource memory values are capacity-based payload estimates, not RSS. Timing is a small runner-specific microbenchmark. Acceptance and claim limits are specified in [ANA-SRP-01](../research/SEMANTIC_AWARE_PROJECTION_PROTOCOL.md), revision 0.2.
