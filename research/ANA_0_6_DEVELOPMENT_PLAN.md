@@ -494,7 +494,7 @@ The three work packages are being implemented as one connected C++ protocol laye
 
 ### WP-14 remaining evidence boundary
 
-The initial campaign does not yet sweep concurrent-query contention, a broad independent temporal-horizon grid, or a controlled revision-depth grid. It does not include external architecture baselines, energy measurement or multi-process throughput. Those limitations remain explicit; CI-16 smoke success alone will not be treated as complete performance evidence or efficiency superiority. Any extension required to satisfy the full WP-14 independent-dimension acceptance must be implemented and validated before WP-14 is marked accepted.
+The campaign now includes a controlled revision chain, historical lineage query and concurrent read-query workload. However, the current small/full profiles change several workload dimensions together; they are not yet an orthogonal one-factor-at-a-time sweep. A broad independent temporal-horizon grid and orthogonal scaling runs remain required before full WP-14 acceptance. It does not include external architecture baselines, energy measurement or multi-process throughput. Those limitations remain explicit; CI-16 smoke success alone will not be treated as complete performance evidence or efficiency superiority. Any extension required to satisfy the full WP-14 independent-dimension acceptance must be implemented and validated before WP-14 is marked accepted.
 
 ### WP-15 implementation added
 
