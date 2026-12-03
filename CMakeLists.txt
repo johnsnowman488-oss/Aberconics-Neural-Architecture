@@ -96,12 +96,21 @@ install(TARGETS ana_memory ana_relational ana_neural ana_semantic ana_temporal a
 install(DIRECTORY include/ DESTINATION include)
 install(EXPORT ANAArchitectureTargets NAMESPACE ANA:: DESTINATION lib/cmake/ANAArchitecture)
 
+# Capture build provenance at configure time; "unknown" is rejected by RunContext::capture.
+execute_process(COMMAND git rev-parse --verify HEAD
+  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+  OUTPUT_VARIABLE ANA_GIT_REVISION OUTPUT_STRIP_TRAILING_WHITESPACE
+  ERROR_QUIET)
+if(NOT ANA_GIT_REVISION)
+  set(ANA_GIT_REVISION "unknown")
+endif()
+
 # ANA-0.6 WP-09: embedded experiment runner and deterministic hand-fixture smoke.
-add_library(ana_experiment_runner src/ana_experiment.cpp)
+add_library(ana_experiment_runner\n  src/ana_experiment.cpp\n  src/ana_experiment_config.cpp\n  src/ana_experiment_environment.cpp)
 target_include_directories(ana_experiment_runner PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
-target_compile_options(ana_experiment_runner PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_options(ana_experiment_runner PRIVATE -Wall -Wextra -Wpedantic)\ntarget_compile_definitions(ana_experiment_runner PRIVATE\n  ANA_SOURCE_REVISION=\"\${ANA_GIT_REVISION}\"\n  ANA_BUILD_TYPE=\"\${CMAKE_BUILD_TYPE}\"\n  ANA_COMPILER_ID=\"\${CMAKE_CXX_COMPILER_ID}\"\n  ANA_COMPILER_VERSION=\"\${CMAKE_CXX_COMPILER_VERSION}\")
 
 add_executable(ana_experiment_runner_tests tests/experiment_runner_tests.cpp)
 target_link_libraries(ana_experiment_runner_tests PRIVATE ana_experiment_runner)
