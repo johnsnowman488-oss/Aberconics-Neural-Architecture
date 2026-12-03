@@ -210,7 +210,7 @@ The next implementation increment combines the architecture-condition registry, 
 - WP-12 scores structured answers and acceptable evidence witnesses independently, preserving per-example records and reconstructable denominators.
 - WP-13 packages run/config/dataset/condition/evaluator identity, prediction/evaluation/trace streams and canonical checkpoint payload with SHA-256 integrity and replay identity checks.
 
-Implementation is tracked in [ANA-0.6 Integrated Protocol Layer](../research/ANA_0_6_PROTOCOL_LAYER.md). This is not a claim that WP-11–WP-13 are fully accepted: family-specific evaluator metrics, typed task/dataset import, runtime checkpoint deserialization/restore, schema migration and full floating-point replay policy remain explicit gates. Dedicated CI-13/14/15 and full regression must pass on one frozen commit. WP-14 resource/scaling and WP-15 CI-10–CI-16 integration remain subsequent work.
+Implementation history for the first protocol increment is tracked in [ANA-0.6 Integrated Protocol Layer](../research/ANA_0_6_PROTOCOL_LAYER.md). At that initial checkpoint, family-specific evaluator metrics, typed task/dataset import and runtime checkpoint restoration were still open. Those implementation gaps have since been closed and WP-11/12/13 accepted after the final CI campaigns, as recorded in the final checkpoint below. WP-14 resource/scaling and WP-15 CI-10–CI-16 integration remain subsequent work.
 
 
 ## ANA-0.6 final WP-11/WP-12/WP-13 implementation — 2026-12-03
