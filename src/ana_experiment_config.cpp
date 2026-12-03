@@ -22,6 +22,35 @@ std::uint64_t parse_unsigned(const std::string& value, const char* key) {
 }
 }
 
+
+std::string ExperimentConfig::fingerprint() const {
+    validate();
+    std::uint64_t hash = 14695981039346656037ull;
+    const auto add = [&hash](const std::string& value) {
+        for (const unsigned char byte : value) {
+            hash ^= byte;
+            hash *= 1099511628211ull;
+        }
+        hash ^= 0xffu;
+        hash *= 1099511628211ull;
+    };
+    add(std::to_string(schema_version));
+    add(run_id);
+    add(output_directory);
+    add(task_provider_id);
+    add(architecture_condition_id);
+    add(evaluator_id);
+    add(std::to_string(seed));
+    add(std::to_string(expected_examples));
+    static const char digits[] = "0123456789abcdef";
+    std::string result(16, '0');
+    for (std::size_t i = 0; i < result.size(); ++i) {
+        result[result.size() - 1 - i] = digits[hash & 0x0fu];
+        hash >>= 4u;
+    }
+    return result;
+}
+
 ExperimentConfig load_config_file(const std::filesystem::path& path) {
     std::ifstream input(path);
     if (!input) throw std::runtime_error("cannot open experiment config: " + path.string());
