@@ -1,5 +1,6 @@
 #include "ana_protocol.hpp"
 
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
