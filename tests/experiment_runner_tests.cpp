@@ -189,7 +189,7 @@ int main(int argc, char** argv) {
                 "invalid config was not rejected");
 
         require(first.wall_nanoseconds > 0 &&
-                read_all(root / "first" / "run_manifest.json").find("\"peak_rss_bytes\"") != std::string::npos,
+                read_all(root / "first" / "run_manifest.json").find("\"process_peak_rss_bytes\"") != std::string::npos,
                 "full-cycle wall and peak-memory measurements were not captured");
 
         FixtureTasks architecture_failure_tasks;
