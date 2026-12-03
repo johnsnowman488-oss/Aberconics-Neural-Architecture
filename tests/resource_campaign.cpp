@@ -77,7 +77,7 @@ int main(int argc,char**argv) {
         const auto app=condition.applicability.at(family);
         if(app.rfind("not_applicable:",0)==0) {
             append_csv(path,"family,condition,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes");
-            append_csv(path,family+","+condition_id+","+scale+",not_applicable,"+app.substr(15)+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
+            append_csv(path,family+","+condition_id+","+scale+",not_applicable,"+app.substr(15)+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
             return 0;
         }
         const std::size_t repeats=scale=="small"?12:100;
