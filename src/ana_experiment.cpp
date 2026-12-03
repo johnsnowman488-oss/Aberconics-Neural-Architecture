@@ -64,6 +64,7 @@ void write_manifest(const std::filesystem::path& path, const ExperimentConfig& c
             << "  \"source_revision\": " << json_quote(x.source_revision) << ",\n"
             << "  \"compiler_id\": " << json_quote(x.compiler_id) << ",\n"
             << "  \"compiler_version\": " << json_quote(x.compiler_version) << ",\n"
+            << "  \"cmake_version\": " << json_quote(x.cmake_version) << ",\n"
             << "  \"build_type\": " << json_quote(x.build_type) << ",\n"
             << "  \"platform\": " << json_quote(x.platform) << ",\n"
             << "  \"seed\": " << c.seed << ",\n"
