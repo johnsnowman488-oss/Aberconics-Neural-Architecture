@@ -103,6 +103,7 @@ int main() {
         semantic_parameters.numeric.version = "fixed-semantic-ab-v1";
         semantic_parameters.numeric.w2 = {1.0};
         semantic_parameters.semantic_dim = 128;
+        semantic_parameters.semantic_version = "fixture-sine-weights-v1";
         semantic_parameters.semantic_w1.resize(128);
         for (std::size_t i = 0; i < 128; ++i)
             semantic_parameters.semantic_w1[i] = std::sin(static_cast<double>(i + 1) * 0.31);
