@@ -178,3 +178,12 @@ The current residual MLP receives the typed sidecar through NeuralInput but stil
 ### Semantic encoding validation checkpoint — 2026-12-03
 
 PR #9 workflow run #74 (`47131410462`) passed CI-01–CI-10 at head `4cca58665f883b5c77749accf1bcc8213208a733`. The full C++17 build and CTest suite passed; targeted ASan/UBSan tests passed; install/package checks verified the semantic header and libraries; deterministic checkpoint/replay included semantic records; and CI-10 passed the dedicated matched A/B test. Artifact `15737560025` was downloaded and inspected. A and B both had two retrieved facts; B carried two semantic records, no overflow, and the frozen MLP output remained 2 in both conditions. The semantic correction is implementation-validated but PR #9 remains draft/open for review. This does not authorise ANA-0.6 or E1.
+
+
+### PR #9 semantic-aware projection iteration — 2026-12-03
+
+The next bounded iteration on the existing semantic-relational branch introduces a deterministic semantic feature projector and a semantic-aware fixed residual MLP. The projector uses role-tagged categorical signed feature hashing plus ten bounded summary coordinates; exact temporal values are also hashed as canonical categorical tokens. Hash collisions are measured and reported. The typed relation batch remains authoritative and is preserved alongside the projected vector.
+
+Three matched conditions are now required: A = legacy count-summary + legacy frozen MLP; B = identical numeric values plus typed semantic sidecar + the same legacy MLP; C = identical numeric values plus semantic projection + semantic-aware fixed MLP. A/B should remain invariant to changed relation content; C should respond to the changed projection. This demonstrates an information pathway, not semantic understanding or task correctness. No training or online learning is enabled.
+
+Implementation adds projection and processor APIs, orchestrator integration, trace/checkpoint persistence, a semantic-aware runtime replay test and an expanded CI-10 campaign. See [ANA-SRP-01](../research/SEMANTIC_AWARE_PROJECTION_PROTOCOL.md). CI and artifact inspection are pending. Keep work on PR #9; no ANA-0.6 entry and no ANA-E1 task campaign are authorised by this iteration.
