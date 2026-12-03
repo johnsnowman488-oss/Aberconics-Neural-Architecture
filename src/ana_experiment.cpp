@@ -125,6 +125,8 @@ JsonlArtifactSink::~JsonlArtifactSink() {
 }
 
 void JsonlArtifactSink::begin(const ExperimentConfig& config, const RunContext& context) {
+    if (output_directory_.lexically_normal() != std::filesystem::path(config.output_directory).lexically_normal())
+        throw std::invalid_argument("artifact sink directory does not match experiment config");
     std::filesystem::create_directories(output_directory_);
     predictions_.open(output_directory_ / "predictions.jsonl", std::ios::binary | std::ios::trunc);
     evaluations_.open(output_directory_ / "evaluations.jsonl", std::ios::binary | std::ios::trunc);
