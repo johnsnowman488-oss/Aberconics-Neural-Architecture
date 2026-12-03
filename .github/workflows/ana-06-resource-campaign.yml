@@ -1,0 +1,90 @@
+name: ANA-0.6 WP-14 Resource and Scaling Campaign
+# Full push campaign validates the orthogonal factors and CSV integrity on the exit branch.
+
+on:
+  push:
+    branches: [ana-0.6/wp-14-15-resource-ci-exit]
+    paths:
+      - '.github/workflows/ana-06-resource-campaign.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/**'
+      - 'src/**'
+      - 'tests/resource_campaign.cpp'
+      - '.github/workflows/ana-06-resource-campaign.yml'
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: 'Resource sweep size'
+        required: true
+        type: choice
+        options: [small, full]
+        default: full
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ana-06-wp14-resource-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci-16-resource-campaign:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'ana-0.6/wp-14-15-resource-ci-exit' }}
+    name: CI-16 — ${{ matrix.family }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [f1_relational, f2_temporal, f3_revision, f4_combined]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build resource campaign executable
+        run: cmake --build build --target ana_resource_campaign --parallel 2
+      - name: Capture build environment
+        run: |
+          { uname -a; cmake --version; c++ --version; } > build/ana-06-environment.txt
+      - name: Run isolated condition/family resource measurements
+        run: |
+          mkdir -p build/ana-06-resource
+          if [[ "${{ github.event_name }}" == "push" || "${{ github.event.pull_request.head.ref }}" == "ana-0.6/wp-14-15-resource-ci-exit" ]]; then
+            CAMPAIGN_SCALE="full"
+          else
+            CAMPAIGN_SCALE="${{ github.event.inputs.scale || 'small' }}"
+          fi
+          if [[ "$CAMPAIGN_SCALE" == "full" ]]; then
+            AXES="soe_dimension soe_channels relation_volume path_depth branching distractor_volume sequence_horizon revision_depth concurrent_queries retrieval_frequency temporal_step temporal_grid profile"
+          else
+            AXES="baseline"
+            LEVELS="small"
+          fi
+          CONDITIONS="relational_only flat_soe_only frozen_neural_only soe_relational neural_soe neural_relational full_learning_disabled_ana"
+          for condition in $CONDITIONS; do
+            for axis in $AXES; do
+              if [[ "$axis" == "temporal_grid" ]]; then
+                LEVELS="steps_12_dt_0p001 steps_12_dt_0p005 steps_12_dt_0p01 steps_50_dt_0p001 steps_50_dt_0p005 steps_50_dt_0p01 steps_100_dt_0p001 steps_100_dt_0p005 steps_100_dt_0p01"
+              elif [[ "$CAMPAIGN_SCALE" == "full" ]]; then
+                LEVELS="small full"
+              else
+                LEVELS="small"
+              fi
+              for level in $LEVELS; do
+                output="build/ana-06-resource/${{ matrix.family }}-$condition-$axis-$level.csv"
+                ./build/ana_resource_campaign "${{ matrix.family }}" "$condition" "$axis" "$level" "$output"
+              done
+            done
+          done
+      - name: Retain per-cell resource report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-06-resource-${{ matrix.family }}
+          path: |
+            build/ana-06-resource/
+            build/ana-06-environment.txt
+          if-no-files-found: warn

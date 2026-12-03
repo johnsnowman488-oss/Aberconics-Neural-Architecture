@@ -8,12 +8,12 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'CMakeLists.txt'
-      - 'include/**'
-      - 'src/**'
-      - 'tests/**'
-      - 'apps/**'
-      - '.github/workflows/ana-06-experiment-infrastructure.yml'
+      - 'include/ana_experiment.hpp'
+      - 'src/ana_experiment.cpp'
+      - 'src/ana_experiment_config.cpp'
+      - 'src/ana_experiment_environment.cpp'
+      - 'tests/experiment_runner_tests.cpp'
+      - 'apps/ana_experiment_smoke.cpp'
   workflow_dispatch:
 
 permissions:

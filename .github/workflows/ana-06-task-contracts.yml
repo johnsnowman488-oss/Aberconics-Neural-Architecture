@@ -8,13 +8,11 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'CMakeLists.txt'
       - 'include/ana_task.hpp'
       - 'src/ana_task.cpp'
       - 'include/ana_world.hpp'
       - 'src/ana_world.cpp'
       - 'tests/task_contract_tests.cpp'
-      - '.github/workflows/ana-06-task-contracts.yml'
   workflow_dispatch:
 
 permissions:

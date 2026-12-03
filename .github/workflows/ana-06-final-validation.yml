@@ -1,0 +1,77 @@
+name: ANA-0.6 Final Build and Hardening
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'tests/resource_campaign.cpp'
+      - '.github/workflows/ana-06-final-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ana-06-final-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci-01-complete-build:
+    name: CI-01 — complete C++17 build and regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure release build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build every target
+        run: cmake --build build --parallel 2
+      - name: Run complete CTest suite
+        run: ctest --test-dir build --output-on-failure
+      - name: Retain build and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-06-complete-build-regression
+          path: |
+            build/Testing/Temporary/LastTest.log
+            build/ana-06-environment.txt
+          if-no-files-found: warn
+
+  ci-09-hardening:
+    name: CI-09 — sanitizers, package/install and licence audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit licence and notices
+        run: test -s LICENSE && test -s THIRD_PARTY_NOTICES.md && grep -q 'GPL-3.0' THIRD_PARTY_NOTICES.md
+      - name: Configure address and undefined-behaviour sanitizers
+        run: cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=address,undefined'
+      - name: Build and test sanitizer targets
+        run: cmake --build build-asan --parallel 2 && ctest --test-dir build-asan -R 'ANA_Runtime_Contracts|ANA_SOE_Adapter_Regression|ANA_Relational_Contracts|ANA_Neural_Contracts|ANA_Semantic_Relation_Encoding|ANA_Semantic_Aware_Runtime|ANA_Experiment_Runner_Lifecycle|ANA_World_Model_Contracts|ANA_Seven_Condition_Ablation' --output-on-failure
+      - name: Build and install package
+        run: cmake -S . -B build-package -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PWD/stage && cmake --build build-package --parallel 2 && cmake --install build-package
+      - name: Verify installed headers and libraries
+        run: test -s stage/include/ana_orchestrator.hpp && test -s stage/include/ana_temporal.hpp && test -s stage/include/ana_semantic.hpp && test -s stage/include/ana_experiment.hpp && test -s stage/include/ana_world.hpp && test -s stage/lib/libana_experiment_runner.a && test -s stage/lib/libana_world.a && test -n "$(find stage/lib -type f)"
+      - name: Record environment and dependency manifest
+        run: |
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "runner_os=$RUNNER_OS"
+            uname -a
+            cmake --version
+            c++ --version
+            echo "runtime dependencies: C++17 standard library; no external runtime package linked"
+            cmake -LA -N build-package
+          } > stage/ANA_BUILD_MANIFEST.txt
+          find stage -type f -print | sort > stage/ANA_INSTALL_MANIFEST.txt
+      - name: Retain hardening and install evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-06-hardening-install-manifest
+          path: |
+            stage/
+            build-asan/Testing/Temporary/LastTest.log
+          if-no-files-found: warn

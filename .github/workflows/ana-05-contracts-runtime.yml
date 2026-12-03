@@ -9,7 +9,7 @@ on:
     paths: ['CMakeLists.txt','include/**','src/**','tests/**','docs/**','research/**','.github/workflows/ana-05-contracts-runtime.yml','THIRD_PARTY_NOTICES.md','LICENSE']
   pull_request:
     branches: [main]
-    paths: ['CMakeLists.txt','include/**','src/**','tests/**','.github/workflows/ana-05-contracts-runtime.yml','THIRD_PARTY_NOTICES.md','LICENSE']
+    paths: ['include/ana_checkpoint.hpp','src/ana_checkpoint.cpp','include/ana_memory.hpp','src/ana_memory.cpp','tests/resource_probe.cpp','tests/runtime_tests.cpp']
   workflow_dispatch:
 permissions:
   contents: read

@@ -10,7 +10,7 @@
 | ANA-0.3 | Architecture responsibilities and contracts | COMPLETE; amended neural default | Component contracts and flat/hierarchical alternatives | Implement bounded flat reference |
 | ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
 | ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — merged to main at `70723a5332eae4efc3470365c16982237c5469cf` | WP-01–WP-08, CI-01–CI-09 and inspected artifacts | Preserve as learning-disabled reference |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | IN PROGRESS — WP-09, bounded WP-10 and WP-11/WP-12/WP-13 ACCEPTED; WP-14/WP-15 remain | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, typed artifacts/runtime restore, resource evidence and CI-10–CI-16 | Complete WP-14 resource/scaling and WP-15 CI integration/final exit review; keep ANA-E1 separately gated |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | **COMPLETE within bounded WP-09–WP-15 engineering scope** | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, typed artifacts/runtime restore, inspected resource evidence and CI campaigns | Preserve the learning-disabled baseline; separately gate ANA-E1 and ANA-0.7 |
 | ANA-0.7 | Developmental experience and selective learning | PLANNED — ENTRY GATED | SOE historical-tail retrieval, HLG evidence/context/trajectory integration, selective learning, developmental checkpoints and sequential synthetic curriculum | Enter only after ANA-0.6 exit and separate learning/retention protocol approval |
 | ANA-0.8 | External data, transfer and generalisation | PLANNED — ENTRY GATED | External dataset adaptation, synthetic-to-external transfer, retention/forgetting and matched baselines | Enter only after ANA-0.7 evidence and dataset-specific licence/protocol review |
 | ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation and explicit approval |
@@ -440,3 +440,27 @@ Dedicated CI-13/14/15 run 47189892277 passed on commit 6285fc385abd40d8492b224c8
 - Full ANA-0.5 CI-01–CI-09 regression run 47199892859 SUCCESS across all ten jobs, including full C++17 build/CTest, sanitizers, install/package and licence checks.
 - WP-09 CI-10 run 47199892954 SUCCESS. WP-10 shared-world, task/evidence, F1–F3 and F4 campaigns 47199892858, 47199892912, 47199892971 and 47199893083 all SUCCESS. ANA-0.4 numerical validation run 47199893055 SUCCESS across twelve jobs.
 - No capability experiment is authorised by these engineering campaigns. WP-14, WP-15 and ANA-0.6 overall exit remain open.
+
+
+## ANA-0.6 WP-14/WP-15 coordinated implementation — 2026-12-03
+
+- PR #10 merged into main at 670da3054e1fd82b5ab041a7953293a48b3aeb56; WP-11/12/13 are accepted at the bounded scopes and exact evidence recorded in the merged PR.
+- Continuation branch: ana-0.6/wp-14-15-resource-ci-exit, based directly on the merged main commit.
+- Added C++17 per-family/per-condition resource harness and ANA-06-RESOURCE-v1 protocol; existing runner timing and resource probe are reused.
+- Added CI-12 independent ground-truth/oracle campaign and CI-16 isolated family/condition resource matrix. CI-10/11 and integrated CI-13/14/15 remain the existing workflows.
+- The C++17 resource harness now checks every adjacent relation composition along the selected path depth and adds a nine-cell temporal grid crossing 12/50/100 steps with timesteps 0.001/0.005/0.01. A push that changes `.github/workflows/ana-06-resource-campaign.yml` on the reserved exit branch executes the full CI-16 sweep; ordinary PR runs retain the small smoke profile and manual `workflow_dispatch` remains available.
+- Final validation head `cf6a83fbeac35a4094efe77445f84b1cf422873b`: CI-16 run `47214857529` SUCCESS across F1–F4; CI-01/09 run `47214870087` SUCCESS; CI-12 run `47214869625` SUCCESS; integrated CI-13/14/15 run `47214869632` SUCCESS. Full C++17 build/CTest, sanitizer, package/install, dependency/licence and integrated protocol checks passed.
+- The four CI-16 artifacts (`15777288945`, `15777792802`, `15777362755`, `15778062647`) contain 924 well-formed CSV records: 463 measured and 461 explicit non-applicability records. Each family has 231 records. The coverage consists of eleven one-factor axes, the composite profile and nine temporal-grid combinations; no missing or malformed CSV rows were found.
+- Diagnostic scope remains bounded: process high-water RSS is not a per-subsystem allocation; persistent-state bytes are estimates. No external architecture baselines, energy measurements or multi-process throughput were included. These measurements establish resource instrumentation coverage, not efficiency superiority.
+- ANA-0.6 is complete within the frozen C++17, CPU-first, flat-SOE, semantic-aware fixed-neural, learning-disabled scope. No ANA-0.7, ANA-E1, hierarchy, adaptive learning, pruning/growth or external-dataset authorisation follows from this work.
+
+
+## ANA-0.6 final engineering acceptance — 2026-12-03
+
+- **Accepted validation head:** `cf6a83fbeac35a4094efe77445f84b1cf422873b` on `ana-0.6/wp-14-15-resource-ci-exit`; PR #11 remains open and unmerged pending user review.
+- **WP-14 / CI-16:** run `47214857529` SUCCESS, four family matrix jobs. Retained artifacts: F1 `15777288945` (SHA-256 `bdf3eaebf2bd454fac9f80af65e88788363070ebebd856184a3f7627b1ff7eef`); F2 `15777792802` (`d1375b852d045aa5d5cf0151ad226d733793fa60092a87e23e5f51f6dda8532f`); F3 `15777362755` (`ebe892509b204a00684c64c89fe95300bb2e57b63f87c058ccd9ac6bf23bcf40`); F4 `15778062647` (`77e2ef30fb8b2d5c0ff69407cbb8e75dbdcc93495b5854751370f439456021d7`).
+- The four artifacts contain 231 per-cell CSV records each (924 total), exactly 32 columns per row: 463 measured and 461 explicit not-applicable. Every family includes eleven one-factor axes at small/full levels, the two-level composite profile and nine temporal-grid levels; all expected cells are present and the CSV audit found no malformed rows.
+- The independent temporal grid crosses sequence lengths 12, 50 and 100 with SOE timestep 0.001, 0.005 and 0.01. Reported horizons range from 0.012 s to 1.0 s. Path-depth full cells use depth-six chains and validate five adjacent composition pairs.
+- Same-head supporting campaigns: CI-01/09 run `47214870087` SUCCESS; CI-12 run `47214869625` SUCCESS; integrated CI-13/14/15 run `47214869632` SUCCESS. CI-10/11 WP-09/WP-10 acceptance is carried forward from the earlier unchanged implementation campaigns and re-covered by full current-head C++ build/CTest plus independent generator/oracle validation.
+- Environment: Ubuntu x86_64, kernel 7.0.0-1020-azure, CMake 4.5.1, GCC 15.2.0. RSS and persistent-state figures retain distinct semantics; no external baselines, energy or multi-process-throughput claims are made.
+- **Disposition:** ANA-0.6 engineering infrastructure is complete within the frozen learning-disabled scope. ANA-E1 and ANA-0.7 remain separately gated; 0.6 completion does not demonstrate task capability, learning benefit, prediction, generalisation or architecture efficiency superiority.

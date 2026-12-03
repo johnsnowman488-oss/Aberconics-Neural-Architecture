@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** WP-09 and bounded WP-10-A/B/C/D accepted; WP-11/WP-12/WP-13 accepted after final implementation and CI validation; WP-14/WP-15 remain open  
+**Status:** ANA-0.6 WP-09–WP-15 accepted within bounded engineering scope; final validation and artifact audit completed at `cf6a83fbeac35a4094efe77445f84b1cf422873b`  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
@@ -476,3 +476,45 @@ The three work packages are being implemented as one connected C++ protocol laye
 - All three work packages have implementation and focused-test changes, including typed payload schema versions and retained portable task artifacts. CI was triggered only after the implementation was ready.
 - Final validation passed on code head f8813ac50a1b20afa220fdc39b862439170ccb8e: CI-13/14/15 run 47199896112; full CI-01–CI-09 run 47199892859; CI-10 run 47199892954; WP-10-A/B/C/D runs 47199892858, 47199892912, 47199892971 and 47199893083; ANA-0.4 numerical validation run 47199893055. All succeeded. Protocol artifact 15770404978 SHA-256 06a4805ac1efa7890c681efbbc9777fe247fb1643a5965dd722979479c3a325e.
 - WP-11/12/13 are accepted at their recorded bounded scope. WP-14 resource/scaling, WP-15 CI integration/final exit review and ANA-0.6 overall completion remain open.
+
+
+## WP-14/WP-15 coordinated final implementation increment — 2026-12-03
+
+**Branch:** ana-0.6/wp-14-15-resource-ci-exit  
+**Base:** merged PR #10 / main commit 670da3054e1fd82b5ab041a7953293a48b3aeb56  
+**Status:** implementation authored; CI validation and evidence review pending.
+
+### WP-14 implementation added
+
+- Added a C++17 resource campaign executable using the existing task-family generators, frozen seven-condition registry, SOE adapter, relational Store, fixed semantic-aware processor, independent evaluator and typed portable task/ground-truth serializers.
+- CI-16 uses four family-level matrix jobs; each registered family/condition/axis cell executes in its own fresh process and produces a distinct CSV report. Registry-declared non-applicability is emitted as an explicit CSV row.
+- Small and manually selected full workloads vary SOE D/C, background relation volume, repetition count, relation path depth/branching and retrieval cadence. Reports include phase median timings, full-cycle median/p95, derived throughput, process high-water RSS, estimated persistent-state bytes and serialized artifact bytes.
+- Added ANA-06-RESOURCE-v1 protocol and retained build/compiler/platform metadata with per-cell reports.
+- Existing WP-09 phase timing and CI-08 resource probe are reused; the process-lifetime RSS metric is not relabelled as per-subsystem memory.
+
+### WP-14 remaining evidence boundary
+
+The campaign includes controlled revision-chain/lineage queries and concurrent read queries. The validated full CI-16 sweep runs eleven one-factor-at-a-time axes for D, C, relation volume, path depth, branching, distractor volume, sequence horizon, revision depth, concurrent queries, retrieval frequency and SOE timestep. Path-depth cells invoke and validate every adjacent path composition. A separate nine-cell temporal grid crosses 12/50/100 steps with timesteps 0.001/0.005/0.01, while the composite profile remains an end-to-end reference. Full evidence is recorded in the final acceptance entry below. External architecture baselines, energy measurement and multi-process throughput remain outside WP-14; no efficiency-superiority claim follows from these diagnostics.
+
+### WP-15 implementation added
+
+- Added CI-12 as a distinct ground-truth/reference-oracle validation workflow for F1–F4 fixtures, deterministic generation and witnesses.
+- Added CI-16 as a separate four-family × seven-condition matrix. Ordinary PR runs use a small smoke profile; a push changing `.github/workflows/ana-06-resource-campaign.yml` on the reserved WP-14/WP-15 exit branch, or manual dispatch, runs the full orthogonal sweep and composite profile.
+- Existing CI-10 runner, CI-11 generator/task contracts and integrated CI-13/14/15 protocol workflow are retained rather than duplicated.
+- Per-cell CSV and environment metadata are uploaded even when a cell fails, where produced.
+
+### Acceptance state
+
+WP-14 and WP-15 are accepted at validation head `cf6a83fbeac35a4094efe77445f84b1cf422873b`: full CI-16 run `47214857529` passed all four family jobs and its 924 CSV records were inspected; CI-01/09 run `47214870087`, CI-12 run `47214869625` and integrated CI-13/14/15 run `47214869632` all passed on the same head. Earlier CI-10/11 WP-09/WP-10 acceptance is carried forward for unchanged sources and is re-covered by full C++17 build/CTest and CI-12 generator/oracle validation. README, roadmap, research register, protocol and evidence ledger are synchronized to this validation head. ANA-0.6 is complete within the declared infrastructure scope; ANA-0.7 and ANA-E1 remain separately gated.
+
+
+## ANA-0.6 final acceptance record — 2026-12-03
+
+**Validation head:** `cf6a83fbeac35a4094efe77445f84b1cf422873b`.
+
+- WP-14 full campaign: CI-16 run `47214857529`, all four family jobs SUCCESS; 924 CSV records inspected (231/family), 463 measured and 461 explicit not-applicable records. All rows have exactly the 32-column schema; no missing cells or malformed records.
+- Coverage includes eleven orthogonal single-factor axes (D, C, relation volume, path depth, branching, distractor volume, sequence horizon, revision depth, concurrent query workers, retrieval frequency and SOE timestep), a two-level composite profile, and the independent 3×3 temporal grid. Every axis is represented across the four families and seven registered conditions, with explicit not-applicable records where a component is absent.
+- Path-depth full cells perform depth−1 adjacent-pair composition calls and fail the cell if any composition fixture does not compose. The temporal grid covers 12/50/100 steps × 0.001/0.005/0.01 timestep (horizons 0.012–1.0 s).
+- Same-head CI: CI-01/09 run `47214870087` SUCCESS; CI-12 run `47214869625` SUCCESS; CI-13/14/15 run `47214869632` SUCCESS; CI-16 run `47214857529` SUCCESS. CI-10/11 acceptance is carried forward from the earlier unchanged WP-09/WP-10 sources and covered by full current-head build/CTest plus independent generator/oracle validation.
+- Measurement caveats: process high-water RSS is not a component allocation measurement; persistent-state bytes are explicit estimates; single-runner latency and throughput are diagnostic; external architecture baselines, energy and multiprocess throughput are not included.
+- **Acceptance:** WP-14 and WP-15 accepted; ANA-0.6 complete within the frozen C++17, CPU-first, flat-SOE, fixed semantic-aware neural and learning-disabled boundary. ANA-E1, ANA-0.7, hierarchy, adaptive learning, pruning/growth and external datasets remain out of scope and separately gated.
