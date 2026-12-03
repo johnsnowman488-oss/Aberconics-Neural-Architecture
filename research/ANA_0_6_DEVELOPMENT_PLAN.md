@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** WP-09, WP-10-A and WP-10-B accepted; WP-10-C F1–F3 generators and independent oracle validation are next  
+**Status:** WP-09, WP-10-A/B and bounded WP-10-C F1–F3 generator/oracle scope accepted; WP-10-D F4 implementation pending CI  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
@@ -152,6 +152,36 @@ WP-10-B defines contracts only. It does not implement F1–F4 generators, the in
 - Train/validation/test-like partitions are world-separated; test worlds and answer keys are not used for configuration tuning.
 - Randomised IDs and evidence order prevent positional/name shortcuts.
 - Each task family has positive, negative, ambiguous and unanswerable cases where semantically appropriate.
+
+### WP-10-C — Bounded F1–F3 generator/oracle acceptance
+
+**Disposition:** accepted for the bounded implementation scope; broader task-family breadth remains a future extension, not a blocker to WP-10-D.
+
+- F1 deterministic typed two-hop relation path with two-edge evidence witness.
+- F2 point-in-time relation query using half-open validity and distinct event/observation ticks.
+- F3 explicit Replace, Correct, Retract and Reinstate histories; retraction uses a declared closed-world policy.
+- Independent reference routines inspect canonical world records and do not call the ANA Store/orchestrator.
+- Validation includes 256 seeds per family; 64 exhaustive F1 graph subsets; 24 F2 interval/query-boundary combinations; F3 revision-chain depths 1–4; all four revision operations; deterministic fingerprints; witness checks; and world-level development/validation/held-out isolation.
+- Validation commit `4bc33ce41bf4734e78c8ca67ad1ba3019b587627`: dedicated generator CI-11 run `47183963231` passed. Latest reconciled-branch confirmation on `e90fdf7b144d88fb898d087931b643b0079b4d93`: run `47184414947` passed all steps. The full CI-01–CI-09 regression and WP-09/WP-10-A/WP-10-B campaigns also passed on the corresponding validation commits.
+- Broader F1 distractor/multiple-path/no-result breadth, F2 out-of-order and overlap/gap cases, and F3 multi-source conflict/late-arrival cases remain explicitly deferred to later task-suite expansion and evaluator work. Their deferral does not invalidate the bounded generator/oracle contract already tested.
+
+### WP-10-D — Combined F4 temporal-relational-revision generator
+
+**Purpose:** generate a deterministic task that requires revision resolution, temporal filtering and typed multi-hop composition in one answer.
+
+**Required execution order:** resolve eligible revision history first; apply the resulting current fact set and effective-time corrections; filter facts by the query tick using half-open validity; then compose the typed path. The independent oracle must implement this from canonical world records and must not call the ANA Store/orchestrator or reuse the generator's answer construction.
+
+**Acceptance**
+1. A seeded C++17 F4 generator produces the same world, task, answer key and fingerprints for the same seed/world identity.
+2. The positive fixture combines a time-qualified employment edge, a corrected ownership edge, and a time-qualified management edge.
+3. The correction is backdated and observed later than its effective time; the query must use the corrected effective history.
+4. Ground truth contains all required answer slots and a sufficient witness set containing the path evidence plus the revision evidence needed to justify the corrected edge.
+5. An independent oracle agrees with answer slots and witness set, resolving revisions before temporal filtering and then composing the path.
+6. Tests cover a query outside the path's valid time, a competing valid path that must produce ambiguity, and deterministic generation across a seeded sweep.
+7. Task/evidence validation and world-level split contracts remain enforced; hidden truth and witnesses stay evaluator-only.
+8. Dedicated CI-11 F4 job and the applicable full regression/sanitizer/package campaigns pass. Record the exact validation commit and run IDs before marking WP-10-D accepted.
+
+**Boundaries:** F4 validates generator/oracle infrastructure only. It does not authorise ANA-E1, task-capability claims, learning, hierarchy, external benchmarks or changes to the flat learning-disabled ANA-0.6 architecture.
 
 ### WP-11 — Configuration and baseline registry
 
