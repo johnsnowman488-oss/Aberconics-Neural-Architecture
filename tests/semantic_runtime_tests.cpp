@@ -62,6 +62,8 @@ int main() {
                 "checkpoint omitted semantic projection vector");
         require(serialized.find("\"semantic_projection_token_count\":") != std::string::npos,
                 "checkpoint omitted semantic projection diagnostics");
+        require(serialized.find("\"semantic_projection_version\":\"ana-semantic-feature-hash-v1\"") != std::string::npos,
+                "checkpoint omitted semantic projection algorithm version");
         runtime.restore(initial);
         const auto replay = runtime.process(context, observation, query);
         require(replay.neural_output.representation == first.neural_output.representation,
