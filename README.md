@@ -5,7 +5,7 @@ ANA is a C++17 research architecture combining neural processing, explicit tempo
 ## Current development state
 
 - ANA-0.5 bounded integration baseline is established.
-- The semantic relational encoding correction is being implemented on `ana-0.5.x/semantic-relational-encoding`.
+- The semantic relational encoding correction is implemented on `ana-0.5.x/semantic-relational-encoding`; PR #9 is open as a draft and CI-01–CI-10 passed at the current implementation checkpoint.
 - The correction exposes typed relation records alongside the existing numerical count-summary input.
 - The flat vector-valued SOE substrate remains the only active architecture in this track.
 - Neural parameters remain fixed; no training, online learning, adaptive routing or structural growth is enabled.
