@@ -194,3 +194,12 @@ Implementation adds projection and processor APIs, orchestrator integration, tra
 The semantic-aware iteration is expanded under ANA-SRP-01 revision 0.2 on the existing PR #9 branch. A C++17 experiment executable compares projection dimensions 128D/256D/512D; isolates direction, predicate, subject, object and temporal perturbations; uses five deterministic fixed-weight seeds; compares an explicitly supplied connected two-edge relation path with a same-size disconnected chain; and measures count-only, projector-only and full semantic-path runtime plus owned-payload memory estimates.
 
 The experiment is a sensitivity and overhead screen. The composition probe does not claim that the neural component discovers paths or executes HLG composition, and no inferred facts are written back to the relational store. Resource memory is an owned-capacity estimate, not RSS. CI-10 publishes a separate CSV artifact. Acceptance requires full C++17 build/CTest, targeted ASan/UBSan, install/package, successful per-seed assertions and artifact inspection. No learning, ANA-E1, or ANA-0.6 entry is authorised by this work.
+
+
+### PR #9 semantic projection experiment — validation checkpoint 2026-12-03
+
+ANA-SRP-01 revision 0.2 passed PR workflow run #113 (`47140919196`) at validated code commit `cb411bb42ba5d3e33209a18efa05315e644e2992`: CI-01–CI-10 all SUCCESS; full CTest 20/20; targeted ASan/UBSan 7/7; CI-10 3/3. The 93-row semantic projection artifact (`15743238044`) was downloaded and inspected.
+
+All 75 isolated semantic perturbations and 15 explicit connected/disconnected path comparisons passed across 128D/256D/512D and five fixed-weight seeds. Mean collision counts declined modestly (4.6, 4.0, 3.0) with dimension; mean output sensitivity did not improve with dimension (0.007395, 0.007340, 0.006739). The supplied path changed neural output at every tested seed/dimension, but no path discovery or schema composition reasoning is claimed.
+
+Resource median estimates on the CI runner: count-only 76 ns/cycle; projector-only 9.02–9.51 µs/cycle; full semantic path 11.63–18.59 µs/cycle. Retained payload estimate was 330 B count-only versus 2,329/3,353/5,401 B. This shows a substantial prototype overhead; transient allocations and RSS are not measured. 128D remains the provisional low-cost reference, not a proven optimum. Optimisation and larger relation-batch scaling should precede any hot-path or task-capability claim. PR #9 remains open/draft; ANA-0.6 and ANA-E1 remain gated.
