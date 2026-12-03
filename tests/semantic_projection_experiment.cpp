@@ -27,27 +27,44 @@ double distance(const std::vector<double>& a, const std::vector<double>& b) {
     return std::sqrt(static_cast<double>(sum));
 }
 
+std::uint64_t mix64(std::uint64_t x) {
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
+}
+
+double signed_weight(std::uint64_t key) {
+    const std::uint64_t bits = mix64(key) >> 11;
+    const double unit = static_cast<double>(bits) / 9007199254740992.0;
+    return 2.0 * unit - 1.0;
+}
+
 neural::SemanticAwareResidualMlp make_processor(std::size_t dimension, std::uint32_t seed) {
     neural::SemanticAwareResidualMlpParameters p;
+    constexpr std::size_t hidden = 16;
     p.numeric.input_dim = 2;
-    p.numeric.hidden_dim = 1;
+    p.numeric.hidden_dim = hidden;
     p.numeric.output_dim = 1;
     p.numeric.version = "srp01-fixed-numeric-v1";
-    p.numeric.w1 = {0.0, 0.0};
-    p.numeric.b1 = {0.0};
-    p.numeric.w2 = {1.0};
+    p.numeric.w1.assign(hidden * 2, 0.0);
+    p.numeric.b1.assign(hidden, 0.0);
+    p.numeric.w2.resize(hidden);
     p.numeric.b2 = {0.0};
-    p.numeric.residual_projection = {0.0, 0.0};
+    p.numeric.residual_projection.assign(2, 0.0);
     p.semantic_dim = dimension;
     p.semantic_version = "srp01-deterministic-probe-seed-" + std::to_string(seed);
-    p.semantic_w1.resize(dimension);
-    // Small deterministic, seed-specific weights. No RNG library, training or
-    // platform-dependent distribution is involved.
-    for (std::size_t i = 0; i < dimension; ++i) {
-        const double x = static_cast<double>((static_cast<std::uint64_t>(seed) + 1ULL) *
-                                             (static_cast<std::uint64_t>(i) + 1ULL));
-        p.semantic_w1[i] = 0.08 * std::sin(x * 0.017) +
-                           0.04 * std::cos(x * 0.011 + static_cast<double>(seed));
+    p.semantic_w1.resize(hidden * dimension);
+    // Seeded splitmix-style fixed weights provide independent deterministic
+    // projections across hidden units without a platform-specific RNG.
+    for (std::size_t h = 0; h < hidden; ++h) {
+        p.numeric.w2[h] = signed_weight(static_cast<std::uint64_t>(seed) * 0x100000001b3ULL + h + 17ULL)
+                          / std::sqrt(static_cast<double>(hidden));
+        for (std::size_t i = 0; i < dimension; ++i) {
+            const std::uint64_t key = static_cast<std::uint64_t>(seed) * 0x9e3779b97f4a7c15ULL +
+                static_cast<std::uint64_t>(h) * 0xbf58476d1ce4e5b9ULL + i;
+            p.semantic_w1[h * dimension + i] = 0.08 * signed_weight(key);
+        }
     }
     p.semantic_residual_projection.assign(dimension, 0.0);
     return neural::SemanticAwareResidualMlp(std::move(p));
