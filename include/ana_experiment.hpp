@@ -34,6 +34,7 @@ struct RunContext {
     std::string source_revision;
     std::string compiler_id;
     std::string compiler_version;
+    std::string cmake_version;
     std::string build_type;
     std::string platform;
     std::string config_fingerprint;
