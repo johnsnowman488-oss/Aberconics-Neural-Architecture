@@ -68,27 +68,41 @@ void append_csv(const std::string& path,const std::string& row) {
 }
 int main(int argc,char**argv) {
     try {
-        if(argc!=5) {
-            std::cerr<<"usage: ana_resource_campaign <family> <condition> <scale:small|full> <output.csv>\n";
+        if(argc!=6) {
+            std::cerr<<"usage: ana_resource_campaign <family> <condition> <axis> <scale:small|full> <output.csv>\n";
             return 2;
         }
-        const std::string family=argv[1],condition_id=argv[2],scale=argv[3],path=argv[4];
+        const std::string family=argv[1],condition_id=argv[2],axis=argv[3],scale=argv[4],path=argv[5];
         if(scale!="small"&&scale!="full") throw std::invalid_argument("scale must be small or full");
         const auto registry=ana::protocol::ConditionRegistry::ana06_defaults();
         const auto& condition=registry.at(condition_id);
         const auto app=condition.applicability.at(family);
         if(app.rfind("not_applicable:",0)==0) {
-            append_csv(path,"family,condition,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,temporal_horizon_seconds,concurrent_query_workers,concurrent_query_total_ns,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes");
-            append_csv(path,family+","+condition_id+","+scale+",not_applicable,"+app.substr(15)+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
+            append_csv(path,"family,condition,axis,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,temporal_horizon_seconds,concurrent_query_workers,concurrent_query_total_ns,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes");
+            append_csv(path,family+","+condition_id+","+axis+","+scale+",not_applicable,"+app.substr(15)+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
             return 0;
         }
-        const std::size_t repeats=scale=="small"?12:100;
-        const std::size_t fact_count=scale=="small"?100:1000;
-        const std::size_t dimension=scale=="small"?8:32;
-        const std::size_t channels=scale=="small"?2:8;
-        const std::size_t revision_depth=scale=="small"?1:8;
-        const std::size_t query_workers=scale=="small"?1:4;
-        const double time_step=scale=="small"?0.001:0.01;
+        const bool high=scale=="full";
+        std::size_t repeats=12, fact_count=100, dimension=8, channels=2;
+        std::size_t path_depth=2, branching=2, revision_depth=1, query_workers=1, retrieval_every=1;
+        double time_step=0.001;
+        if(axis=="soe_dimension") dimension=high?32:8;
+        else if(axis=="soe_channels") channels=high?8:2;
+        else if(axis=="relation_volume") fact_count=high?1000:100;
+        else if(axis=="path_depth") path_depth=high?6:2;
+        else if(axis=="branching") branching=high?8:2;
+        else if(axis=="distractor_volume") branching=high?16:2;
+        else if(axis=="sequence_horizon") repeats=high?100:12;
+        else if(axis=="revision_depth") revision_depth=high?8:1;
+        else if(axis=="concurrent_queries") query_workers=high?4:1;
+        else if(axis=="retrieval_frequency") retrieval_every=high?4:1;
+        else if(axis=="temporal_step") time_step=high?0.01:0.001;
+        else if(axis=="profile") {
+            repeats=high?100:12;fact_count=high?1000:100;dimension=high?32:8;
+            channels=high?8:2;path_depth=high?6:2;branching=high?8:2;
+            revision_depth=high?8:1;query_workers=high?4:1;retrieval_every=high?4:1;
+            time_step=high?0.01:0.001;
+        } else if(axis!="baseline") throw std::invalid_argument("unknown resource sweep axis");
         auto task=generate(family,71);
         std::vector<Ns> generation,setup,soe,relational,neural,evaluation,serialization,cycle;
         std::size_t persistent_bytes=0,artifact_bytes=0;
@@ -105,8 +119,6 @@ int main(int argc,char**argv) {
         for(std::size_t c=0;c<channels;++c){kernel.gamma.push_back(0.5+0.5*c);kernel.weights.push_back(0.1);}
         ana::State initial;initial.u.assign(dimension,0.0);initial.chi.assign(dimension*channels,0.0);
         ana::temporal::SoeTemporalAdapter memory(cfg,kernel,initial);
-        const std::size_t path_depth=scale=="small"?2:6;
-        const std::size_t branching=scale=="small"?2:8;
         ana::relational::RelationSchema relation_schema;
         for(std::size_t d=0;d+1<path_depth;++d)
             relation_schema.compositions[{"path_edge_"+std::to_string(d),"path_edge_"+std::to_string(d+1)}]="path_edge_"+std::to_string(d+2);
@@ -185,7 +197,7 @@ int main(int argc,char**argv) {
             a=Clock::now();
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Temporal)) memory.advance(forcing);
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)){
-                if(i%(scale=="small"?1u:4u)==0){ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);}
+                if(i%retrieval_every==0){ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);}
                 if(path_depth>1) (void)store.Compose("path-fact-0","path-fact-1");
             }
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Neural))(void)processor.process(input);
@@ -208,11 +220,11 @@ int main(int argc,char**argv) {
         const double throughput=cycle.empty()?0.0:1.0e9/p50(cycle);
         std::ofstream out(path,std::ios::binary|std::ios::trunc);
         if(!out) throw std::runtime_error("cannot create resource output");
-        out<<"family,condition,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,temporal_horizon_seconds,concurrent_query_workers,concurrent_query_total_ns,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes\n";
-        out<<family<<','<<condition_id<<','<<scale<<",measured,,"
+        out<<"family,condition,axis,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,temporal_horizon_seconds,concurrent_query_workers,concurrent_query_total_ns,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes\n";
+        out<<family<<','<<condition_id<<','<<axis<<','<<scale<<",measured,,"
            <<repeats<<','<<repeats<<','<<dimension<<','<<channels<<','<<repeats<<','
            <<store.Inspect().fact_count<<','<<path_depth<<','<<branching<<','
-           <<revision_depth<<','<<(scale=="small"?1:4)<<','<<time_step*repeats<<','<<query_workers<<','<<concurrent_query_ns<<','
+           <<revision_depth<<','<<retrieval_every<<','<<time_step*repeats<<','<<query_workers<<','<<concurrent_query_ns<<','
            <<p50(generation)<<','<<p50(setup)<<','<<p50(soe)<<','
            <<p50(relational)<<','<<p50(neural)<<','<<p50(evaluation)<<','<<p50(serialization)<<','
            <<p50(cycle)<<','<<p95(cycle)<<','<<std::setprecision(12)<<throughput<<','
