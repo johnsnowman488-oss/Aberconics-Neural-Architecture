@@ -67,6 +67,9 @@ int main() {
         require(input_a.semantic_relations.records[0].subject !=
                 input_b.semantic_relations.records[0].subject,
                 "semantic input failed to distinguish equal-count graphs");
+        const neural::NeuralInput count_only{{2.0, 2.0}, {1, 1}, {}};
+        require(frozen.process(count_only).representation == frozen.process(input_a).representation,
+                "matched count-summary and semantic-sidecar outputs should remain equal for the count-only MLP");
         require(frozen.process(input_a).representation == frozen.process(input_b).representation,
                 "frozen count-only MLP unexpectedly consumed typed semantic sidecar");
 
