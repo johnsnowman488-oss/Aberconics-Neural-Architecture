@@ -57,7 +57,7 @@ For each projection dimension, compare:
 - projector-only time;
 - full projector-plus-semantic-aware-MLP time.
 
-Each timing is the mean nanoseconds per cycle over 2,500 iterations after warm-up. The same small numeric input and relation batch are used. A checksum consumes outputs to discourage dead-code elimination.
+Each timing is the median of five trials, each 2,500 iterations, reported as nanoseconds per cycle after warm-up. The same small numeric input and relation batch are used. A checksum consumes outputs to discourage dead-code elimination.
 
 Memory is reported as an **owned payload-capacity estimate**, not process RSS or allocator peak. It includes the NeuralInput object, numeric vectors/mask, typed semantic batch's vector/string capacities and projected vector capacity. The count-only estimate includes the same NeuralInput object plus its numeric values/mask. This is a comparable implementation-level estimate, not a complete process-memory measurement.
 
