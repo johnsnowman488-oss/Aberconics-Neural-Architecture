@@ -203,7 +203,7 @@ int main(int argc, char** argv) {
                     const double projection_l2 = distance(reference_projection.values, projected.values);
                     const double output_delta = distance(reference_output, changed_output);
                     require(projection_l2 > 0.0, "semantic perturbation did not change projection");
-                    require(output_delta > 1.0e-12, "fixed-weight seed was insensitive to a controlled perturbation");
+                    require(output_delta > 1.0e-6, "fixed-weight seed response fell below the semantic sensitivity floor");
                     write_row(report, "perturbation", dimension, seed, kind,
                               projected.token_count, projected.collision_count,
                               projection_l2, output_delta, baseline_ns, 0.0, 0.0,
@@ -228,7 +228,7 @@ int main(int argc, char** argv) {
                 const auto path_output = processor.process(make_input(base, path_projection)).representation;
                 const auto broken_output = processor.process(make_input(broken_path, broken_projection)).representation;
                 const double output_delta = distance(path_output, broken_output);
-                require(output_delta > 1.0e-12, "composition/path probe did not influence neural representation");
+                require(output_delta > 1.0e-6, "composition/path response fell below the semantic sensitivity floor");
                 write_row(report, "composition_path", dimension, seed, "connected_vs_broken",
                           path_projection.token_count, path_projection.collision_count,
                           path_distance, output_delta, baseline_ns, 0.0, 0.0,
