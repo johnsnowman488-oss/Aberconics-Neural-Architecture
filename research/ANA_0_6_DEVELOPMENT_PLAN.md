@@ -457,14 +457,14 @@ The three work packages are being implemented as one connected C++ protocol laye
 - WP-12: independent structured answer/status and alternative-witness scoring, per-example records, explicit denominators, reconstructable aggregate exact match/answer coverage/witness recall/false-witness rate/status accuracy/missing-output counts.
 - WP-13: canonical version-1 JSON run-artifact envelope, source/config/dataset/condition/evaluator replay identity, SHA-256 integrity digest, bounded strict import, corruption/truncation checks and separate-process envelope import.
 
-**Final implementation disposition — code complete, CI acceptance pending**
+**Final implementation disposition — accepted after dedicated and regression CI**
 - WP-11: frozen registry membership and exact declaration matching are enforced; complete matched sets must contain exactly the registered conditions.
 - WP-12: family-specific F1 path, F2/F4 half-open temporal, F3/F4 revision, ambiguity/conflict, timeout/missing-output, paired per-world uncertainty and component-execution metrics are implemented with reconstructable denominators and exact rates.
 - WP-13: typed JSON codecs and artifact payloads now cover DatasetManifest, TaskInstance, EvidencePacket and GroundTruth. Portable run artifacts use schema v2 with SHA-256 and v1-to-v2 migration. Runtime checkpoints use schema v1, accept the prior unversioned layout as legacy schema 0, deserialize the complete runtime snapshot/trace and call the orchestrator restore API.
 - Cross-toolchain bitwise floating-point equivalence remains an explicit compatibility limitation, not an unimplemented importer.
 - Focused regression tests were added for registry forgery/rejection, evaluator metrics and paired-set mismatch, typed data round trips, artifact migration, checkpoint import/migration and actual runtime restore from an imported run artifact.
 
-**Validation:** the historical CI results below validate only the first protocol increment on 6285fc385abd40d8492b224c816059ea2a40cebf. No CI has yet been run on the final implementation branch/head. Do not mark WP-11/12/13 accepted until dedicated CI-13/14/15 and the applicable full regression, sanitizer, install/package and licence campaigns pass on one frozen commit.
+**Validation passed:** final code head f8813ac50a1b20afa220fdc39b862439170ccb8e; dedicated CI-13/14/15 run 47199896112 SUCCESS (artifact 15770404978); full CI-01–CI-09 run 47199892859 SUCCESS (10 jobs, including ASan/UBSan and package/install/licence); CI-10 run 47199892954 SUCCESS; WP-10-A/B/C/D campaigns 47199892858, 47199892912, 47199892971 and 47199893083 SUCCESS; ANA-0.4 numerical validation run 47199893055 SUCCESS (12 jobs). The protocol artifact SHA-256 is 06a4805ac1efa7890c681efbbc9777fe247fb1643a5965dd722979479c3a325e. WP-11/12/13 are accepted at this scope. WP-14, WP-15 and the overall ANA-0.6 exit gate remain open.
 
 **Validation:** dedicated CI-13/14/15 workflow is added at `.github/workflows/ana-06-wp11-13-protocol.yml`. Validation on commit `6285fc385abd40d8492b224c816059ea2a40cebf`: dedicated CI-13/14/15 run `47189892277` passed; retained artifact `15766887235`, SHA-256 `6525d74de155d0492fa5f10ee104f659a5b1a0f94aa3a3b1d3ab2db07984894f`. Full ANA-0.5 CI-01–CI-09 run `47189892525` passed all ten jobs, including full build/CTest, integrated runtime, ASan/UBSan, package/install and licence audit. ANA-0.4 numerical validation run `47189892596` passed all twelve jobs. WP-10-A/B/C/D runs `47189892492`, `47189892408`, `47189892375`, `47189892412` also passed on the same commit. No capability campaign or ANA-E1 is authorised by these infrastructure tests.
 
@@ -472,6 +472,6 @@ The three work packages are being implemented as one connected C++ protocol laye
 ## Final WP-11/WP-12/WP-13 implementation checkpoint — 2026-12-03
 
 - Continuation branch: ana-0.6/wp-11-12-13-final-contracts.
-- Implementation code-freeze candidate: 4d95d295a3d9a816014a13ce90e97b1c6aedb783. Documentation synchronization follows this code checkpoint.
+- Validated implementation head: f8813ac50a1b20afa220fdc39b862439170ccb8e. The PR merge-test commit was ea95589fc0abe3cc070383742ceff880e75baced.
 - All three work packages have implementation and focused-test changes, including typed payload schema versions and retained portable task artifacts. No CI was triggered during implementation.
 - Next gate: freeze the branch head, run CI-13/14/15 plus full C++17 build/CTest, ASan/UBSan, package/install/licence and applicable WP-09/WP-10 regression campaigns. CI acceptance and WP-14/WP-15 remain open.

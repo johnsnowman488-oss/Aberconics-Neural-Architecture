@@ -1,6 +1,6 @@
 # ANA-0.6 Integrated Protocol Layer — WP-11/WP-12/WP-13
 
-**Status:** WP-11/WP-12/WP-13 final implementation increment complete on `e41511c67943575255c84d5b002e9e043f691f60`; CI validation of this increment is pending.
+**Status:** WP-11/WP-12/WP-13 implementation and CI acceptance passed on code head `f8813ac50a1b20afa220fdc39b862439170ccb8e` (PR merge-test commit `ea95589fc0abe3cc070383742ceff880e75baced`). WP-14/WP-15 remain open.
 **Scope:** named no-learning conditions, matched-input enforcement, independent answer/witness evaluator, and portable run-artifact envelope.
 **Architecture boundary:** flat SOE, semantic-aware fixed neural pathway, learning disabled, C++17/CPU-first.
 
@@ -82,9 +82,9 @@ This protocol layer validates fair comparison and evidence custody. It does not 
 ## Final WP-11/WP-12/WP-13 implementation checkpoint — 2026-12-03
 
 - Continuation branch: `ana-0.6/wp-11-12-13-final-contracts`.
-- Implementation code-freeze candidate: `4d95d295a3d9a816014a13ce90e97b1c6aedb783`.
+- Validated implementation head: `f8813ac50a1b20afa220fdc39b862439170ccb8e`.
 - WP-11 registry membership and exact declaration matching are enforced by the matched-set contract.
 - WP-12 family-specific evidence metrics, status classification, timeout/missing-output handling, paired per-world uncertainty and component diagnostics are implemented.
 - WP-13 typed portable dataset/task/evidence/ground-truth codecs, v2 artifact payloads, v1 artifact migration, checkpoint schema import and actual runtime restore are implemented with focused tests. Typed task artifacts are retained as a separate CI artifact for inspection.
-- **No CI campaign has been run on this final implementation head.** The earlier CI-13/14/15 and regression results cited above validate only the first protocol increment on commit `6285fc385abd40d8492b224c816059ea2a40cebf`; they do not validate this final increment.
-- WP-11/12/13 are implementation-complete but not CI-accepted. Freeze this head, then run the dedicated protocol tests and the full build/CTest, sanitizer, install/package/licence and applicable WP-09/WP-10 regression campaigns before marking acceptance.
+- **Final validation passed on the implementation head above.** Dedicated WP-11/12/13 protocol run `47199896112` SUCCESS; retained artifact `15770404978`, SHA-256 `06a4805ac1efa7890c681efbbc9777fe247fb1643a5965dd722979479c3a325e`. Full ANA-0.5 CI-01–CI-09 run `47199892859` SUCCESS across all ten jobs, including complete C++17 build/CTest, ASan/UBSan, install/package and licence checks; install artifact `15772540559`. WP-09 CI-10 run `47199892954` SUCCESS; runner artifact `15771990844`. WP-10 shared-world, task/evidence, F1–F3 and F4 campaigns `47199892858`, `47199892912`, `47199892971`, `47199893083` all SUCCESS. ANA-0.4 numerical validation `47199893055` SUCCESS across all twelve jobs.
+- WP-11/WP-12/WP-13 are accepted at this bounded implementation scope. ANA-0.6 as a whole remains open for WP-14 resource/scaling and WP-15 CI-10–CI-16 integration/final exit review. These infrastructure results do not establish task capability, learning benefit, prediction, generalisation or efficiency superiority.
