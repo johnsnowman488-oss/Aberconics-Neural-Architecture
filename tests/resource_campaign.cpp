@@ -171,6 +171,7 @@ int main(int argc,char**argv) {
             a=Clock::now();
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) {
                 ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);
+                if(revision_depth>0) (void)store.Trace("resource-revision-"+std::to_string(revision_depth-1));
                 if(path_depth>1) (void)store.Compose("path-fact-0","path-fact-1");
             }
             b=Clock::now(); if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) relational.push_back(elapsed(a,b));
@@ -188,6 +189,17 @@ int main(int argc,char**argv) {
             if(condition.components&ana::protocol::bit(ana::protocol::Component::Neural))(void)processor.process(input);
             (void)evaluator.evaluate(prediction,task.instance,task.ground_truth);
             b=Clock::now();cycle.push_back(elapsed(a,b));
+        }
+        Ns concurrent_query_ns=0;
+        if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) {
+            const auto concurrent_start=Clock::now();
+            std::vector<std::thread> workers;
+            for(std::size_t w=0;w<query_workers;++w) workers.emplace_back([&store,repeats] {
+                ana::relational::RetrievalQuery q;q.predicate="resource_predicate";
+                for(std::size_t i=0;i<repeats;++i) (void)store.Retrieve(q);
+            });
+            for(auto& worker:workers) worker.join();
+            concurrent_query_ns=elapsed(concurrent_start,Clock::now());
         }
         auto p50=[](const std::vector<Ns>&v){return percentile(v,0.50);};
         auto p95=[](const std::vector<Ns>&v){return percentile(v,0.95);};
