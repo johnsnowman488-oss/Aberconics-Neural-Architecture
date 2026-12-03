@@ -1,6 +1,6 @@
 # ANA-0.5.x Semantic Relational Encoding
 
-**Status:** CI-01–CI-10 PASS at `4cca58665f883b5c77749accf1bcc8213208a733`; PR review/merge pending  
+**Status:** semantic-aware projection iteration implemented; CI pending; PR #9 remains open/draft  
 **Branch:** `ana-0.5.x/semantic-relational-encoding`  
 **Baseline:** `70723a5332eae4efc3470365c16982237c5469cf`  
 **Scope:** flat SOE, learning-disabled ANA, C++17; no hierarchy or learning.
@@ -92,3 +92,52 @@ M0–M2 operator-valued routing/composition, metric-aware transforms, adaptive r
 PR workflow run #74 (`47131410462`) passed all ten campaigns at `4cca58665f883b5c77749accf1bcc8213208a733`: full C++17 build/CTest, SOE, relational, neural, checkpoint/replay, integrated runtime, seven-condition ablation, resources, ASan/UBSan plus package/install/licence checks, and the dedicated semantic A/B test. The semantic A/B artifact (ID `15737560025`) was inspected: both variants retrieved two facts, B encoded two records with no overflow, and the frozen MLP output was 2 in both variants. The separate equal-count/different-graph assertion confirms the typed sidecar distinguishes relation content. This is expected because the reference MLP is still count-only.
 
 Implementation acceptance is established for this bounded representation/interface correction. PR review and merge remain pending. ANA-0.6 remains gated until the correction is merged and the roadmap/register/claim ledgers are reconciled.
+
+
+---
+
+## Semantic-aware neural projection iteration — PR #9 follow-on
+
+This iteration closes the previous interface gap: semantic records now have a deterministic path into the neural processor's hidden computation.
+
+### Projection
+
+`SemanticFeatureProjector` creates a fixed 128-dimensional vector by default:
+
+- First 118 coordinates: signed feature hashing of role-tagged categorical tokens for fact identity, subject, predicate, object, directed subject-predicate-object tuple, evidence, supersession, activation, optional-field availability, retrieval status, inverse rules, composition rules, functional predicates and conflicts.
+- Last ten coordinates: bounded summaries of event time, observation time, valid-until time, activation, validity availability, supersession availability, context availability, overflow fraction, conflict fraction and retrieved-count saturation.
+- Exact event/observation/valid-until values are also represented as canonical categorical tokens. This avoids losing all distinctions when timestamps are much larger than the bounded-summary scale.
+- Token ordering and record aggregation are canonicalised. Hash bucket reuse between distinct tokens is reported as `collision_count`.
+- The feature hash is deterministic signed hashing, not an entity-ID-to-continuous-number conversion, learned embedding, or learned operator.
+
+The projection is bounded by its configured dimension. Hash collisions are possible and are exposed diagnostically; the typed relation batch remains authoritative and is not discarded.
+
+### Neural path
+
+`SemanticAwareResidualMlp` concatenates the unchanged numeric input with the semantic projection before its fixed residual-MLP computation. It has explicit semantic hidden-layer and residual weights. Parameter versioning marks the semantic-aware fixed-projection variant. The existing `ResidualMlp` remains unchanged and ignores the sidecar/projection, preserving the legacy control.
+
+The orchestrator requests the semantic projection only when the selected processor declares a nonzero semantic input dimension. Projection values, token count and collision count are included in the cycle trace and canonical checkpoint. The semantic-aware runtime has a deterministic replay test.
+
+### Controlled conditions
+
+| Condition | Neural input | Processor | Purpose |
+|---|---|---|---|
+| A | Numeric count summary | Legacy frozen MLP | Original baseline |
+| B | Same numeric values + typed sidecar | Same legacy frozen MLP | Confirms sidecar alone does not affect old processor |
+| C | Same numeric values + typed sidecar + 128D projection | Fixed semantic-aware MLP | Tests whether relation content can influence neural representation |
+
+The test uses two equal-count relation graphs with changed direction/subject/predicate content. A and B should remain equal across those graphs. C should produce different representations under the same fixed semantic-aware parameters. The CSV artifact reports projection token count, collision count, projection distance and outputs for both graphs.
+
+### Interpretation boundary
+
+A changed C output demonstrates semantic sensitivity of the engineered projection-plus-MLP path. It does **not** demonstrate that the model has learned relation meaning, that the output is correct, that multi-hop reasoning works, or that task accuracy/retention/generalisation improves. The weights are fixed and deterministic; no optimiser, training data or online learning is introduced. The test is a synthetic information-flow probe, not an ANA-E1 task evaluation.
+
+### New acceptance checks
+
+- Same-count/different-content graphs produce different semantic projections.
+- The semantic-aware MLP output responds to those projection differences.
+- Record reordering leaves the projection unchanged.
+- Exact temporal differences remain visible even at large timestamp magnitudes.
+- Missing projection or wrong dimensions are rejected.
+- The orchestrator includes projection diagnostics and replay reproduces the same checkpoint.
+- Full C++17 build, CTest, sanitizers, install/package and the expanded CI-10 campaign pass before this iteration is accepted.
