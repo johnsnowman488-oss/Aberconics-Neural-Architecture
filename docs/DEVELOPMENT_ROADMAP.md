@@ -1,7 +1,7 @@
 # ANA Development Roadmap
 
 **Snapshot:** 2026-12-03  
-**Current stage:** ANA-0.6 WP-09–WP-13 accepted; coordinated WP-14/WP-15 implementation branch active, CI/evidence review pending  
+**Current stage:** ANA-0.6 WP-09–WP-15 accepted within the bounded engineering scope; final CI and resource artifact audit complete on validation head `cf6a83fbeac35a4094efe77445f84b1cf422873b`  
 **Mainline baseline:** `670da3054e1fd82b5ab041a7953293a48b3aeb56` (PR #10 merged)
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
@@ -15,7 +15,7 @@ Stage progression is evidence-gated. A valid negative or inconclusive result can
 | ANA-0.3 | Architecture responsibilities, alternatives and interfaces | Specification complete; amended by implemented ANA-0.5 scope |
 | ANA-0.4 | Mathematical/numerical audit and bounded stability/fitting investigations | Bounded engineering disposition complete; open mathematical questions remain in the numerical ledgers |
 | ANA-0.5 | C++ integrated learning-disabled runtime | Complete within bounded scope; merged to main |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09, bounded WP-10-A/B/C/D and WP-11/WP-12/WP-13 accepted; WP-14/WP-15 implementation on branch ana-0.6/wp-14-15-resource-ci-exit; CI and final evidence review pending** |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09–WP-15 accepted within bounded scope; full resource evidence and final applicable CI audited at `cf6a83fbeac35a4094efe77445f84b1cf422873b`** |
 | ANA-0.7 | Developmental experience and selective learning | Planned; entry gated on ANA-0.6 exit and a separately approved learning/retention protocol |
 | ANA-0.8 | External data, transfer and generalisation | Planned; entry gated on ANA-0.7 evidence and per-dataset adoption review |
 | ANA-E1 | First confirmatory capability experiment | Not authorised; requires separate frozen protocol and explicit approval |
@@ -230,4 +230,16 @@ The initial integrated protocol increment has been extended to close the remaini
 
 PR #10 is merged at main commit 670da3054e1fd82b5ab041a7953293a48b3aeb56. The coordinated continuation branch ana-0.6/wp-14-15-resource-ci-exit adds a C++ resource campaign, a versioned resource protocol, distinct CI-12 ground-truth validation, and a CI-16 family/condition resource matrix. Existing CI-10/11 and integrated CI-13/14/15 workflows are reused.
 
-**Current status: implementation authored; validation pending.** The resource protocol distinguishes process high-water RSS from persistent-state estimates and includes revision-chain and concurrent-query workloads. CI-16 full dispatch now runs orthogonal one-factor sweeps and a composite reference profile. The full manual campaign and artifact review remain pending before WP-14 acceptance. Do not mark WP-14/15 or ANA-0.6 complete until all applicable workflows pass on one commit, artifacts are inspected, the remaining WP-14 scope is resolved, and all ledgers are synchronized.
+**Final status: WP-14/WP-15 accepted within the declared measurement scope.** Full CI-16 run `47214857529` passed all four independent family jobs on `cf6a83fbeac35a4094efe77445f84b1cf422873b`. Its four retained artifacts contain 924 inspected 32-column CSV records (463 measured; 461 registry/component non-applicability rows), 231 records per family. The records cover eleven one-factor axes at small/full levels, nine step-count × timestep combinations, and the composite reference profile. Path-depth timing now checks and composes every adjacent path pair. CI-01/09 run `47214870087`, CI-12 run `47214869625`, and integrated CI-13/14/15 run `47214869632` also passed on the same head. Earlier CI-10/11 WP-09/WP-10 work remains accepted and unchanged; the final full build/CTest and CI-12 independently revalidated the integrated tests and generators. See the final evidence record in the research register and branch evidence ledger.
+
+
+## ANA-0.6 final acceptance — 2026-12-03
+
+**Validation head:** `cf6a83fbeac35a4094efe77445f84b1cf422873b` on `ana-0.6/wp-14-15-resource-ci-exit` (PR #11 open; not merged).
+
+- WP-14 full CI-16 run `47214857529`: F1 relational, F2 temporal, F3 revision and F4 combined jobs all SUCCESS. Artifacts: F1 `15777288945`, F2 `15777792802`, F3 `15777362755`, F4 `15778062647`.
+- Artifact audit: 231 CSV records per family, 924 total; 463 measured and 461 explicit not-applicable rows. All 32-column records parsed, with no missing cells or malformed rows. Thirteen axes were present: eleven one-factor axes at small/full levels, a two-level composite profile, and a nine-cell temporal step-count × timestep grid.
+- The path-depth workload now performs and checks all adjacent relation compositions along the generated path. The temporal grid independently crosses 12/50/100 steps with timesteps 0.001/0.005/0.01, covering horizons from 0.012 s to 1.0 s.
+- Final applicable validation on the same head: CI-01/09 run `47214870087` SUCCESS; CI-12 run `47214869625` SUCCESS; integrated CI-13/14/15 run `47214869632` SUCCESS; CI-16 run `47214857529` SUCCESS. Previously accepted CI-10/11 WP-09/WP-10 campaigns remain part of the accepted baseline; final C++ build/CTest and CI-12 revalidate the integrated tests.
+- Resource figures are diagnostic measurements, not architecture superiority claims. Process high-water RSS is not per-subsystem allocation; persistent-state bytes are estimates. External architecture baselines, energy and multiprocess throughput are outside this gate.
+- ANA-0.6 is complete within its frozen C++17, CPU-first, flat-SOE, semantic-aware fixed-neural, learning-disabled scope. ANA-E1 and ANA-0.7 remain separately gated; hierarchy, adaptive learning, pruning/growth and ANA-0.8 external datasets are not authorised by this acceptance.

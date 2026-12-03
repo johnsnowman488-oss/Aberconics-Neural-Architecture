@@ -15,14 +15,14 @@ The SOE channels are multiple exponential timescales within one flat memory bank
 
 ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf). These results establish bounded engineering contracts, not task accuracy, learning, prediction, generalisation or architecture superiority.
 
-**ANA-0.6 WP-09, bounded WP-10-A/B/C/D and WP-11/WP-12/WP-13 are accepted within their recorded scopes.** The final WP-11/12/13 protocol campaign and full applicable regression campaigns passed on continuation branch ana-0.6/wp-11-12-13-final-contracts. The remaining protocol implementation now enforces the frozen condition registry, task-family evaluator metrics, typed portable dataset/task/evidence/ground-truth artifacts, schema migration and actual runtime checkpoint restoration. The coordinated WP-14/WP-15 implementation is on branch ana-0.6/wp-14-15-resource-ci-exit; CI and artifact review are pending. See the [resource campaign protocol](research/ANA_0_6_RESOURCE_CAMPAIGN_PROTOCOL.md). The flat SOE baseline remains fixed throughout this stage.
+**ANA-0.6 WP-09–WP-15 is complete within its bounded engineering and experimental-infrastructure scope**, validated at head `cf6a83fbeac35a4094efe77445f84b1cf422873b` on PR #11 (the PR remains open for review/merge). The final campaign passed CI-16 across F1–F4 and seven registered conditions, with 924 inspected per-cell CSV records covering eleven one-factor axes, a 3×3 temporal horizon grid and a composite reference profile. CI-01/09, CI-12 and integrated CI-13/14/15 also passed on this validation head. Earlier accepted CI-10/11 work remains unchanged and is covered by the final full C++ build/CTest and generator/oracle checks. See the [resource campaign protocol](research/ANA_0_6_RESOURCE_CAMPAIGN_PROTOCOL.md) and [branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md). The flat SOE baseline remains fixed throughout this stage.
 
 ## Current priorities
 
-1. Validate the WP-14 per-family/per-condition resource campaign and run and inspect the full manual CI-16 orthogonal per-factor sweep campaign.
-2. Complete WP-15 CI-10–CI-16 integration, inspect retained artifacts and synchronize the ANA-0.6 exit gate.
-3. Preserve the strongest learning-disabled SOE/HLG result for every task before attributing value to neural learning.
-4. Keep ANA-0.7 developmental learning and ANA-0.8 external datasets separately gated; neither is authorised by 0.6 completion.
+1. Preserve the ANA-0.6 implementation and complete resource evidence as the frozen learning-disabled baseline.
+2. Keep capability, prediction, learning, generalisation and efficiency claims separate from the engineering/measurement results.
+3. Prepare any ANA-0.7 selective-learning proposal under a separate protocol and explicit entry decision.
+4. Keep ANA-E1, hierarchy, adaptive depth, pruning/growth and ANA-0.8 external datasets separately gated.
 
 ## Research principles
 
@@ -60,7 +60,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 |---|---|---|
 | ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
 | ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
-| ANA-0.6 | **WP-09–WP-13 accepted; WP-14/WP-15 validation pending** | Coordinated resource/CI increment authored; no E1 authorisation |
+| ANA-0.6 | **Complete within bounded WP-09–WP-15 scope** | CI-01/09/12/13/14/15/16 passed; inspected resource artifacts retained; no E1 authorisation |
 | ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
 | Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 

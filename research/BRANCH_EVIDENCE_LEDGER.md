@@ -1,6 +1,6 @@
 # ANA Upstream Branch Evidence Ledger
 
-**Snapshot date:** 2026-11-30  
+**Snapshot date:** 2026-12-03  
 **Purpose:** Preserve branch-level evidence and integration lineage. This is an inventory, not an endorsement of every branch or claim.
 
 ## Governance rule
@@ -213,3 +213,35 @@ ANA-0.6 is now in planning/design review only. Its proposed work and task design
 - CI-11 run `47159557742`: SUCCESS; independent C++17 world model build and contract tests passed.
 - Full regression run `47160156415`: SUCCESS across CI-01–CI-09. CI-01 full build/CTest passed. CI-09 ASan/UBSan included `ANA_World_Model_Contracts`; package/install verification includes `ana_world.hpp` and `libana_world.a`. Install artifact `15753321180`, SHA-256 `b96d328f941de9d92d6d0e0c3dda89ad5d3334e664f6aa15bc9c7294661bc802`.
 - CI-10 run `47160155846`: SUCCESS. WP-09 remains closed/accepted. WP-10-A is complete; WP-10-B task/evidence/ground-truth and dataset split contracts are next. No task generators, task capability results or ANA-E1 authorisation are claimed.
+
+
+## ANA-0.6 final WP-14/WP-15 evidence — 2026-12-03
+
+**Repository:** `johnsnowman488-oss/Aberconics-Neural-Architecture`  
+**Branch:** `ana-0.6/wp-14-15-resource-ci-exit`  
+**Validation head:** `cf6a83fbeac35a4094efe77445f84b1cf422873b`  
+**PR:** #11 (open; not merged)
+
+### Final CI results
+
+- CI-16 full resource/scaling campaign: run `47214857529`, SUCCESS across F1 relational, F2 temporal, F3 revision and F4 combined.
+- CI-01 full C++17 build/CTest and CI-09 sanitizer, package/install and licence audit: run `47214870087`, SUCCESS.
+- CI-12 independent F1–F4 ground-truth/oracle/witness validation: run `47214869625`, SUCCESS.
+- Integrated CI-13/14/15 registry, evaluator, metrics, portable-artifact and runtime replay validation: run `47214869632`, SUCCESS.
+- CI-10/11 WP-09/WP-10 acceptance remains carried forward from the previously accepted, unchanged implementation; final full C++17 build/CTest and CI-12 generator/oracle validation passed on this validation head.
+
+### CI-16 artifacts and audit
+
+| Family | Artifact ID | ZIP bytes | SHA-256 | CSV records |
+|---|---:|---:|---|---:|
+| F1 relational | 15777288945 | 135057 | `bdf3eaebf2bd454fac9f80af65e88788363070ebebd856184a3f7627b1ff7eef` | 231 |
+| F2 temporal | 15777792802 | 133834 | `d1375b852d045aa5d5cf0151ad226d733793fa60092a87e23e5f51f6dda8532f` | 231 |
+| F3 revision | 15777362755 | 134005 | `ebe892509b204a00684c64c89fe95300bb2e57b63f87c058ccd9ac6bf23bcf40` | 231 |
+| F4 combined | 15778062647 | 133673 | `77e2ef30fb8b2d5c0ff69407cbb8e75dbdcc93495b5854751370f439456021d7` | 231 |
+| **Total** |  | **536569** |  | **924** |
+
+The audit found 463 measured records and 461 explicit not-applicable records. Every family artifact contains all 13 axes: eleven one-factor axes at small/full levels, a two-level composite profile and nine independent temporal-grid levels. Each record has exactly 32 fields, with no missing or malformed cells. Full path-depth cells use depth-six chains and validate five adjacent composition pairs. Temporal horizons are 0.012, 0.05, 0.06, 0.1, 0.12, 0.25, 0.5 and 1.0 seconds (0.5 seconds occurs at two distinct step/timestep combinations).
+
+Environment recorded in artifacts: Ubuntu x86_64, kernel 7.0.0-1020-azure, CMake 4.5.1 and GCC 15.2.0. Process peak RSS is a process-lifetime high-water mark; persistent-state bytes are estimates. The campaign does not include external architecture baselines, energy or multi-process throughput and does not demonstrate architectural efficiency superiority.
+
+**Disposition:** ANA-0.6 is complete within the bounded C++17, CPU-first, flat-SOE, semantic-aware fixed-neural and learning-disabled scope. ANA-E1 and ANA-0.7 remain separately gated; no hierarchy, adaptive learning, pruning/growth or external-dataset authorisation follows from this engineering acceptance.
