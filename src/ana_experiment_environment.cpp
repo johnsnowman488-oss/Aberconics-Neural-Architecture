@@ -15,6 +15,12 @@
 #ifndef ANA_COMPILER_VERSION
 #define ANA_COMPILER_VERSION "unknown"
 #endif
+#ifndef ANA_CMAKE_VERSION
+#define ANA_CMAKE_VERSION "unknown"
+#endif
+#ifndef ANA_PLATFORM
+#define ANA_PLATFORM "unknown"
+#endif
 
 namespace ana::experiment {
 RunContext RunContext::capture(std::uint64_t run_seed, std::string config_hash,
@@ -23,7 +29,9 @@ RunContext RunContext::capture(std::uint64_t run_seed, std::string config_hash,
     context.source_revision = ANA_SOURCE_REVISION;
     context.compiler_id = ANA_COMPILER_ID;
     context.compiler_version = ANA_COMPILER_VERSION;
+    context.cmake_version = ANA_CMAKE_VERSION;
     context.build_type = ANA_BUILD_TYPE;
+    context.platform = ANA_PLATFORM;
 #if defined(_WIN32)
     context.platform = "windows";
 #elif defined(__APPLE__)
