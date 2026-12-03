@@ -83,6 +83,18 @@ int main(int argc,char**argv) {
             append_csv(path,family+","+condition_id+","+axis+","+scale+",not_applicable,"+app.substr(15)+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
             return 0;
         }
+        const bool temporal_axis=axis=="soe_dimension"||axis=="soe_channels"||axis=="sequence_horizon"||axis=="temporal_step";
+        const bool relational_axis=axis=="relation_volume"||axis=="path_depth"||axis=="branching"||axis=="distractor_volume"||axis=="revision_depth"||axis=="concurrent_queries"||axis=="retrieval_frequency";
+        std::string component_na_reason;
+        if(temporal_axis&&!(condition.components&ana::protocol::bit(ana::protocol::Component::Temporal)))
+            component_na_reason="condition_has_no_temporal_component";
+        if(relational_axis&&!(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)))
+            component_na_reason="condition_has_no_relational_component";
+        if(!component_na_reason.empty()) {
+            append_csv(path,"family,condition,axis,scale,status,reason,repeat_count,examples,soe_dimension,soe_channels,sequence_steps,relation_facts,path_depth,branching,revision_depth,retrieval_every_n,temporal_horizon_seconds,concurrent_query_workers,concurrent_query_total_ns,generation_p50_ns,setup_p50_ns,soe_update_p50_ns,relational_query_p50_ns,neural_inference_p50_ns,evaluation_p50_ns,serialization_p50_ns,full_cycle_p50_ns,full_cycle_p95_ns,throughput_examples_s,peak_rss_process_bytes,persistent_state_bytes,artifact_bytes");
+            append_csv(path,family+","+condition_id+","+axis+","+scale+",not_applicable,"+component_na_reason+",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
+            return 0;
+        }
         const bool high=scale=="full";
         std::size_t repeats=12, fact_count=100, dimension=8, channels=2;
         std::size_t path_depth=2, branching=2, revision_depth=1, query_workers=1, retrieval_every=1;
@@ -191,20 +203,20 @@ int main(int argc,char**argv) {
             auto a=Clock::now(); if(memory) memory->advance(forcing); auto b=Clock::now();
             if(memory) soe.push_back(elapsed(a,b));
             a=Clock::now();
-            if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) {
+            if(uses_relational) {
                 ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);
                 if(revision_depth>0) (void)store.Trace("resource-revision-"+std::to_string(revision_depth-1));
                 if(path_depth>1) (void)store.Compose("path-fact-0","path-fact-1");
             }
-            b=Clock::now(); if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)) relational.push_back(elapsed(a,b));
+            b=Clock::now(); if(uses_relational) relational.push_back(elapsed(a,b));
             a=Clock::now(); if(processor) (void)processor->process(input); b=Clock::now();
-            if(condition.components&ana::protocol::bit(ana::protocol::Component::Neural)) neural.push_back(elapsed(a,b));
+            if(uses_neural) neural.push_back(elapsed(a,b));
             a=Clock::now(); evaluated=evaluator.evaluate(prediction,task.instance,task.ground_truth); b=Clock::now(); evaluation.push_back(elapsed(a,b));
             a=Clock::now(); const auto serialized=ana::portable::export_task_instance(task.instance)+ana::portable::export_ground_truth(task.ground_truth); b=Clock::now();
             serialization.push_back(elapsed(a,b)); artifact_bytes=serialized.size();
             a=Clock::now();
             if(memory) memory->advance(forcing);
-            if(condition.components&ana::protocol::bit(ana::protocol::Component::Relational)){
+            if(uses_relational){
                 if(i%retrieval_every==0){ana::relational::RetrievalQuery q;q.predicate="resource_predicate";(void)store.Retrieve(q);}
                 if(path_depth>1) (void)store.Compose("path-fact-0","path-fact-1");
             }
