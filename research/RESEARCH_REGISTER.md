@@ -402,3 +402,10 @@ This entry supersedes the immediately preceding ANA-0.6 planning-only status and
 ## WP-10-C implementation checkpoint — 2026-12-03
 
 Implementation commit `ae983cf032b383df2680747fde558da29e5cc1e3` adds the C++17 F1 relational, F2 temporal and F3 revision generators and independent reference routines. F3 covers replace, correct, retract and reinstate scenarios; retraction is a closed-world no-match task. Tests include deterministic 256-seed sweeps per family, exhaustive 64-world F1 graph subsets, 24 F2 interval-boundary combinations, revision chains of depths 1–4, witness checks and world-level split isolation. Dedicated CI-11 generator run `47183523688` is pending; this is an implementation checkpoint, not acceptance. F4 remains gated.
+
+
+## WP-10-C bounded generator/oracle acceptance — 2026-12-03
+
+Implementation/test commit `4bc33ce41bf4734e78c8ca67ad1ba3019b587627` passed dedicated F1–F3 generator CI-11 run `47183963231` and full CI-01–CI-09 regression run `47183963119`. WP-09 CI-10 `47183963164`, WP-10-A world-model CI-11 `47183963168` and WP-10-B task-contract CI-11 `47183963644` also passed on the same commit. The bounded test suite covers 256 deterministic seeds per family, all four F3 revision operations, exhaustive 64-world F1 graphs, 24 F2 interval-boundary cases, F3 revision chains of depths 1–4, semantic witness correctness and three-way world-level split isolation. Install manifest artifact `15763607585` is retained.
+
+WP-10-C is accepted for this bounded generator/oracle contract scope. Broader task-family coverage remains open: F1 distractors/multiple paths/ambiguity/no-result; F2 event ordering, out-of-order observation, overlaps and gaps; F3 multi-source unresolved conflict, late arrivals and richer historical tracing. F4 remains gated on that coverage and its fixtures. No task capability, generalisation or scientific-superiority claim follows from these infrastructure tests.

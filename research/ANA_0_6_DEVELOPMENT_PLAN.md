@@ -386,8 +386,8 @@ ANA-0.7 (Developmental Experience and Selective Learning) and ANA-0.8 (External 
 
 ## WP-10-C implementation checkpoint — 2026-12-03
 
-**Implementation commit:** `ae983cf032b383df2680747fde558da29e5cc1e3` on PR #8.  
-**Validation:** dedicated CI-11 generator campaign run `47183523688` is pending at this checkpoint; do not mark WP-10-C accepted until the run and any required regression checks complete.
+**Implementation/test commit:** `4bc33ce41bf4734e78c8ca67ad1ba3019b587627` on PR #8.  
+**Validation:** dedicated WP-10-C generator CI-11 run `47183963231` SUCCESS; full CI-01–CI-09 regression run `47183963119` SUCCESS; WP-09 CI-10 run `47183963164` SUCCESS; WP-10-A world-model CI-11 run `47183963168` SUCCESS; WP-10-B task-contract CI-11 run `47183963644` SUCCESS. All runs validate the same commit. Full regression includes complete C++17 build/CTest, integrated learning-disabled runtime, ASan/UBSan, install/package and licence checks. Install manifest artifact `15763607585` is retained.
 
 The first C++17 generator increment now provides:
 - F1 two-hop typed relational path generation, opaque seed-derived record IDs and a two-edge acceptable witness.
@@ -397,6 +397,15 @@ The first C++17 generator increment now provides:
 - Independent reference routines over canonical world records; they do not call the ANA relational Store or orchestrator.
 - Generator task construction that validates TaskInstance and evaluator-only GroundTruth against the source world before returning the bundle.
 
-The generator tests include 256 deterministic seeds per family; all four F3 revision scenarios; exhaustive F1 small-world edge subsets (64 worlds); F2 interval/start/end query combinations (24 cases); F3 revision chains of depths 1–4; witness checks; and a three-way world-level development/validation/held-out manifest check including deliberate overlap rejection. The F1/F2/F3 oracle routines remain deliberately small and task-specific; they are validation references, not production ANA solvers.
+The generator tests include 256 deterministic seeds per family; all four F3 revision scenarios; exhaustive F1 small-world edge subsets (64 worlds); F2 interval/start/end query combinations (24 cases); F3 revision chains of depths 1–4; semantic checks that witnesses identify the actual supporting edges/facts/revision records; and a three-way world-level development/validation/held-out manifest check including deliberate overlap rejection. The F1/F2/F3 oracle routines remain deliberately small and task-specific; they are validation references, not production ANA solvers.
 
 This is a controlled synthetic-generator contract increment only. It does not establish task capability, architecture superiority, learning efficacy or ANA-E1 readiness. F4 remains gated until F1–F3 generator and oracle acceptance. The dedicated CI run is the current acceptance evidence; full PR regression remains separately required before closing the package.
+
+
+### WP-10-C bounded acceptance — 2026-12-03
+
+The F1–F3 generator/oracle implementation and its CI acceptance checks pass on commit `4bc33ce41bf4734e78c8ca67ad1ba3019b587627`. Dedicated generator CI-11 run `47183963231` and full CI-01–CI-09 run `47183963119` both succeeded. The existing WP-09, WP-10-A and WP-10-B campaigns also passed on that same commit (CI-10 `47183963164`; world-model CI-11 `47183963168`; task-contract CI-11 `47183963644`). The install manifest artifact from the full regression is `15763607585`.
+
+**Accepted scope:** deterministic positive F1 two-hop path, F2 point-in-time interval lookup, and F3 replace/correct/retract/reinstate histories; independent reference routines; exhaustive bounded small-world checks; witness correctness; task/ground-truth validation; and world-level partition isolation.
+
+**Remaining breadth work:** expand F1 to generated distractors, multiple paths, ambiguous and no-result cases; expand F2 to event ordering, out-of-order observations, overlapping intervals and gaps; expand F3 to multi-source unresolved conflicts, late-arriving evidence and richer historical-trace questions. These are additional family coverage, not failures of the bounded seed/oracle contracts accepted here. Do not begin F4 until the expanded family requirements and acceptance fixtures are reconciled. CI success is not evidence of ANA task capability.

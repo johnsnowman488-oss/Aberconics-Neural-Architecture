@@ -193,3 +193,10 @@ Initial partition allocation is 32 development / 16 validation / 16 held-out wor
 ## WP-10-C implementation checkpoint — 2026-12-03
 
 F1 relational, F2 temporal and F3 revision generator code is now present on PR #8 at commit `ae983cf032b383df2680747fde558da29e5cc1e3`. It includes an independent small-world oracle suite, deterministic seed sweeps, explicit witness validation and world-level split isolation. F3 covers replacement, correction, retraction and reinstatement. Dedicated generator CI-11 run `47183523688` is pending; WP-10-C remains IN VALIDATION, not accepted. F4 is not to begin until the F1–F3 acceptance gate passes.
+
+
+## WP-10-C bounded acceptance — 2026-12-03
+
+The deterministic F1 relational, F2 temporal and F3 revision generator/oracle increment is accepted on commit `4bc33ce41bf4734e78c8ca67ad1ba3019b587627`. Dedicated generator CI-11 `47183963231`, full CI-01–CI-09 regression `47183963119`, WP-09 CI-10 `47183963164`, WP-10-A world-model CI-11 `47183963168` and WP-10-B task-contract CI-11 `47183963644` all succeeded on that commit. This includes full C++17 build/CTest, sanitizer, package/install and licence checks. Install manifest artifact: `15763607585`.
+
+The accepted scope is deliberately bounded to deterministic positive relational paths, point-in-time validity, and explicit replace/correct/retract/reinstate revision histories, with independent small-world oracles, semantic witness checks and world-level split isolation. Broader ambiguity/distractor/event-ordering/conflict/late-arrival coverage remains an expansion task. F4 remains gated; these tests establish generator infrastructure correctness, not ANA capability.
