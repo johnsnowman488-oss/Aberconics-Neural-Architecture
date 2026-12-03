@@ -104,13 +104,24 @@ execute_process(COMMAND git rev-parse --verify HEAD
 if(NOT ANA_GIT_REVISION)
   set(ANA_GIT_REVISION "unknown")
 endif()
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE "unspecified")
+endif()
 
 # ANA-0.6 WP-09: embedded experiment runner and deterministic hand-fixture smoke.
-add_library(ana_experiment_runner\n  src/ana_experiment.cpp\n  src/ana_experiment_config.cpp\n  src/ana_experiment_environment.cpp)
+add_library(ana_experiment_runner
+  src/ana_experiment.cpp
+  src/ana_experiment_config.cpp
+  src/ana_experiment_environment.cpp)
 target_include_directories(ana_experiment_runner PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
-target_compile_options(ana_experiment_runner PRIVATE -Wall -Wextra -Wpedantic)\ntarget_compile_definitions(ana_experiment_runner PRIVATE\n  ANA_SOURCE_REVISION=\"\${ANA_GIT_REVISION}\"\n  ANA_BUILD_TYPE=\"\${CMAKE_BUILD_TYPE}\"\n  ANA_COMPILER_ID=\"\${CMAKE_CXX_COMPILER_ID}\"\n  ANA_COMPILER_VERSION=\"\${CMAKE_CXX_COMPILER_VERSION}\")
+target_compile_options(ana_experiment_runner PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_definitions(ana_experiment_runner PRIVATE
+  ANA_SOURCE_REVISION=\"\${ANA_GIT_REVISION}\"
+  ANA_BUILD_TYPE=\"\${CMAKE_BUILD_TYPE}\"
+  ANA_COMPILER_ID=\"\${CMAKE_CXX_COMPILER_ID}\"
+  ANA_COMPILER_VERSION=\"\${CMAKE_CXX_COMPILER_VERSION}\")
 
 add_executable(ana_experiment_runner_tests tests/experiment_runner_tests.cpp)
 target_link_libraries(ana_experiment_runner_tests PRIVATE ana_experiment_runner)
