@@ -184,7 +184,7 @@ add_library(ana_protocol src/ana_protocol.cpp)
 target_include_directories(ana_protocol PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
-target_link_libraries(ana_protocol PUBLIC ana_task)
+target_link_libraries(ana_protocol PUBLIC ana_task ana_portable)
 target_compile_options(ana_protocol PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(ana_protocol_layer_tests tests/protocol_layer_tests.cpp)
 target_link_libraries(ana_protocol_layer_tests PRIVATE ana_protocol ana_task_generators)
