@@ -83,7 +83,6 @@ int main(int argc,char**argv){
   std::ofstream corrupt(path,std::ios::binary|std::ios::trunc);corrupt<<artifact.canonical_json().substr(0,artifact.canonical_json().size()-12);corrupt.close();
   rejected=false;try{(void)PortableRunArtifact::read(path);}catch(const std::exception&){rejected=true;}
   require(rejected,"truncated artifact was accepted");
-  std::filesystem::remove_all(root);
   std::cout<<"ANA-0.6 WP-11/12/13 integrated protocol checks passed\n";
   return 0;
  }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}
