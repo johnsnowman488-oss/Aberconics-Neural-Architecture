@@ -68,8 +68,32 @@ private:
   expect('"');std::string o;
   while(p_<s_.size()){unsigned char c=s_[p_++];if(c=='"')return o;if(c<0x20)throw std::invalid_argument("control byte in artifact string");
    if(c!='\\'){o.push_back(static_cast<char>(c));continue;}if(p_>=s_.size())throw std::invalid_argument("truncated artifact escape");
-   char e=s_[p_++];switch(e){case '"':o.push_back('"');break;case '\\':o.push_back('\\');break;case '/':o.push_back('/');break;case 'b':o.push_back('\b');break;case 'f':o.push_back('\f');break;case 'n':o.push_back('\n');break;case 'r':o.push_back('\r');break;case 't':o.push_back('\t');break;default:throw std::invalid_argument("unsupported or invalid artifact escape");}
+   char e=s_[p_++];switch(e){case '"':o.push_back('"');break;case '\\':o.push_back('\\');break;case '/':o.push_back('/');break;case 'b':o.push_back('\b');break;case 'f':o.push_back('\f');break;case 'n':o.push_back('\n');break;case 'r':o.push_back('\r');break;case 't':o.push_back('\t');break;case 'u':append_utf8(o,escaped_unicode());break;default:throw std::invalid_argument("unsupported or invalid artifact escape");}
   }throw std::invalid_argument("unterminated artifact string");
+ }
+ unsigned hex4(){
+  if(p_+4>s_.size())throw std::invalid_argument("truncated artifact unicode escape");
+  unsigned v=0;for(int i=0;i<4;++i){char c=s_[p_++];v<<=4;
+   if(c>='0'&&c<='9')v|=static_cast<unsigned>(c-'0');
+   else if(c>='a'&&c<='f')v|=static_cast<unsigned>(c-'a'+10);
+   else if(c>='A'&&c<='F')v|=static_cast<unsigned>(c-'A'+10);
+   else throw std::invalid_argument("invalid artifact unicode escape");}
+  return v;
+ }
+ unsigned escaped_unicode(){
+  unsigned cp=hex4();
+  if(cp>=0xd800&&cp<=0xdbff){
+   if(p_+2>s_.size()||s_[p_]!='\\\\'||s_[p_+1]!='u')throw std::invalid_argument("unpaired artifact high surrogate");
+   p_+=2;unsigned low=hex4();if(low<0xdc00||low>0xdfff)throw std::invalid_argument("invalid artifact low surrogate");
+   cp=0x10000+((cp-0xd800)<<10)+(low-0xdc00);
+  }else if(cp>=0xdc00&&cp<=0xdfff)throw std::invalid_argument("unpaired artifact low surrogate");
+  return cp;
+ }
+ static void append_utf8(std::string&out,unsigned cp){
+  if(cp<=0x7f)out.push_back(static_cast<char>(cp));
+  else if(cp<=0x7ff){out.push_back(static_cast<char>(0xc0|(cp>>6)));out.push_back(static_cast<char>(0x80|(cp&0x3f)));}
+  else if(cp<=0xffff){out.push_back(static_cast<char>(0xe0|(cp>>12)));out.push_back(static_cast<char>(0x80|((cp>>6)&0x3f)));out.push_back(static_cast<char>(0x80|(cp&0x3f)));}
+  else{out.push_back(static_cast<char>(0xf0|(cp>>18)));out.push_back(static_cast<char>(0x80|((cp>>12)&0x3f)));out.push_back(static_cast<char>(0x80|((cp>>6)&0x3f)));out.push_back(static_cast<char>(0x80|(cp&0x3f)));}
  }
  const std::string&s_;std::size_t p_=0;
 };
