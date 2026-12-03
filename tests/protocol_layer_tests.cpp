@@ -136,11 +136,16 @@ int main(int argc,char**argv){
   const auto conflict=evaluator.evaluate(conflict_prediction,conflict_truth);
   require(conflict.conflict_metric.true_positive==1&&conflict.conflict_metric.recall==1.0,
           "conflict precision/recall classification is incorrect");
+  const auto classification_summary=evaluator.summarize({ambiguity,conflict});
+  require(classification_summary.ambiguity_metric.examples==2&&classification_summary.ambiguity_metric.exact_rate==1.0&&
+          classification_summary.conflict_metric.examples==2&&classification_summary.conflict_metric.exact_rate==1.0,
+          "ambiguity/conflict aggregate denominators or exact rates are not reconstructable");
   const auto component_summary=evaluator.summarize({f4r});
   require(component_summary.temporal_executions==0&&component_summary.relational_executions==0&&component_summary.neural_executions==0,
           "component execution diagnostics do not preserve actual per-example flags");
-  require(component_summary.path_metric.examples==1&&component_summary.temporal_metric.examples==1&&component_summary.revision_metric.examples==1,
-          "family metric example denominators are not reconstructable");
+  require(component_summary.path_metric.examples==1&&component_summary.temporal_metric.examples==1&&component_summary.revision_metric.examples==1&&
+          component_summary.path_metric.exact_rate==1.0&&component_summary.temporal_metric.exact_rate==1.0&&component_summary.revision_metric.exact_rate==1.0,
+          "family metric example denominators/exact rates are not reconstructable");
 
   auto timeout=f1p;timeout.timed_out=true;
   const auto timeout_record=evaluator.evaluate(timeout,f1.ground_truth);
