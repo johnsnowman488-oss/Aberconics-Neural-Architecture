@@ -173,3 +173,8 @@ The existing numeric count summary is retained unchanged as the A condition. B a
 The current residual MLP receives the typed sidecar through NeuralInput but still computes only from its numeric values. This checkpoint therefore tests information exposure and preservation, not neural interpretation or learned reasoning. Do not claim an A/B accuracy gain from this interface change.
 
 **Architecture freeze:** one flat vector SOE bank only. No hierarchical SOE, adaptive depth, pruning/growth, online operator learning, M0–M3 leptograph operator integration or neural training is included. ANA-0.6 remains gated until this branch passes complete CI, artifact inspection and formal roadmap/register review.
+
+
+### Semantic encoding validation checkpoint — 2026-12-03
+
+PR #9 workflow run #74 (`47131410462`) passed CI-01–CI-10 at head `4cca58665f883b5c77749accf1bcc8213208a733`. The full C++17 build and CTest suite passed; targeted ASan/UBSan tests passed; install/package checks verified the semantic header and libraries; deterministic checkpoint/replay included semantic records; and CI-10 passed the dedicated matched A/B test. Artifact `15737560025` was downloaded and inspected. A and B both had two retrieved facts; B carried two semantic records, no overflow, and the frozen MLP output remained 2 in both conditions. The semantic correction is implementation-validated but PR #9 remains draft/open for review. This does not authorise ANA-0.6 or E1.
