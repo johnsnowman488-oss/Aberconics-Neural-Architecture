@@ -337,8 +337,9 @@ EvaluationRecord IndependentEvaluator::evaluate(const PredictionRecord&p,const a
    std::map<std::string,const ana::world::RevisionRecord*> latest;
    for(const auto& revision:instance.permitted_input.revisions){
     const auto key=std::to_string(static_cast<int>(revision.target_kind))+":"+revision.target_id;
-    // The append-only revision log's final visible entry is authoritative for the target.
-    latest[key]=&revision;
+    // Effective time selects the current revision; append order breaks equal-time ties.
+    auto it=latest.find(key);
+    if(it==latest.end()||revision.effective_time>=it->second->effective_time)latest[key]=&revision;
    }
    for(const auto& item:latest)expected.insert(item.second->evidence_id);
   }
