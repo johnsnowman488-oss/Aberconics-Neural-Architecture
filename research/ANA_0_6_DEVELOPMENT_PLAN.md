@@ -1,6 +1,6 @@
 # ANA-0.6 — Experimental Infrastructure and Controlled Capability Evaluation
 
-**Status:** WP-09, WP-10-A/B and bounded WP-10-C F1–F3 generator/oracle scope accepted; WP-10-D F4 accepted; WP-11/WP-12/WP-13 integrated protocol increment implemented, pending dedicated and full regression CI  
+**Status:** WP-09, WP-10-A/B and bounded WP-10-C F1–F3 generator/oracle scope accepted; WP-10-D F4 accepted; WP-11/WP-12/WP-13 integrated protocol increment implemented and CI-validated; remaining evaluator/checkpoint-import scope open  
 **Baseline:** ANA-0.5 merged to `main` at `70723a5332eae4efc3470365c16982237c5469cf`  
 **Architecture freeze for this stage:** one flat vector-valued SOE memory bank; learning disabled  
 **Language/runtime:** C++17, CMake, CPU-first; no Python execution or data-preparation dependency
@@ -462,4 +462,4 @@ The three work packages are being implemented as one connected C++ protocol laye
 - WP-13 currently preserves the canonical checkpoint as an opaque payload; it does not deserialize it into a runtime checkpoint and call restore. Dedicated typed JSON import/export for DatasetManifest, TaskInstance, EvidencePacket and GroundTruth, schema migration and cross-toolchain floating-point equivalence policy remain open.
 - The separate-process test currently verifies portable envelope import, integrity and replay identity; it is not a runtime checkpoint-restore test.
 
-**Validation:** dedicated CI-13/14/15 workflow is added at `.github/workflows/ana-06-wp11-13-protocol.yml`. Record its exact commit/run and the full build/CTest, sanitizer, package and licence regression evidence before accepting the bounded implementation. No capability campaign or ANA-E1 is authorised by these infrastructure tests.
+**Validation:** dedicated CI-13/14/15 workflow is added at `.github/workflows/ana-06-wp11-13-protocol.yml`. Validation on commit `6285fc385abd40d8492b224c816059ea2a40cebf`: dedicated CI-13/14/15 run `47189892277` passed; retained artifact `15766887235`, SHA-256 `6525d74de155d0492fa5f10ee104f659a5b1a0f94aa3a3b1d3ab2db07984894f`. Full ANA-0.5 CI-01–CI-09 run `47189892525` passed all ten jobs, including full build/CTest, integrated runtime, ASan/UBSan, package/install and licence audit. ANA-0.4 numerical validation run `47189892596` passed all twelve jobs. WP-10-A/B/C/D runs `47189892492`, `47189892408`, `47189892375`, `47189892412` also passed on the same commit. No capability campaign or ANA-E1 is authorised by these infrastructure tests.
