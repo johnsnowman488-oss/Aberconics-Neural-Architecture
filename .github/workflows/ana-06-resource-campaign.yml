@@ -1,6 +1,10 @@
 name: ANA-0.6 WP-14 Resource and Scaling Campaign
 
 on:
+  push:
+    branches: [ana-0.6/wp-14-15-resource-ci-exit]
+    paths:
+      - '.github/workflows/ana-06-resource-campaign.yml'
   pull_request:
     branches: [main]
     paths:
@@ -8,7 +12,6 @@ on:
       - 'include/**'
       - 'src/**'
       - 'tests/resource_campaign.cpp'
-      - '.github/workflows/ana-06-resource-campaign.yml'
   workflow_dispatch:
     inputs:
       scale:
@@ -46,7 +49,11 @@ jobs:
       - name: Run isolated condition/family resource measurements
         run: |
           mkdir -p build/ana-06-resource
-          CAMPAIGN_SCALE="${{ github.event.inputs.scale || 'small' }}"
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            CAMPAIGN_SCALE="full"
+          else
+            CAMPAIGN_SCALE="${{ github.event.inputs.scale || 'small' }}"
+          fi
           if [[ "$CAMPAIGN_SCALE" == "full" ]]; then
             AXES="soe_dimension soe_channels relation_volume path_depth branching distractor_volume sequence_horizon revision_depth concurrent_queries retrieval_frequency temporal_step profile"
             LEVELS="small full"
