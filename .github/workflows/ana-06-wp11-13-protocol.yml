@@ -1,0 +1,31 @@
+name: ANA-0.6 WP-11 to WP-13 Integrated Protocol
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_protocol.hpp'
+      - 'src/ana_protocol.cpp'
+      - 'tests/protocol_layer_tests.cpp'
+      - 'include/ana_task.hpp'
+      - 'src/ana_task.cpp'
+      - '.github/workflows/ana-06-wp11-13-protocol.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci-13-15:
+    name: CI-13/14/15 — registry, evaluator, portable artifacts and replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build integrated protocol contracts
+        run: cmake --build build --target ana_protocol_layer_tests --parallel 2
+      - name: Run registry, matched-input, evaluator, metric and portable artifact checks
+        run: ctest --test-dir build -R ANA_Protocol_WP11_WP12_WP13 --output-on-failure
