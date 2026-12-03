@@ -8,11 +8,9 @@
 namespace ana::experiment {
 namespace {
 std::string trim(std::string value) {
-    const auto first = value.find_first_not_of(" \t\r
-");
+    const auto first = value.find_first_not_of(" \t\r\n");
     if (first == std::string::npos) return {};
-    const auto last = value.find_last_not_of(" \t\r
-");
+    const auto last = value.find_last_not_of(" \t\r\n");
     return value.substr(first, last - first + 1);
 }
 std::uint64_t parse_unsigned(const std::string& value, const char* key) {
@@ -47,8 +45,7 @@ ExperimentConfig load_config_file(const std::filesystem::path& path) {
             const auto parsed = parse_unsigned(value, "schema_version");
             if (parsed > UINT32_MAX) throw std::invalid_argument("schema_version is out of range");
             config.schema_version = static_cast<std::uint32_t>(parsed);
-        }
-        else if (key == "run_id") config.run_id = value;
+        } else if (key == "run_id") config.run_id = value;
         else if (key == "output_directory") config.output_directory = value;
         else if (key == "task_provider_id") config.task_provider_id = value;
         else if (key == "architecture_condition_id") config.architecture_condition_id = value;
@@ -59,8 +56,7 @@ ExperimentConfig load_config_file(const std::filesystem::path& path) {
             if (parsed > static_cast<std::uint64_t>(static_cast<std::size_t>(-1)))
                 throw std::invalid_argument("expected_examples is out of range");
             config.expected_examples = static_cast<std::size_t>(parsed);
-        }
-        else throw std::invalid_argument("unknown experiment config key: " + key);
+        } else throw std::invalid_argument("unknown experiment config key: " + key);
     }
     static const char* required[] = {"schema_version", "run_id", "output_directory",
         "task_provider_id", "architecture_condition_id", "evaluator_id", "seed", "expected_examples"};
