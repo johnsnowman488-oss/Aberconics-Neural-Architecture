@@ -50,8 +50,13 @@ All four families share a world/evidence/task schema. Derive matched queries and
 
 ### Initial no-learning conditions
 
-Relational-only, flat SOE-only, frozen neural-only, SOE+relational, neural+SOE, neural+relational and full learning-disabled ANA are candidate conditions, not a promise that every condition is meaningful for every task. The per-family protocol must declare information access, component availability, update/query opportunities, memory/parameter budget and applicability rationale. The ANA-0.5 neural path receives a bounded relation-count summary, not semantic typed-fact content.
+Relational-only, flat SOE-only, frozen neural-only, SOE+relational, neural+SOE, neural+relational and full learning-disabled ANA are candidate conditions, not a promise that every condition is meaningful for every task. The per-family protocol must declare information access, component availability, update/query opportunities, memory/parameter budget and applicability rationale. The accepted ANA-0.6 neural path receives the declared numerical observation/temporal feature vector plus the typed semantic relation sidecar and deterministic fixed semantic projection merged in PR #9. There is no count-only neural variant or count-only comparison. The semantic pathway does not imply learned relation understanding; the relational Store remains authoritative.
 
 No external dataset is approved for a confirmatory campaign by this addition. bAbI, CLUTRR, HotpotQA, MuSiQue, LongBench, RULER, LongMemEval, LoCoMo, TimeQA and TORQUE remain candidates subject to task fit, licence, split integrity, contamination and baseline review.
 
 ANA-E1 remains separately unauthorised until a frozen protocol and explicit approval.
+
+
+### ANA-0.6 accepted partition and data policy
+
+Initial infrastructure-validation partitions are 32 development, 16 validation and 16 held-out worlds, with world-level separation. These values are not an ANA-E1 statistical sample-size decision. Use deterministic C++17 generation and hand-authored JSON fixtures against the same schema. The five answer states are resolved, no_match, insufficient_evidence, ambiguous and conflict, with an explicit open/closed-world policy per task. See `ANA_0_6_DESIGN_DECISIONS.md`.
