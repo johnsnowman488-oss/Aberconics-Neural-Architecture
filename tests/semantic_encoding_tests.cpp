@@ -95,6 +95,7 @@ int main() {
         neural::SemanticAwareResidualMlpParameters semantic_parameters;
         semantic_parameters.numeric = p;
         semantic_parameters.numeric.version = "fixed-semantic-ab-v1";
+        semantic_parameters.numeric.w2 = {1.0};
         semantic_parameters.semantic_dim = 128;
         semantic_parameters.semantic_w1.resize(128);
         for (std::size_t i = 0; i < 128; ++i)
