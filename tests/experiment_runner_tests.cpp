@@ -214,42 +214,37 @@ int main(int argc, char** argv) {
                 sink_failure.predictions_written == 0,
                 "artifact sink exception was not recorded as failed");
 
-        // Strict external bootstrap config rejects unknown keys.
-        const auto config_file = root / "runner.conf";
-        {
-            std::ofstream out(config_file);
-            out << "schema_version=1\nrun_id=config-loaded\noutput_directory=" << (root / "from-config").string()
-                << "\ntask_provider_id=fixture\narchitecture_condition_id=semantic-aware-fixed\n"
-                << "evaluator_id=fixture-evaluator\nseed=17\nexpected_examples=2\n";
-        }
+        // Strict versioned JSON config rejects unknown, duplicate and missing fields.
+        const auto config_file = root / "runner.json";
+        const auto write_config = [&](bool include_unknown, bool duplicate_seed) {
+            std::ofstream out(config_file, std::ios::trunc);
+            out << R"({"schema_version":1,"run_id":"config-loaded","output_directory":")"
+                << (root / "from-config").string()
+                << R"(","task_provider_id":"fixture","architecture_condition_id":"semantic-aware-fixed","evaluator_id":"fixture-evaluator","seed":17,"expected_examples":2)";
+            if (duplicate_seed) out << R"(,"seed":18)";
+            if (include_unknown) out << R"(,"unexpected_field":true)";
+            out << "}";
+        };
+        write_config(false, false);
         const auto loaded = ana::experiment::load_config_file(config_file);
         require(loaded.run_id == "config-loaded" && loaded.expected_examples == 2,
-                "external config values were not loaded");
-        {
-            std::ofstream out(config_file, std::ios::app);
-            out << "unexpected_field=value\n";
-        }
+                "external JSON config values were not loaded");
+        write_config(true, false);
         bool unknown_rejected = false;
         try { (void)ana::experiment::load_config_file(config_file); }
         catch (const std::invalid_argument&) { unknown_rejected = true; }
-
-        require(unknown_rejected, "unknown config field was not rejected");
-        {
-            std::ofstream out(config_file, std::ios::trunc);
-            out << "schema_version=1\nrun_id=config-loaded\noutput_directory=" << (root / "from-config").string()
-                << "\ntask_provider_id=fixture\narchitecture_condition_id=semantic-aware-fixed\n"
-                << "evaluator_id=fixture-evaluator\nseed=17\nexpected_examples=2\nseed=18\n";
-        }
+        require(unknown_rejected, "unknown JSON config field was not rejected");
+        write_config(false, true);
         bool duplicate_rejected = false;
         try { (void)ana::experiment::load_config_file(config_file); }
         catch (const std::invalid_argument&) { duplicate_rejected = true; }
-        require(duplicate_rejected, "duplicate config field was not rejected");
-        const auto incomplete_config = root / "incomplete-runner.conf";
-        { std::ofstream out(incomplete_config); out << "schema_version=1\n"; }
+        require(duplicate_rejected, "duplicate JSON config field was not rejected");
+        const auto incomplete_config = root / "incomplete-runner.json";
+        { std::ofstream out(incomplete_config); out << R"({"schema_version":1})"; }
         bool missing_rejected = false;
         try { (void)ana::experiment::load_config_file(incomplete_config); }
         catch (const std::invalid_argument&) { missing_rejected = true; }
-        require(missing_rejected, "missing config fields were not rejected");
+        require(missing_rejected, "missing JSON config fields were not rejected");
 
         FixtureTasks interrupted_tasks;
         EchoArchitecture interrupted_architecture;
