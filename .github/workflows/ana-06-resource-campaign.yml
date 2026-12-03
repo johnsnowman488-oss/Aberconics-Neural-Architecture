@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   ci-16-resource-campaign:
-    name: CI-16 — \${{ matrix.family }} / \${{ matrix.condition }}
+    name: CI-16 — ${{ matrix.family }} / ${{ matrix.condition }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -50,13 +50,13 @@ jobs:
       - name: Run isolated condition/family resource measurement
         run: |
           mkdir -p build/ana-06-resource
-          ./build/ana_resource_campaign "\${{ matrix.family }}" "\${{ matrix.condition }}" "\${{ github.event.inputs.scale || 'small' }}" \
-            "build/ana-06-resource/\${{ matrix.family }}-\${{ matrix.condition }}.csv"
+          ./build/ana_resource_campaign "${{ matrix.family }}" "${{ matrix.condition }}" "${{ github.event.inputs.scale || 'small' }}" \
+            "build/ana-06-resource/${{ matrix.family }}-${{ matrix.condition }}.csv"
       - name: Retain per-cell resource report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ana-06-resource-\${{ matrix.family }}-\${{ matrix.condition }}
+          name: ana-06-resource-${{ matrix.family }}-${{ matrix.condition }}
           path: |
             build/ana-06-resource/
             build/ana-06-environment.txt
