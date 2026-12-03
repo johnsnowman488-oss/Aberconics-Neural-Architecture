@@ -267,6 +267,18 @@ int main(int argc, char** argv) {
         try { (void)ana::experiment::load_config_file(config_file); }
         catch (const std::invalid_argument&) { invalid_unicode_rejected = true; }
         require(invalid_unicode_rejected, "unpaired JSON Unicode surrogate was not rejected");
+        {
+            std::ofstream out(config_file, std::ios::binary | std::ios::trunc);
+            out << R"({"schema_version":1,"run_id":"bad-)";
+            out.put(static_cast<char>(0xc0));
+            out.put(static_cast<char>(0xaf));
+            out << R"(","output_directory":")" << (root / "bad-utf8").string()
+                << R"(","task_provider_id":"fixture","architecture_condition_id":"semantic-aware-fixed","evaluator_id":"fixture-evaluator","seed":17,"expected_examples":2})";
+        }
+        bool invalid_utf8_rejected = false;
+        try { (void)ana::experiment::load_config_file(config_file); }
+        catch (const std::invalid_argument&) { invalid_utf8_rejected = true; }
+        require(invalid_utf8_rejected, "invalid UTF-8 JSON string was not rejected");
         write_config(true, false);
         bool unknown_rejected = false;
         try { (void)ana::experiment::load_config_file(config_file); }
