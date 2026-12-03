@@ -487,7 +487,7 @@ The three work packages are being implemented as one connected C++ protocol laye
 ### WP-14 implementation added
 
 - Added a C++17 resource campaign executable using the existing task-family generators, frozen seven-condition registry, SOE adapter, relational Store, fixed semantic-aware processor, independent evaluator and typed portable task/ground-truth serializers.
-- Each CI-16 family/condition cell runs in its own matrix job/process. Registry-declared non-applicability is emitted as an explicit CSV row.
+- CI-16 uses four family-level matrix jobs; each registered family/condition/axis cell executes in its own fresh process and produces a distinct CSV report. Registry-declared non-applicability is emitted as an explicit CSV row.
 - Small and manually selected full workloads vary SOE D/C, background relation volume, repetition count, relation path depth/branching and retrieval cadence. Reports include phase median timings, full-cycle median/p95, derived throughput, process high-water RSS, estimated persistent-state bytes and serialized artifact bytes.
 - Added ANA-06-RESOURCE-v1 protocol and retained build/compiler/platform metadata with per-cell reports.
 - Existing WP-09 phase timing and CI-08 resource probe are reused; the process-lifetime RSS metric is not relabelled as per-subsystem memory.
