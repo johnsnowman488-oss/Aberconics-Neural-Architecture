@@ -155,6 +155,12 @@ RunResult ExperimentRunner::run(const ExperimentConfig& c,const RunContext& x,Ta
         const auto setup=Clock::now(); c.validate();
         if(tasks.expected_examples()!=c.expected_examples)throw std::invalid_argument("task provider count does not match experiment config");
         if(x.seed!=c.seed)throw std::invalid_argument("run context seed does not match experiment config");
+        if(x.config_fingerprint!=c.fingerprint())
+            throw std::invalid_argument("run context config fingerprint does not match experiment config");
+        if(x.dataset_fingerprint.empty())throw std::invalid_argument("run context dataset fingerprint is empty");
+        if(x.source_revision.empty() || x.compiler_id.empty() || x.compiler_version.empty() ||
+           x.cmake_version.empty() || x.build_type.empty() || x.platform.empty())
+            throw std::invalid_argument("run context build provenance is incomplete");
         r.status=RunStatus::Validated; artifacts.begin(c,x); sink_started=true;
         r.status=RunStatus::Running; r.setup_nanoseconds=elapsed_ns(setup,Clock::now());
         TaskInput input;
