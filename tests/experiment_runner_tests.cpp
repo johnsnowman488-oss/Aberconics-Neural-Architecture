@@ -266,7 +266,7 @@ int main(int argc, char** argv) {
         require(fingerprint_a != fingerprint_config.fingerprint(),
                 "config fingerprint did not change when a run setting changed");
         const auto captured = ana::experiment::RunContext::capture(
-            17, make_config(root / "captured").fingerprint(), "dataset-sha");
+            make_config(root / "captured"), "dataset-sha");
         require(!captured.source_revision.empty() && captured.source_revision != "unknown" &&
                 !captured.compiler_id.empty() && !captured.compiler_version.empty() &&
                 !captured.cmake_version.empty() && !captured.build_type.empty() && !captured.platform.empty(),
