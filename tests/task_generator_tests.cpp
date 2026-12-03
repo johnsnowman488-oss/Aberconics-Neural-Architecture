@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <stdexcept>
+#include <stdexcept>
 #include <string>
 
 using namespace ana::task;
@@ -56,7 +57,7 @@ int main() {
                     f3.ground_truth.required_answers.front().value,
                     "F3 oracle disagrees with revision head");
             require(f3.source_world.revisions().size() == 1 &&
-                    f3.source_world.revisions().front().operation == world::RevisionOperation::Correct,
+                    f3.source_world.revisions().front().operation == ana::world::RevisionOperation::Correct,
                     "F3 fixture lacks its explicit correction lineage");
 
             f1.instance.validate_against(f1.source_world);
