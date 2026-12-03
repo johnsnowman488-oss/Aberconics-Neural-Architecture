@@ -2,7 +2,6 @@
 
 #include <iostream>
 #include <string>
-#include <vector>
 
 namespace {
 class TinyTasks final : public ana::experiment::TaskProvider {
@@ -11,7 +10,7 @@ public:
     bool next(ana::experiment::TaskInput& input) override {
         if (emitted_) return false;
         emitted_ = true;
-        input = {"fixture-0001", "{\\"query\\":\\"demonstrate runner lifecycle\\"}"};
+        input = {"fixture-0001", "{\"query\":\"demonstrate runner lifecycle\"}"};
         return true;
     }
 private:
@@ -20,16 +19,16 @@ private:
 class SemanticAwareFixture final : public ana::experiment::ArchitectureAdapter {
 public:
     ana::experiment::Prediction execute(const ana::experiment::TaskInput& input) override {
-        // The fixture represents the accepted semantic-aware condition; WP-10
-        // will replace this opaque payload with typed task/world adapters.
-        return {input.instance_id, "ok", "{\\"fixed_weights\\":true,\\"semantic_projection_available\\":true}"};
+        // WP-09 validates runner plumbing; WP-10 supplies typed world/task adapters.
+        return {input.instance_id, "ok",
+                "{\"fixed_weights\":true,\"semantic_projection_available\":true}"};
     }
 };
 class FixtureEvaluator final : public ana::experiment::Evaluator {
 public:
     ana::experiment::Evaluation evaluate(const std::string& id,
                                           const ana::experiment::Prediction&) override {
-        return {id, "{\\"fixture_valid\\":true}"};
+        return {id, "{\"fixture_valid\":true}"};
     }
 };
 }
