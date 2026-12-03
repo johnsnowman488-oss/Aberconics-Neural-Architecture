@@ -148,6 +148,11 @@ int main(int argc,char**argv){
   require(component_summary.path_metric.examples==1&&component_summary.temporal_metric.examples==1&&component_summary.revision_metric.examples==1&&
           component_summary.path_metric.exact_rate==1.0&&component_summary.temporal_metric.exact_rate==1.0&&component_summary.revision_metric.exact_rate==1.0,
           "family metric example denominators/exact rates are not reconstructable");
+  auto missing_f4=f4p;missing_f4.output_present=false;
+  const auto missing_f4_record=evaluator.evaluate(missing_f4,f4.instance,f4.ground_truth);
+  require(missing_f4_record.path_metric.exact_rate==0.0&&missing_f4_record.temporal_metric.exact_rate==0.0&&
+          missing_f4_record.revision_metric.exact_rate==0.0,
+          "missing output received family-specific exact credit");
 
   auto timeout=f1p;timeout.timed_out=true;
   const auto timeout_record=evaluator.evaluate(timeout,f1.ground_truth);
