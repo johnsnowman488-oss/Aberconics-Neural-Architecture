@@ -10,7 +10,7 @@
 | ANA-0.3 | Architecture responsibilities and contracts | COMPLETE; amended neural default | Component contracts and flat/hierarchical alternatives | Implement bounded flat reference |
 | ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
 | ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — merged to main at `70723a5332eae4efc3470365c16982237c5469cf` | WP-01–WP-08, CI-01–CI-09 and inspected artifacts | Preserve as learning-disabled reference |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | IN PROGRESS — WP-09, bounded WP-10 and WP-11/WP-12/WP-13 ACCEPTED; WP-14/WP-15 remain | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, typed artifacts/runtime restore, resource evidence and CI-10–CI-16 | Complete WP-14 resource/scaling and WP-15 CI integration/final exit review; keep ANA-E1 separately gated |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | WP-09–WP-13 ACCEPTED; WP-14/WP-15 IMPLEMENTATION ACTIVE, CI PENDING | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, typed artifacts/runtime restore, resource evidence and CI-10–CI-16 | Validate coordinated WP-14/WP-15 branch, inspect resource artifacts, resolve remaining independent scaling dimensions and freeze exit evidence; keep ANA-E1 separately gated |
 | ANA-0.7 | Developmental experience and selective learning | PLANNED — ENTRY GATED | SOE historical-tail retrieval, HLG evidence/context/trajectory integration, selective learning, developmental checkpoints and sequential synthetic curriculum | Enter only after ANA-0.6 exit and separate learning/retention protocol approval |
 | ANA-0.8 | External data, transfer and generalisation | PLANNED — ENTRY GATED | External dataset adaptation, synthetic-to-external transfer, retention/forgetting and matched baselines | Enter only after ANA-0.7 evidence and dataset-specific licence/protocol review |
 | ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation and explicit approval |
@@ -440,3 +440,13 @@ Dedicated CI-13/14/15 run 47189892277 passed on commit 6285fc385abd40d8492b224c8
 - Full ANA-0.5 CI-01–CI-09 regression run 47199892859 SUCCESS across all ten jobs, including full C++17 build/CTest, sanitizers, install/package and licence checks.
 - WP-09 CI-10 run 47199892954 SUCCESS. WP-10 shared-world, task/evidence, F1–F3 and F4 campaigns 47199892858, 47199892912, 47199892971 and 47199893083 all SUCCESS. ANA-0.4 numerical validation run 47199893055 SUCCESS across twelve jobs.
 - No capability experiment is authorised by these engineering campaigns. WP-14, WP-15 and ANA-0.6 overall exit remain open.
+
+
+## ANA-0.6 WP-14/WP-15 coordinated implementation — 2026-12-03
+
+- PR #10 merged into main at 670da3054e1fd82b5ab041a7953293a48b3aeb56; WP-11/12/13 are accepted at the bounded scopes and exact evidence recorded in the merged PR.
+- Continuation branch: ana-0.6/wp-14-15-resource-ci-exit, based directly on the merged main commit.
+- Added C++17 per-family/per-condition resource harness and ANA-06-RESOURCE-v1 protocol; existing runner timing and resource probe are reused.
+- Added CI-12 independent ground-truth/oracle campaign and CI-16 isolated family/condition resource matrix. CI-10/11 and integrated CI-13/14/15 remain the existing workflows.
+- Implementation is authored but validation is pending. Process RSS, persistent-state estimates and artifact sizes retain distinct meanings. Concurrent-query contention, independent temporal-horizon and revision-depth sweeps remain unmeasured and must not be claimed complete.
+- No ANA-0.7, ANA-E1, hierarchy, adaptive learning or external benchmark authorisation follows from this work.
