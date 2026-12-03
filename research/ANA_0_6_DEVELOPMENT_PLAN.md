@@ -457,9 +457,21 @@ The three work packages are being implemented as one connected C++ protocol laye
 - WP-12: independent structured answer/status and alternative-witness scoring, per-example records, explicit denominators, reconstructable aggregate exact match/answer coverage/witness recall/false-witness rate/status accuracy/missing-output counts.
 - WP-13: canonical version-1 JSON run-artifact envelope, source/config/dataset/condition/evaluator replay identity, SHA-256 integrity digest, bounded strict import, corruption/truncation checks and separate-process envelope import.
 
-**Known bounded gaps — do not mark the three WPs complete yet**
-- WP-12 still needs task-family-specific path, temporal, revision, ambiguity/conflict and timeout metrics, plus paired per-world uncertainty/component diagnostics.
-- WP-13 currently preserves the canonical checkpoint as an opaque payload; it does not deserialize it into a runtime checkpoint and call restore. Dedicated typed JSON import/export for DatasetManifest, TaskInstance, EvidencePacket and GroundTruth, schema migration and cross-toolchain floating-point equivalence policy remain open.
-- The separate-process test currently verifies portable envelope import, integrity and replay identity; it is not a runtime checkpoint-restore test.
+**Final implementation disposition — code complete, CI acceptance pending**
+- WP-11: frozen registry membership and exact declaration matching are enforced; complete matched sets must contain exactly the registered conditions.
+- WP-12: family-specific F1 path, F2/F4 half-open temporal, F3/F4 revision, ambiguity/conflict, timeout/missing-output, paired per-world uncertainty and component-execution metrics are implemented with reconstructable denominators and exact rates.
+- WP-13: typed JSON codecs and artifact payloads now cover DatasetManifest, TaskInstance, EvidencePacket and GroundTruth. Portable run artifacts use schema v2 with SHA-256 and v1-to-v2 migration. Runtime checkpoints use schema v1, accept the prior unversioned layout as legacy schema 0, deserialize the complete runtime snapshot/trace and call the orchestrator restore API.
+- Cross-toolchain bitwise floating-point equivalence remains an explicit compatibility limitation, not an unimplemented importer.
+- Focused regression tests were added for registry forgery/rejection, evaluator metrics and paired-set mismatch, typed data round trips, artifact migration, checkpoint import/migration and actual runtime restore from an imported run artifact.
+
+**Validation:** the historical CI results below validate only the first protocol increment on 6285fc385abd40d8492b224c816059ea2a40cebf. No CI has yet been run on the final implementation branch/head. Do not mark WP-11/12/13 accepted until dedicated CI-13/14/15 and the applicable full regression, sanitizer, install/package and licence campaigns pass on one frozen commit.
 
 **Validation:** dedicated CI-13/14/15 workflow is added at `.github/workflows/ana-06-wp11-13-protocol.yml`. Validation on commit `6285fc385abd40d8492b224c816059ea2a40cebf`: dedicated CI-13/14/15 run `47189892277` passed; retained artifact `15766887235`, SHA-256 `6525d74de155d0492fa5f10ee104f659a5b1a0f94aa3a3b1d3ab2db07984894f`. Full ANA-0.5 CI-01–CI-09 run `47189892525` passed all ten jobs, including full build/CTest, integrated runtime, ASan/UBSan, package/install and licence audit. ANA-0.4 numerical validation run `47189892596` passed all twelve jobs. WP-10-A/B/C/D runs `47189892492`, `47189892408`, `47189892375`, `47189892412` also passed on the same commit. No capability campaign or ANA-E1 is authorised by these infrastructure tests.
+
+
+## Final WP-11/WP-12/WP-13 implementation checkpoint — 2026-12-03
+
+- Continuation branch: ana-0.6/wp-11-12-13-final-contracts.
+- Documentation checkpoint commit follows the code implementation checkpoint e41511c67943575255c84d5b002e9e043f691f60.
+- All three work packages have implementation and focused-test changes. No CI was triggered during implementation.
+- Next gate: freeze the branch head, run CI-13/14/15 plus full C++17 build/CTest, ASan/UBSan, package/install/licence and applicable WP-09/WP-10 regression campaigns. CI acceptance and WP-14/WP-15 remain open.
