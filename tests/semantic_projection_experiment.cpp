@@ -81,8 +81,7 @@ neural::NeuralInput make_input(const neural::SemanticRelationBatch& batch,
 }
 
 std::size_t batch_payload_bytes(const neural::SemanticRelationBatch& b) {
-    std::size_t bytes = sizeof(neural::SemanticRelationBatch) +
-        b.records.capacity() * sizeof(neural::SemanticRelationRecord) +
+    std::size_t bytes = b.records.capacity() * sizeof(neural::SemanticRelationRecord) +
         b.inverse_rules.capacity() * sizeof(std::pair<std::string, std::string>) +
         b.composition_rules.capacity() * sizeof(neural::SemanticRelationBatch::CompositionRule) +
         b.functional_predicates.capacity() * sizeof(std::string) +
@@ -258,7 +257,8 @@ int main(int argc, char** argv) {
                 semantic_input.values.capacity() * sizeof(double) +
                 semantic_input.available.capacity() * sizeof(unsigned char) +
                 batch_payload_bytes(base) +
-                semantic_input.semantic_projection.values.capacity() * sizeof(double);
+                semantic_input.semantic_projection.values.capacity() * sizeof(double) +
+                semantic_input.semantic_projection.version.capacity() + 1;
             write_row(report, "resource", dimension, 19, "count_only_vs_semantic",
                       reference_projection.token_count, reference_projection.collision_count,
                       0.0, 0.0, baseline_ns, projection_ns, semantic_total_ns,
