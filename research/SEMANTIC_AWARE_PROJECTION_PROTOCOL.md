@@ -39,7 +39,7 @@ The last ten coordinates encode bounded event-time, observation-time and valid-u
 
 ## Fixed semantic-aware processor
 
-The semantic-aware MLP concatenates the numeric input and semantic projection, then applies the existing residual MLP computation with explicit fixed semantic weights in the hidden and residual paths. Parameter version identifies the semantic-aware variant. No optimiser, gradient update, online adaptation or training is enabled.
+The semantic-aware MLP concatenates the numeric input and semantic projection, then applies the existing residual MLP computation with explicit fixed semantic weights in the hidden and residual paths. An explicit semantic-weight version is required and is included in the neural parameter identity/checkpoint. No optimiser, gradient update, online adaptation or training is enabled.
 
 The reference implementation's numeric weights are kept separate from semantic weights so the count-only baseline remains unchanged. The controlled fixture uses deterministic fixed semantic weights to verify information flow. These are not learned embeddings.
 
