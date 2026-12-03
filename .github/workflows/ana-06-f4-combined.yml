@@ -8,7 +8,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'CMakeLists.txt'
       - 'include/ana_task_generators.hpp'
       - 'src/ana_task_generators.cpp'
       - 'include/ana_task.hpp'
@@ -16,7 +15,6 @@ on:
       - 'include/ana_world.hpp'
       - 'src/ana_world.cpp'
       - 'tests/task_f4_generator_tests.cpp'
-      - '.github/workflows/ana-06-f4-combined.yml'
   workflow_dispatch:
 
 permissions:
