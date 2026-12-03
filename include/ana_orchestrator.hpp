@@ -2,6 +2,7 @@
 #include "ana_neural.hpp"
 #include "ana_relational.hpp"
 #include "ana_runtime.hpp"
+#include "ana_semantic.hpp"
 #include "ana_temporal.hpp"
 #include <cstdint>
 #include <optional>
@@ -19,6 +20,7 @@ struct CycleTrace {
  relational::RetrievalQuery relational_query;
  relational::RetrievalStatus retrieval_status=relational::RetrievalStatus::NoResult;
  std::vector<std::pair<std::string,std::string>> relational_conflicts;
+ neural::SemanticRelationBatch semantic_relations;
  bool temporal_executed=true, relational_executed=true, neural_executed=true;
  std::string error;
 };
