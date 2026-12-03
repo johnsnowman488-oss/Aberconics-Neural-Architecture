@@ -78,6 +78,8 @@ public:
 struct RunResult {
     RunStatus status = RunStatus::Created;
     std::size_t examples_completed = 0;
+    std::size_t predictions_written = 0;
+    std::size_t evaluations_written = 0;
     std::string error;
     std::uint64_t generation_nanoseconds = 0;
     std::uint64_t setup_nanoseconds = 0;
