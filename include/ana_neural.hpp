@@ -27,10 +27,20 @@ struct SemanticRelationBatch {
     bool overflow = false;
 };
 
+struct SemanticProjection {
+    std::vector<double> values;
+    std::size_t token_count = 0;
+    std::size_t collision_count = 0;
+    std::size_t records_projected = 0;
+    std::size_t overflow_count = 0;
+    std::string version = "ana-semantic-feature-hash-v1";
+};
+
 struct NeuralInput {
     std::vector<double> values;
     std::vector<unsigned char> available;
     SemanticRelationBatch semantic_relations;
+    SemanticProjection semantic_projection;
 };
 
 struct NeuralOutput {
@@ -45,6 +55,8 @@ public:
     virtual std::size_t input_dimension() const noexcept = 0;
     virtual std::size_t output_dimension() const noexcept = 0;
     virtual const std::string& parameter_version() const noexcept = 0;
+    // Zero means this processor consumes only the legacy numeric channel.
+    virtual std::size_t semantic_input_dimension() const noexcept { return 0; }
 };
 
 struct ResidualMlpParameters {
@@ -62,6 +74,28 @@ public:
     const std::string& parameter_version() const noexcept override { return p_.version; }
 private:
     ResidualMlpParameters p_;
+};
+
+struct SemanticAwareResidualMlpParameters {
+    ResidualMlpParameters numeric;
+    std::size_t semantic_dim = 0;
+    // Fixed semantic weights are explicit parameters; no training is performed.
+    std::vector<double> semantic_w1;
+    std::vector<double> semantic_residual_projection;
+};
+
+class SemanticAwareResidualMlp final : public NeuralProcessor {
+public:
+    explicit SemanticAwareResidualMlp(SemanticAwareResidualMlpParameters parameters);
+    NeuralOutput process(const NeuralInput& input) const override;
+    std::size_t input_dimension() const noexcept override { return numeric_input_dimension_; }
+    std::size_t output_dimension() const noexcept override { return combined_.output_dimension(); }
+    const std::string& parameter_version() const noexcept override { return combined_.parameter_version(); }
+    std::size_t semantic_input_dimension() const noexcept override { return semantic_dim_; }
+private:
+    std::size_t numeric_input_dimension_ = 0;
+    std::size_t semantic_dim_ = 0;
+    ResidualMlp combined_;
 };
 
 } // namespace ana::neural
