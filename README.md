@@ -15,15 +15,14 @@ The SOE channels are multiple exponential timescales within one flat memory bank
 
 ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf). These results establish bounded engineering contracts, not task accuracy, learning, prediction, generalisation or architecture superiority.
 
-**ANA-0.6 WP-09, WP-10-A and WP-10-B are accepted/CI-validated on PR #8. WP-10-C F1–F3 generators and independent oracle validation are next.** Its purpose is to build a reproducible C++ experimental environment: task and dataset contracts, deterministic synthetic worlds, architecture-condition configuration, an embedded experiment runner, common evaluation, per-example evidence, artifact capture/replay and resource-scaling campaigns. The flat SOE baseline remains fixed throughout this stage.
+**ANA-0.6 WP-09, bounded WP-10-A/B/C/D and WP-11/WP-12/WP-13 are accepted within their recorded scopes.** The final WP-11/12/13 protocol campaign and full applicable regression campaigns passed on continuation branch ana-0.6/wp-11-12-13-final-contracts. The remaining protocol implementation now enforces the frozen condition registry, task-family evaluator metrics, typed portable dataset/task/evidence/ground-truth artifacts, schema migration and actual runtime checkpoint restoration. The next stages are WP-14 resource/scaling evidence and WP-15 CI-10–CI-16 integration/final acceptance. The flat SOE baseline remains fixed throughout this stage.
 
 ## Current priorities
 
-1. Implement WP-10-C F1 relational, F2 temporal and F3 revision generators with hand-authored and exhaustive small-world oracle validation.
-2. Implement WP-10-D combined F4 only after F1–F3 pass their independent acceptance checks.
-3. Complete WP-11–WP-15: matched conditions, independent evaluation, portable replay, resource campaigns and CI-10–CI-16.
-4. Preserve the strongest learning-disabled SOE/HLG result for every task before attributing value to neural learning.
-5. Keep ANA-0.7 developmental learning and ANA-0.8 external datasets separately gated; neither is authorised by 0.6 completion.
+1. Complete WP-14 resource/scaling measurements with matched task and component accounting.
+2. Complete WP-15 CI-10–CI-16 integration, artifact audit and synchronized ANA-0.6 exit-gate review.
+3. Preserve the strongest learning-disabled SOE/HLG result for every task before attributing value to neural learning.
+4. Keep ANA-0.7 developmental learning and ANA-0.8 external datasets separately gated; neither is authorised by 0.6 completion.
 
 ## Research principles
 

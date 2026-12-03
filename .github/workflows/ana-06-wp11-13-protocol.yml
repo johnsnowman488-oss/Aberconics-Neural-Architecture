@@ -7,7 +7,14 @@ on:
       - 'CMakeLists.txt'
       - 'include/ana_protocol.hpp'
       - 'src/ana_protocol.cpp'
+      - 'include/ana_portable.hpp'
+      - 'src/ana_portable.cpp'
+      - 'include/ana_checkpoint.hpp'
+      - 'src/ana_checkpoint.cpp'
       - 'tests/protocol_layer_tests.cpp'
+      - 'tests/portable_codec_tests.cpp'
+      - 'tests/runtime_tests.cpp'
+      - 'tests/semantic_runtime_tests.cpp'
       - 'include/ana_task.hpp'
       - 'src/ana_task.cpp'
       - '.github/workflows/ana-06-wp11-13-protocol.yml'
@@ -26,12 +33,14 @@ jobs:
       - name: Configure C++17
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build integrated protocol contracts
-        run: cmake --build build --target ana_protocol_layer_tests --parallel 2
+        run: cmake --build build --target ana_protocol_layer_tests ana_portable_codec_tests ana_runtime_tests ana_semantic_runtime_tests --parallel 2
       - name: Run registry, matched-input, evaluator, metric and portable artifact checks
-        run: ctest --test-dir build -R ANA_Protocol_WP11_WP12_WP13 --output-on-failure
+        run: ctest --test-dir build -R 'ANA_Protocol_WP11_WP12_WP13|ANA_Typed_Portable_Codecs|ANA_Runtime_Contracts|ANA_Semantic_Aware_Runtime' --output-on-failure
       - name: Retain portable run artifact for inspection
         uses: actions/upload-artifact@v4
         with:
           name: ana-06-wp11-13-portable-run
-          path: build/protocol-test-output/portable-run.json
+          path: |
+            build/protocol-test-output/portable-run.json
+            build/protocol-test-output/portable-task-run.json
           if-no-files-found: error

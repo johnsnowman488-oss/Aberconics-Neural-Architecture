@@ -59,6 +59,8 @@ int main() {
                 "semantic-aware runtime output dimension mismatch");
         const auto checkpoint = runtime.checkpoint();
         const auto serialized = ana::runtime::canonical_checkpoint(checkpoint);
+        require(ana::runtime::canonical_checkpoint(ana::runtime::parse_checkpoint_json(serialized)) == serialized,
+                "semantic-aware checkpoint typed import changed its trace/projection");
         require(serialized.find("runtime-sine-weights-v1") != std::string::npos,
                 "checkpoint omitted semantic neural parameter version");
         require(serialized.find("\"semantic_projection\":[") != std::string::npos,
