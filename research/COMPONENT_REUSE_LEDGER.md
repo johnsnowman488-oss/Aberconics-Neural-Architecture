@@ -123,3 +123,27 @@ The C++ relational subsystem is a semantic port; the following Python source fil
 | `LICENSE` | `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7` | snapshot root |
 
 GitHub path history attributes the listed relation-source commits to `johnsnowman488-oss`. This records the provenance evidence available for the selected files; it is not a legal opinion or a blanket claim about every file/contributor in HLG. No HLG Python runtime is linked into ANA.
+
+
+---
+
+## ANA-0.5 merged implementation and ANA-0.6 architecture freeze — 2026-12-03
+
+### Current implemented temporal memory
+
+ANA currently implements an ANA-owned **flat vector-valued SOE temporal-memory bank**. Its state is a vector (u\in\mathbb{R}^{D}) and channel-by-feature traces (\chi\in\mathbb{R}^{C\times D}). The C channels have separate exponential decay/weight parameters but share one flat bank; they are not separate hierarchy levels. Both input-driven and negative-feedback modes are retained. The adapter wraps ANA's own C++ implementation; it does not link the Aberconics Framework runtime as an external library.
+
+The audited Aberconics `gfe::digital` source pin remains `48228f8c326c0e8546855eb898d374453d705b77`; it is an API/equation reference. The ANA implementation is not represented as a vendored upstream binary.
+
+### Hierarchy disposition
+
+- Persistent Aberconics `HierarchicalMIN` is a distinct scalar-chain reference, not ANA's current vector memory.
+- A persistent multi-level vector SOE hierarchy is **not implemented**.
+- Cross-level coupling, level-specific vector banks, adaptive depth, conditional activation, pruning and growth are **not part of ANA-0.6**.
+- The current decision is to retain flat SOE as the reference while the experimental infrastructure is built. A later hierarchy experiment must have a separate hypothesis and compare against flat SOE with matched total trace elements, information access and compute, plus measurable cross-level influence and stability evidence.
+
+### ANA-0.6 implications
+
+The experiment interfaces should model the temporal processor as a replaceable component with explicit configuration and state dimensions, but the 0.6 baseline instantiates only the current flat bank. C/D sweeps test channel/dimension scaling within that bank; they must not be labelled hierarchy-depth sweeps. The runner and task contracts should not hard-code hierarchy concepts into the common world/task model.
+
+ANA-0.5 merged-mainline evidence is recorded at `70723a5332eae4efc3470365c16982237c5469cf`. This supersedes earlier rows that describe HLG reuse as prohibited/pending or ANA-0.5 runtime as not yet implemented; those rows remain historical audit snapshots. Current HLG reuse remains scoped to the GPL-3.0-authorised semantics and recorded provenance/notice obligations.
