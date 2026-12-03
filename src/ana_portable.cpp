@@ -90,7 +90,7 @@ void validate_packet(const task::EvidencePacket&p){
  for(const auto&e:p.events){std::set<std::string> seen;const world::EventRecord* current=&e;while(current->supersedes){if(!seen.insert(current->id).second)throw std::invalid_argument("packet event supersession cycle");auto it=std::find_if(p.events.begin(),p.events.end(),[&](const auto&x){return x.id==*current->supersedes;});if(it==p.events.end())break;current=&*it;}if(!seen.insert(current->id).second)throw std::invalid_argument("packet event supersession cycle");}
  world::LogicalTime last_revision_observed=std::numeric_limits<world::LogicalTime>::min();
  for(const auto&r:p.revisions){
-  add(r.id);if(r.target_id.empty()||!evidence_ids.count(r.evidence_id))throw std::invalid_argument("packet revision has dangling target/evidence");
+  add(r.id);if(r.target_id.empty()||!evidence_ids.count(r.evidence_id)||target_name(r.target_kind)=="unknown"||operation_name(r.operation)=="unknown")throw std::invalid_argument("packet revision has dangling target/evidence or invalid enum");
   if(r.observed_time<last_revision_observed)throw std::invalid_argument("packet revision observation order moved backwards");
   last_revision_observed=r.observed_time;
   const bool fact_target=r.target_kind==world::RevisionTargetKind::Fact;
