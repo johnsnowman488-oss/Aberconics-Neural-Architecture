@@ -1,6 +1,7 @@
 #include "ana_experiment.hpp"
 
 #include <fstream>
+#include <iterator>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -52,7 +53,7 @@ public:
             case 'n': result.push_back('\n'); break;
             case 'r': result.push_back('\r'); break;
             case 't': result.push_back('\t'); break;
-            case 'u': append_unicode(result, unicode_unit()); break;
+            case 'u': append_unicode(result, escaped_unicode()); break;
             default: throw std::invalid_argument("invalid JSON string escape");
             }
         }
@@ -74,6 +75,21 @@ public:
         return static_cast<std::uint64_t>(std::stoull(input_.substr(start, position_ - start)));
     }
 private:
+    unsigned escaped_unicode() {
+        const unsigned first = unicode_unit();
+        if (first >= 0xd800 && first <= 0xdbff) {
+            if (position_ + 2 > input_.size() || input_[position_] != '\\\\' || input_[position_ + 1] != 'u')
+                throw std::invalid_argument("JSON high surrogate requires a paired escape");
+            position_ += 2;
+            const unsigned second = unicode_unit();
+            if (second < 0xdc00 || second > 0xdfff)
+                throw std::invalid_argument("invalid JSON low surrogate");
+            return 0x10000u + ((first - 0xd800u) << 10u) + (second - 0xdc00u);
+        }
+        if (first >= 0xdc00 && first <= 0xdfff)
+            throw std::invalid_argument("unpaired JSON low surrogate");
+        return first;
+    }
     unsigned unicode_unit() {
         if (position_ + 4 > input_.size()) throw std::invalid_argument("truncated JSON unicode escape");
         unsigned value = 0;
@@ -88,12 +104,6 @@ private:
         return value;
     }
     static void append_unicode(std::string& output, unsigned codepoint) {
-        if (codepoint >= 0xd800 && codepoint <= 0xdbff) {
-            // Surrogate pairs are parsed in the caller's stream by a dedicated helper.
-            throw std::invalid_argument("JSON high surrogate requires a paired escape");
-        }
-        if (codepoint >= 0xdc00 && codepoint <= 0xdfff)
-            throw std::invalid_argument("unpaired JSON low surrogate");
         if (codepoint <= 0x7f) output.push_back(static_cast<char>(codepoint));
         else if (codepoint <= 0x7ff) {
             output.push_back(static_cast<char>(0xc0 | (codepoint >> 6)));
