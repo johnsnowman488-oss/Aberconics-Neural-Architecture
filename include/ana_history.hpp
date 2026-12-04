@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ana_temporal.hpp"
+#include "ana_orchestrator.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -306,6 +307,22 @@ private:
     std::map<std::string,std::vector<std::pair<HistoryOrderKey,std::string>>> stream_order_;
     struct TombstoneRecord { std::string reason; std::string policy_id; std::uint32_t policy_version=1; };
     std::map<std::string,TombstoneRecord> tombstones_;
+};
+
+class HistoryCycleCaptureHook final : public runtime::CycleCaptureHook {
+public:
+    HistoryCycleCaptureHook(SnapshotStore& snapshots,HistoryPayloadStore& payloads,HistoryIndex& index);
+    void before_cycle(const runtime::CycleCaptureIdentity& identity,
+                      const temporal::Snapshot& snapshot) override;
+    void after_cycle(const runtime::CycleCaptureIdentity& identity,
+                     const temporal::Snapshot& snapshot,
+                     const runtime::CycleTrace& trace) override;
+    void failed_cycle(const runtime::CycleCaptureIdentity& identity,
+                      const runtime::CycleTrace& trace) override;
+private:
+    SnapshotStore& snapshots_;
+    HistoryPayloadStore& payloads_;
+    HistoryIndex& index_;
 };
 
 } // namespace ana::history
