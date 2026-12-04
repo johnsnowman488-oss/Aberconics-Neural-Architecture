@@ -189,10 +189,10 @@ void add_checked(std::uint64_t& target,std::uint64_t value,const char* label){if
 std::uint64_t work_cost(std::uint64_t bytes){return 1+(bytes+63)/64;}
 bool ref_less(const HistoricalReference&a,const HistoricalReference&b){if(a.encounter_sequence!=b.encounter_sequence)return a.encounter_sequence<b.encounter_sequence;if(a.item_sequence!=b.item_sequence)return a.item_sequence<b.item_sequence;if(a.kind!=b.kind)return static_cast<unsigned>(a.kind)<static_cast<unsigned>(b.kind);return a.record_id<b.record_id;}
 void encode_reference(std::string& b,const HistoricalReference& r){
- r.validate();put_u32(b,r.schema_version);put_u8(b,static_cast<std::uint8_t>(r.kind));put_string(b,r.record_id);put_string(b,r.stream_id);put_string(b,r.experience_id);put_u64(b,r.encounter_sequence);put_u64(b,r.item_sequence);put_string(b,r.cycle_id);put_string(b,r.digest_sha256);put_u64(b,r.payload_bytes);put_string(b,r.access_policy_id);put_string(b,r.retention_class);
+ r.validate();put_u32(b,r.schema_version);put_u8(b,static_cast<std::uint8_t>(r.kind));put_string(b,r.record_id);put_string(b,r.stream_id);put_string(b,r.experience_id);put_u64(b,r.encounter_sequence);put_u64(b,r.item_sequence);put_string(b,r.cycle_id);put_string(b,r.capture_point);put_string(b,r.source_commit);put_string(b,r.config_fingerprint);put_string(b,r.digest_sha256);put_u64(b,r.payload_bytes);put_string(b,r.access_policy_id);put_string(b,r.retention_class);
 }
 HistoricalReference decode_reference(Reader& r){
- HistoricalReference h;h.schema_version=r.u32();auto kind=r.u8();if(kind<1||kind>3)throw std::invalid_argument("unknown journal historical record kind");h.kind=static_cast<RecordKind>(kind);h.record_id=r.str();h.stream_id=r.str();h.experience_id=r.str();h.encounter_sequence=r.u64();h.item_sequence=r.u64();h.cycle_id=r.str();h.digest_sha256=r.str();h.payload_bytes=r.u64();h.access_policy_id=r.str();h.retention_class=r.str();h.validate();return h;
+ HistoricalReference h;h.schema_version=r.u32();auto kind=r.u8();if(kind<1||kind>3)throw std::invalid_argument("unknown journal historical record kind");h.kind=static_cast<RecordKind>(kind);h.record_id=r.str();h.stream_id=r.str();h.experience_id=r.str();h.encounter_sequence=r.u64();h.item_sequence=r.u64();h.cycle_id=r.str();h.capture_point=r.str();h.source_commit=r.str();h.config_fingerprint=r.str();h.digest_sha256=r.str();h.payload_bytes=r.u64();h.access_policy_id=r.str();h.retention_class=r.str();h.validate();return h;
 }
 std::string gaps_json(const std::vector<SequenceGap>& gaps){std::string out="[";for(std::size_t i=0;i<gaps.size();++i){if(i)out+=",";out+="{\"first\":"+std::to_string(gaps[i].first_sequence)+",\"last\":"+std::to_string(gaps[i].last_sequence)+",\"reason\":"+json_quote(gaps[i].reason)+"}";}return out+"]";}
 std::string refs_json(const std::vector<HistoricalReference>& refs){std::string out="[";for(std::size_t i=0;i<refs.size();++i){if(i)out+=",";out+=refs[i].canonical_json();}return out+"]";}
@@ -201,6 +201,8 @@ void HistoricalReference::validate()const{
  if(schema_version!=1||record_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||!valid_digest(digest_sha256)||payload_bytes==0||access_policy_id.empty()||retention_class.empty())throw std::invalid_argument("historical reference identity/digest/access/retention metadata is incomplete");
  (void)kind_name(kind);
  if(kind!=RecordKind::ExperienceEvent&&cycle_id.empty())throw std::invalid_argument("SOE snapshot/trace reference requires cycle identity");
+ if(kind==RecordKind::SoeStateSnapshot&&(capture_point!="BEFORE_CYCLE"&&capture_point!="AFTER_CYCLE"||source_commit.empty()||config_fingerprint.empty()))throw std::invalid_argument("SOE snapshot reference requires capture boundary and producer/config identity");
+ if(kind!=RecordKind::SoeStateSnapshot&&(!capture_point.empty()||!source_commit.empty()||!config_fingerprint.empty()))throw std::invalid_argument("non-snapshot reference cannot carry snapshot-only metadata");
  if((kind==RecordKind::SoeCycleTrace||kind==RecordKind::ExperienceEvent)&&item_sequence==0)throw std::invalid_argument("trace/event reference requires item sequence");
 }
 std::string HistoricalReference::canonical_json()const{
@@ -261,7 +263,7 @@ void ExactTailManifest::verify_persisted(const std::filesystem::path& path)const
  verify();if(path.empty()||read_bytes(path)!=canonical_json())throw std::invalid_argument("persisted exact-tail manifest differs from sealed manifest");
 }
 HistoricalReference reference_for_snapshot(const SnapshotReference& r){
- r.validate();HistoricalReference h;h.kind=RecordKind::SoeStateSnapshot;h.record_id=r.snapshot_id;h.stream_id=r.stream_id;h.experience_id=r.experience_id;h.encounter_sequence=r.encounter_sequence;h.cycle_id=r.cycle_id;h.digest_sha256=r.digest_sha256;h.payload_bytes=r.payload_bytes;h.access_policy_id="ANA_WP16_DEFAULT";h.retention_class="EXACT_SNAPSHOT";h.validate();return h;
+ r.validate();HistoricalReference h;h.kind=RecordKind::SoeStateSnapshot;h.record_id=r.snapshot_id;h.stream_id=r.stream_id;h.experience_id=r.experience_id;h.encounter_sequence=r.encounter_sequence;h.cycle_id=r.cycle_id;h.capture_point=capture_point_name(r.capture_point);h.source_commit=r.source_commit;h.config_fingerprint=r.config_fingerprint;h.digest_sha256=r.digest_sha256;h.payload_bytes=r.payload_bytes;h.access_policy_id="ANA_WP16_DEFAULT";h.retention_class="EXACT_SNAPSHOT";h.validate();return h;
 }
 HistoryPayloadStore::HistoryPayloadStore(std::filesystem::path root):root_(std::move(root)){
  if(root_.empty())throw std::invalid_argument("history payload store root is required");
