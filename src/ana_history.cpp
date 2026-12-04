@@ -339,11 +339,11 @@ HistoricalReference HistoryPayloadStore::put(RecordKind kind,const std::string& 
  HistoricalReference ref;ref.kind=kind;ref.record_id=id;ref.stream_id=stream;ref.experience_id=experience;ref.encounter_sequence=encounter;ref.item_sequence=item;ref.cycle_id=cycle;ref.digest_sha256=ana::protocol::sha256_hex(payload);ref.payload_bytes=static_cast<std::uint64_t>(payload.size());ref.access_policy_id=access;ref.retention_class=(kind==RecordKind::SoeCycleTrace?"EXACT_TRACE":"EXACT_EVENT");ref.validate();
  write_immutable(identity_path(stream,id),ref.digest_sha256);write_immutable(object_path(ref.digest_sha256),payload);if(metrics){metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());metrics->bytes_processed=static_cast<std::uint64_t>(payload.size());metrics->work_units=1;metrics->working_set_bytes_estimate=static_cast<std::uint64_t>(payload.capacity()+sizeof(ref));}return ref;
 }
-HistoricalReference HistoryPayloadStore::put_experience_event(const experience::LifecycleEvent& event,const std::string& access_policy_id){
- event.verify();return put(RecordKind::ExperienceEvent,event.event_id,event.stream_id,event.experience_id,event.encounter_sequence,event.event_sequence,"",access_policy_id,event.canonical_json());
+HistoricalReference HistoryPayloadStore::put_experience_event(const experience::LifecycleEvent& event,const std::string& access_policy_id,HistoryOperationMetrics* metrics){
+ event.verify();return put(RecordKind::ExperienceEvent,event.event_id,event.stream_id,event.experience_id,event.encounter_sequence,event.event_sequence,"",access_policy_id,event.canonical_json(),metrics);
 }
-HistoricalReference HistoryPayloadStore::put_cycle_trace(const std::string& record_id,const std::string& stream_id,const std::string& experience_id,std::uint64_t encounter_sequence,std::uint64_t item_sequence,const runtime::CycleTrace& trace){
- return put(RecordKind::SoeCycleTrace,record_id,stream_id,experience_id,encounter_sequence,item_sequence,trace.cycle_id,"ANA_WP16_AUDIT_ONLY",serialize_cycle_trace(trace));
+HistoricalReference HistoryPayloadStore::put_cycle_trace(const std::string& record_id,const std::string& stream_id,const std::string& experience_id,std::uint64_t encounter_sequence,std::uint64_t item_sequence,const runtime::CycleTrace& trace,HistoryOperationMetrics* metrics){
+ return put(RecordKind::SoeCycleTrace,record_id,stream_id,experience_id,encounter_sequence,item_sequence,trace.cycle_id,"ANA_WP16_AUDIT_ONLY",serialize_cycle_trace(trace),metrics);
 }
 std::string HistoryPayloadStore::read(const HistoricalReference& ref,HistoryOperationMetrics* metrics)const{
  const auto started=std::chrono::steady_clock::now();if(metrics)*metrics={};
