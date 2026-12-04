@@ -153,6 +153,8 @@ public:
     LearnerProjection learner_projection() const;
     const std::vector<LifecycleEvent>& events() const noexcept { return events_; }
     void verify_journal() const;
+    // Read-only integrity/sequence verification for a sealed journal after process restart.
+    static void verify_journal_file(const std::filesystem::path& jsonl_path);
 
 private:
     LifecycleEvent append(const std::string& event_id, EventType type,
