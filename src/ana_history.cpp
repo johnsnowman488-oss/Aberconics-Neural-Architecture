@@ -189,6 +189,28 @@ void ExactTailManifest::verify()const{
 HistoricalReference reference_for_snapshot(const SnapshotReference& r){
  r.validate();HistoricalReference h;h.kind=RecordKind::SoeStateSnapshot;h.record_id=r.snapshot_id;h.stream_id=r.stream_id;h.experience_id=r.experience_id;h.encounter_sequence=r.encounter_sequence;h.cycle_id=r.cycle_id;h.digest_sha256=r.digest_sha256;h.payload_bytes=r.payload_bytes;h.access_policy_id="ANA_WP16_DEFAULT";h.validate();return h;
 }
+HistoryPayloadStore::HistoryPayloadStore(std::filesystem::path root):root_(std::move(root)){
+ if(root_.empty())throw std::invalid_argument("history payload store root is required");
+ std::filesystem::create_directories(root_/"objects");std::filesystem::create_directories(root_/"ids");sync_dir(root_);sync_dir(root_/"objects");sync_dir(root_/"ids");
+}
+std::filesystem::path HistoryPayloadStore::object_path(const std::string& digest)const{return root_/"objects"/(digest+".blob");}
+std::filesystem::path HistoryPayloadStore::identity_path(const std::string& stream,const std::string& id)const{std::string key;put_string(key,stream);put_string(key,id);return root_/"ids"/(ana::protocol::sha256_hex(key)+".ref");}
+HistoricalReference HistoryPayloadStore::put(RecordKind kind,const std::string& id,const std::string& stream,const std::string& experience,std::uint64_t encounter,std::uint64_t item,const std::string& cycle,const std::string& access,const std::string& payload){
+ if(kind!=RecordKind::SoeCycleTrace&&kind!=RecordKind::ExperienceEvent)throw std::invalid_argument("opaque payload store accepts only exact trace or experience-event records");
+ if(payload.empty())throw std::invalid_argument("exact historical payload cannot be empty");
+ HistoricalReference ref;ref.kind=kind;ref.record_id=id;ref.stream_id=stream;ref.experience_id=experience;ref.encounter_sequence=encounter;ref.item_sequence=item;ref.cycle_id=cycle;ref.digest_sha256=ana::protocol::sha256_hex(payload);ref.payload_bytes=static_cast<std::uint64_t>(payload.size());ref.access_policy_id=access;ref.validate();
+ write_immutable(object_path(ref.digest_sha256),payload);write_immutable(identity_path(stream,id),ref.digest_sha256);return ref;
+}
+std::string HistoryPayloadStore::read(const HistoricalReference& ref)const{
+ ref.validate();if(ref.kind!=RecordKind::SoeCycleTrace&&ref.kind!=RecordKind::ExperienceEvent)throw std::invalid_argument("opaque payload store cannot resolve SOE snapshot references");
+ if(read_bytes(identity_path(ref.stream_id,ref.record_id))!=ref.digest_sha256)throw std::invalid_argument("historical payload identity index mismatch");
+ const auto payload=read_bytes(object_path(ref.digest_sha256));if(payload.size()!=ref.payload_bytes||ana::protocol::sha256_hex(payload)!=ref.digest_sha256)throw std::invalid_argument("historical payload digest/size mismatch");return payload;
+}
+void HistoryPayloadStore::verify(const HistoricalReference& ref)const{(void)read(ref);}
+std::uint64_t HistoryPayloadStore::stored_payload_bytes()const{
+ std::uint64_t total=0;const auto dir=root_/"objects";if(!std::filesystem::exists(dir))return 0;
+ for(const auto& e:std::filesystem::directory_iterator(dir))if(e.is_regular_file()&&e.path().extension()==".blob"){const auto n=e.file_size();if(n>std::numeric_limits<std::uint64_t>::max()-total)throw std::overflow_error("history payload byte counter overflow");total+=n;}return total;
+}
 void HistoryIndex::add(const HistoricalReference& r){
  r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}records_.emplace(r.record_id,r);
 }
