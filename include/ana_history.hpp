@@ -49,6 +49,8 @@ public:
     const std::filesystem::path& root() const noexcept { return root_; }
 private:
     std::filesystem::path object_path(const std::string& digest) const;
+    std::filesystem::path identity_path(const std::string& stream_id,
+                                        const std::string& snapshot_id) const;
     std::filesystem::path root_;
 };
 
