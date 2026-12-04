@@ -94,7 +94,7 @@ int main(){try{
  auto trace_receipt=history_index.retrieve(trace_request);trace_receipt.verify();
  require(trace_receipt.selected.size()==1,"cycle capture did not index its audit-only trace");
  const auto trace_json=history_index.read_payload(trace_receipt.selected.front(),history_payloads,"ANA_WP16_AUDIT_ONLY");
- require(trace_json.find("\\"cycle_id\\":\\"capture-cycle-1\\"")!=std::string::npos,
+ require(trace_json.find("\"cycle_id\":\"capture-cycle-1\"")!=std::string::npos,
          "cycle capture trace did not preserve exact cycle identity");
 
  ThrowingProcessor history_throwing;
