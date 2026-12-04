@@ -158,3 +158,14 @@ Decisions are append-only records. A superseding decision links to the earlier e
 - **Rationale:** ANA must become a cumulative learner without confusing structured execution with learning, discarding earlier experience during architectural development, or allowing retention/training costs to grow without measurement.
 - **Consequences:** The ANA-0.6 boundaries and exit gate remain unchanged. ANA-0.7 requires 0.6 exit plus a separately approved learning/retention protocol; ANA-0.8 requires 0.7 cumulative-retention evidence and dataset-specific adoption review. This decision does not authorise ANA-E1, neural training or external benchmark campaigns.
 - **Alternatives considered:** Add online learning and external data directly to 0.6; rejected because it would confound validation of the experiment infrastructure. Add a separate general-purpose experience store; rejected because it duplicates SOE temporal retention and HLG contextual organisation. Restart the learner after architecture changes; rejected because it discards developmental continuity.
+
+
+## D-0017 — Stage ANA-0.7 experience work by dependency, not WP number
+
+- **Date:** 2026-12-04
+- **Status:** Accepted for ANA-0.7 roadmap/design sequencing only; runtime implementation remains entry-gated.
+- **Decision:** Use the staged dependency order **WP-18A core experience contract → WP-16 SOE historical retrieval → WP-17 HLG evidence/context integration → WP-18B complete experience association/commit**. WP-18 is split into foundational contract and final integration; work-package numbers remain unchanged.
+- **Rationale:** WP-18A must establish encounter identity, task identity, prediction-before-feedback ordering, learner/audit separation, provenance and immutable lifecycle events before SOE and HLG references can be specified. WP-16 and WP-17 then define their own exact reference/payload and retention/lineage semantics. WP-18B can integrate those references without inventing their contracts or duplicating their payloads.
+- **Evidence basis:** ANA-0.7 experience-preservation policy; current ANA-0.6 task, experiment, protocol, portable-artifact, temporal snapshot and checkpoint interfaces; HLG main design-source review pinned at 2e484b162e00ca2d99a9352093c69ddcd136f5f3 and recorded in the branch evidence ledger.
+- **Consequences:** The WP-18A, WP-16 and WP-17 documents are design drafts. This decision does not approve the proposed ANA-0.7 policy, authorise runtime implementation, alter ANA-0.6, enable neural learning, or promote scientific claims. Explicit ANA-0.7 entry approval and a frozen protocol remain required.
+- **Alternatives considered:** Implement all of WP-18 before WP-16/17; rejected because it would either prematurely freeze SOE/HLG payload formats or require a second incompatible integration pass. Strictly follow numerical WP order as implementation dependency; rejected because package numbering is not the actual reference dependency graph.
