@@ -32,6 +32,7 @@ int main(){try{
  bool payload_rebind_rejected=false;try{(void)payload_store.put(ana::history::RecordKind::SoeCycleTrace,"trace-6","stream-1","experience-1",6,2,"cycle-6","ANA_WP16_DEFAULT",trace_payload+" ");}catch(const std::invalid_argument&){payload_rebind_rejected=true;}req(payload_rebind_rejected,"opaque record ID cannot be rebound");
  ana::history::HistoryIndex index(root/"history-index.bin");index.add(ana::history::reference_for_snapshot(ref));index.add(trace);index.add(future);
  index.tombstone("trace-6","retention-test","ana-wp16-retention-v1",1);
+ index.require_available(ana::history::reference_for_snapshot(ref));rejected=false;try{index.require_available(trace);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"tombstoned record cannot be resolved through history index");
  ana::history::RetrievalRequest request;request.request_id="request-1";request.stream_id="stream-1";request.current_experience_id="experience-current";request.current_sequence=8;request.first_sequence=6;request.last_sequence=8;request.query_identity="query-fingerprint";request.allowed_kinds={ana::history::RecordKind::SoeStateSnapshot,ana::history::RecordKind::SoeCycleTrace};request.access_policy_id="ANA_WP16_DEFAULT";request.retrieval_policy_id="bounded-sequence-v1";request.max_candidates=10;request.max_reference_bytes=10000;request.max_work_units=100;
  auto receipt=index.retrieve(request);receipt.verify();req(receipt.selected.size()==1&&receipt.selected[0].record_id=="snap-1","bounded retrieval selected exact snapshot");
  req(receipt.excluded.size()==2,"tombstone and future encounter exclusions recorded");
@@ -39,6 +40,9 @@ int main(){try{
  auto receipt_again=index.retrieve(request);req(receipt.digest_sha256==receipt_again.digest_sha256,"retrieval receipt is deterministic");
  index.verify_journal();ana::history::HistoryIndex reopened(root/"history-index.bin");reopened.verify_journal();req(reopened.size()==3,"durable history index reload");
  auto reopened_receipt=reopened.retrieve(request);req(reopened_receipt.digest_sha256==receipt.digest_sha256,"reopened index preserves deterministic retrieval and tombstones");
+ auto candidate_limited=request;candidate_limited.max_candidates=1;auto limited_receipt=reopened.retrieve(candidate_limited);req(limited_receipt.truncated&&limited_receipt.candidates_inspected==1,"candidate budget enforced");
+ auto byte_limited=request;byte_limited.max_reference_bytes=1;auto byte_receipt=reopened.retrieve(byte_limited);req(byte_receipt.truncated&&byte_receipt.selected.empty(),"reference-byte budget enforced");
+ auto work_limited=request;work_limited.max_work_units=1;auto work_receipt=reopened.retrieve(work_limited);req(work_receipt.truncated&&work_receipt.selected.empty(),"work budget enforced");
  const auto corrupt_index=root/"corrupt-history-index.bin";std::filesystem::copy_file(root/"history-index.bin",corrupt_index);{std::ofstream out(corrupt_index,std::ios::binary|std::ios::app);out.put('x');}
  rejected=false;try{ana::history::HistoryIndex::verify_journal_file(corrupt_index);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"truncated history index journal rejected");
  auto manifest=index.make_tail_manifest("tail-1",request,receipt);manifest.verify();req(manifest.members.size()==1&&manifest.gaps.size()==1,"exact-tail manifest preserves members and gaps");
