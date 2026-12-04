@@ -245,3 +245,31 @@ The audit found 463 measured records and 461 explicit not-applicable records. Ev
 Environment recorded in artifacts: Ubuntu x86_64, kernel 7.0.0-1020-azure, CMake 4.5.1 and GCC 15.2.0. Process peak RSS is a process-lifetime high-water mark; persistent-state bytes are estimates. The campaign does not include external architecture baselines, energy or multi-process throughput and does not demonstrate architectural efficiency superiority.
 
 **Disposition:** ANA-0.6 is complete within the bounded C++17, CPU-first, flat-SOE, semantic-aware fixed-neural and learning-disabled scope. ANA-E1 and ANA-0.7 remain separately gated; no hierarchy, adaptive learning, pruning/growth or external-dataset authorisation follows from this engineering acceptance.
+
+
+---
+
+## ANA-0.7 HLG design-source refresh — 2026-12-04
+
+**Repository:** `johnsnowman488-oss/relational-grassmannian-research`  
+**Branch reviewed:** `main`  
+**Current main HEAD at review:** `2e484b162e00ca2d99a9352093c69ddcd136f5f3`  
+**Root licence:** `LICENSE`, blob `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7`, GNU GPL-3.0
+
+The current HLG main tree contains a root `LICENSE` file. This confirms the later GPL-3.0 licence change already recorded in the component reuse ledger and `THIRD_PARTY_NOTICES.md`; it supersedes the earlier historical statements in this ledger that no root licence was present. Those older statements remain as dated audit history, not current licence status.
+
+### Sources inspected for ANA WP-17 design
+
+| HLG main source | Blob SHA at reviewed HEAD | Use in ANA design |
+|---|---|---|
+| `src/rgm/relations/graph.py` | `57437e9ff577597beff9fa1002b3a00ca9b54dc0` | Append-only relation events and supersession lineage |
+| `src/rgm/relations/schema.py` | `cd8d05dd78cdc981f52cbcdf4dc070393db831a5` | Declared inverse/composition/functionality semantics |
+| `src/rgm/relations/temporal.py` | `159bf7ea102611f8352bef9df5ca43ef79a2e217` | Half-open temporal validity |
+| `src/rgm/leptograph/m0.py` | `dfbcc774128d813d70f5eb082738fda37daa29dc` | Scoped analytical memory/routing references |
+| `src/rgm/leptograph/m1.py` | `9e75d19b54de1d968cd146d8612be20897606356` | Heterogeneous routing and geometric invariance |
+| `src/rgm/leptograph/m2.py` | `91ba5c104e394f0e9a6c38fd83463735138593ee` | Multi-route composition, cancellation and stability diagnostics |
+| `src/rgm/leptograph/m3/context.py` | `f10261c27f00b651f28aafe01c3c28a0faf41d6d` | Bounded context bank, ambiguity/abstention/novelty decisions |
+| `src/rgm/leptograph/m3/revision.py` | `6b286734f57b2a84f134e0d293af1d3d43131966` | Candidate/accepted operator revision separation |
+| `LICENSE` | `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7` | GPL-3.0 repository licence |
+
+The reviewed HLG main tree also contains M3 implementation tests. These observations are design-source evidence only; they do not establish that all HLG branches are merged, that ANA implements HLG parity, or that the HLG adaptive-learning claims transfer to ANA. ANA's current reuse authorisation is scoped as recorded in `research/COMPONENT_REUSE_LEDGER.md` and `THIRD_PARTY_NOTICES.md`. Before copying any additional HLG file, verify its exact path history, contributor provenance and notices; preserve GPL-3.0 obligations. No HLG source was copied as part of this WP-17 contract draft.
