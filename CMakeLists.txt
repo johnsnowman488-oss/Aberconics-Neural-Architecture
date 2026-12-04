@@ -198,11 +198,12 @@ add_library(ana_history src/ana_history.cpp)
 target_include_directories(ana_history PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
-target_link_libraries(ana_history PUBLIC ana_temporal ana_protocol ana_experience)
+target_link_libraries(ana_history PUBLIC ana_temporal ana_protocol ana_experience ana_orchestrator)
 target_compile_options(ana_history PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(ana_history_snapshot_tests tests/history_snapshot_tests.cpp)
 target_link_libraries(ana_history_snapshot_tests PRIVATE ana_history)
 add_test(NAME ANA_WP16_Exact_SOE_Snapshots COMMAND ana_history_snapshot_tests)
+target_link_libraries(ana_runtime_tests PRIVATE ana_history)
 install(TARGETS ana_history EXPORT ANAArchitectureTargets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(TARGETS ana_experience EXPORT ANAArchitectureTargets
