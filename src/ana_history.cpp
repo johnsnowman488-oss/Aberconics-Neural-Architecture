@@ -351,8 +351,9 @@ HistoryIndex::HistoryIndex(std::filesystem::path path):journal_path_(std::move(p
  if(journal_path_.empty())throw std::invalid_argument("history index journal path is required");
  if(journal_path_.has_parent_path())std::filesystem::create_directories(journal_path_.parent_path());
  if(std::filesystem::exists(journal_path_)){load_journal();return;}
- {std::ofstream out(journal_path_,std::ios::binary|std::ios::trunc);if(!out)throw std::runtime_error("cannot create history index journal");out.write(IndexMagic,static_cast<std::streamsize>(sizeof(IndexMagic)-1));out.flush();if(!out)throw std::runtime_error("history index journal header write failed");out.close();if(!out)throw std::runtime_error("history index journal header close failed");}
- sync_file(journal_path_);sync_dir(journal_path_.has_parent_path()?journal_path_.parent_path():std::filesystem::path("."));
+ if(!create_index_journal_exclusive(journal_path_)){load_journal();return;}
+ journal_size_bytes_=sizeof(IndexMagic)-1;
+ sync_dir(journal_path_.has_parent_path()?journal_path_.parent_path():std::filesystem::path("."));
 }
 void HistoryIndex::append_journal_event(std::uint8_t operation,const HistoricalReference* reference,const std::string& id,const std::string& reason,const std::string& policy_id,std::uint32_t policy_version){
  if(journal_path_.empty())return;
@@ -363,8 +364,9 @@ void HistoryIndex::append_journal_event(std::uint8_t operation,const HistoricalR
  else if(operation==2){put_string(frame,id);put_string(frame,reason);put_string(frame,policy_id);put_u32(frame,policy_version);}
  else throw std::logic_error("unknown history journal operation");
  const auto digest=ana::protocol::sha256_hex(frame);std::string encoded;put_string(encoded,frame);put_string(encoded,digest);
- {std::ofstream out(journal_path_,std::ios::binary|std::ios::app);if(!out)throw std::runtime_error("cannot append history index journal");out.write(encoded.data(),static_cast<std::streamsize>(encoded.size()));out.flush();if(!out)throw std::runtime_error("history index journal append failed");out.close();if(!out)throw std::runtime_error("history index journal close failed");}
- sync_file(journal_path_);previous_journal_digest_=digest;++next_journal_sequence_;poisoned_=false;
+ if(encoded.size()>std::numeric_limits<std::uint64_t>::max()-journal_size_bytes_)throw std::overflow_error("history journal byte counter overflow");
+ append_journal_durable_locked(journal_path_,encoded,journal_size_bytes_);
+ journal_size_bytes_+=static_cast<std::uint64_t>(encoded.size());previous_journal_digest_=digest;++next_journal_sequence_;poisoned_=false;
 }
 void HistoryIndex::load_journal(){
  const auto bytes=read_bytes(journal_path_);Reader journal(bytes);journal.magic(IndexMagic);
@@ -427,6 +429,7 @@ std::uint64_t HistoryPayloadStore::collect_garbage(const HistoryIndex& index){
  }
  if(changed)sync_dir(dir);
  return removed;
+ journal_size_bytes_=static_cast<std::uint64_t>(bytes.size());
 }
 void HistoryIndex::verify_journal()const{
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen it to verify the durable journal");
