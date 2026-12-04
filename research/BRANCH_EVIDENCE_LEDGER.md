@@ -331,17 +331,17 @@ The frozen protocol fixes exact snapshot fields, explicit capture boundaries, di
 
 **Protocol:** `research/ANA_0_7_WP_16_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP16-ENG-01 v1.0 with implementation mapping addendum.  
 **Branch/PR:** `ana-0.7/wp-18a-core-experience-contract`, draft PR #13.  
-**Tested commit:** `04f78bc0fbf1a18164cc076860e40288818754e5`.  
-**CI:** [WP-16 full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47364408453), SUCCESS.  
-**Evidence artifact:** [WP-16 build and CTest evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47364408453/artifacts/15856681795), artifact ID `15856681795`.
+**Tested commit:** `d1f40448017825ae61581dbe1f02be8702db88fc`.  
+**CI:** [WP-16 full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47366169579), SUCCESS.  
+**Evidence artifact:** [WP-16 build and CTest evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47366169579/artifacts/15857071184), artifact ID `15857071184`.
 
 ### Implemented
 
 - Added `ana::history::SnapshotStore`: versioned exact binary snapshot serialization, SHA-256 content-addressed immutable blobs, stream/snapshot ID binding, capture-point and producer/config provenance, durable storage and round-trip verification.
 - Added `HistoryPayloadStore` for exact opaque trace/event blobs, including a complete current `CycleTrace` serializer with audit-only access identity and a verified WP-18A `LifecycleEvent` archival adapter.
 - Added durable `HistoryIndex` with `ANAHIDX1` append-only hash-chained journal, sequence verification, restart replay, immutable reference IDs, versioned tombstones and fail-closed truncated/corrupt-journal handling.
-- Added deterministic bounded retrieval, explicit access-policy matching, candidate-set digest, selected/excluded reasons and tie-breaks, future exclusion, gaps, exact-tail manifests and sealed retrieval receipts.
-- Added immutable canonical-JSON receipt/manifest persistence and safe explicit garbage collection. GC requires a verified persistent index and deletes only blobs without any live indexed reference; tombstone and identity lineage remain.
+- Added a per-stream sequence-ordered index and lower/upper-bound window retrieval; candidate/work budgets stop the scan and partial receipts report uninspected candidates. Incomplete receipts cannot be sealed as exact-tail manifests. Added explicit access-policy matching, candidate-set digest, selected/excluded reasons and tie-breaks, future-exclusion counts, gaps, exact-tail manifests with tombstone references and sealed retrieval receipts.
+- Added immutable canonical-JSON receipt/manifest persistence and safe explicit garbage collection. GC requires a verified persistent index and deletes only blobs without any live indexed reference; tombstone and identity lineage remain. The index journal now uses OS file locking plus a journal-size fence to reject stale writers.
 - Added `ANA_WP16_Exact_SOE_Snapshots` to the complete build/CTest workflow.
 
 ### Validation
