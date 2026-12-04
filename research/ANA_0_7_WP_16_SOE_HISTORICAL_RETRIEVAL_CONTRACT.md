@@ -24,7 +24,7 @@ The existing implementation provides a sound state snapshot primitive but not a 
 - `ana::State` contains `u`, flattened `chi` and simulation `time` (`include/ana_memory.hpp`).
 - `ana::temporal::Snapshot` contains SOE `Config`, `Kernel` and `State`; `TemporalProcessor::snapshot/restore` exposes the current state (`include/ana_temporal.hpp`).
 - `LearningDisabledOrchestrator::Checkpoint` contains a temporal snapshot, relational store snapshot, neural parameter version and last cycle trace (`include/ana_orchestrator.hpp`). It is a current runtime checkpoint, not a historical tail index or developmental checkpoint.
-- `CycleTrace` records cycle/observation/source identity, seed, event/observed/processing time, input features, temporal readout, neural input/output, retrieved fact IDs, relation query/status/conflicts and execution flags. It is one cycle trace, not a queryable retained history by itself.
+- `CycleTrace` records cycle/observation/source identity, a seed, event/observed/processing time, input features, temporal readout, neural input/output, retrieved fact IDs, relation query/status/conflicts and execution flags. It is one cycle trace, not a queryable retained history by itself. Its seed and any audit-only fields must not be exposed through a learner projection merely because the exact trace is retained.
 - The current SOE has one flat vector-valued bank with multiple exponential timescales; channels are not hierarchical memory levels.
 
 Therefore WP-16 must add an explicit history-reference and retention layer. It must not claim that the existing SOE state or current runtime checkpoint already provides this capability.
@@ -50,7 +50,7 @@ Every reference carries schema version, stable opaque ID, source commit/runtime 
 - SOE simulation `State.time` remains its own numeric time domain. ANA world-model `LogicalTime` is signed 64-bit task/world time. No implicit conversion or equality between these clocks is permitted.
 - Any mapping between simulation time, world logical time and encounter sequence must be explicit, versioned and validated. Missing mapping means the clocks are incomparable.
 - A snapshot records whether it was captured immediately before or after a named cycle/encounter transition. The capture point cannot be inferred from the state vector.
-- Snapshot payloads preserve dimensions, mode, `dt`, leak, kernel weights/decay parameters, state vector, trace matrix and simulation time as defined by the actual snapshot schema.
+- Snapshot payloads preserve exactly the fields present in the ANA-0.6 types: `Config` (dimension, channels, `dt`, leak, mode), `Kernel` (`gamma`, weights) and `State` (`u`, flattened `chi`, simulation time). The current `ana::State` has no trace-matrix field; WP-16 must not invent one or claim to preserve it.
 - Historical ranges are explicit and bounded. Open-ended “all history” requests are invalid unless a separate resource policy explicitly bounds them.
 - A tail may include exact event/trace references plus a snapshot anchor, but must state gaps and missing/evicted members. It must not silently fill gaps from a compressed state.
 
