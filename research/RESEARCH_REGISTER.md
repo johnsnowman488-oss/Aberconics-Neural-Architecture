@@ -1,7 +1,7 @@
 # ANA Research Register
 
-**Snapshot:** 2026-12-03  
-**Register version:** 0.3
+**Snapshot:** 2026-12-04  
+**Register version:** 0.4
 
 | ID | Objective | Current status | Required output | Next decision |
 |---|---|---|---|---|
@@ -10,8 +10,8 @@
 | ANA-0.3 | Architecture responsibilities and contracts | COMPLETE; amended neural default | Component contracts and flat/hierarchical alternatives | Implement bounded flat reference |
 | ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
 | ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — merged to main at `70723a5332eae4efc3470365c16982237c5469cf` | WP-01–WP-08, CI-01–CI-09 and inspected artifacts | Preserve as learning-disabled reference |
-| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | **COMPLETE within bounded WP-09–WP-15 engineering scope** | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, typed artifacts/runtime restore, inspected resource evidence and CI campaigns | Preserve the learning-disabled baseline; separately gate ANA-E1 and ANA-0.7 |
-| ANA-0.7 | Developmental experience and selective learning | PLANNED — ENTRY GATED | SOE historical-tail retrieval, HLG evidence/context/trajectory integration, selective learning, developmental checkpoints and sequential synthetic curriculum | Enter only after ANA-0.6 exit and separate learning/retention protocol approval |
+| ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | **COMPLETE and merged to main; bounded WP-09–WP-15 scope** | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, typed artifacts/runtime restore, inspected resource evidence and CI campaigns | Preserve the merged learning-disabled baseline; keep capability claims separate |
+| ANA-0.7 | Developmental experience and selective learning | PLANNED — ENTRY GATED; policy proposal documented | SOE historical-tail retrieval, HLG evidence/context/trajectory integration, append-only experience lifecycle, selective learning, immutable developmental checkpoints and sequential synthetic curriculum | Review/approve experience-preservation policy and freeze separate learning/retention protocol before implementation |
 | ANA-0.8 | External data, transfer and generalisation | PLANNED — ENTRY GATED | External dataset adaptation, synthetic-to-external transfer, retention/forgetting and matched baselines | Enter only after ANA-0.7 evidence and dataset-specific licence/protocol review |
 | ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation and explicit approval |
 
@@ -464,3 +464,13 @@ Dedicated CI-13/14/15 run 47189892277 passed on commit 6285fc385abd40d8492b224c8
 - Same-head supporting campaigns: CI-01/09 run `47214870087` SUCCESS; CI-12 run `47214869625` SUCCESS; integrated CI-13/14/15 run `47214869632` SUCCESS. CI-10/11 WP-09/WP-10 acceptance is carried forward from the earlier unchanged implementation campaigns and re-covered by full current-head C++ build/CTest plus independent generator/oracle validation.
 - Environment: Ubuntu x86_64, kernel 7.0.0-1020-azure, CMake 4.5.1, GCC 15.2.0. RSS and persistent-state figures retain distinct semantics; no external baselines, energy or multi-process-throughput claims are made.
 - **Disposition:** ANA-0.6 engineering infrastructure is complete within the frozen learning-disabled scope. ANA-E1 and ANA-0.7 remain separately gated; 0.6 completion does not demonstrate task capability, learning benefit, prediction, generalisation or architecture efficiency superiority.
+
+
+## Current mainline reconciliation — 2026-12-04
+
+This note supersedes earlier in-progress and pre-merge snapshots retained below for historical lineage.
+
+- ANA-0.6 WP-09–WP-15 is accepted within its bounded engineering scope. PR #11 is merged to `main` at `4386becf7319a23f0de3ca58aad8ee7196abfaa7`. Earlier statements that PR #11 was open/unmerged are historical, not current status.
+- The four bounded synthetic task families F1–F4 and generator/oracle contracts are accepted as experimental infrastructure. This does not establish ANA task capability.
+- ANA-0.7 remains planned and entry-gated. [The experience-preservation and checkpoint policy](ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md) is a proposed design contract only; it does not mean experience persistence, developmental checkpointing or online learning has been implemented or approved.
+- The next decision is explicit review/approval of that policy and a separate frozen ANA-0.7 experiment protocol. No implementation, ANA-E1, external benchmark use or scientific capability claim is authorised by this documentation update.
