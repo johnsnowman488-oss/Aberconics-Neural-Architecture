@@ -104,3 +104,15 @@ Use these labels consistently:
 - [ ] Resource budget and failure handling are defined.
 - [ ] Artifact and raw-output retention are specified.
 - [ ] Branch/source dependencies are pinned.
+
+
+## 16. Developmental experience preservation (ANA-0.7; proposed until approved)
+
+- Treat experience retention, parameter learning, checkpointing and activation as separate operations. Recording an encounter does not imply a learning update.
+- Persist the model prediction before exposing permitted feedback. Keep evaluator-only ground truth, hidden witnesses, split labels and generator internals outside learner-visible records.
+- Experience records and corrections are append-only and provenance-linked. Corrections create new revisions; they do not rewrite the original prediction or evidence.
+- Never treat compressed SOE state as a lossless history. Exact selected tails/snapshots require explicit bounded records and retention metadata; HLG-derived context must retain references to supporting evidence.
+- Learning updates must be explicit, reproducible and tied to eligible experience batches, a parent checkpoint, code/configuration identity and evaluation results. Batch learning is the proposed initial default; no silent per-task weight mutation.
+- Developmental checkpoints are immutable and content-verified. Preserve the learning-disabled reference, support validated restore/fork/rollback, and activate a candidate only under criteria frozen in the experiment protocol.
+- Retention horizons, quotas, eligibility rules and acceptance thresholds are protocol parameters; do not invent or tune them retrospectively.
+- This section specifies the proposed ANA-0.7 policy boundary. It does not authorise implementation or promote a scientific claim before the ANA-0.7 entry decision.
