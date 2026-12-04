@@ -52,7 +52,7 @@ Failure/interruption events preserve the already committed prefix and carry a di
 - Operational provenance records source commit, compiler ID/version, CMake version, build type, platform, task-provider/evaluator IDs, run/condition/config fingerprints, dataset fingerprint, architecture/parameter versions and optional checkpoint reference.
 - Event IDs are idempotent only when canonical content and digest match exactly; reuse with different content is rejected.
 - Event references must resolve to the same experience and stream; illegal ordering, dangling references, duplicate sequence numbers and digest mismatch fail closed.
-- The append-only JSONL journal is the source of truth. A successful append must flush the event before returning success. A partial/truncated final line is invalid and must not be silently discarded.
+- The append-only JSONL journal is the source of truth. A successful append must flush, close and issue an OS-level durable file commit (`fsync` on POSIX, `_commit` on Windows) before returning success. Creation also syncs the containing directory on POSIX. Unsupported platforms fail closed. A partial/truncated final line is invalid and must not be silently discarded.
 - No mutable in-place rewrite of committed events. Materialised current state is rebuildable projection only.
 - A read-only verifier must validate persisted journals after process restart (canonical schema, SHA-256, stream/event/encounter sequence and previous-event chain). It must not resume or append to an existing journal.
 - FNV-1a remains a reproducibility fingerprint only and is never used as an integrity digest.
