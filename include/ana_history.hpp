@@ -265,7 +265,7 @@ private:
     std::string previous_journal_digest_;
     bool poisoned_=false;
     std::map<std::string,HistoricalReference> records_;
-    std::map<std::string,std::map<HistoryOrderKey,std::string>> stream_order_;
+    std::map<std::string,std::vector<std::pair<HistoryOrderKey,std::string>>> stream_order_;
     struct TombstoneRecord { std::string reason; std::string policy_id; std::uint32_t policy_version=1; };
     std::map<std::string,TombstoneRecord> tombstones_;
 };
