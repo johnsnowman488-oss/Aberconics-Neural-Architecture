@@ -1,4 +1,5 @@
 #include "ana_history.hpp"
+#include "ana_orchestrator.hpp"
 #include "ana_memory.hpp"
 #include "ana_protocol.hpp"
 
@@ -7,6 +8,8 @@
 #include <cctype>
 #include <functional>
 #include <iterator>
+#include <iomanip>
+#include <locale>
 #include <thread>
 #include <cerrno>
 #include <cmath>
@@ -105,6 +108,31 @@ void write_immutable(const std::filesystem::path& target,const std::string& byte
 }
 }
 std::string capture_point_name(CapturePoint p){switch(p){case CapturePoint::BeforeCycle:return "BEFORE_CYCLE";case CapturePoint::AfterCycle:return "AFTER_CYCLE";}throw std::invalid_argument("unknown capture point");}
+
+std::string serialize_cycle_trace(const runtime::CycleTrace& t){
+ if(t.cycle_id.empty())throw std::invalid_argument("cycle trace identity is missing");
+ auto number=[](double x){if(!std::isfinite(x))throw std::invalid_argument("cycle trace contains non-finite number");std::ostringstream o;o.imbue(std::locale::classic());o<<std::setprecision(std::numeric_limits<double>::max_digits10)<<x;return o.str();};
+ auto doubles=[&](const std::vector<double>& v){std::string o="[";for(std::size_t i=0;i<v.size();++i){if(i)o+=",";o+=number(v[i]);}return o+"]";};
+ auto strings=[](const std::vector<std::string>& v){std::string o="[";for(std::size_t i=0;i<v.size();++i){if(i)o+=",";o+=json_quote(v[i]);}return o+"]";};
+ auto pairs=[](const std::vector<std::pair<std::string,std::string>>& v){std::string o="[";for(std::size_t i=0;i<v.size();++i){if(i)o+=",";o+="["+json_quote(v[i].first)+","+json_quote(v[i].second)+"]";}return o+"]";};
+ auto optional_string=[](const std::optional<std::string>& v){return v?json_quote(*v):"null";};
+ auto optional_double=[&](const std::optional<double>& v){return v?number(*v):"null";};
+ std::string out="{\"schema_version\":1,\"cycle_id\":"+json_quote(t.cycle_id)+",\"observation_id\":"+json_quote(t.observation_id)+",\"source_id\":"+json_quote(t.source_id)+",\"config_hash\":"+json_quote(t.config_hash)+",\"seed\":"+std::to_string(t.seed)+",\"event_time\":"+optional_double(t.event_time)+",\"observed_time\":"+number(t.observed_time)+",\"processing_time\":"+number(t.processing_time);
+ out+=",\"observation_features\":"+doubles(t.observation_features)+",\"temporal_readout\":"+doubles(t.temporal_readout)+",\"neural_input\":"+doubles(t.neural_input)+",\"neural_output\":"+doubles(t.neural_output)+",\"semantic_projection\":"+doubles(t.semantic_projection);
+ out+=",\"semantic_projection_token_count\":"+std::to_string(t.semantic_projection_token_count)+",\"semantic_projection_collision_count\":"+std::to_string(t.semantic_projection_collision_count)+",\"semantic_projection_version\":"+json_quote(t.semantic_projection_version)+",\"retrieved_fact_ids\":"+strings(t.retrieved_fact_ids);
+ out+=",\"relational_query\":{\"subject\":"+optional_string(t.relational_query.subject)+",\"predicate\":"+optional_string(t.relational_query.predicate)+",\"object\":"+optional_string(t.relational_query.object)+",\"source_evidence_id\":"+optional_string(t.relational_query.source_evidence_id)+",\"as_of\":"+optional_double(t.relational_query.as_of)+"}";
+ const char* retrieval="NoResult";switch(t.retrieval_status){case relational::RetrievalStatus::NoResult:retrieval="NoResult";break;case relational::RetrievalStatus::Unique:retrieval="Unique";break;case relational::RetrievalStatus::Ambiguous:retrieval="Ambiguous";break;case relational::RetrievalStatus::Conflict:retrieval="Conflict";break;}
+ out+=",\"retrieval_status\":"+json_quote(retrieval)+",\"relational_conflicts\":"+pairs(t.relational_conflicts);
+ out+=",\"semantic_relations\":{\"records\":[";
+ for(std::size_t i=0;i<t.semantic_relations.records.size();++i){if(i)out+=",";const auto& r=t.semantic_relations.records[i];
+  out+="{\"fact_id\":"+json_quote(r.fact_id)+",\"subject\":"+json_quote(r.subject)+",\"predicate\":"+json_quote(r.predicate)+",\"object\":"+json_quote(r.object)+",\"evidence_id\":"+json_quote(r.evidence_id)+",\"event_time\":"+number(r.event_time)+",\"observed_time\":"+number(r.observed_time)+",\"valid_until\":"+(r.valid_until_available?number(r.valid_until):"null")+",\"supersedes\":"+(r.supersedes_available?json_quote(r.supersedes):"null")+",\"active\":"+(r.active?"true":"false")+",\"context_available\":"+(r.context_available?"true":"false")+"}";
+ }
+ out+="],\"inverse_rules\":"+pairs(t.semantic_relations.inverse_rules)+",\"composition_rules\":[";
+ for(std::size_t i=0;i<t.semantic_relations.composition_rules.size();++i){if(i)out+=",";const auto& r=t.semantic_relations.composition_rules[i];out+="{\"left_predicate\":"+json_quote(r.left_predicate)+",\"right_predicate\":"+json_quote(r.right_predicate)+",\"result_predicate\":"+json_quote(r.result_predicate)+"}";}
+ out+="],\"functional_predicates\":"+strings(t.semantic_relations.functional_predicates)+",\"conflicts\":"+pairs(t.semantic_relations.conflicts)+",\"retrieval_status\":"+json_quote(t.semantic_relations.retrieval_status)+",\"total_count\":"+std::to_string(t.semantic_relations.total_count)+",\"overflow_count\":"+std::to_string(t.semantic_relations.overflow_count)+",\"overflow\":"+(t.semantic_relations.overflow?"true":"false")+"}";
+ out+=",\"temporal_executed\":"+(t.temporal_executed?std::string("true"):"false")+",\"relational_executed\":"+(t.relational_executed?"true":"false")+",\"neural_executed\":"+(t.neural_executed?"true":"false")+",\"error\":"+json_quote(t.error)+"}";
+ return out;
+}
 void SnapshotIdentity::validate() const{
  if(snapshot_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||cycle_id.empty()||source_commit.empty()||config_fingerprint.empty())throw std::invalid_argument("SOE snapshot identity is incomplete");
  if(capture_point!=CapturePoint::BeforeCycle&&capture_point!=CapturePoint::AfterCycle)throw std::invalid_argument("unknown capture point");
@@ -209,6 +237,9 @@ HistoricalReference HistoryPayloadStore::put(RecordKind kind,const std::string& 
  if(payload.empty())throw std::invalid_argument("exact historical payload cannot be empty");
  HistoricalReference ref;ref.kind=kind;ref.record_id=id;ref.stream_id=stream;ref.experience_id=experience;ref.encounter_sequence=encounter;ref.item_sequence=item;ref.cycle_id=cycle;ref.digest_sha256=ana::protocol::sha256_hex(payload);ref.payload_bytes=static_cast<std::uint64_t>(payload.size());ref.access_policy_id=access;ref.validate();
  write_immutable(object_path(ref.digest_sha256),payload);write_immutable(identity_path(stream,id),ref.digest_sha256);return ref;
+}
+HistoricalReference HistoryPayloadStore::put_cycle_trace(const std::string& record_id,const std::string& stream_id,const std::string& experience_id,std::uint64_t encounter_sequence,std::uint64_t item_sequence,const runtime::CycleTrace& trace){
+ return put(RecordKind::SoeCycleTrace,record_id,stream_id,experience_id,encounter_sequence,item_sequence,trace.cycle_id,"ANA_WP16_AUDIT_ONLY",serialize_cycle_trace(trace));
 }
 std::string HistoryPayloadStore::read(const HistoricalReference& ref)const{
  ref.validate();if(ref.kind!=RecordKind::SoeCycleTrace&&ref.kind!=RecordKind::ExperienceEvent)throw std::invalid_argument("opaque payload store cannot resolve SOE snapshot references");
