@@ -53,7 +53,12 @@ int main(){
     require(throws([&]{ledger.append_feedback("event-A4",feedback,false,"evaluator");}),
             "feedback was accepted without explicit authorisation");
     ledger.append_feedback("event-A4",feedback,true,"feedback-gateway");
+    auto altered_feedback=feedback;altered_feedback.feedback_id="feedback-B";altered_feedback.content_json="{\\"verified\\":false}";
+    require(throws([&]{ledger.append_feedback("event-A4",altered_feedback,true,"feedback-gateway");}),
+            "same event ID was accepted with altered content");
     ledger.commit_experience("event-A5","ledger");
+    require(throws([&]{ledger.append_feedback("event-A7",altered_feedback,true,"feedback-gateway");}),
+            "feedback was accepted after experience commit");
     ana::experience::EligibilityDecision eligibility;
     eligibility.integrity=ana::experience::IntegrityEligibility::Valid;
     eligibility.retrieval=ana::experience::AccessEligibility::Eligible;
@@ -92,6 +97,8 @@ int main(){
     failed.seal_evidence("failed-event-2","test-runner");
     failed.record_failure("failed-event-3",ana::experience::ExecutionStatus::FailedBeforePrediction,
                           "injected adapter failure","architecture-adapter");
+    require(throws([&]{failed.commit_prediction("failed-event-4",prediction,"architecture-adapter");}),
+            "prediction was accepted after terminal pre-prediction failure");
     const auto failed_projection=failed.learner_projection();
     require(!failed_projection.prediction&&
             failed_projection.execution_status==ana::experience::ExecutionStatus::FailedBeforePrediction,
