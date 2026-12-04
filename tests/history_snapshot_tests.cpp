@@ -156,8 +156,8 @@ int main(){try{
     "auditor policy could not resolve held-out audit payload");
  req(policy_index.read_snapshot(heldout_snapshot_ref,policy_snapshots,"ANA_WP16_AUDITOR",policies).state.u==snap.state.u,
     "auditor policy could not resolve held-out SOE snapshot");
- rejected=false;try{(void)policy_index.retrieve(learner_request);}catch(const std::invalid_argument&){rejected=true;}
- req(!rejected,"legacy exact-class retrieval unexpectedly requires registry");
+ const auto unregistered_role_receipt=policy_index.retrieve(learner_request);
+ req(unregistered_role_receipt.selected.empty(),"unregistered role ID must not be treated as a registered access grant");
  rejected=false;try{(void)policies.at("UNKNOWN_POLICY",1);}catch(const std::invalid_argument&){rejected=true;}
  req(rejected,"unknown history access policy did not fail closed");
  std::filesystem::remove_all(root);std::cout<<"WP-16 exact snapshot store tests passed\n";return 0;
