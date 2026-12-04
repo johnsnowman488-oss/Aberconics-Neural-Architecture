@@ -221,6 +221,14 @@ void RetrievalReceipt::verify()const{
  if(request_id.empty()||retrieval_policy_id.empty()||retrieval_policy_version==0||!valid_digest(candidate_manifest_sha256)||!valid_digest(digest_sha256)||ana::protocol::sha256_hex(canonical_json(false))!=digest_sha256)throw std::invalid_argument("retrieval receipt identity/digest verification failed");
  for(const auto& r:selected)r.validate();
 }
+void RetrievalReceipt::persist(const std::filesystem::path& path)const{
+ verify();if(path.empty())throw std::invalid_argument("retrieval receipt persistence path is required");
+ if(path.has_parent_path())std::filesystem::create_directories(path.parent_path());
+ write_immutable(path,canonical_json());
+}
+void RetrievalReceipt::verify_persisted(const std::filesystem::path& path)const{
+ verify();if(path.empty()||read_bytes(path)!=canonical_json())throw std::invalid_argument("persisted retrieval receipt differs from sealed receipt");
+}
 std::string ExactTailManifest::canonical_json(bool include_digest)const{
  std::string out="{\"tail_id\":"+json_quote(tail_id)+",\"stream_id\":"+json_quote(stream_id)+",\"first_sequence\":"+std::to_string(first_sequence)+",\"last_sequence\":"+std::to_string(last_sequence)+",\"members\":"+refs_json(members)+",\"gaps\":"+gaps_json(gaps)+",\"source_receipt_digest\":"+json_quote(source_receipt_digest);
  if(include_digest)out+=",\"digest_sha256\":"+json_quote(digest_sha256);
@@ -231,6 +239,14 @@ void ExactTailManifest::verify()const{
  if(tail_id.empty()||stream_id.empty()||first_sequence==0||last_sequence<first_sequence||!valid_digest(source_receipt_digest)||!valid_digest(digest_sha256)||ana::protocol::sha256_hex(canonical_json(false))!=digest_sha256)throw std::invalid_argument("exact-tail manifest identity/digest verification failed");
  std::uint64_t previous=0;for(const auto& r:members){r.validate();if(r.stream_id!=stream_id||r.encounter_sequence<first_sequence||r.encounter_sequence>last_sequence||r.encounter_sequence<previous)throw std::invalid_argument("tail member stream/range/order mismatch");previous=r.encounter_sequence;}
  for(const auto& g:gaps)if(g.first_sequence==0||g.last_sequence<g.first_sequence||g.first_sequence<first_sequence||g.last_sequence>last_sequence||g.reason.empty())throw std::invalid_argument("invalid exact-tail gap");
+}
+void ExactTailManifest::persist(const std::filesystem::path& path)const{
+ verify();if(path.empty())throw std::invalid_argument("exact-tail manifest persistence path is required");
+ if(path.has_parent_path())std::filesystem::create_directories(path.parent_path());
+ write_immutable(path,canonical_json());
+}
+void ExactTailManifest::verify_persisted(const std::filesystem::path& path)const{
+ verify();if(path.empty()||read_bytes(path)!=canonical_json())throw std::invalid_argument("persisted exact-tail manifest differs from sealed manifest");
 }
 HistoricalReference reference_for_snapshot(const SnapshotReference& r){
  r.validate();HistoricalReference h;h.kind=RecordKind::SoeStateSnapshot;h.record_id=r.snapshot_id;h.stream_id=r.stream_id;h.experience_id=r.experience_id;h.encounter_sequence=r.encounter_sequence;h.cycle_id=r.cycle_id;h.digest_sha256=r.digest_sha256;h.payload_bytes=r.payload_bytes;h.access_policy_id="ANA_WP16_DEFAULT";h.validate();return h;
