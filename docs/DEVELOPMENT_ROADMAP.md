@@ -125,7 +125,11 @@ Exit means the experiment infrastructure is ready. It does not automatically aut
 
 **Experience preservation policy:** [ANA-0.7 Experience Preservation and Checkpoint Policy](../research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md) defines the proposed encounter lifecycle, immutable experience records, feedback eligibility, bounded SOE-tail/HLG evidence retention, batch-update default, immutable developmental checkpoints, restore/fork/rollback and activation rules. It is a proposed design contract, not an implementation report or authorisation. Explicit approval and a frozen experiment protocol remain required.
 
+**WP-18A contract draft:** [Core Experience Record Contract](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md) defines encounter/task identity, learner-vs-audit data boundaries, prediction-before-feedback ordering, append-only lifecycle events, provenance and independent eligibility axes. It reserves SOE and HLG references without defining their payload formats. The draft is contract work only; it does not authorise runtime implementation.
+
 **Planned work packages (not authorised for implementation until the entry gate passes):**
+
+**Design/implementation dependency order (distinct from WP numbering):** WP-18A core identity and prediction/feedback contract → WP-16 SOE historical-tail/snapshot references and bounded retrieval → WP-17 HLG evidence/context/trajectory references → WP-18B complete experience association, commit and eligibility integration. WP-18 is therefore staged: its core contract is defined first, while its final integration depends on WP-16 and WP-17. This ordering follows the proposed policy's schema-first dependency and does not reorder or renumber the work packages.
 
 | WP | Scope | Required outcome |
 |---|---|---|
