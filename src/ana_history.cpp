@@ -201,7 +201,8 @@ void HistoricalReference::validate()const{
  if(schema_version!=1||record_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||!valid_digest(digest_sha256)||payload_bytes==0||access_policy_id.empty()||retention_class.empty())throw std::invalid_argument("historical reference identity/digest/access/retention metadata is incomplete");
  (void)kind_name(kind);
  if(kind!=RecordKind::ExperienceEvent&&cycle_id.empty())throw std::invalid_argument("SOE snapshot/trace reference requires cycle identity");
- if(kind==RecordKind::SoeStateSnapshot&&(capture_point!="BEFORE_CYCLE"&&capture_point!="AFTER_CYCLE"||source_commit.empty()||config_fingerprint.empty()))throw std::invalid_argument("SOE snapshot reference requires capture boundary and producer/config identity");
+ const bool valid_capture_point=capture_point=="BEFORE_CYCLE"||capture_point=="AFTER_CYCLE";
+ if(kind==RecordKind::SoeStateSnapshot&&(!valid_capture_point||source_commit.empty()||config_fingerprint.empty()))throw std::invalid_argument("SOE snapshot reference requires capture boundary and producer/config identity");
  if(kind!=RecordKind::SoeStateSnapshot&&(!capture_point.empty()||!source_commit.empty()||!config_fingerprint.empty()))throw std::invalid_argument("non-snapshot reference cannot carry snapshot-only metadata");
  if((kind==RecordKind::SoeCycleTrace||kind==RecordKind::ExperienceEvent)&&item_sequence==0)throw std::invalid_argument("trace/event reference requires item sequence");
 }
