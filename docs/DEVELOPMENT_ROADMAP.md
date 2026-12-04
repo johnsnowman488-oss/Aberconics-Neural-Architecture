@@ -2,7 +2,7 @@
 
 **Snapshot:** 2026-12-03  
 **Current stage:** ANA-0.6 WP-09–WP-15 accepted within the bounded engineering scope; final CI and resource artifact audit complete on validation head `cf6a83fbeac35a4094efe77445f84b1cf422873b`  
-**Mainline baseline:** `670da3054e1fd82b5ab041a7953293a48b3aeb56` (PR #10 merged)
+**Mainline baseline:** `4386becf7319a23f0de3ca58aad8ee7196abfaa7` (PR #11 merged; includes PR #10)
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
 
@@ -123,17 +123,19 @@ Exit means the experiment infrastructure is ready. It does not automatically aut
 
 **Invariant:** first establish the strongest valid learning-disabled result for each task. SOE/HLG structured execution remains an independently testable capability. Neural learning is introduced only where it demonstrates additional capability, transfer, robustness or efficiency. No separate general-purpose Experience Vault is introduced.
 
+**Experience preservation policy:** [ANA-0.7 Experience Preservation and Checkpoint Policy](../research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md) defines the proposed encounter lifecycle, immutable experience records, feedback eligibility, bounded SOE-tail/HLG evidence retention, batch-update default, immutable developmental checkpoints, restore/fork/rollback and activation rules. It is a proposed design contract, not an implementation report or authorisation. Explicit approval and a frozen experiment protocol remain required.
+
 **Planned work packages (not authorised for implementation until the entry gate passes):**
 
 | WP | Scope | Required outcome |
 |---|---|---|
-| WP-16 | SOE historical experience retrieval | Query-conditioned retrieval of selected historical tails/snapshots, with explicit retention and resource limits |
-| WP-17 | HLG evidence/context/trajectory integration | Selected neural evidence and SOE-tail references connected to contextual and multi-trajectory histories; ambiguity, novelty and revision lifecycle validated |
-| WP-18 | Experience lifecycle and association | Prequential task/prediction/outcome/evidence lifecycle; distinguish observations, inferences, predictions and verified outcomes |
-| WP-19 | Selective online learning | Trainable semantic-aware processor, permitted feedback, explicit update triggers and learning-disabled/fixed-weight controls |
-| WP-20 | Developmental checkpointing | Independently freeze/fork neural weights, optimiser state, SOE state, HLG context and evidence/revision state; restore and continue reproducibly |
-| WP-21 | Synthetic developmental curriculum | Sequential acquisition, retention, retrieval, correction, composition and transfer tests across task encounters |
-| WP-22 | Resource and retention governance | Measure cumulative storage, retrieval, update and training cost; enforce evidence-based bounded/selective retention |
+| WP-16 | SOE historical experience retrieval | Query-conditioned retrieval of selected exact historical tails/snapshots by stable reference; bounded retention, provenance and resource limits; no claim that compressed SOE state reconstructs arbitrary history |
+| WP-17 | HLG evidence/context/trajectory integration | Context and trajectory references retain source evidence/revision lineage; validate selection, ambiguity, novelty, correction and retrieval lifecycle |
+| WP-18 | Experience lifecycle and association | Append-only encounter records; prediction committed before feedback; distinguish observations, inferences, predictions and verified outcomes; explicit eligibility decisions |
+| WP-19 | Selective online learning | Trainable semantic-aware processor; explicit eligible experience batches and update triggers; batch updates as initial default; learning-disabled/fixed-weight controls retained |
+| WP-20 | Developmental checkpointing | Immutable, content-verified checkpoints for weights, optimiser, SOE/tails, HLG contexts/trajectories, evidence/revisions, experience lineage and continuation metadata; restore/fork/rollback and gated activation |
+| WP-21 | Synthetic developmental curriculum | Sequential acquisition, delayed retrieval, retention, correction, composition, transfer and forgetting tests across encounters |
+| WP-22 | Resource and retention governance | Measure cumulative record storage, selected-tail retention, retrieval, update, training and inference cost; deterministic bounded retention/eviction with auditable metadata |
 
 **ANA-0.7 entry gate:**
 1. ANA-0.6 exit gate is satisfied at one identifiable commit, including WP-09–WP-15, CI-10–CI-16, validated F1–F4 generator/oracle contracts, evaluator isolation, portable artifacts/replay and resource evidence.
@@ -143,8 +145,9 @@ Exit means the experiment infrastructure is ready. It does not automatically aut
 5. The no-learning and fixed-weight modes remain runnable and comparable; candidate learning/checkpoints cannot overwrite the accepted reference state.
 6. A developmental checkpoint includes architecture/schema manifest, neural weights and optimiser state when present, SOE state/tails, HLG contexts/trajectories, evidence/revisions, task history and deterministic continuation metadata.
 7. Resource budgets and CI-safe versus scheduled/manual campaign boundaries are declared before training begins.
+8. The experience-preservation/checkpoint policy is explicitly approved and reconciled with a frozen ANA-0.7 experiment protocol, including encounter commit semantics, learner-visible feedback, record eligibility, batch/update policy, immutable checkpoint schema, restore guarantees and activation/rollback criteria.
 
-Passing the gate authorises only the approved 0.7 scope; it does not assert learning benefit. CI success remains engineering evidence, while cumulative learning claims require task-level evaluation.
+Passing the gate authorises only the approved 0.7 scope; it does not assert learning benefit. CI success remains engineering evidence, while cumulative learning claims require task-level evaluation. The experience-preservation policy is not considered approved merely because it is present in the repository; its approval must be recorded explicitly.
 
 ## ANA-0.8 — External Data, Transfer and Generalisation (planned; entry gated)
 
@@ -162,6 +165,10 @@ Candidate sources include bAbI, CLUTRR, HotpotQA, MuSiQue, TimeQA, TORQUE, RULER
 7. Resource and retention costs are measured over the full developmental lifecycle, not only per-query inference.
 
 The stage evaluates transfer, generalisation, retention, adaptation and practical cost. External benchmark adoption and ANA-E1-style confirmatory claims require their own explicit protocol and approval.
+
+### Experience commit and learning boundary
+
+Every completed encounter should be retained as an immutable, provenance-linked record after prediction and any permitted feedback have been separately recorded. A task without feedback may be retained as unverified experience but cannot silently become a supervised target. Learning is a separate operation over eligible records; the proposed initial 0.7 policy uses reproducible batches rather than automatic weight mutation after every task. Each accepted batch creates a new immutable developmental checkpoint. Failed candidates remain inspectable and do not replace the active checkpoint. See the linked experience-preservation policy for the full contract.
 
 ## Progression invariant across 0.6–0.8
 

@@ -28,3 +28,8 @@ Do not promote a claim from NOT_TESTED based solely on a successful build, unit 
 | Semantic projection improves task accuracy, retention, prediction or generalisation | No task-facing experiment | NOT_TESTED |
 
 A projection-induced output difference is an information-flow/sensitivity result only. It must not be promoted to a reasoning or learning claim.
+
+
+## Developmental-state evidence boundary — 2026-12-04
+
+The proposed ANA-0.7 experience-preservation/checkpoint policy defines engineering contracts for recording encounters, preserving provenance, creating immutable developmental snapshots and restoring/forking state. Successful implementation would establish preservation/reproducibility behavior only. It would not demonstrate useful retrieval (C-001/C-003), new learned associations (C-004), future prediction (C-005), generalisation (C-006) or efficiency advantage (C-008). All claim statuses above remain unchanged until separate frozen task-level protocols produce qualifying evidence. Experience retention, parameter learning and checkpoint integrity must be reported as distinct outcomes.
