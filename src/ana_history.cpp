@@ -107,6 +107,7 @@ void write_immutable(const std::filesystem::path& target,const std::string& byte
  sync_dir(target.parent_path());
 }
 }
+namespace { std::string json_quote(const std::string& value); }
 std::string capture_point_name(CapturePoint p){switch(p){case CapturePoint::BeforeCycle:return "BEFORE_CYCLE";case CapturePoint::AfterCycle:return "AFTER_CYCLE";}throw std::invalid_argument("unknown capture point");}
 
 std::string serialize_cycle_trace(const runtime::CycleTrace& t){
@@ -125,7 +126,7 @@ std::string serialize_cycle_trace(const runtime::CycleTrace& t){
  out+=",\"retrieval_status\":"+json_quote(retrieval)+",\"relational_conflicts\":"+pairs(t.relational_conflicts);
  out+=",\"semantic_relations\":{\"records\":[";
  for(std::size_t i=0;i<t.semantic_relations.records.size();++i){if(i)out+=",";const auto& r=t.semantic_relations.records[i];
-  out+="{\"fact_id\":"+json_quote(r.fact_id)+",\"subject\":"+json_quote(r.subject)+",\"predicate\":"+json_quote(r.predicate)+",\"object\":"+json_quote(r.object)+",\"evidence_id\":"+json_quote(r.evidence_id)+",\"event_time\":"+number(r.event_time)+",\"observed_time\":"+number(r.observed_time)+",\"valid_until\":"+(r.valid_until_available?number(r.valid_until):"null")+",\"supersedes\":"+(r.supersedes_available?json_quote(r.supersedes):"null")+",\"active\":"+(r.active?"true":"false")+",\"context_available\":"+(r.context_available?"true":"false")+"}";
+  out+="{\"fact_id\":"+json_quote(r.fact_id)+",\"subject\":"+json_quote(r.subject)+",\"predicate\":"+json_quote(r.predicate)+",\"object\":"+json_quote(r.object)+",\"evidence_id\":"+json_quote(r.evidence_id)+",\"event_time\":"+number(r.event_time)+",\"observed_time\":"+number(r.observed_time)+",\"valid_until_value\":"+number(r.valid_until)+",\"valid_until_available\":"+(r.valid_until_available?"true":"false")+",\"supersedes_value\":"+json_quote(r.supersedes)+",\"supersedes_available\":"+(r.supersedes_available?"true":"false")+",\"active\":"+(r.active?"true":"false")+",\"context_available\":"+(r.context_available?"true":"false")+"}";
  }
  out+="],\"inverse_rules\":"+pairs(t.semantic_relations.inverse_rules)+",\"composition_rules\":[";
  for(std::size_t i=0;i<t.semantic_relations.composition_rules.size();++i){if(i)out+=",";const auto& r=t.semantic_relations.composition_rules[i];out+="{\"left_predicate\":"+json_quote(r.left_predicate)+",\"right_predicate\":"+json_quote(r.right_predicate)+",\"result_predicate\":"+json_quote(r.result_predicate)+"}";}
