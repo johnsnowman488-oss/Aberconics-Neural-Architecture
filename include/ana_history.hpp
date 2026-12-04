@@ -34,6 +34,7 @@ struct HistoryOperationMetrics {
     std::uint64_t bytes_processed=0;
     std::uint64_t work_units=0;
     std::uint64_t working_set_bytes_estimate=0;
+    std::uint64_t process_peak_resident_bytes=0;
 };
 
 
