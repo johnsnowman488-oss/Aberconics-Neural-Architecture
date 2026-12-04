@@ -242,7 +242,11 @@ std::string history_record_access_class_for_split(ana::task::Split split){
  }
  throw std::invalid_argument("unknown dataset split for history access classification");
 }
-void SnapshotIdentity::validate() const{
+void std::string history_record_access_class_for_task(const ana::task::DatasetManifest& manifest,const ana::task::TaskInstance& task){
+ if(task.world_id.empty())throw std::invalid_argument("task world identity is required for split-derived history access");
+ return history_record_access_class_for_split(manifest.split_for_world(task.world_id));
+}
+SnapshotIdentity::validate() const{
  if(snapshot_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||cycle_id.empty()||source_commit.empty()||config_fingerprint.empty()||access_policy_id.empty())throw std::invalid_argument("SOE snapshot identity is incomplete");
  if(capture_point!=CapturePoint::BeforeCycle&&capture_point!=CapturePoint::AfterCycle)throw std::invalid_argument("unknown capture point");
 }
