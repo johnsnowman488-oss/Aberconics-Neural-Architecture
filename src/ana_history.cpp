@@ -117,7 +117,7 @@ SnapshotStore::SnapshotStore(std::filesystem::path root):root_(std::move(root)){
  std::filesystem::create_directories(root_/"objects");std::filesystem::create_directories(root_/"ids");sync_dir(root_);sync_dir(root_/"objects");sync_dir(root_/"ids");
 }
 std::filesystem::path SnapshotStore::object_path(const std::string& digest)const{return root_/"objects"/(digest+".snap");}
-std::filesystem::path SnapshotStore::identity_path(const std::string& stream,const std::string& id)const{return root_/"ids"/(ana::protocol::sha256_hex(stream+std::string(1,'\\0')+id)+".ref");}
+std::filesystem::path SnapshotStore::identity_path(const std::string& stream,const std::string& id)const{return root_/"ids"/(ana::protocol::sha256_hex(stream+std::string(1,'\0')+id)+".ref");}
 SnapshotReference SnapshotStore::put(const SnapshotIdentity& id,const temporal::Snapshot& s){
  id.validate();const auto bytes=encode(id,s);const auto digest=ana::protocol::sha256_hex(bytes);const auto target=object_path(digest);
  write_immutable(target,bytes);
