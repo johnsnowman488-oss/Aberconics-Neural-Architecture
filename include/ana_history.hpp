@@ -2,6 +2,7 @@
 
 #include "ana_temporal.hpp"
 #include "ana_orchestrator.hpp"
+#include "ana_task.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -50,11 +51,12 @@ struct SnapshotIdentity {
     CapturePoint capture_point=CapturePoint::AfterCycle;
     std::string source_commit;
     std::string config_fingerprint;
+    std::string access_policy_id="ANA_WP16_DEFAULT";
     void validate() const;
 };
 
 struct SnapshotReference {
-    std::uint32_t schema_version=1;
+    std::uint32_t schema_version=2;
     std::string reference_kind="SOE_STATE_SNAPSHOT";
     std::string snapshot_id;
     std::string stream_id;
@@ -64,6 +66,7 @@ struct SnapshotReference {
     CapturePoint capture_point=CapturePoint::AfterCycle;
     std::string source_commit;
     std::string config_fingerprint;
+    std::string access_policy_id="ANA_WP16_DEFAULT";
     std::string digest_sha256;
     std::uint64_t payload_bytes=0;
     void validate() const;
@@ -93,6 +96,24 @@ std::string capture_point_name(CapturePoint point);
 std::string serialize_cycle_trace(const runtime::CycleTrace& trace);
 
 enum class RecordKind : std::uint8_t { SoeStateSnapshot=1, SoeCycleTrace=2, ExperienceEvent=3 };
+
+struct HistoryAccessPolicy {
+    std::string policy_id;
+    std::uint32_t version=1;
+    std::vector<std::string> allowed_reference_access_classes;
+    std::vector<RecordKind> allowed_kinds;
+    void validate() const;
+    bool allows(const std::string& reference_access_class,RecordKind kind) const;
+};
+class HistoryAccessPolicyRegistry {
+public:
+    void add(HistoryAccessPolicy policy);
+    const HistoryAccessPolicy& at(const std::string& policy_id,std::uint32_t version=1) const;
+    static HistoryAccessPolicyRegistry ana07_defaults();
+private:
+    std::map<std::string,HistoryAccessPolicy> policies_;
+};
+std::string history_record_access_class_for_split(ana::task::Split split);
 enum class RecordAvailability : std::uint8_t { Available=1, Tombstoned=2 };
 
 struct HistoricalReference {
@@ -142,6 +163,7 @@ struct RetrievalRequest {
     std::string query_identity;
     std::vector<RecordKind> allowed_kinds;
     std::string access_policy_id;
+    std::uint32_t access_policy_version=1;
     std::string retrieval_policy_id;
     std::uint32_t retrieval_policy_version=1;
     std::uint64_t max_candidates=0;
@@ -159,6 +181,7 @@ struct RetrievalReceipt {
     std::uint64_t last_sequence=0;
     std::string query_identity;
     std::string access_policy_id;
+    std::uint32_t access_policy_version=1;
     std::uint64_t max_candidates=0;
     std::uint64_t max_reference_bytes=0;
     std::uint64_t max_work_units=0;
@@ -274,6 +297,9 @@ public:
                    const std::string& retention_policy_id, std::uint32_t retention_policy_version);
     RetrievalReceipt retrieve(const RetrievalRequest& request,
                               HistoryOperationMetrics* metrics=nullptr) const;
+    RetrievalReceipt retrieve(const RetrievalRequest& request,
+                              const HistoryAccessPolicyRegistry& policies,
+                              HistoryOperationMetrics* metrics=nullptr) const;
     ExactTailManifest make_tail_manifest(const std::string& tail_id,
                                          const RetrievalRequest& request,
                                          const RetrievalReceipt& receipt) const;
@@ -281,9 +307,17 @@ public:
     std::string read_payload(const HistoricalReference& reference,
                              const HistoryPayloadStore& store,
                              const std::string& access_policy_id) const;
+    std::string read_payload(const HistoricalReference& reference,
+                             const HistoryPayloadStore& store,
+                             const std::string& access_policy_id,
+                             const HistoryAccessPolicyRegistry& policies) const;
     temporal::Snapshot read_snapshot(const SnapshotReference& reference,
                                      const SnapshotStore& store,
                                      const std::string& access_policy_id) const;
+    temporal::Snapshot read_snapshot(const SnapshotReference& reference,
+                                     const SnapshotStore& store,
+                                     const std::string& access_policy_id,
+                                     const HistoryAccessPolicyRegistry& policies) const;
     bool is_payload_live(const std::string& digest_sha256) const;
     HistoryIndexResourceStats resource_stats() const;
     void verify_journal() const;
@@ -291,6 +325,9 @@ public:
     std::size_t size() const noexcept { return records_.size(); }
 private:
     void load_journal();
+    RetrievalReceipt retrieve_impl(const RetrievalRequest& request,
+                                   const HistoryAccessPolicyRegistry* policies,
+                                   HistoryOperationMetrics* metrics) const;
     void append_journal_event(std::uint8_t operation,
                               const HistoricalReference* reference,
                               const std::string& record_id,
