@@ -100,6 +100,9 @@ int main(){
     ana::experience::PredictionData second=prediction;second.prediction_id="prediction-B";
     second.answer_status=ana::task::AnswerStatus::NoMatch;second.answers.clear();
     ledger.commit_prediction("event-B3",second,"architecture-adapter");
+    auto reused_feedback=feedback;reused_feedback.available_sequence=2;
+    require(throws([&]{ledger.append_feedback("event-B4",reused_feedback,true,"feedback-gateway");}),
+            "feedback identity was reused across encounters in one stream");
     ledger.commit_experience("event-B4","ledger");
     ledger.review_eligibility("event-B5",eligibility,"policy-reviewer");
     ledger.verify_journal();
