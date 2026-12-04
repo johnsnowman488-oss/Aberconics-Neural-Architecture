@@ -273,3 +273,8 @@ The current HLG main tree contains a root `LICENSE` file. This confirms the late
 | `LICENSE` | `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7` | GPL-3.0 repository licence |
 
 The reviewed HLG main tree also contains M3 implementation tests. These observations are design-source evidence only; they do not establish that all HLG branches are merged, that ANA implements HLG parity, or that the HLG adaptive-learning claims transfer to ANA. ANA's current reuse authorisation is scoped as recorded in `research/COMPONENT_REUSE_LEDGER.md` and `THIRD_PARTY_NOTICES.md`. Before copying any additional HLG file, verify its exact path history, contributor provenance and notices; preserve GPL-3.0 obligations. No HLG source was copied as part of this WP-17 contract draft.
+
+
+## ANA-0.6 mainline merge reconciliation — 2026-12-04
+
+PR #11, which completed ANA-0.6 WP-14/WP-15, is **merged**. Its merge commit is `4386becf7319a23f0de3ca58aad8ee7196abfaa7`. The later ANA mainline commit reviewed for this WP-18A/WP-16/WP-17 documentation work is `2b1ce722503d432e4b0161eb93c9140a878181f8` (merge of PR #12). Earlier entries in this ledger that describe PR #11 as open or not merged are time-stamped pre-merge evidence snapshots and are not current status.
