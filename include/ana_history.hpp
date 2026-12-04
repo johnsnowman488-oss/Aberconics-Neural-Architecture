@@ -16,6 +16,14 @@ namespace ana::history {
 
 class HistoryIndex;
 
+struct HistoryOperationMetrics {
+    std::uint64_t elapsed_nanoseconds=0;
+    std::uint64_t bytes_processed=0;
+    std::uint64_t work_units=0;
+    std::uint64_t working_set_bytes_estimate=0;
+};
+
+
 enum class CapturePoint : std::uint8_t { BeforeCycle=1, AfterCycle=2 };
 
 struct SnapshotIdentity {
@@ -67,15 +75,7 @@ private:
 };
 
 std::string capture_point_name(CapturePoint point);
-std::string serialize_cycle_trace(const runtime::CycleTrace& trace,
-                                         HistoryOperationMetrics* metrics=nullptr);
-
-struct HistoryOperationMetrics {
-    std::uint64_t elapsed_nanoseconds=0;
-    std::uint64_t bytes_processed=0;
-    std::uint64_t work_units=0;
-    std::uint64_t working_set_bytes_estimate=0;
-};
+std::string serialize_cycle_trace(const runtime::CycleTrace& trace);
 
 enum class RecordKind : std::uint8_t { SoeStateSnapshot=1, SoeCycleTrace=2, ExperienceEvent=3 };
 enum class RecordAvailability : std::uint8_t { Available=1, Tombstoned=2 };
