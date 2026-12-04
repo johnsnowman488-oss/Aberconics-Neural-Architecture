@@ -205,13 +205,14 @@ SnapshotReference SnapshotStore::put(const SnapshotIdentity& id,const temporal::
  const auto index_path=identity_path(id.stream_id,id.snapshot_id);
  write_immutable(index_path,digest);
  write_immutable(target,bytes);
- SnapshotReference ref;ref.snapshot_id=id.snapshot_id;ref.stream_id=id.stream_id;ref.experience_id=id.experience_id;ref.encounter_sequence=id.encounter_sequence;ref.cycle_id=id.cycle_id;ref.capture_point=id.capture_point;ref.source_commit=id.source_commit;ref.config_fingerprint=id.config_fingerprint;ref.digest_sha256=digest;ref.payload_bytes=static_cast<std::uint64_t>(bytes.size());ref.validate();return ref;
+ SnapshotReference ref;ref.snapshot_id=id.snapshot_id;ref.stream_id=id.stream_id;ref.experience_id=id.experience_id;ref.encounter_sequence=id.encounter_sequence;ref.cycle_id=id.cycle_id;ref.capture_point=id.capture_point;ref.source_commit=id.source_commit;ref.config_fingerprint=id.config_fingerprint;ref.digest_sha256=digest;ref.payload_bytes=static_cast<std::uint64_t>(bytes.size());ref.validate();if(metrics){metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());metrics->bytes_processed=static_cast<std::uint64_t>(bytes.size());metrics->work_units=1;metrics->working_set_bytes_estimate=static_cast<std::uint64_t>(bytes.capacity()+sizeof(s));}return ref;
 }
 temporal::Snapshot SnapshotStore::read(const SnapshotReference& ref,HistoryOperationMetrics* metrics)const{
  const auto started=std::chrono::steady_clock::now();if(metrics)*metrics={};
  ref.validate();const auto indexed_digest=read_bytes(identity_path(ref.stream_id,ref.snapshot_id));if(indexed_digest!=ref.digest_sha256)throw std::invalid_argument("SOE snapshot identity index mismatch");const auto bytes=read_bytes(object_path(ref.digest_sha256));if(static_cast<std::uint64_t>(bytes.size())!=ref.payload_bytes||ana::protocol::sha256_hex(bytes)!=ref.digest_sha256)throw std::invalid_argument("SOE snapshot content digest/size mismatch");
  const auto d=decode(bytes);const auto& i=d.id;
  if(i.snapshot_id!=ref.snapshot_id||i.stream_id!=ref.stream_id||i.experience_id!=ref.experience_id||i.encounter_sequence!=ref.encounter_sequence||i.cycle_id!=ref.cycle_id||i.capture_point!=ref.capture_point||i.source_commit!=ref.source_commit||i.config_fingerprint!=ref.config_fingerprint)throw std::invalid_argument("SOE snapshot reference identity mismatch");
+ if(metrics){metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());metrics->bytes_processed=static_cast<std::uint64_t>(bytes.size());metrics->work_units=1;metrics->working_set_bytes_estimate=static_cast<std::uint64_t>(bytes.capacity()+sizeof(d.snapshot));}
  return d.snapshot;
 }
 void SnapshotStore::verify(const SnapshotReference& ref)const{(void)read(ref);}
