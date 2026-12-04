@@ -35,7 +35,20 @@ int main(){
     prediction.prediction_id="prediction-A";prediction.answer_status=ana::task::AnswerStatus::Resolved;
     prediction.answers={{"answer_entity","entity-1"}};
     prediction.cited_witness_ids={"evidence-1"};
-    ledger.commit_prediction("event-A3",prediction,"architecture-adapter");
+    bool evaluator_called=false;
+    ledger.execute_prediction_barrier("event-A3","architecture-adapter",
+        [&](const ana::task::TaskInstance& visible_task){
+            require(visible_task.id==generated.instance.id,"architecture received a different task instance");
+            return prediction;
+        },
+        [&](const ana::experience::PredictionData& committed){
+            evaluator_called=true;
+            require(committed.prediction_id=="prediction-A","evaluator received a different prediction");
+            require(ledger.events().back().type==ana::experience::EventType::PredictionCommitted,
+                    "evaluator ran before prediction event was committed");
+            ledger.verify_journal();
+        });
+    require(evaluator_called,"evaluator callback was not invoked after prediction commit");
 
     const auto projection=ledger.learner_projection().canonical_json();
     require(projection.find("prediction-A")!=std::string::npos,"learner projection omitted committed prediction");
@@ -95,8 +108,14 @@ int main(){
     failed.begin("failed-experience","failed-event-1",generated.instance,
                  provenance("condition-A","run-failed"),"test-runner");
     failed.seal_evidence("failed-event-2","test-runner");
+    bool failed_evaluator_called=false;
+    require(throws([&]{failed.execute_prediction_barrier("","architecture-adapter",
+        [&](const ana::task::TaskInstance&){return prediction;},
+        [&](const ana::experience::PredictionData&){failed_evaluator_called=true;});}),
+        "prediction commit failure did not stop the evaluator");
+    require(!failed_evaluator_called,"evaluator ran after a failed prediction commit");
     failed.record_failure("failed-event-3",ana::experience::ExecutionStatus::FailedBeforePrediction,
-                          "injected adapter failure","architecture-adapter");
+                          "injected prediction commit failure","architecture-adapter");
     require(throws([&]{failed.commit_prediction("failed-event-4",prediction,"architecture-adapter");}),
             "prediction was accepted after terminal pre-prediction failure");
     const auto failed_projection=failed.learner_projection();
