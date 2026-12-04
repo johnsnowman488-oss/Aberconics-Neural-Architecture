@@ -144,6 +144,7 @@ struct RetrievalReceipt {
     std::vector<ExcludedReference> excluded;
     std::vector<SequenceGap> gaps;
     std::uint64_t candidate_count=0;
+    std::uint64_t future_excluded_count=0;
     std::uint64_t candidates_inspected=0;
     std::uint64_t uninspected_candidates=0;
     bool candidate_manifest_complete=true;
