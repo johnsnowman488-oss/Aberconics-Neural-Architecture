@@ -15,7 +15,7 @@ const char* retrieval_name(relational::RetrievalStatus status) {
 }
 }
 void CycleCaptureIdentity::validate(const std::string& expected_cycle_id) const {
- if(stream_id.empty()||experience_id.empty()||cycle_id.empty()||cycle_id!=expected_cycle_id||encounter_sequence==0||cycle_sequence==0||before_snapshot_id.empty()||after_snapshot_id.empty()||trace_record_id.empty()||failed_trace_record_id.empty()||source_commit.empty()||config_fingerprint.empty())throw std::invalid_argument("cycle history capture identity is incomplete or does not match the execution cycle");
+ if(stream_id.empty()||experience_id.empty()||cycle_id.empty()||cycle_id!=expected_cycle_id||encounter_sequence==0||cycle_sequence==0||before_snapshot_id.empty()||after_snapshot_id.empty()||trace_record_id.empty()||failed_trace_record_id.empty()||source_commit.empty()||config_fingerprint.empty()||snapshot_access_policy_id.empty())throw std::invalid_argument("cycle history capture identity is incomplete or does not match the execution cycle");
  const std::vector<std::string> ids{before_snapshot_id,after_snapshot_id,trace_record_id,failed_trace_record_id};
  for(std::size_t i=0;i<ids.size();++i)for(std::size_t j=i+1;j<ids.size();++j)if(ids[i]==ids[j])throw std::invalid_argument("cycle history capture record IDs must be distinct");
 }
