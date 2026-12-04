@@ -1,4 +1,6 @@
 #include "ana_orchestrator.hpp"
+#include "ana_history.hpp"
+#include <filesystem>
 #include "ana_checkpoint.hpp"
 #include "ana_protocol.hpp"
 #include <cmath>
@@ -56,7 +58,63 @@ int main(){try{
  orchestrator.restore(initial_checkpoint);require(store.Inspect().fact_count==1,"relational checkpoint did not restore store");
  auto replay=orchestrator.process(ctx,obs,q);require(replay.neural_output.representation==result.neural_output.representation,"replay output mismatch");
  require(ana::runtime::canonical_checkpoint(orchestrator.checkpoint())==final_bytes,"canonical replay checkpoint mismatch");
+
  require(ana::runtime::checkpoint_hash(orchestrator.checkpoint())==final_hash,"replay checkpoint hash mismatch");
+
+ // WP-16 integration: the orchestrator captures exact pre/post SOE state and its
+ // CycleTrace through the optional history hook; failed cycles retain a diagnostic trace.
+ const auto history_root=std::filesystem::temp_directory_path()/"ana-runtime-history-capture";
+ std::filesystem::remove_all(history_root);
+ ana::Config history_config{1,1,0.01,0.2,ana::Mode::InputDriven};
+ ana::Kernel history_kernel{{2.0},{0.5}};ana::State history_state{{0.0},{0.0},0.0};
+ ana::temporal::SoeTemporalAdapter history_memory(history_config,history_kernel,history_state);
+ ana::relational::Store history_relations(schema);
+ ana::history::SnapshotStore history_snapshots(history_root/"snapshots");
+ ana::history::HistoryPayloadStore history_payloads(history_root/"payloads");
+ ana::history::HistoryIndex history_index(history_root/"index.bin");
+ ana::history::HistoryCycleCaptureHook history_hook(history_snapshots,history_payloads,history_index);
+ ana::runtime::LearningDisabledOrchestrator history_orchestrator(history_memory,history_relations,processor,1,&history_hook);
+ ana::runtime::CycleCaptureIdentity capture_id{"capture-stream","capture-experience","capture-cycle-1",1,1,
+   "snapshot-before-1","snapshot-after-1","trace-success-1","trace-failure-1","capture-commit","capture-config"};
+ ana::runtime::ExecutionContext capture_context{"capture-cycle-1",{{0.0},1.0,1.0},"capture-config",77};
+ ana::runtime::Observation capture_observation{"capture-observation-1","capture-source",{{0.0},1.0,1.0},{0.25}};
+ auto captured_cycle=history_orchestrator.process(capture_context,capture_observation,{}, {},&capture_id);
+ require(captured_cycle.trace.cycle_id=="capture-cycle-1"&&history_index.size()==3,
+         "successful cycle did not persist before/after snapshots and exact trace");
+ ana::history::RetrievalRequest snapshot_request;snapshot_request.request_id="capture-snapshots";
+ snapshot_request.stream_id="capture-stream";snapshot_request.current_experience_id="capture-experience";
+ snapshot_request.current_sequence=1;snapshot_request.first_sequence=1;snapshot_request.last_sequence=1;
+ snapshot_request.query_identity="capture-query";snapshot_request.allowed_kinds={ana::history::RecordKind::SoeStateSnapshot};
+ snapshot_request.access_policy_id="ANA_WP16_DEFAULT";snapshot_request.retrieval_policy_id="capture-policy-v1";
+ snapshot_request.max_candidates=10;snapshot_request.max_reference_bytes=10000;snapshot_request.max_work_units=100;
+ auto snapshot_receipt=history_index.retrieve(snapshot_request);snapshot_receipt.verify();
+ require(snapshot_receipt.selected.size()==2,"cycle capture did not index both exact SOE boundaries");
+ auto trace_request=snapshot_request;trace_request.request_id="capture-trace";
+ trace_request.allowed_kinds={ana::history::RecordKind::SoeCycleTrace};trace_request.access_policy_id="ANA_WP16_AUDIT_ONLY";
+ auto trace_receipt=history_index.retrieve(trace_request);trace_receipt.verify();
+ require(trace_receipt.selected.size()==1,"cycle capture did not index its audit-only trace");
+ const auto trace_json=history_index.read_payload(trace_receipt.selected.front(),history_payloads,"ANA_WP16_AUDIT_ONLY");
+ require(trace_json.find("\\"cycle_id\\":\\"capture-cycle-1\\"")!=std::string::npos,
+         "cycle capture trace did not preserve exact cycle identity");
+
+ ThrowingProcessor history_throwing;
+ ana::runtime::LearningDisabledOrchestrator failing_history_orchestrator(history_memory,history_relations,history_throwing,1,&history_hook);
+ ana::runtime::CycleCaptureIdentity failed_capture_id{"capture-stream","capture-experience-2","capture-cycle-2",2,2,
+   "snapshot-before-2","snapshot-after-2","trace-success-2","trace-failure-2","capture-commit","capture-config"};
+ bool history_cycle_failed=false;
+ try{failing_history_orchestrator.process({"capture-cycle-2",{{0.0},2.0,2.0},"capture-config",78},
+      {"capture-observation-2","capture-source",{{0.0},2.0,2.0},{0.5}}, {}, {},&failed_capture_id);}
+ catch(const std::runtime_error&){history_cycle_failed=true;}
+ require(history_cycle_failed&&history_index.size()==5,
+         "failed cycle did not retain its before snapshot and failure trace");
+ auto failed_trace_request=trace_request;failed_trace_request.request_id="capture-failed-trace";
+ failed_trace_request.current_sequence=2;failed_trace_request.first_sequence=2;failed_trace_request.last_sequence=2;
+ auto failed_trace_receipt=history_index.retrieve(failed_trace_request);failed_trace_receipt.verify();
+ require(failed_trace_receipt.selected.size()==1,"failed-cycle diagnostic trace was not retrievable");
+ const auto failed_trace_json=history_index.read_payload(failed_trace_receipt.selected.front(),history_payloads,"ANA_WP16_AUDIT_ONLY");
+ require(failed_trace_json.find("deliberate downstream failure")!=std::string::npos,
+         "failed-cycle trace omitted its execution diagnostic");
+
  bool bad_dimension=false;try{ana::runtime::LearningDisabledOrchestrator invalid(memory,store,processor,2);}catch(const ana::runtime::Error&){bad_dimension=true;}require(bad_dimension,"orchestrator accepted mismatched feature dimension");
  const auto before_bad_clock=memory.snapshot();bool bad_clock=false;try{orchestrator.process({"cycle-backwards",{{0.0},0.8,0.9},"cfg-v1",7},{"obs-backwards","source-1",{{0.0},0.8,0.8},{0.25}},q);}catch(const ana::runtime::Error&){bad_clock=true;}require(bad_clock,"orchestrator accepted a backwards processing clock");require(memory.state().time==before_bad_clock.state.time,"invalid clock changed temporal state");
  bool bad_observation_dimension=false;try{orchestrator.process({"cycle-bad-dim",{{0.0},1.5,1.5},"cfg-v1",7},{"obs-bad-dim","source-1",{{0.0},1.5,1.5},{0.25,0.5}},q);}catch(const ana::runtime::Error&){bad_observation_dimension=true;}require(bad_observation_dimension,"orchestrator accepted mismatched observation features");require(memory.state().time==before_bad_clock.state.time,"invalid observation dimension changed temporal state");
