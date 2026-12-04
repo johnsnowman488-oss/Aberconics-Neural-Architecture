@@ -35,6 +35,35 @@ Copy this file for each experiment. Assign a stable ID and never overwrite a fro
 - Leakage controls:
 - Preprocessing and tokenisation:
 
+## Sequential experience lifecycle
+
+- Encounter definition and independent sequence unit:
+- Prediction commit point and required pre-feedback artifacts:
+- Permitted feedback types, source and availability timing:
+- Learner-visible fields vs evaluator-only fields:
+- Experience-record schema/version and required provenance:
+- Experience commit rule when feedback is absent:
+- Correction/revision and append-only policy:
+- Eligibility classes and exclusion/defer rules:
+- Retention horizon, quotas and eviction/tombstone policy:
+- SOE exact-tail/snapshot selection and reference policy:
+- HLG context/trajectory evidence lineage:
+
+## Learning update and checkpoint lineage
+
+- Learning update mode: NONE / IMMEDIATE / BATCH / DEFERRED
+- Batch composition, sampling/order and eligibility rule:
+- Update trigger and stopping rule:
+- Parent checkpoint ID and initial baseline checkpoint:
+- Checkpoint schema/version and payload inventory:
+- Weight/optimiser/SOE/HLG/experience state captured:
+- RNG and deterministic continuation state:
+- Content digests and atomic-commit rule:
+- Restore/fork compatibility and validation:
+- Candidate activation criteria:
+- Rollback/rejection policy and active-checkpoint pointer:
+- Experience records and batches included in each checkpoint:
+
 ## Variants and comparators
 
 | ID | Architecture/configuration | Learning status | Memory/compute budget | Information access |
