@@ -13,8 +13,10 @@ int main(){try{
  const auto root=std::filesystem::temp_directory_path()/"ana-wp16-snapshot-test";std::filesystem::remove_all(root);
  ana::Config c{2,2,0.01,0.2,ana::Mode::NegativeFeedback};ana::Kernel k{{0.5,2.0},{0.3,0.2}};ana::State s{{0.2,-0.1},{0.01,0.02,-0.03,0.04},12.5};
  ana::temporal::Snapshot snap{c,k,s};ana::history::SnapshotIdentity id{"snap-1","stream-1","experience-1",7,"cycle-7",ana::history::CapturePoint::AfterCycle,"commit-abc","config-fp"};
- ana::history::SnapshotStore store(root);auto ref=store.put(id,snap);store.verify(ref);auto got=store.read(ref);
+ ana::history::SnapshotStore store(root);ana::history::HistoryOperationMetrics snapshot_write_metrics;auto ref=store.put(id,snap,&snapshot_write_metrics);store.verify(ref);ana::history::HistoryOperationMetrics snapshot_read_metrics;auto got=store.read(ref,&snapshot_read_metrics);
  req(got.config.dimension==2&&got.config.channels==2&&got.config.mode==ana::Mode::NegativeFeedback,"config round trip");
+ req(snapshot_write_metrics.bytes_processed==ref.payload_bytes&&snapshot_write_metrics.work_units==1&&snapshot_write_metrics.working_set_bytes_estimate>=ref.payload_bytes,"snapshot write resource metrics");
+ req(snapshot_read_metrics.bytes_processed==ref.payload_bytes&&snapshot_read_metrics.work_units==1&&snapshot_read_metrics.working_set_bytes_estimate>=ref.payload_bytes,"snapshot read resource metrics");
  req(eq(got.config.dt,c.dt)&&eq(got.config.leak,c.leak)&&eq(got.kernel.gamma[1],k.gamma[1])&&eq(got.kernel.weights[0],k.weights[0]),"kernel/config values");
  req(eq(got.state.time,s.time)&&got.state.u==s.u&&got.state.chi==s.chi,"state round trip");
  auto same=store.put(id,snap);req(same.digest_sha256==ref.digest_sha256,"idempotent content-addressed put");
@@ -48,8 +50,9 @@ int main(){try{
  req(index.read_payload(future,payload_store,"ANA_WP16_DEFAULT")==event_payload,"event resolution passes through history index");
  rejected=false;try{(void)index.read_payload(trace,payload_store,"ANA_WP16_AUDIT_ONLY");}catch(const std::invalid_argument&){rejected=true;}req(rejected,"tombstoned payload cannot be resolved through history index");
  ana::history::RetrievalRequest request;request.request_id="request-1";request.stream_id="stream-1";request.current_experience_id="experience-current";request.current_sequence=8;request.first_sequence=6;request.last_sequence=8;request.query_identity="query-fingerprint";request.allowed_kinds={ana::history::RecordKind::SoeStateSnapshot,ana::history::RecordKind::SoeCycleTrace,ana::history::RecordKind::ExperienceEvent};request.access_policy_id="ANA_WP16_DEFAULT";request.retrieval_policy_id="bounded-sequence-v1";request.max_candidates=10;request.max_reference_bytes=10000;request.max_work_units=100;
- auto receipt=index.retrieve(request);receipt.verify();req(receipt.selected.size()==1&&receipt.selected[0].record_id=="snap-1","bounded retrieval selected exact snapshot");
+ ana::history::HistoryOperationMetrics retrieval_metrics;auto receipt=index.retrieve(request,&retrieval_metrics);receipt.verify();req(receipt.selected.size()==1&&receipt.selected[0].record_id=="snap-1","bounded retrieval selected exact snapshot");
  req(receipt.excluded.size()==2&&receipt.candidate_count==3&&receipt.future_excluded_count==1&&receipt.candidate_manifest_complete,"tombstone, access-policy and future encounter exclusions recorded");
+ req(retrieval_metrics.bytes_processed==receipt.bytes_inspected&&retrieval_metrics.work_units==receipt.work_units&&retrieval_metrics.working_set_bytes_estimate>0,"retrieval latency and working-set metrics are reported separately");
  req(receipt.gaps.size()==1&&receipt.gaps[0].first_sequence==8&&receipt.gaps[0].last_sequence==8,"missing encounter sequence recorded as gap");
  rejected=false;try{(void)index.read_payload(audit_event,payload_store,"ANA_WP16_DEFAULT");}catch(const std::invalid_argument&){rejected=true;}req(rejected,"audit-only payload blocked by learner access policy");
  req(index.read_payload(audit_event,payload_store,"ANA_WP16_AUDIT_ONLY")==audit_payload,"audit policy can resolve its own payload");
@@ -74,9 +77,10 @@ int main(){try{
  auto no_budget=request;no_budget.max_work_units=0;rejected=false;try{(void)index.retrieve(no_budget);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unbounded retrieval request rejected");
  index.tombstone("event-7-audit","audit retention expired","ana-wp16-retention-v1",1);
  index.tombstone("snap-1","snapshot retention expired","ana-wp16-retention-v1",1);
- const auto removed_blobs=payload_store.collect_garbage(index);const auto removed_snapshots=store.collect_garbage(index);
+ ana::history::HistoryOperationMetrics blob_gc_metrics,snapshot_gc_metrics;const auto removed_blobs=payload_store.collect_garbage(index,&blob_gc_metrics);const auto removed_snapshots=store.collect_garbage(index,&snapshot_gc_metrics);
  req(removed_blobs==trace_payload.size()+audit_payload.size(),"garbage collection removes only tombstoned opaque payloads");
  req(removed_snapshots==ref.payload_bytes&&store.stored_payload_bytes()==0,"garbage collection removes tombstoned snapshot payload");
+ req(blob_gc_metrics.bytes_processed==removed_blobs&&snapshot_gc_metrics.bytes_processed==removed_snapshots&&blob_gc_metrics.work_units==3&&snapshot_gc_metrics.work_units==1,"garbage collection resource metrics");
  req(payload_store.stored_payload_bytes()==event_payload.size(),"live event payload retained during garbage collection");
  rejected=false;try{(void)index.read_snapshot(ref,store,"ANA_WP16_DEFAULT");}catch(const std::invalid_argument&){rejected=true;}req(rejected,"tombstoned snapshot cannot be resolved after garbage collection");
  req(index.read_payload(future,payload_store,"ANA_WP16_DEFAULT")==event_payload,"live event remains resolvable after garbage collection");
