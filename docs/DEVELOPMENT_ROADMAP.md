@@ -131,6 +131,8 @@ Exit means the experiment infrastructure is ready. It does not automatically aut
 
 **Work-package sequence (WP-18A engineering authorised by D-0018; later packages begin only after preceding-stage acceptance):**
 
+**WP-16 engineering protocol:** [SOE Historical Retrieval Implementation Protocol](../research/ANA_0_7_WP_16_IMPLEMENTATION_PROTOCOL.md) is frozen as ANA-07-WP16-ENG-01. It fixes exact snapshot fields to the actual ANA `Config + Kernel + State` types, bounded request-supplied retrieval budgets, deterministic receipts, explicit gaps/tombstones and resource accounting. It does not invent numeric retention quotas.
+
 **Design/implementation dependency order (distinct from WP numbering):** WP-18A core identity and prediction/feedback contract → WP-16 SOE historical-tail/snapshot references and bounded retrieval → WP-17 HLG evidence/context/trajectory references → WP-18B complete experience association, commit and eligibility integration. WP-18 is therefore staged: its core contract is defined first, while its final integration depends on WP-16 and WP-17. This ordering follows the proposed policy's schema-first dependency and does not reorder or renumber the work packages.
 
 Contract drafts: [WP-18A](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md), [WP-16](../research/ANA_0_7_WP_16_SOE_HISTORICAL_RETRIEVAL_CONTRACT.md), and [WP-17](../research/ANA_0_7_WP_17_HLG_CONTEXT_INTEGRATION_CONTRACT.md). These are design contracts. WP-18A implementation is active under its frozen engineering protocol; WP-16 and WP-17 implementation remain sequenced behind WP-18A acceptance and their stage-specific protocols.
