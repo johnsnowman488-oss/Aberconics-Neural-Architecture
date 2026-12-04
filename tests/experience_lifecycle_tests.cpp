@@ -14,6 +14,8 @@ bool throws(const std::function<void()>& fn){try{fn();}catch(const std::exceptio
 ana::experience::ExecutionProvenance provenance(const std::string& condition,const std::string& run){
     ana::experience::ExecutionProvenance p;
     p.run_id=run;p.condition_id=condition;p.source_commit="source-commit";
+    p.compiler_id="GNU";p.compiler_version="15.2.0";p.cmake_version="4.5.1";
+    p.build_type="Release";p.platform="linux-x86_64";p.task_provider_id="f1-generator-v1";p.evaluator_id="f1-oracle-v1";
     p.config_fingerprint="config-fingerprint";p.dataset_fingerprint="dataset-fingerprint";
     p.architecture_version="ana-0.7-dev";p.parameter_version="fixed-weights-v0";
     return p;
