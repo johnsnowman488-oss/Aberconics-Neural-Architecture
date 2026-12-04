@@ -103,6 +103,7 @@ int main(){
     ledger.commit_experience("event-B4","ledger");
     ledger.review_eligibility("event-B5",eligibility,"policy-reviewer");
     ledger.verify_journal();
+    ana::experience::ExperienceLedger::verify_journal_file(path);
 
     require(ledger.events().size()==12,"unexpected lifecycle event count");
     require(ledger.events().front().encounter_sequence==1&&
@@ -147,6 +148,8 @@ int main(){
         std::ofstream corrupt(path,std::ios::binary|std::ios::app);corrupt<<"{partial";
     }
     require(throws([&]{ledger.verify_journal();}),"truncated/extra journal content was silently accepted");
+    require(throws([&]{ana::experience::ExperienceLedger::verify_journal_file(path);}),
+            "read-only verifier accepted a truncated journal");
     std::filesystem::remove_all(root);
     std::cout<<"ANA-0.7 WP-18A experience lifecycle tests passed\n";
     return 0;
