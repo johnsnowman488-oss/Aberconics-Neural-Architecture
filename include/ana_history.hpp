@@ -207,6 +207,10 @@ public:
                                          const RetrievalRequest& request,
                                          const RetrievalReceipt& receipt) const;
     void require_available(const HistoricalReference& reference) const;
+    std::string read_payload(const HistoricalReference& reference,
+                             const HistoryPayloadStore& store) const;
+    temporal::Snapshot read_snapshot(const SnapshotReference& reference,
+                                     const SnapshotStore& store) const;
     void verify_journal() const;
     static void verify_journal_file(const std::filesystem::path& journal_path);
     std::size_t size() const noexcept { return records_.size(); }
@@ -221,6 +225,7 @@ private:
     std::filesystem::path journal_path_;
     std::uint64_t next_journal_sequence_=1;
     std::string previous_journal_digest_;
+    bool poisoned_=false;
     std::map<std::string,HistoricalReference> records_;
     struct TombstoneRecord { std::string reason; std::string policy_id; std::uint32_t policy_version=1; };
     std::map<std::string,TombstoneRecord> tombstones_;
