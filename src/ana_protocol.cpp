@@ -106,6 +106,7 @@ bool equal_answers(const std::vector<ana::task::AnswerElement>&a,const std::vect
  return x.size()==y.size()&&std::equal(x.begin(),x.end(),y.begin(),[](const auto&l,const auto&r){return l.slot==r.slot&&l.value==r.value;});
 }
 }
+std::string sha256_hex(const std::string& value) { return sha256(value); }
 void ConditionSpec::validate()const{
  if(schema_version!=1||id.empty()||implementation_version.empty()||input_representation.empty()||
     information_access_policy.empty()||baseline_source.empty()||parameter_count.empty()||tuning_budget.empty())

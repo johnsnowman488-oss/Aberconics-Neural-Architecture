@@ -21,7 +21,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 
 1. Preserve the merged ANA-0.6 implementation and complete resource evidence as the frozen learning-disabled baseline.
 2. Keep capability, prediction, learning, generalisation and efficiency claims separate from engineering/measurement results.
-3. Review/approve the proposed ANA-0.7 experience-preservation policy and a separate learning/retention protocol before implementation.
+3. Complete the scoped WP-18A → WP-16 → WP-17 → WP-18B engineering sequence under D-0018; keep learning-enabled updates, developmental checkpoint activation and confirmatory claims gated behind their own approved protocols.
 4. Keep ANA-E1, hierarchy, adaptive depth, pruning/growth and ANA-0.8 external datasets separately gated.
 
 ## Research principles
@@ -47,6 +47,13 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 - [ANA-0.6 development plan and acceptance ledger](research/ANA_0_6_DEVELOPMENT_PLAN.md)
 - [ANA-0.6 synthetic task specification](research/ANA_0_6_SYNTHETIC_TASK_SPEC.md)
 - [ANA-0.7 experience preservation and checkpoint policy (proposed)](research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md)
+- [ANA-0.7 WP-18A core experience record contract (design draft)](research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md)
+- [ANA-0.7 WP-16 SOE historical retrieval contract (design draft)](research/ANA_0_7_WP_16_SOE_HISTORICAL_RETRIEVAL_CONTRACT.md)
+- [ANA-0.7 WP-16 implementation protocol (frozen engineering scope)](research/ANA_0_7_WP_16_IMPLEMENTATION_PROTOCOL.md)
+- [ANA-0.7 WP-16 exact SOE snapshot store API](include/ana_history.hpp)
+- [ANA-0.7 WP-17 HLG evidence/context integration contract (design draft)](research/ANA_0_7_WP_17_HLG_CONTEXT_INTEGRATION_CONTRACT.md)
+- [ANA-0.7 WP-18A implementation protocol (frozen engineering scope)](research/ANA_0_7_WP_18A_IMPLEMENTATION_PROTOCOL.md)
+- [ANA-0.7 WP-18A experience lifecycle API](include/ana_experience.hpp)
 - [Research register](research/RESEARCH_REGISTER.md)
 - [Branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md)
 - [Component reuse ledger](research/COMPONENT_REUSE_LEDGER.md)
@@ -62,7 +69,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 | ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
 | ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
 | ANA-0.6 | **Complete and merged** | WP-09–WP-15 accepted within bounded scope; PR #11 merged; no capability or learning claim follows |
-| ANA-0.7 | Planned; entry gated | Experience preservation, selective learning and developmental checkpoints; proposed policy awaits explicit approval |
+| ANA-0.7 | WP-18A pass; WP-16 implementation pass, exit review pending on draft PR #13 | Exact SOE snapshot/trace/event storage, bounded retrieval, persistent index, receipts, tombstones and safe GC pass full CTest (30/30); retrieval scans only the requested sequence window, partial scans cannot produce exact-tail manifests, stale journal writers are fenced, and the optional orchestrator hook persists pre/post snapshots plus success/failure traces. Caller-supplied capture identity remains explicit; access-policy registry/held-out split enforcement and per-operation peak-RSS measurement remain before WP-16 exit; WP-17 follows WP-16 |
 | ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
 | Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 

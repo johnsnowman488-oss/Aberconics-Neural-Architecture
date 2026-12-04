@@ -1,0 +1,56 @@
+name: ANA-0.7 WP-18A Experience Lifecycle
+
+on:
+  push:
+    branches: [ana-0.7/wp-18a-core-experience-contract]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_experience.hpp'
+      - 'include/ana_protocol.hpp'
+      - 'src/ana_experience.cpp'
+      - 'src/ana_protocol.cpp'
+      - 'tests/experience_lifecycle_tests.cpp'
+      - '.github/workflows/ana-07-wp18a-experience.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_experience.hpp'
+      - 'include/ana_protocol.hpp'
+      - 'src/ana_experience.cpp'
+      - 'src/ana_protocol.cpp'
+      - 'tests/experience_lifecycle_tests.cpp'
+      - '.github/workflows/ana-07-wp18a-experience.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ana-07-wp18a-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wp18a:
+    name: WP-18A lifecycle contracts and ANA-0.6 regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 release build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build all targets
+        run: cmake --build build --parallel 2
+      - name: Run complete CTest suite
+        run: ctest --test-dir build --output-on-failure
+      - name: Verify new lifecycle test registration
+        run: ctest --test-dir build -N | grep -F 'ANA_WP18A_Experience_Lifecycle'
+      - name: Preserve build and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-07-wp18a-build-and-test-evidence
+          path: |
+            build/Testing/Temporary/LastTest.log
+            build/CTestTestfile.cmake
+          if-no-files-found: warn
