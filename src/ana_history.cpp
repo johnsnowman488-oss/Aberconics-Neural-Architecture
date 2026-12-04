@@ -221,7 +221,15 @@ std::string RetrievalReceipt::canonical_json(bool include_digest)const{
 void RetrievalReceipt::seal(){digest_sha256=ana::protocol::sha256_hex(canonical_json(false));}
 void RetrievalReceipt::verify()const{
  if(request_id.empty()||stream_id.empty()||current_experience_id.empty()||current_sequence==0||first_sequence==0||last_sequence<first_sequence||last_sequence>current_sequence||query_identity.empty()||access_policy_id.empty()||max_candidates==0||max_reference_bytes==0||max_work_units==0||retrieval_policy_id.empty()||retrieval_policy_version==0||!valid_digest(candidate_manifest_sha256)||!valid_digest(digest_sha256)||ana::protocol::sha256_hex(canonical_json(false))!=digest_sha256||selection_decisions.size()!=selected.size())throw std::invalid_argument("retrieval receipt identity/digest verification failed");
- for(std::size_t i=0;i<selected.size();++i){selected[i].validate();if(selection_decisions[i].record_id!=selected[i].record_id||selection_decisions[i].reason.empty()||selection_decisions[i].tie_break.empty())throw std::invalid_argument("retrieval receipt selection decision mismatch");}
+ std::uint64_t expected_reference_bytes=0,expected_payload_bytes=0;
+ for(std::size_t i=0;i<selected.size();++i){
+  selected[i].validate();
+  if(selection_decisions[i].record_id!=selected[i].record_id||selection_decisions[i].reason.empty()||selection_decisions[i].tie_break.empty())throw std::invalid_argument("retrieval receipt selection decision mismatch");
+  if(i&&ref_less(selected[i],selected[i-1]))throw std::invalid_argument("retrieval receipt selected references are not deterministically ordered");
+  add_checked(expected_reference_bytes,static_cast<std::uint64_t>(selected[i].canonical_json().size()),"receipt reference bytes");
+  add_checked(expected_payload_bytes,selected[i].payload_bytes,"receipt payload bytes");
+ }
+ if(expected_reference_bytes!=reference_bytes_returned||expected_payload_bytes!=payload_bytes_referenced||candidates_inspected>max_candidates||reference_bytes_returned>max_reference_bytes||work_units>max_work_units||work_units<candidates_inspected||bytes_inspected<reference_bytes_returned)throw std::invalid_argument("retrieval receipt resource accounting is inconsistent");
 }
 void RetrievalReceipt::persist(const std::filesystem::path& path)const{
  verify();if(path.empty())throw std::invalid_argument("retrieval receipt persistence path is required");
@@ -239,7 +247,8 @@ std::string ExactTailManifest::canonical_json(bool include_digest)const{
 void ExactTailManifest::seal(){digest_sha256=ana::protocol::sha256_hex(canonical_json(false));}
 void ExactTailManifest::verify()const{
  if(tail_id.empty()||stream_id.empty()||first_sequence==0||last_sequence<first_sequence||!valid_digest(source_receipt_digest)||!valid_digest(digest_sha256)||ana::protocol::sha256_hex(canonical_json(false))!=digest_sha256)throw std::invalid_argument("exact-tail manifest identity/digest verification failed");
- std::uint64_t previous=0;for(const auto& r:members){r.validate();if(r.stream_id!=stream_id||r.encounter_sequence<first_sequence||r.encounter_sequence>last_sequence||r.encounter_sequence<previous)throw std::invalid_argument("tail member stream/range/order mismatch");previous=r.encounter_sequence;}
+ std::uint64_t previous=0;std::set<std::string> member_ids;const HistoricalReference* previous_ref=nullptr;
+ for(const auto& r:members){r.validate();if(r.stream_id!=stream_id||r.encounter_sequence<first_sequence||r.encounter_sequence>last_sequence||(previous_ref&&ref_less(r,*previous_ref))||!member_ids.insert(r.record_id).second)throw std::invalid_argument("tail member stream/range/order/identity mismatch");previous=r.encounter_sequence;previous_ref=&r;}
  for(const auto& g:gaps)if(g.first_sequence==0||g.last_sequence<g.first_sequence||g.first_sequence<first_sequence||g.last_sequence>last_sequence||g.reason.empty())throw std::invalid_argument("invalid exact-tail gap");
 }
 void ExactTailManifest::persist(const std::filesystem::path& path)const{
