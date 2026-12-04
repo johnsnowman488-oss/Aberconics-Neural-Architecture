@@ -63,13 +63,13 @@ std::string integrity_name(IntegrityEligibility value) {
     throw std::invalid_argument("unknown integrity eligibility");
 }
 std::string event_signature(const LifecycleEvent& e) {
-    return "{\\"experience_id\\":"+quote(e.experience_id)+
-      ",\\"stream_id\\":"+quote(e.stream_id)+
-      ",\\"encounter_sequence\\":"+std::to_string(e.encounter_sequence)+
-      ",\\"event_type\\":"+quote(event_type_name(e.type))+
-      ",\\"payload_json\\":"+quote(e.payload_json)+
-      ",\\"actor_id\\":"+quote(e.actor_id)+
-      ",\\"policy_id\\":"+quote(e.policy_id)+"}";
+    return "{\"experience_id\":"+quote(e.experience_id)+
+      ",\"stream_id\":"+quote(e.stream_id)+
+      ",\"encounter_sequence\":"+std::to_string(e.encounter_sequence)+
+      ",\"event_type\":"+quote(event_type_name(e.type))+
+      ",\"payload_json\":"+quote(e.payload_json)+
+      ",\"actor_id\":"+quote(e.actor_id)+
+      ",\"policy_id\":"+quote(e.policy_id)+"}";
 }
 }
 
