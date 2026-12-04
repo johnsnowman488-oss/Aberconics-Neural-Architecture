@@ -114,6 +114,8 @@ private:
     std::map<std::string,HistoryAccessPolicy> policies_;
 };
 std::string history_record_access_class_for_split(ana::task::Split split);
+std::string history_record_access_class_for_task(const ana::task::DatasetManifest& manifest,
+                                                 const ana::task::TaskInstance& task);
 enum class RecordAvailability : std::uint8_t { Available=1, Tombstoned=2 };
 
 struct HistoricalReference {
