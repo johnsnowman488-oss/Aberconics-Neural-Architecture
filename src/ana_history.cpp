@@ -291,7 +291,9 @@ void RetrievalReceipt::verify_persisted(const std::filesystem::path& path)const{
  verify();if(path.empty()||read_bytes(path)!=canonical_json())throw std::invalid_argument("persisted retrieval receipt differs from sealed receipt");
 }
 std::string ExactTailManifest::canonical_json(bool include_digest)const{
- std::string out="{\"tail_id\":"+json_quote(tail_id)+",\"stream_id\":"+json_quote(stream_id)+",\"first_sequence\":"+std::to_string(first_sequence)+",\"last_sequence\":"+std::to_string(last_sequence)+",\"members\":"+refs_json(members)+",\"gaps\":"+gaps_json(gaps)+",\"source_receipt_digest\":"+json_quote(source_receipt_digest);
+ std::string out="{\"tail_id\":"+json_quote(tail_id)+",\"stream_id\":"+json_quote(stream_id)+",\"first_sequence\":"+std::to_string(first_sequence)+",\"last_sequence\":"+std::to_string(last_sequence)+",\"members\":"+refs_json(members)+",\"tombstones\":[";
+ for(std::size_t i=0;i<tombstones.size();++i){if(i)out+=",";out+="{\"reference\":"+tombstones[i].reference.canonical_json()+",\"reason\":"+json_quote(tombstones[i].reason)+",\"retention_policy_id\":"+json_quote(tombstones[i].retention_policy_id)+",\"retention_policy_version\":"+std::to_string(tombstones[i].retention_policy_version)+"}";}
+ out+="],\"gaps\":"+gaps_json(gaps)+",\"source_receipt_digest\":"+json_quote(source_receipt_digest);
  if(include_digest)out+=",\"digest_sha256\":"+json_quote(digest_sha256);
  return out+"}";
 }
@@ -300,6 +302,8 @@ void ExactTailManifest::verify()const{
  if(tail_id.empty()||stream_id.empty()||first_sequence==0||last_sequence<first_sequence||!valid_digest(source_receipt_digest)||!valid_digest(digest_sha256)||ana::protocol::sha256_hex(canonical_json(false))!=digest_sha256)throw std::invalid_argument("exact-tail manifest identity/digest verification failed");
  std::set<std::string> member_ids;const HistoricalReference* previous_ref=nullptr;
  for(const auto& r:members){r.validate();if(r.stream_id!=stream_id||r.encounter_sequence<first_sequence||r.encounter_sequence>last_sequence||(previous_ref&&ref_less(r,*previous_ref))||!member_ids.insert(r.record_id).second)throw std::invalid_argument("tail member stream/range/order/identity mismatch");previous_ref=&r;}
+ previous_ref=nullptr;std::set<std::string> tombstone_ids;
+ for(const auto& t:tombstones){t.reference.validate();if(t.reference.stream_id!=stream_id||t.reference.encounter_sequence<first_sequence||t.reference.encounter_sequence>last_sequence||t.reason.empty()||t.retention_policy_id.empty()||t.retention_policy_version==0||member_ids.count(t.reference.record_id)||!tombstone_ids.insert(t.reference.record_id).second||(previous_ref&&ref_less(t.reference,*previous_ref)))throw std::invalid_argument("tail tombstone stream/range/order/identity mismatch");previous_ref=&t.reference;}
  for(const auto& g:gaps)if(g.first_sequence==0||g.last_sequence<g.first_sequence||g.first_sequence<first_sequence||g.last_sequence>last_sequence||g.reason.empty())throw std::invalid_argument("invalid exact-tail gap");
 }
 void ExactTailManifest::persist(const std::filesystem::path& path)const{
@@ -490,7 +494,10 @@ RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
 ExactTailManifest HistoryIndex::make_tail_manifest(const std::string& id,const RetrievalRequest& q,const RetrievalReceipt& receipt)const{
  q.validate();receipt.verify();if(id.empty()||receipt.truncated||!receipt.candidate_manifest_complete||!receipt.gaps_complete||receipt.request_id!=q.request_id||receipt.stream_id!=q.stream_id||receipt.current_experience_id!=q.current_experience_id||receipt.current_sequence!=q.current_sequence||receipt.first_sequence!=q.first_sequence||receipt.last_sequence!=q.last_sequence||receipt.query_identity!=q.query_identity||receipt.access_policy_id!=q.access_policy_id||receipt.max_candidates!=q.max_candidates||receipt.max_reference_bytes!=q.max_reference_bytes||receipt.max_work_units!=q.max_work_units||receipt.retrieval_policy_id!=q.retrieval_policy_id||receipt.retrieval_policy_version!=q.retrieval_policy_version)throw std::invalid_argument("tail manifest source receipt/request mismatch");
  for(const auto& member:receipt.selected){auto it=records_.find(member.record_id);if(it==records_.end()||it->second.canonical_json()!=member.canonical_json()||tombstones_.count(member.record_id))throw std::invalid_argument("tail manifest contains unknown, changed or tombstoned member");}
- ExactTailManifest m;m.tail_id=id;m.stream_id=q.stream_id;m.first_sequence=q.first_sequence;m.last_sequence=q.last_sequence;m.members=receipt.selected;m.gaps=receipt.gaps;m.source_receipt_digest=receipt.digest_sha256;m.seal();m.verify();return m;
+ ExactTailManifest m;m.tail_id=id;m.stream_id=q.stream_id;m.first_sequence=q.first_sequence;m.last_sequence=q.last_sequence;m.members=receipt.selected;m.gaps=receipt.gaps;
+ for(const auto& excluded_ref:receipt.excluded){auto t=tombstones_.find(excluded_ref.record_id);if(t!=tombstones_.end()){const auto& reference=records_.at(excluded_ref.record_id);if(reference.stream_id==q.stream_id&&reference.encounter_sequence>=q.first_sequence&&reference.encounter_sequence<=q.last_sequence)m.tombstones.push_back({reference,t->second.reason,t->second.policy_id,t->second.policy_version});}}
+ std::sort(m.tombstones.begin(),m.tombstones.end(),[](const TombstoneReference&a,const TombstoneReference&b){return ref_less(a.reference,b.reference);});
+ m.source_receipt_digest=receipt.digest_sha256;m.seal();m.verify();return m;
 }
 
 } // namespace ana::history
