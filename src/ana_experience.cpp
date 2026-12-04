@@ -235,16 +235,7 @@ std::string LearnerProjection::canonical_json() const {
        <<",\"task_instance\":"<<task_instance_json
        <<",\"execution\":{\"run_id\":"<<quote(execution.run_id)
        <<",\"condition_id\":"<<quote(execution.condition_id)
-       <<",\"source_commit\":"<<quote(execution.source_commit)
-       <<",\"compiler_id\":"<<quote(execution.compiler_id)
-       <<",\"compiler_version\":"<<quote(execution.compiler_version)
-       <<",\"cmake_version\":"<<quote(execution.cmake_version)
-       <<",\"build_type\":"<<quote(execution.build_type)
-       <<",\"platform\":"<<quote(execution.platform)
-       <<",\"task_provider_id\":"<<quote(execution.task_provider_id)
-       <<",\"evaluator_id\":"<<quote(execution.evaluator_id)
        <<",\"config_fingerprint\":"<<quote(execution.config_fingerprint)
-       <<",\"dataset_fingerprint\":"<<quote(execution.dataset_fingerprint)
        <<",\"architecture_version\":"<<quote(execution.architecture_version)
        <<",\"parameter_version\":"<<quote(execution.parameter_version)
        <<",\"checkpoint_ref\":"<<(execution.checkpoint_ref?quote(*execution.checkpoint_ref):"null")<<"}"
