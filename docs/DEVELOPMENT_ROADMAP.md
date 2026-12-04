@@ -131,11 +131,14 @@ Exit means the experiment infrastructure is ready. It does not automatically aut
 
 **Design/implementation dependency order (distinct from WP numbering):** WP-18A core identity and prediction/feedback contract → WP-16 SOE historical-tail/snapshot references and bounded retrieval → WP-17 HLG evidence/context/trajectory references → WP-18B complete experience association, commit and eligibility integration. WP-18 is therefore staged: its core contract is defined first, while its final integration depends on WP-16 and WP-17. This ordering follows the proposed policy's schema-first dependency and does not reorder or renumber the work packages.
 
+Contract drafts: [WP-18A](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md), [WP-16](../research/ANA_0_7_WP_16_SOE_HISTORICAL_RETRIEVAL_CONTRACT.md), and [WP-17](../research/ANA_0_7_WP_17_HLG_CONTEXT_INTEGRATION_CONTRACT.md). All three are design drafts only; runtime implementation remains gated.
+
 | WP | Scope | Required outcome |
 |---|---|---|
 | WP-16 | SOE historical experience retrieval | Query-conditioned retrieval of selected exact historical tails/snapshots by stable reference; bounded retention, provenance and resource limits; no claim that compressed SOE state reconstructs arbitrary history |
 | WP-17 | HLG evidence/context/trajectory integration | Context and trajectory references retain source evidence/revision lineage; validate selection, ambiguity, novelty, correction and retrieval lifecycle |
-| WP-18 | Experience lifecycle and association | Append-only encounter records; prediction committed before feedback; distinguish observations, inferences, predictions and verified outcomes; explicit eligibility decisions |
+| WP-18A | Core experience record contract | Encounter/task identity, prediction-before-feedback barrier, learner/audit separation, provenance and immutable lifecycle events; no SOE/HLG payload formats |
+| WP-18B | Experience lifecycle integration | Append-only experience commit and eligibility review integrating WP-16/WP-17 references; no neural learning |
 | WP-19 | Selective online learning | Trainable semantic-aware processor; explicit eligible experience batches and update triggers; batch updates as initial default; learning-disabled/fixed-weight controls retained |
 | WP-20 | Developmental checkpointing | Immutable, content-verified checkpoints for weights, optimiser, SOE/tails, HLG contexts/trajectories, evidence/revisions, experience lineage and continuation metadata; restore/fork/rollback and gated activation |
 | WP-21 | Synthetic developmental curriculum | Sequential acquisition, delayed retrieval, retention, correction, composition, transfer and forgetting tests across encounters |
