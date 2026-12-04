@@ -183,6 +183,9 @@ private:
     std::map<std::string,std::string> experience_id_content_;
     std::map<std::string,std::uint64_t> experience_sequence_;
     std::map<std::string,std::string> event_owner_;
+    std::map<std::string,std::string> prediction_id_content_;
+    std::map<std::string,std::string> feedback_id_content_;
+    std::map<std::string,std::string> correction_id_content_;
 };
 
 } // namespace ana::experience
