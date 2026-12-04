@@ -203,14 +203,16 @@ void HistoricalReference::validate()const{
  if((kind==RecordKind::SoeCycleTrace||kind==RecordKind::ExperienceEvent)&&item_sequence==0)throw std::invalid_argument("trace/event reference requires item sequence");
 }
 std::string HistoricalReference::canonical_json()const{
- validate();return "{\"schema_version\":"+std::to_string(schema_version)+",\"kind\":"+json_quote(kind_name(kind))+",\"record_id\":"+json_quote(record_id)+",\"stream_id\":"+json_quote(stream_id)+",\"experience_id\":"+json_quote(experience_id)+",\"encounter_sequence\":"+std::to_string(encounter_sequence)+",\"item_sequence\":"+std::to_string(item_sequence)+",\"cycle_id\":"+json_quote(cycle_id)+",\"digest_sha256\":"+json_quote(digest_sha256)+",\"payload_bytes\":"+std::to_string(payload_bytes)+",\"access_policy_id\":"+json_quote(access_policy_id)+"}";
+ validate();return "{\"schema_version\":"+std::to_string(schema_version)+",\"kind\":"+json_quote(kind_name(kind))+",\"record_id\":"+json_quote(record_id)+",\"stream_id\":"+json_quote(stream_id)+",\"experience_id\":"+json_quote(experience_id)+",\"encounter_sequence\":"+std::to_string(encounter_sequence)+",\"item_sequence\":"+std::to_string(item_sequence)+",\"cycle_id\":"+json_quote(cycle_id)+",\"digest_sha256\":"+json_quote(digest_sha256)+",\"payload_bytes\":"+std::to_string(payload_bytes)+",\"access_policy_id\":"+json_quote(access_policy_id)+",\"retention_class\":"+json_quote(retention_class)+"}";
 }
 void RetrievalRequest::validate()const{
  if(request_id.empty()||stream_id.empty()||current_experience_id.empty()||current_sequence==0||first_sequence==0||last_sequence<first_sequence||last_sequence>current_sequence||query_identity.empty()||access_policy_id.empty()||retrieval_policy_id.empty()||retrieval_policy_version==0||max_candidates==0||max_reference_bytes==0||max_work_units==0||allowed_kinds.empty())throw std::invalid_argument("retrieval request identity, window, policy, kinds and explicit nonzero budgets are required");
  std::set<unsigned> kinds;for(auto k:allowed_kinds){(void)kind_name(k);if(!kinds.insert(static_cast<unsigned>(k)).second)throw std::invalid_argument("duplicate allowed historical record kind");}
 }
 std::string RetrievalReceipt::canonical_json(bool include_digest)const{
- std::string out="{\"request_id\":"+json_quote(request_id)+",\"retrieval_policy_id\":"+json_quote(retrieval_policy_id)+",\"retrieval_policy_version\":"+std::to_string(retrieval_policy_version)+",\"candidate_manifest_sha256\":"+json_quote(candidate_manifest_sha256)+",\"selected\":"+refs_json(selected)+",\"excluded\":[";
+ std::string out="{\"request_id\":"+json_quote(request_id)+",\"stream_id\":"+json_quote(stream_id)+",\"current_experience_id\":"+json_quote(current_experience_id)+",\"current_sequence\":"+std::to_string(current_sequence)+",\"first_sequence\":"+std::to_string(first_sequence)+",\"last_sequence\":"+std::to_string(last_sequence)+",\"query_identity\":"+json_quote(query_identity)+",\"access_policy_id\":"+json_quote(access_policy_id)+",\"max_candidates\":"+std::to_string(max_candidates)+",\"max_reference_bytes\":"+std::to_string(max_reference_bytes)+",\"max_work_units\":"+std::to_string(max_work_units)+",\"retrieval_policy_id\":"+json_quote(retrieval_policy_id)+",\"retrieval_policy_version\":"+std::to_string(retrieval_policy_version)+",\"candidate_manifest_sha256\":"+json_quote(candidate_manifest_sha256)+",\"selected\":"+refs_json(selected)+",\"selection_decisions\":[";
+ for(std::size_t i=0;i<selection_decisions.size();++i){if(i)out+=",";out+="{\"record_id\":"+json_quote(selection_decisions[i].record_id)+",\"reason\":"+json_quote(selection_decisions[i].reason)+",\"tie_break\":"+json_quote(selection_decisions[i].tie_break)+"}";}
+ out+="],\"excluded\":[";
  for(std::size_t i=0;i<excluded.size();++i){if(i)out+=",";out+="{\"record_id\":"+json_quote(excluded[i].record_id)+",\"reason\":"+json_quote(excluded[i].reason)+"}";}
  out+="],\"gaps\":"+gaps_json(gaps)+",\"candidates_inspected\":"+std::to_string(candidates_inspected)+",\"bytes_inspected\":"+std::to_string(bytes_inspected)+",\"reference_bytes_returned\":"+std::to_string(reference_bytes_returned)+",\"payload_bytes_referenced\":"+std::to_string(payload_bytes_referenced)+",\"work_units\":"+std::to_string(work_units)+",\"truncated\":"+(truncated?"true":"false");
  if(include_digest)out+=",\"digest_sha256\":"+json_quote(digest_sha256);
@@ -218,8 +220,8 @@ std::string RetrievalReceipt::canonical_json(bool include_digest)const{
 }
 void RetrievalReceipt::seal(){digest_sha256=ana::protocol::sha256_hex(canonical_json(false));}
 void RetrievalReceipt::verify()const{
- if(request_id.empty()||retrieval_policy_id.empty()||retrieval_policy_version==0||!valid_digest(candidate_manifest_sha256)||!valid_digest(digest_sha256)||ana::protocol::sha256_hex(canonical_json(false))!=digest_sha256)throw std::invalid_argument("retrieval receipt identity/digest verification failed");
- for(const auto& r:selected)r.validate();
+ if(request_id.empty()||stream_id.empty()||current_experience_id.empty()||current_sequence==0||first_sequence==0||last_sequence<first_sequence||last_sequence>current_sequence||query_identity.empty()||access_policy_id.empty()||max_candidates==0||max_reference_bytes==0||max_work_units==0||retrieval_policy_id.empty()||retrieval_policy_version==0||!valid_digest(candidate_manifest_sha256)||!valid_digest(digest_sha256)||ana::protocol::sha256_hex(canonical_json(false))!=digest_sha256||selection_decisions.size()!=selected.size())throw std::invalid_argument("retrieval receipt identity/digest verification failed");
+ for(std::size_t i=0;i<selected.size();++i){selected[i].validate();if(selection_decisions[i].record_id!=selected[i].record_id||selection_decisions[i].reason.empty()||selection_decisions[i].tie_break.empty())throw std::invalid_argument("retrieval receipt selection decision mismatch");}
 }
 void RetrievalReceipt::persist(const std::filesystem::path& path)const{
  verify();if(path.empty())throw std::invalid_argument("retrieval receipt persistence path is required");
@@ -336,7 +338,7 @@ RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
  q.validate();std::vector<HistoricalReference> candidates;for(const auto& p:records_)if(p.second.stream_id==q.stream_id)candidates.push_back(p.second);
  std::sort(candidates.begin(),candidates.end(),ref_less);
  std::string candidate_bytes;for(const auto& c:candidates)candidate_bytes+=c.canonical_json()+"\n";
- RetrievalReceipt receipt;receipt.request_id=q.request_id;receipt.retrieval_policy_id=q.retrieval_policy_id;receipt.retrieval_policy_version=q.retrieval_policy_version;receipt.candidate_manifest_sha256=ana::protocol::sha256_hex(candidate_bytes);
+ RetrievalReceipt receipt;receipt.request_id=q.request_id;receipt.stream_id=q.stream_id;receipt.current_experience_id=q.current_experience_id;receipt.current_sequence=q.current_sequence;receipt.first_sequence=q.first_sequence;receipt.last_sequence=q.last_sequence;receipt.query_identity=q.query_identity;receipt.access_policy_id=q.access_policy_id;receipt.max_candidates=q.max_candidates;receipt.max_reference_bytes=q.max_reference_bytes;receipt.max_work_units=q.max_work_units;receipt.retrieval_policy_id=q.retrieval_policy_id;receipt.retrieval_policy_version=q.retrieval_policy_version;receipt.candidate_manifest_sha256=ana::protocol::sha256_hex(candidate_bytes);
  std::set<std::uint64_t> observed;for(const auto& c:candidates)if(c.encounter_sequence>=q.first_sequence&&c.encounter_sequence<=q.last_sequence)observed.insert(c.encounter_sequence);
  std::uint64_t cursor=q.first_sequence;bool complete=false;for(auto seq:observed){if(seq>cursor)receipt.gaps.push_back({cursor,seq-1,"NO_RECORDED_ENCOUNTER"});if(seq==std::numeric_limits<std::uint64_t>::max()){complete=true;break;}cursor=seq+1;}if(!complete&&cursor<=q.last_sequence)receipt.gaps.push_back({cursor,q.last_sequence,"NO_RECORDED_ENCOUNTER"});
  std::set<unsigned> allowed;for(auto k:q.allowed_kinds)allowed.insert(static_cast<unsigned>(k));
@@ -354,7 +356,7 @@ RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
   else{
    const auto used=receipt.reference_bytes_returned;
    if(descriptor_bytes>q.max_reference_bytes-used){reason="REFERENCE_BYTE_BUDGET_EXHAUSTED";receipt.truncated=true;}
-   else{receipt.selected.push_back(c);add_checked(receipt.reference_bytes_returned,descriptor_bytes,"retrieval returned bytes");add_checked(receipt.payload_bytes_referenced,c.payload_bytes,"retrieval referenced payload bytes");}
+   else{receipt.selected.push_back(c);receipt.selection_decisions.push_back({c.record_id,"IN_WINDOW_ALLOWED_KIND_ACCESSIBLE_AND_AVAILABLE","encounter_sequence,item_sequence,record_kind,record_id"});add_checked(receipt.reference_bytes_returned,descriptor_bytes,"retrieval returned bytes");add_checked(receipt.payload_bytes_referenced,c.payload_bytes,"retrieval referenced payload bytes");}
   }
   if(!reason.empty())receipt.excluded.push_back({c.record_id,reason});
  }
