@@ -52,6 +52,7 @@ Failure/interruption events preserve the already committed prefix and carry a di
 - Event references must resolve to the same experience and stream; illegal ordering, dangling references, duplicate sequence numbers and digest mismatch fail closed.
 - The append-only JSONL journal is the source of truth. A successful append must flush the event before returning success. A partial/truncated final line is invalid and must not be silently discarded.
 - No mutable in-place rewrite of committed events. Materialised current state is rebuildable projection only.
+- A read-only verifier must validate persisted journals after process restart (canonical schema, SHA-256, stream/event/encounter sequence and previous-event chain). It must not resume or append to an existing journal.
 - FNV-1a remains a reproducibility fingerprint only and is never used as an integrity digest.
 
 ## 6. Eligibility semantics
@@ -82,7 +83,8 @@ Not fixed here: SOE retention horizon/quotas, retrieval budgets, HLG context cap
 9. Dangling references and illegal lifecycle order are rejected.
 10. Corrections/feedback append events without rewriting prior prediction/evidence.
 11. Failed/interrupted encounters preserve their committed prefix and cannot be resumed under the same experience identity.
-12. Existing ANA-0.6 build, CTest, portable codec, protocol, checkpoint and experiment-runner tests remain unchanged and pass.
+12. A read-only verifier validates a sealed journal after process restart and rejects truncated, altered, duplicate, non-canonical or sequence-broken records without resuming it.
+13. Existing ANA-0.6 build, CTest, portable codec, protocol, checkpoint and experiment-runner tests remain unchanged and pass.
 
 ## 9. Reporting and stop conditions
 
