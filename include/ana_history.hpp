@@ -228,6 +228,10 @@ struct HistoryOrderKey {
         return std::tie(encounter_sequence,item_sequence,record_kind,record_id) <
                std::tie(other.encounter_sequence,other.item_sequence,other.record_kind,other.record_id);
     }
+    bool operator==(const HistoryOrderKey& other) const {
+        return std::tie(encounter_sequence,item_sequence,record_kind,record_id) ==
+               std::tie(other.encounter_sequence,other.item_sequence,other.record_kind,other.record_id);
+    }
 };
 
 class HistoryIndex {
