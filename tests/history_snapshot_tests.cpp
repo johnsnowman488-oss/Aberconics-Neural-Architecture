@@ -98,5 +98,59 @@ int main(){try{
  req(dedup_store.collect_garbage(dedup_index)==0&&dedup_store.stored_payload_bytes()==shared_payload.size(),"shared blob retained while any live reference remains");
  dedup_index.tombstone("shared-b","last reference expired","ana-wp16-retention-v1",1);
  req(dedup_store.collect_garbage(dedup_index)==shared_payload.size()&&dedup_store.stored_payload_bytes()==0,"shared blob collected after last reference tombstoned");
+
+ // Registered access policies enforce split-derived access classes without placing
+ // split membership in TaskInstance, CycleTrace or the learner-visible payload.
+ auto policies=ana::history::HistoryAccessPolicyRegistry::ana07_defaults();
+ req(ana::history::history_record_access_class_for_split(ana::task::Split::Development)=="ANA_WP16_DEFAULT",
+    "development split did not map to learner access class");
+ req(ana::history::history_record_access_class_for_split(ana::task::Split::Validation)=="ANA_WP16_VALIDATION_AUDIT",
+    "validation split did not map to audit access class");
+ req(ana::history::history_record_access_class_for_split(ana::task::Split::HeldOut)=="ANA_WP16_HELDOUT_AUDIT",
+    "held-out split did not map to audit access class");
+ ana::history::HistoryPayloadStore policy_payloads(root/"policy-payloads");
+ ana::history::HistoryIndex policy_index(root/"policy-index.bin");
+ const auto dev_event=policy_payloads.put(ana::history::RecordKind::ExperienceEvent,"policy-dev-event","policy-stream","dev-experience",1,1,"",
+   ana::history::history_record_access_class_for_split(ana::task::Split::Development),"{\\"event\\":\\"development\\"}");
+ const auto heldout_event=policy_payloads.put(ana::history::RecordKind::ExperienceEvent,"policy-heldout-event","policy-stream","heldout-experience",1,2,"",
+   ana::history::history_record_access_class_for_split(ana::task::Split::HeldOut),"{\\"event\\":\\"heldout\\"}");
+ policy_index.add(dev_event);policy_index.add(heldout_event);
+ ana::history::SnapshotStore policy_snapshots(root/"policy-snapshots");
+ const ana::temporal::Snapshot heldout_snapshot=snap;
+ const ana::history::SnapshotIdentity heldout_snapshot_identity{"policy-heldout-snapshot","policy-stream","heldout-experience",1,
+   "policy-cycle",ana::history::CapturePoint::AfterCycle,"commit-policy","config-policy",
+   ana::history::history_record_access_class_for_split(ana::task::Split::HeldOut)};
+ const auto heldout_snapshot_ref=policy_snapshots.put(heldout_snapshot_identity,heldout_snapshot);
+ policy_index.add(ana::history::reference_for_snapshot(heldout_snapshot_ref));
+ ana::history::RetrievalRequest learner_request;
+ learner_request.request_id="policy-learner-request";learner_request.stream_id="policy-stream";
+ learner_request.current_experience_id="learner-current";learner_request.current_sequence=2;
+ learner_request.first_sequence=1;learner_request.last_sequence=2;learner_request.query_identity="policy-query";
+ learner_request.allowed_kinds={ana::history::RecordKind::ExperienceEvent,ana::history::RecordKind::SoeStateSnapshot};
+ learner_request.access_policy_id="ANA_WP16_LEARNER";learner_request.retrieval_policy_id="policy-test-v1";
+ learner_request.max_candidates=10;learner_request.max_reference_bytes=10000;learner_request.max_work_units=100;
+ auto learner_receipt=policy_index.retrieve(learner_request,policies);learner_receipt.verify();
+ req(learner_receipt.selected.size()==1&&learner_receipt.selected.front().record_id=="policy-dev-event",
+    "learner policy exposed held-out event or snapshot");
+ req(learner_receipt.excluded.size()==2&&learner_receipt.excluded[0].reason=="ACCESS_POLICY_RESTRICTED"&&
+     learner_receipt.excluded[1].reason=="ACCESS_POLICY_RESTRICTED",
+    "held-out exclusions were not recorded without revealing split labels");
+ req(policy_index.read_payload(dev_event,policy_payloads,"ANA_WP16_LEARNER",policies)=="{\\"event\\":\\"development\\"}",
+    "registered learner policy could not resolve development experience");
+ rejected=false;try{(void)policy_index.read_payload(heldout_event,policy_payloads,"ANA_WP16_LEARNER",policies);}catch(const std::invalid_argument&){rejected=true;}
+ req(rejected,"registered learner policy resolved held-out experience payload");
+ rejected=false;try{(void)policy_index.read_snapshot(heldout_snapshot_ref,policy_snapshots,"ANA_WP16_LEARNER",policies);}catch(const std::invalid_argument&){rejected=true;}
+ req(rejected,"registered learner policy resolved held-out SOE snapshot");
+ auto auditor_request=learner_request;auditor_request.request_id="policy-auditor-request";auditor_request.access_policy_id="ANA_WP16_AUDITOR";
+ auto auditor_receipt=policy_index.retrieve(auditor_request,policies);auditor_receipt.verify();
+ req(auditor_receipt.selected.size()==3,"auditor policy could not inspect all classified records");
+ req(policy_index.read_payload(heldout_event,policy_payloads,"ANA_WP16_AUDITOR",policies)=="{\\"event\\":\\"heldout\\"}",
+    "auditor policy could not resolve held-out audit payload");
+ req(policy_index.read_snapshot(heldout_snapshot_ref,policy_snapshots,"ANA_WP16_AUDITOR",policies).state.u==snap.state.u,
+    "auditor policy could not resolve held-out SOE snapshot");
+ rejected=false;try{(void)policy_index.retrieve(learner_request);}catch(const std::invalid_argument&){rejected=true;}
+ req(!rejected,"legacy exact-class retrieval unexpectedly requires registry");
+ rejected=false;try{(void)policies.at("UNKNOWN_POLICY",1);}catch(const std::invalid_argument&){rejected=true;}
+ req(rejected,"unknown history access policy did not fail closed");
  std::filesystem::remove_all(root);std::cout<<"WP-16 exact snapshot store tests passed\n";return 0;
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
