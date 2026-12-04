@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+namespace ana::runtime { struct CycleTrace; }
+
 namespace ana::history {
 
 enum class CapturePoint : std::uint8_t { BeforeCycle=1, AfterCycle=2 };
@@ -57,6 +59,7 @@ private:
 };
 
 std::string capture_point_name(CapturePoint point);
+std::string serialize_cycle_trace(const runtime::CycleTrace& trace);
 
 enum class RecordKind : std::uint8_t { SoeStateSnapshot=1, SoeCycleTrace=2, ExperienceEvent=3 };
 enum class RecordAvailability : std::uint8_t { Available=1, Tombstoned=2 };
@@ -155,6 +158,12 @@ public:
                             const std::string& access_policy_id,
                             const std::string& exact_payload);
     std::string read(const HistoricalReference& reference) const;
+    HistoricalReference put_cycle_trace(const std::string& record_id,
+                                         const std::string& stream_id,
+                                         const std::string& experience_id,
+                                         std::uint64_t encounter_sequence,
+                                         std::uint64_t item_sequence,
+                                         const runtime::CycleTrace& trace);
     void verify(const HistoricalReference& reference) const;
     std::uint64_t stored_payload_bytes() const;
 private:
