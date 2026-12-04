@@ -115,9 +115,9 @@ A lifecycle/checkpoint implementation pass is engineering evidence only. Claim-l
 2. **WP-16 — SOE historical retrieval:** define selected exact SOE-tail/snapshot references, temporal selection, bounded retention/eviction, retrieval receipts and resource limits.
 3. **WP-17 — HLG evidence/context integration:** define context/trajectory references, source evidence and revision lineage, temporal validity, ambiguity/abstention, novelty and correction semantics.
 4. **WP-18B — Experience integration:** implement append-only experience commit and eligibility review, associating the now-defined WP-16/WP-17 references without neural learning.
-4. Implement immutable checkpoint manifests, integrity, restore, fork and rollback (WP-20).
-5. Establish sequential curriculum and retention/forgetting tests (WP-21).
-6. Introduce one narrow batch-learning mechanism (WP-19), with WP-22 resource governance throughout.
+5. Implement immutable checkpoint manifests, integrity, restore, fork and rollback (WP-20).
+6. Establish sequential curriculum and retention/forgetting tests (WP-21).
+7. Introduce one narrow batch-learning mechanism (WP-19), with WP-22 resource governance throughout.
 
 This tests preservation independently of learning and avoids conflating “stored” with “learned.”
 
