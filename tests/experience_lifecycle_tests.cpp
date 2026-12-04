@@ -2,6 +2,7 @@
 #include "ana_task_generators.hpp"
 
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
