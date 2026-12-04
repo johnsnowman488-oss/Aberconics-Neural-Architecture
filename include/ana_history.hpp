@@ -15,12 +15,23 @@ namespace ana::experience { struct LifecycleEvent; }
 namespace ana::history {
 
 class HistoryIndex;
+struct HistoryIndexResourceStats {
+    std::uint64_t record_count=0;
+    std::uint64_t tombstone_count=0;
+    std::uint64_t journal_bytes=0;
+    std::uint64_t estimated_index_bytes=0;
+    std::map<RecordKind,std::uint64_t> records_by_kind;
+    std::map<std::string,std::uint64_t> records_by_retention_class;
+    std::map<std::string,std::uint64_t> referenced_payload_bytes_by_retention_class;
+};
+
+
 
 struct HistoryOperationMetrics {
     std::uint64_t elapsed_nanoseconds=0;
     std::uint64_t bytes_processed=0;
     std::uint64_t work_units=0;
-    std::uint64_t working_set_bytes_estimate=0;
+    std::uint64_t peak_working_set_bytes_estimate=0;
 };
 
 
@@ -270,6 +281,7 @@ public:
                                      const SnapshotStore& store,
                                      const std::string& access_policy_id) const;
     bool is_payload_live(const std::string& digest_sha256) const;
+    HistoryIndexResourceStats resource_stats() const;
     void verify_journal() const;
     static void verify_journal_file(const std::filesystem::path& journal_path);
     std::size_t size() const noexcept { return records_.size(); }
