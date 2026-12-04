@@ -16,6 +16,9 @@ int main(){try{
  req(eq(got.state.time,s.time)&&got.state.u==s.u&&got.state.chi==s.chi,"state round trip");
  auto same=store.put(id,snap);req(same.digest_sha256==ref.digest_sha256,"idempotent content-addressed put");
  auto bad=ref;bad.encounter_sequence++;bool rejected=false;try{(void)store.read(bad);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"reference identity mismatch rejected");
+ auto changed=snap;changed.state.time+=1.0;rejected=false;try{(void)store.put(id,changed);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"snapshot ID cannot be rebound to different content");
+ auto unsafe=ref;unsafe.digest_sha256="../../etc/passwd";rejected=false;try{(void)store.read(unsafe);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unsafe digest path rejected");
+ auto invalid_mode=snap;invalid_mode.config.mode=static_cast<ana::Mode>(99);rejected=false;try{(void)store.put({"snap-invalid","stream-1","experience-1",8,"cycle-8",ana::history::CapturePoint::AfterCycle,"commit-abc","config-fp"},invalid_mode);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unknown SOE mode rejected");
  auto path=root/"objects"/(ref.digest_sha256+".snap");{std::ofstream out(path,std::ios::binary|std::ios::app);out.put('x');}
  rejected=false;try{store.verify(ref);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"corruption rejected");
  req(store.stored_payload_bytes()>0,"storage accounting");
