@@ -234,6 +234,11 @@ bool valid_digest(const std::string& d){if(d.size()!=64)return false;for(unsigne
 void add_checked(std::uint64_t& target,std::uint64_t value,const char* label){if(value>std::numeric_limits<std::uint64_t>::max()-target)throw std::overflow_error(std::string(label)+" overflow");target+=value;}
 std::uint64_t work_cost(std::uint64_t bytes){return 1+(bytes+63)/64;}
 HistoryOrderKey order_key(const HistoricalReference& r){return {r.encounter_sequence,r.item_sequence,static_cast<std::uint8_t>(r.kind),r.record_id};}
+void index_ordered_reference(std::map<std::string,std::vector<std::pair<HistoryOrderKey,std::string>>>& index,const HistoricalReference& r){
+ auto& entries=index[r.stream_id];const auto key=order_key(r);
+ auto pos=std::lower_bound(entries.begin(),entries.end(),key,[](const auto& entry,const HistoryOrderKey& value){return entry.first<value;});
+ entries.insert(pos,{key,r.record_id});
+}
 bool ref_less(const HistoricalReference&a,const HistoricalReference&b){if(a.encounter_sequence!=b.encounter_sequence)return a.encounter_sequence<b.encounter_sequence;if(a.item_sequence!=b.item_sequence)return a.item_sequence<b.item_sequence;if(a.kind!=b.kind)return static_cast<unsigned>(a.kind)<static_cast<unsigned>(b.kind);return a.record_id<b.record_id;}
 void encode_reference(std::string& b,const HistoricalReference& r){
  r.validate();put_u32(b,r.schema_version);put_u8(b,static_cast<std::uint8_t>(r.kind));put_string(b,r.record_id);put_string(b,r.stream_id);put_string(b,r.experience_id);put_u64(b,r.encounter_sequence);put_u64(b,r.item_sequence);put_string(b,r.cycle_id);put_string(b,r.capture_point);put_string(b,r.source_commit);put_string(b,r.config_fingerprint);put_string(b,r.digest_sha256);put_u64(b,r.payload_bytes);put_string(b,r.access_policy_id);put_string(b,r.retention_class);
@@ -261,7 +266,7 @@ void RetrievalRequest::validate()const{
  std::set<unsigned> kinds;for(auto k:allowed_kinds){(void)kind_name(k);if(!kinds.insert(static_cast<unsigned>(k)).second)throw std::invalid_argument("duplicate allowed historical record kind");}
 }
 std::string RetrievalReceipt::canonical_json(bool include_digest)const{
- std::string out="{\"request_id\":"+json_quote(request_id)+",\"stream_id\":"+json_quote(stream_id)+",\"current_experience_id\":"+json_quote(current_experience_id)+",\"current_sequence\":"+std::to_string(current_sequence)+",\"first_sequence\":"+std::to_string(first_sequence)+",\"last_sequence\":"+std::to_string(last_sequence)+",\"query_identity\":"+json_quote(query_identity)+",\"access_policy_id\":"+json_quote(access_policy_id)+",\"max_candidates\":"+std::to_string(max_candidates)+",\"max_reference_bytes\":"+std::to_string(max_reference_bytes)+",\"max_work_units\":"+std::to_string(max_work_units)+",\"retrieval_policy_id\":"+json_quote(retrieval_policy_id)+",\"retrieval_policy_version\":"+std::to_string(retrieval_policy_version)+",\"candidate_manifest_sha256\":"+json_quote(candidate_manifest_sha256)+",\"candidate_count\":"+std::to_string(candidate_count)+",\"candidates_inspected\":"+std::to_string(candidates_inspected)+",\"uninspected_candidates\":"+std::to_string(uninspected_candidates)+",\"candidate_manifest_complete\":"+(candidate_manifest_complete?"true":"false")+",\"gaps_complete\":"+(gaps_complete?"true":"false")+",\"selected\":"+refs_json(selected)+",\"selection_decisions\":[";
+ std::string out="{\"request_id\":"+json_quote(request_id)+",\"stream_id\":"+json_quote(stream_id)+",\"current_experience_id\":"+json_quote(current_experience_id)+",\"current_sequence\":"+std::to_string(current_sequence)+",\"first_sequence\":"+std::to_string(first_sequence)+",\"last_sequence\":"+std::to_string(last_sequence)+",\"query_identity\":"+json_quote(query_identity)+",\"access_policy_id\":"+json_quote(access_policy_id)+",\"max_candidates\":"+std::to_string(max_candidates)+",\"max_reference_bytes\":"+std::to_string(max_reference_bytes)+",\"max_work_units\":"+std::to_string(max_work_units)+",\"retrieval_policy_id\":"+json_quote(retrieval_policy_id)+",\"retrieval_policy_version\":"+std::to_string(retrieval_policy_version)+",\"candidate_manifest_sha256\":"+json_quote(candidate_manifest_sha256)+",\"candidate_count\":"+std::to_string(candidate_count)+",\"future_excluded_count\":"+std::to_string(future_excluded_count)+",\"candidates_inspected\":"+std::to_string(candidates_inspected)+",\"uninspected_candidates\":"+std::to_string(uninspected_candidates)+",\"candidate_manifest_complete\":"+(candidate_manifest_complete?"true":"false")+",\"gaps_complete\":"+(gaps_complete?"true":"false")+",\"selected\":"+refs_json(selected)+",\"selection_decisions\":[";
  for(std::size_t i=0;i<selection_decisions.size();++i){if(i)out+=",";out+="{\"record_id\":"+json_quote(selection_decisions[i].record_id)+",\"reason\":"+json_quote(selection_decisions[i].reason)+",\"tie_break\":"+json_quote(selection_decisions[i].tie_break)+"}";}
  out+="],\"excluded\":[";
  for(std::size_t i=0;i<excluded.size();++i){if(i)out+=",";out+="{\"record_id\":"+json_quote(excluded[i].record_id)+",\"reason\":"+json_quote(excluded[i].reason)+"}";}
@@ -381,7 +386,7 @@ void HistoryIndex::load_journal(){
   Reader event(frame);const auto sequence=event.u64();const auto operation=event.u8();const auto previous=event.str();
   if(sequence!=next_journal_sequence_||previous!=previous_journal_digest_)throw std::invalid_argument("history index journal sequence/hash-chain mismatch");
   if(operation==1){
-   auto reference=decode_reference(event);if(records_.count(reference.record_id))throw std::invalid_argument("duplicate historical record in append-only journal");const auto id=reference.record_id,stream=reference.stream_id;stream_order_[stream].emplace(order_key(reference),id);records_.emplace(id,std::move(reference));
+   auto reference=decode_reference(event);if(records_.count(reference.record_id))throw std::invalid_argument("duplicate historical record in append-only journal");const auto id=reference.record_id,stream=reference.stream_id;index_ordered_reference(stream_order_,reference);records_.emplace(id,std::move(reference));
   }else if(operation==2){
    const auto id=event.str(),reason=event.str(),policy=event.str();const auto version=event.u32();if(id.empty()||reason.empty()||policy.empty()||version==0||!records_.count(id)||tombstones_.count(id))throw std::invalid_argument("invalid history journal tombstone");tombstones_.emplace(id,TombstoneRecord{reason,policy,version});
   }else throw std::invalid_argument("unknown history journal operation");
@@ -440,7 +445,7 @@ void HistoryIndex::verify_journal()const{
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen it to verify the durable journal");
  if(journal_path_.empty())throw std::logic_error("in-memory history index has no durable journal");
  HistoryIndex verified(journal_path_);
- if(verified.journal_size_bytes_!=journal_size_bytes_||verified.records_.size()!=records_.size()||verified.stream_order_.size()!=stream_order_.size()||verified.tombstones_.size()!=tombstones_.size())throw std::invalid_argument("history journal does not match in-memory index");
+ if(verified.journal_size_bytes_!=journal_size_bytes_||verified.records_.size()!=records_.size()||verified.stream_order_!=stream_order_||verified.tombstones_.size()!=tombstones_.size())throw std::invalid_argument("history journal does not match in-memory index");
  for(const auto& p:records_){auto it=verified.records_.find(p.first);if(it==verified.records_.end()||it->second.canonical_json()!=p.second.canonical_json())throw std::invalid_argument("history journal record differs from in-memory index");}
  for(const auto& p:tombstones_){auto it=verified.tombstones_.find(p.first);if(it==verified.tombstones_.end()||it->second.reason!=p.second.reason||it->second.policy_id!=p.second.policy_id||it->second.policy_version!=p.second.policy_version)throw std::invalid_argument("history journal tombstone differs from in-memory index");}
 }
@@ -449,7 +454,7 @@ void HistoryIndex::verify_journal_file(const std::filesystem::path& path){
  HistoryIndex verified(path);verified.verify_journal();
 }
 void HistoryIndex::add(const HistoricalReference& r){
- r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}append_journal_event(1,&r,{},{},{},0);stream_order_[r.stream_id].emplace(order_key(r),r.record_id);records_.emplace(r.record_id,r);
+ r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}append_journal_event(1,&r,{},{},{},0);index_ordered_reference(stream_order_,r);records_.emplace(r.record_id,r);
 }
 void HistoryIndex::tombstone(const std::string& id,const std::string& reason,const std::string& policy,std::uint32_t version){
  if(id.empty()||reason.empty()||policy.empty()||version==0||records_.find(id)==records_.end())throw std::invalid_argument("tombstone requires an existing record, reason and versioned retention policy");
@@ -463,17 +468,19 @@ RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
  std::string candidate_bytes;std::set<std::uint64_t> observed;std::set<unsigned> allowed;for(auto k:q.allowed_kinds)allowed.insert(static_cast<unsigned>(k));
  const auto stream=stream_order_.find(q.stream_id);
  if(stream!=stream_order_.end()){
-  const auto& ordered=stream->second;receipt.candidate_count=static_cast<std::uint64_t>(ordered.size());
-  for(const auto& entry:ordered){
+  const auto& ordered=stream->second;
+  const auto lower=std::lower_bound(ordered.begin(),ordered.end(),q.first_sequence,[](const auto& entry,std::uint64_t sequence){return entry.first.encounter_sequence<sequence;});
+  const auto upper=std::upper_bound(lower,ordered.end(),q.last_sequence,[](std::uint64_t sequence,const auto& entry){return sequence<entry.first.encounter_sequence;});
+  const auto future=std::upper_bound(ordered.begin(),ordered.end(),q.current_sequence,[](std::uint64_t sequence,const auto& entry){return sequence<entry.first.encounter_sequence;});
+  receipt.future_excluded_count=static_cast<std::uint64_t>(ordered.end()-future);
+  receipt.candidate_count=static_cast<std::uint64_t>(upper-lower);
+  for(auto it=lower;it!=upper;++it){
    if(receipt.candidates_inspected>=q.max_candidates){receipt.uninspected_candidates=receipt.candidate_count-receipt.candidates_inspected;receipt.truncated=true;break;}
-   const auto& c=records_.at(entry.second);const auto descriptor_bytes=static_cast<std::uint64_t>(c.canonical_json().size());const auto cost=work_cost(descriptor_bytes);
+   const auto& c=records_.at(it->second);const auto descriptor_bytes=static_cast<std::uint64_t>(c.canonical_json().size());const auto cost=work_cost(descriptor_bytes);
    if(cost>q.max_work_units-receipt.work_units){receipt.uninspected_candidates=receipt.candidate_count-receipt.candidates_inspected;receipt.truncated=true;break;}
-   ++receipt.candidates_inspected;add_checked(receipt.bytes_inspected,descriptor_bytes,"retrieval inspected bytes");add_checked(receipt.work_units,cost,"retrieval work units");candidate_bytes+=c.canonical_json()+"\n";
-   if(c.encounter_sequence>=q.first_sequence&&c.encounter_sequence<=q.last_sequence)observed.insert(c.encounter_sequence);
+   ++receipt.candidates_inspected;add_checked(receipt.bytes_inspected,descriptor_bytes,"retrieval inspected bytes");add_checked(receipt.work_units,cost,"retrieval work units");candidate_bytes+=c.canonical_json()+"\n";observed.insert(c.encounter_sequence);
    std::string reason;
-   if(c.encounter_sequence>q.current_sequence)reason="FUTURE_ENCOUNTER";
-   else if(c.encounter_sequence<q.first_sequence||c.encounter_sequence>q.last_sequence)reason="OUTSIDE_REQUESTED_RANGE";
-   else if(tombstones_.count(c.record_id))reason="TOMBSTONED:"+tombstones_.at(c.record_id).reason+"@"+tombstones_.at(c.record_id).policy_id+":"+std::to_string(tombstones_.at(c.record_id).policy_version);
+   if(tombstones_.count(c.record_id))reason="TOMBSTONED:"+tombstones_.at(c.record_id).reason+"@"+tombstones_.at(c.record_id).policy_id+":"+std::to_string(tombstones_.at(c.record_id).policy_version);
    else if(!allowed.count(static_cast<unsigned>(c.kind)))reason="DISALLOWED_REFERENCE_KIND";
    else if(c.access_policy_id!=q.access_policy_id)reason="ACCESS_POLICY_MISMATCH";
    else{
