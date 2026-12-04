@@ -338,11 +338,13 @@ void ExperienceLedger::commit_prediction(const std::string& event_id,const Predi
     require_active();if(!evidence_sealed_)throw std::logic_error("prediction cannot precede evidence seal");
     if(prediction_||experience_committed_||execution_status_!=ExecutionStatus::Pending)throw std::logic_error("prediction is immutable or execution is no longer active");
     prediction.validate();
+    if(prediction_id_content_.count(prediction.prediction_id))throw std::invalid_argument("prediction ID is already used in this stream");
     const auto payload="{\"prediction_id\":"+quote(prediction.prediction_id)+
       ",\"answer_status\":"+quote(ana::task::answer_status_name(prediction.answer_status))+
       ",\"answers\":"+answers_json(prediction.answers)+
       ",\"cited_witness_ids\":"+strings_json(prediction.cited_witness_ids)+"}";
     append(event_id,EventType::PredictionCommitted,payload,actor);
+    prediction_id_content_.emplace(prediction.prediction_id,payload);
     prediction_=prediction;execution_status_=ExecutionStatus::PredictionCommitted;
 }
 PredictionData ExperienceLedger::execute_prediction_barrier(
@@ -365,9 +367,9 @@ void ExperienceLedger::append_feedback(const std::string& event_id,const Feedbac
     feedback.validate();
     if(feedback.available_sequence<encounter_sequence_)
         throw std::invalid_argument("feedback availability sequence predates the encounter");
-    for(const auto& existing:feedback_)if(existing.feedback_id==feedback.feedback_id)
-        throw std::invalid_argument("duplicate feedback identity");
+    if(feedback_id_content_.count(feedback.feedback_id))throw std::invalid_argument("feedback ID is already used in this stream");
     append(event_id,EventType::FeedbackRecorded,feedback_json(feedback),actor,feedback.policy_id);
+    feedback_id_content_.emplace(feedback.feedback_id,feedback_json(feedback));
     feedback_.push_back(feedback);
 }
 void ExperienceLedger::record_failure(const std::string& event_id,ExecutionStatus status,
@@ -414,6 +416,7 @@ void ExperienceLedger::review_eligibility(const std::string& event_id,const Elig
 void ExperienceLedger::append_correction(const std::string& event_id,const CorrectionItem& correction,
                                          const std::string& actor) {
     correction.validate();
+    if(correction_id_content_.count(correction.correction_id))throw std::invalid_argument("correction ID is already used in this stream");
     if(event_id.empty()||actor.empty())throw std::invalid_argument("correction event ID and actor are required");
     const auto target=event_owner_.find(correction.target_event_id);
     if(target==event_owner_.end())throw std::invalid_argument("correction target event is not present in this stream");
@@ -442,7 +445,7 @@ void ExperienceLedger::append_correction(const std::string& event_id,const Corre
     out<<event.canonical_json()<<'\n';out.flush();
     if(!out)throw std::runtime_error("experience correction append/flush failed");
     events_.push_back(event);event_id_content_.emplace(event_id,signature);
-    event_owner_[event_id]=target->second;++next_event_sequence_;
+    event_owner_[event_id]=target->second;correction_id_content_.emplace(correction.correction_id,event_id);++next_event_sequence_;
 }
 LearnerProjection ExperienceLedger::learner_projection() const {
     require_active();
