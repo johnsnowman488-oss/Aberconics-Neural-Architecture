@@ -19,9 +19,15 @@ int main(){try{
  auto changed=snap;changed.state.time+=1.0;rejected=false;try{(void)store.put(id,changed);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"snapshot ID cannot be rebound to different content");
  auto unsafe=ref;unsafe.digest_sha256="../../etc/passwd";rejected=false;try{(void)store.read(unsafe);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unsafe digest path rejected");
  auto invalid_mode=snap;invalid_mode.config.mode=static_cast<ana::Mode>(99);rejected=false;try{(void)store.put({"snap-invalid","stream-1","experience-1",8,"cycle-8",ana::history::CapturePoint::AfterCycle,"commit-abc","config-fp"},invalid_mode);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unknown SOE mode rejected");
- ana::history::HistoryIndex index;index.add(ana::history::reference_for_snapshot(ref));
- ana::history::HistoricalReference trace;trace.kind=ana::history::RecordKind::SoeCycleTrace;trace.record_id="trace-6";trace.stream_id="stream-1";trace.experience_id="experience-1";trace.encounter_sequence=6;trace.item_sequence=2;trace.cycle_id="cycle-6";trace.digest_sha256=std::string(64,'b');trace.payload_bytes=128;trace.access_policy_id="ANA_WP16_DEFAULT";index.add(trace);
- auto future=trace;future.kind=ana::history::RecordKind::ExperienceEvent;future.record_id="event-9";future.encounter_sequence=9;future.item_sequence=1;future.cycle_id.clear();future.digest_sha256=std::string(64,'c');index.add(future);
+ ana::history::HistoryPayloadStore payload_store(root/"opaque");
+ const std::string trace_payload="{\\"cycle_id\\":\\"cycle-6\\",\\"trace\\":[0.25,-0.5],\\"seed\\":77}";
+ auto trace=payload_store.put(ana::history::RecordKind::SoeCycleTrace,"trace-6","stream-1","experience-1",6,2,"cycle-6","ANA_WP16_DEFAULT",trace_payload);
+ req(payload_store.read(trace)==trace_payload,"exact trace payload round trip");
+ const std::string event_payload="{\\"event_id\\":\\"event-9\\",\\"event_type\\":\\"PREDICTION_COMMITTED\\"}";
+ auto future=payload_store.put(ana::history::RecordKind::ExperienceEvent,"event-9","stream-1","experience-1",9,1,"","ANA_WP16_DEFAULT",event_payload);
+ req(payload_store.read(future)==event_payload,"exact experience event payload round trip");
+ bool payload_rebind_rejected=false;try{(void)payload_store.put(ana::history::RecordKind::SoeCycleTrace,"trace-6","stream-1","experience-1",6,2,"cycle-6","ANA_WP16_DEFAULT",trace_payload+" ");}catch(const std::invalid_argument&){payload_rebind_rejected=true;}req(payload_rebind_rejected,"opaque record ID cannot be rebound");
+ ana::history::HistoryIndex index;index.add(ana::history::reference_for_snapshot(ref));index.add(trace);index.add(future);
  index.tombstone("trace-6","retention-test");
  ana::history::RetrievalRequest request;request.request_id="request-1";request.stream_id="stream-1";request.current_experience_id="experience-current";request.current_sequence=8;request.first_sequence=6;request.last_sequence=8;request.query_identity="query-fingerprint";request.allowed_kinds={ana::history::RecordKind::SoeStateSnapshot,ana::history::RecordKind::SoeCycleTrace};request.access_policy_id="ANA_WP16_DEFAULT";request.retrieval_policy_id="bounded-sequence-v1";request.max_candidates=10;request.max_reference_bytes=10000;request.max_work_units=100;
  auto receipt=index.retrieve(request);receipt.verify();req(receipt.selected.size()==1&&receipt.selected[0].record_id=="snap-1","bounded retrieval selected exact snapshot");
