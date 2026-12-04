@@ -15,13 +15,13 @@ The SOE channels are multiple exponential timescales within one flat memory bank
 
 ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/70723a5332eae4efc3470365c16982237c5469cf). These results establish bounded engineering contracts, not task accuracy, learning, prediction, generalisation or architecture superiority.
 
-**ANA-0.6 WP-09–WP-15 is complete within its bounded engineering and experimental-infrastructure scope**, validated at head `cf6a83fbeac35a4094efe77445f84b1cf422873b` on PR #11 (the PR remains open for review/merge). The final campaign passed CI-16 across F1–F4 and seven registered conditions, with 924 inspected per-cell CSV records covering eleven one-factor axes, a 3×3 temporal horizon grid and a composite reference profile. CI-01/09, CI-12 and integrated CI-13/14/15 also passed on this validation head. Earlier accepted CI-10/11 work remains unchanged and is covered by the final full C++ build/CTest and generator/oracle checks. See the [resource campaign protocol](research/ANA_0_6_RESOURCE_CAMPAIGN_PROTOCOL.md) and [branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md). The flat SOE baseline remains fixed throughout this stage.
+**ANA-0.6 WP-09–WP-15 is complete within its bounded engineering and experimental-infrastructure scope.** Its accepted validation head is `cf6a83fbeac35a4094efe77445f84b1cf422873b`, and PR #11 has since been merged to `main` at `4386becf7319a23f0de3ca58aad8ee7196abfaa7`. The final campaign passed CI-16 across F1–F4 and seven registered conditions, with 924 inspected per-cell CSV records covering eleven one-factor axes, a 3×3 temporal horizon grid and a composite reference profile. CI-01/09, CI-12 and integrated CI-13/14/15 also passed on this validation head. Earlier accepted CI-10/11 work remains unchanged and is covered by the final full C++ build/CTest and generator/oracle checks. See the [resource campaign protocol](research/ANA_0_6_RESOURCE_CAMPAIGN_PROTOCOL.md) and [branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md). The flat SOE baseline remains fixed throughout this stage.
 
 ## Current priorities
 
-1. Preserve the ANA-0.6 implementation and complete resource evidence as the frozen learning-disabled baseline.
-2. Keep capability, prediction, learning, generalisation and efficiency claims separate from the engineering/measurement results.
-3. Prepare any ANA-0.7 selective-learning proposal under a separate protocol and explicit entry decision.
+1. Preserve the merged ANA-0.6 implementation and complete resource evidence as the frozen learning-disabled baseline.
+2. Keep capability, prediction, learning, generalisation and efficiency claims separate from engineering/measurement results.
+3. Review/approve the proposed ANA-0.7 experience-preservation policy and a separate learning/retention protocol before implementation.
 4. Keep ANA-E1, hierarchy, adaptive depth, pruning/growth and ANA-0.8 external datasets separately gated.
 
 ## Research principles
@@ -46,6 +46,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 - [ANA-0.6 shared world model contracts (WP-10-A)](research/ANA_0_6_WORLD_MODEL_CONTRACTS.md)
 - [ANA-0.6 development plan and acceptance ledger](research/ANA_0_6_DEVELOPMENT_PLAN.md)
 - [ANA-0.6 synthetic task specification](research/ANA_0_6_SYNTHETIC_TASK_SPEC.md)
+- [ANA-0.7 experience preservation and checkpoint policy (proposed)](research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md)
 - [Research register](research/RESEARCH_REGISTER.md)
 - [Branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md)
 - [Component reuse ledger](research/COMPONENT_REUSE_LEDGER.md)
@@ -60,7 +61,8 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 |---|---|---|
 | ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
 | ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
-| ANA-0.6 | **Complete within bounded WP-09–WP-15 scope** | CI-01/09/12/13/14/15/16 passed; inspected resource artifacts retained; no E1 authorisation |
+| ANA-0.6 | **Complete and merged** | WP-09–WP-15 accepted within bounded scope; PR #11 merged; no capability or learning claim follows |
+| ANA-0.7 | Planned; entry gated | Experience preservation, selective learning and developmental checkpoints; proposed policy awaits explicit approval |
 | ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
 | Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 
