@@ -26,13 +26,36 @@
 #include <fcntl.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <sys/resource.h>
 #include <unistd.h>
 #elif defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <psapi.h>
 #include <fcntl.h>
 #include <io.h>
 #include <sys/stat.h>
 #endif
 
+namespace {
+std::uint64_t process_peak_resident_bytes() noexcept {
+#if defined(__unix__) || defined(__APPLE__)
+ struct rusage usage{};if(::getrusage(RUSAGE_SELF,&usage)!=0||usage.ru_maxrss<0)return 0;
+#if defined(__APPLE__)
+ return static_cast<std::uint64_t>(usage.ru_maxrss);
+#else
+ return static_cast<std::uint64_t>(usage.ru_maxrss)*1024ULL;
+#endif
+#elif defined(_WIN32)
+ PROCESS_MEMORY_COUNTERS_EX counters{};if(!::GetProcessMemoryInfo(::GetCurrentProcess(),reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters),sizeof(counters)))return 0;
+ return static_cast<std::uint64_t>(counters.PeakWorkingSetSize);
+#else
+ return 0;
+#endif
+}
+}
 namespace ana::history {
 namespace {
 constexpr char Magic[]="ANASNP01";
@@ -205,7 +228,7 @@ SnapshotReference SnapshotStore::put(const SnapshotIdentity& id,const temporal::
  const auto index_path=identity_path(id.stream_id,id.snapshot_id);
  write_immutable(index_path,digest);
  write_immutable(target,bytes);
- SnapshotReference ref;ref.snapshot_id=id.snapshot_id;ref.stream_id=id.stream_id;ref.experience_id=id.experience_id;ref.encounter_sequence=id.encounter_sequence;ref.cycle_id=id.cycle_id;ref.capture_point=id.capture_point;ref.source_commit=id.source_commit;ref.config_fingerprint=id.config_fingerprint;ref.digest_sha256=digest;ref.payload_bytes=static_cast<std::uint64_t>(bytes.size());ref.validate();if(metrics){metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());metrics->bytes_processed=static_cast<std::uint64_t>(bytes.size());metrics->work_units=1;metrics->working_set_bytes_estimate=static_cast<std::uint64_t>(bytes.capacity()+sizeof(s));}return ref;
+ SnapshotReference ref;ref.snapshot_id=id.snapshot_id;ref.stream_id=id.stream_id;ref.experience_id=id.experience_id;ref.encounter_sequence=id.encounter_sequence;ref.cycle_id=id.cycle_id;ref.capture_point=id.capture_point;ref.source_commit=id.source_commit;ref.config_fingerprint=id.config_fingerprint;ref.digest_sha256=digest;ref.payload_bytes=static_cast<std::uint64_t>(bytes.size());ref.validate();if(metrics){metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());metrics->bytes_processed=static_cast<std::uint64_t>(bytes.size());metrics->work_units=1;metrics->process_peak_resident_bytes=process_peak_resident_bytes();metrics->working_set_bytes_estimate=static_cast<std::uint64_t>(bytes.capacity()+sizeof(s));}return ref;
 }
 temporal::Snapshot SnapshotStore::read(const SnapshotReference& ref,HistoryOperationMetrics* metrics)const{
  const auto started=std::chrono::steady_clock::now();if(metrics)*metrics={};
@@ -451,7 +474,7 @@ std::uint64_t SnapshotStore::collect_garbage(const HistoryIndex& index,HistoryOp
   }
  }
  if(changed)sync_dir(dir);
- if(metrics){metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());metrics->bytes_processed=removed;metrics->work_units=examined;metrics->working_set_bytes_estimate=sizeof(std::filesystem::directory_entry);}
+ if(metrics){metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());metrics->bytes_processed=removed;metrics->work_units=examined;metrics->process_peak_resident_bytes=process_peak_resident_bytes();metrics->working_set_bytes_estimate=sizeof(std::filesystem::directory_entry);}
  return removed;
 }
 std::uint64_t HistoryPayloadStore::collect_garbage(const HistoryIndex& index,HistoryOperationMetrics* metrics){
@@ -530,7 +553,7 @@ RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q,HistoryOperati
  receipt.seal();
  if(metrics){
   metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());
-  metrics->bytes_processed=receipt.bytes_inspected;metrics->work_units=receipt.work_units;
+  metrics->bytes_processed=receipt.bytes_inspected;metrics->work_units=receipt.work_units;metrics->process_peak_resident_bytes=process_peak_resident_bytes();
   std::uint64_t estimate=static_cast<std::uint64_t>(candidate_bytes.capacity());
   add_checked(estimate,static_cast<std::uint64_t>(observed.size()*sizeof(std::uint64_t)),"retrieval working-set estimate");
   add_checked(estimate,static_cast<std::uint64_t>(receipt.selected.capacity()*sizeof(HistoricalReference)),"retrieval working-set estimate");
