@@ -31,6 +31,7 @@ struct CycleCaptureIdentity {
  std::uint64_t encounter_sequence=0,cycle_sequence=0;
  std::string before_snapshot_id,after_snapshot_id,trace_record_id,failed_trace_record_id;
  std::string source_commit,config_fingerprint;
+ std::string snapshot_access_policy_id="ANA_WP16_DEFAULT";
  void validate(const std::string& expected_cycle_id) const;
 };
 class CycleCaptureHook {
