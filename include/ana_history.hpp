@@ -67,7 +67,8 @@ private:
 };
 
 std::string capture_point_name(CapturePoint point);
-std::string serialize_cycle_trace(const runtime::CycleTrace& trace);
+std::string serialize_cycle_trace(const runtime::CycleTrace& trace,
+                                         HistoryOperationMetrics* metrics=nullptr);
 
 struct HistoryOperationMetrics {
     std::uint64_t elapsed_nanoseconds=0;
@@ -214,7 +215,8 @@ public:
     std::string read(const HistoricalReference& reference,
                      HistoryOperationMetrics* metrics=nullptr) const;
     HistoricalReference put_experience_event(const experience::LifecycleEvent& event,
-                                               const std::string& access_policy_id);
+                                               const std::string& access_policy_id,
+                                               HistoryOperationMetrics* metrics=nullptr);
     HistoricalReference put_cycle_trace(const std::string& record_id,
                                          const std::string& stream_id,
                                          const std::string& experience_id,
