@@ -382,6 +382,7 @@ void HistoryIndex::load_journal(){
   }else throw std::invalid_argument("unknown history journal operation");
   event.finish();previous_journal_digest_=digest;++next_journal_sequence_;
  }
+ journal_size_bytes_=static_cast<std::uint64_t>(bytes.size());
 }
 void HistoryIndex::require_available(const HistoricalReference& reference)const{
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
@@ -435,7 +436,7 @@ void HistoryIndex::verify_journal()const{
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen it to verify the durable journal");
  if(journal_path_.empty())throw std::logic_error("in-memory history index has no durable journal");
  HistoryIndex verified(journal_path_);
- if(verified.records_.size()!=records_.size()||verified.tombstones_.size()!=tombstones_.size())throw std::invalid_argument("history journal does not match in-memory index");
+ if(verified.journal_size_bytes_!=journal_size_bytes_||verified.records_.size()!=records_.size()||verified.tombstones_.size()!=tombstones_.size())throw std::invalid_argument("history journal does not match in-memory index");
  for(const auto& p:records_){auto it=verified.records_.find(p.first);if(it==verified.records_.end()||it->second.canonical_json()!=p.second.canonical_json())throw std::invalid_argument("history journal record differs from in-memory index");}
  for(const auto& p:tombstones_){auto it=verified.tombstones_.find(p.first);if(it==verified.tombstones_.end()||it->second.reason!=p.second.reason||it->second.policy_id!=p.second.policy_id||it->second.policy_version!=p.second.policy_version)throw std::invalid_argument("history journal tombstone differs from in-memory index");}
 }
