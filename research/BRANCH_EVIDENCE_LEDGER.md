@@ -314,3 +314,14 @@ PR #11, which completed ANA-0.6 WP-14/WP-15, is **merged**. Its merge commit is 
 - No neural weights, optimiser state, learning-enabled mode, developmental checkpoint activation or scientific claim was changed or validated.
 
 **Disposition:** WP-18A core engineering implementation passes its frozen build/CTest protocol. It is ready for contract review and for the next dependency stage, WP-16. PR #13 remains draft/open; no merge is authorised by this evidence entry.
+
+
+## ANA-0.7 WP-16 engineering protocol freeze — 2026-12-04
+
+**Protocol:** `research/ANA_0_7_WP_16_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP16-ENG-01 v1.0.  
+**Dependency satisfied:** WP-18A core engineering pass on CI run 47355596873 (29/29 CTest).  
+**Next stage:** WP-16 SOE historical retrieval; WP-17 remains behind WP-16.
+
+The WP-16 contract was reconciled against the actual ANA source types before freezing the implementation protocol. In particular, `ana::temporal::Snapshot` contains `Config + Kernel + State`; `State` has `u`, flattened `chi` and simulation time, and **does not contain a trace-matrix field**. The earlier contract wording implying a trace matrix was corrected. `CycleTrace` is an individual orchestrator trace and contains a seed plus audit/provenance fields; exact retention does not imply unrestricted learner exposure.
+
+The frozen protocol fixes exact snapshot fields, explicit capture boundaries, distinct reference kinds, request-supplied candidate/byte/work budgets, deterministic retrieval receipts, future-sequence exclusion, explicit gaps/tombstones and resource accounting. It deliberately does not invent numeric retention horizons, quotas, selection weights or compute budgets. No WP-16 runtime code has been added yet; this entry records protocol freeze only.
