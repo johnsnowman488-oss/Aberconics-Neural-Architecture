@@ -454,35 +454,41 @@ void HistoryIndex::tombstone(const std::string& id,const std::string& reason,con
 }
 RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
- q.validate();std::vector<HistoricalReference> candidates;for(const auto& p:records_)if(p.second.stream_id==q.stream_id)candidates.push_back(p.second);
- std::sort(candidates.begin(),candidates.end(),ref_less);
- std::string candidate_bytes;for(const auto& c:candidates)candidate_bytes+=c.canonical_json()+"\n";
- RetrievalReceipt receipt;receipt.request_id=q.request_id;receipt.stream_id=q.stream_id;receipt.current_experience_id=q.current_experience_id;receipt.current_sequence=q.current_sequence;receipt.first_sequence=q.first_sequence;receipt.last_sequence=q.last_sequence;receipt.query_identity=q.query_identity;receipt.access_policy_id=q.access_policy_id;receipt.max_candidates=q.max_candidates;receipt.max_reference_bytes=q.max_reference_bytes;receipt.max_work_units=q.max_work_units;receipt.retrieval_policy_id=q.retrieval_policy_id;receipt.retrieval_policy_version=q.retrieval_policy_version;receipt.candidate_manifest_sha256=ana::protocol::sha256_hex(candidate_bytes);
- std::set<std::uint64_t> observed;for(const auto& c:candidates)if(c.encounter_sequence>=q.first_sequence&&c.encounter_sequence<=q.last_sequence)observed.insert(c.encounter_sequence);
- std::uint64_t cursor=q.first_sequence;bool complete=false;for(auto seq:observed){if(seq>cursor)receipt.gaps.push_back({cursor,seq-1,"NO_RECORDED_ENCOUNTER"});if(seq==std::numeric_limits<std::uint64_t>::max()){complete=true;break;}cursor=seq+1;}if(!complete&&cursor<=q.last_sequence)receipt.gaps.push_back({cursor,q.last_sequence,"NO_RECORDED_ENCOUNTER"});
- std::set<unsigned> allowed;for(auto k:q.allowed_kinds)allowed.insert(static_cast<unsigned>(k));
- for(const auto& c:candidates){
-  if(receipt.candidates_inspected>=q.max_candidates){receipt.excluded.push_back({c.record_id,"CANDIDATE_BUDGET_EXHAUSTED"});receipt.truncated=true;continue;}
-  const auto descriptor_bytes=static_cast<std::uint64_t>(c.canonical_json().size());const auto cost=work_cost(descriptor_bytes);
-  if(cost>q.max_work_units-receipt.work_units){receipt.excluded.push_back({c.record_id,"WORK_BUDGET_EXHAUSTED"});receipt.truncated=true;continue;}
-  ++receipt.candidates_inspected;add_checked(receipt.bytes_inspected,descriptor_bytes,"retrieval inspected bytes");add_checked(receipt.work_units,cost,"retrieval work units");
-  std::string reason;
-  if(c.encounter_sequence>q.current_sequence)reason="FUTURE_ENCOUNTER";
-  else if(c.encounter_sequence<q.first_sequence||c.encounter_sequence>q.last_sequence)reason="OUTSIDE_REQUESTED_RANGE";
-  else if(tombstones_.count(c.record_id))reason="TOMBSTONED:"+tombstones_.at(c.record_id).reason+"@"+tombstones_.at(c.record_id).policy_id+":"+std::to_string(tombstones_.at(c.record_id).policy_version);
-  else if(!allowed.count(static_cast<unsigned>(c.kind)))reason="DISALLOWED_REFERENCE_KIND";
-  else if(c.access_policy_id!=q.access_policy_id)reason="ACCESS_POLICY_MISMATCH";
-  else{
-   const auto used=receipt.reference_bytes_returned;
-   if(descriptor_bytes>q.max_reference_bytes-used){reason="REFERENCE_BYTE_BUDGET_EXHAUSTED";receipt.truncated=true;}
-   else{receipt.selected.push_back(c);receipt.selection_decisions.push_back({c.record_id,"IN_WINDOW_ALLOWED_KIND_ACCESSIBLE_AND_AVAILABLE","encounter_sequence,item_sequence,record_kind,record_id"});add_checked(receipt.reference_bytes_returned,descriptor_bytes,"retrieval returned bytes");add_checked(receipt.payload_bytes_referenced,c.payload_bytes,"retrieval referenced payload bytes");}
+ q.validate();RetrievalReceipt receipt;
+ receipt.request_id=q.request_id;receipt.stream_id=q.stream_id;receipt.current_experience_id=q.current_experience_id;receipt.current_sequence=q.current_sequence;receipt.first_sequence=q.first_sequence;receipt.last_sequence=q.last_sequence;receipt.query_identity=q.query_identity;receipt.access_policy_id=q.access_policy_id;receipt.max_candidates=q.max_candidates;receipt.max_reference_bytes=q.max_reference_bytes;receipt.max_work_units=q.max_work_units;receipt.retrieval_policy_id=q.retrieval_policy_id;receipt.retrieval_policy_version=q.retrieval_policy_version;
+ std::string candidate_bytes;std::set<std::uint64_t> observed;std::set<unsigned> allowed;for(auto k:q.allowed_kinds)allowed.insert(static_cast<unsigned>(k));
+ const auto stream=stream_order_.find(q.stream_id);
+ if(stream!=stream_order_.end()){
+  const auto& ordered=stream->second;receipt.candidate_count=static_cast<std::uint64_t>(ordered.size());
+  for(const auto& entry:ordered){
+   if(receipt.candidates_inspected>=q.max_candidates){receipt.uninspected_candidates=receipt.candidate_count-receipt.candidates_inspected;receipt.truncated=true;break;}
+   const auto& c=records_.at(entry.second);const auto descriptor_bytes=static_cast<std::uint64_t>(c.canonical_json().size());const auto cost=work_cost(descriptor_bytes);
+   if(cost>q.max_work_units-receipt.work_units){receipt.uninspected_candidates=receipt.candidate_count-receipt.candidates_inspected;receipt.truncated=true;break;}
+   ++receipt.candidates_inspected;add_checked(receipt.bytes_inspected,descriptor_bytes,"retrieval inspected bytes");add_checked(receipt.work_units,cost,"retrieval work units");candidate_bytes+=c.canonical_json()+"\n";
+   if(c.encounter_sequence>=q.first_sequence&&c.encounter_sequence<=q.last_sequence)observed.insert(c.encounter_sequence);
+   std::string reason;
+   if(c.encounter_sequence>q.current_sequence)reason="FUTURE_ENCOUNTER";
+   else if(c.encounter_sequence<q.first_sequence||c.encounter_sequence>q.last_sequence)reason="OUTSIDE_REQUESTED_RANGE";
+   else if(tombstones_.count(c.record_id))reason="TOMBSTONED:"+tombstones_.at(c.record_id).reason+"@"+tombstones_.at(c.record_id).policy_id+":"+std::to_string(tombstones_.at(c.record_id).policy_version);
+   else if(!allowed.count(static_cast<unsigned>(c.kind)))reason="DISALLOWED_REFERENCE_KIND";
+   else if(c.access_policy_id!=q.access_policy_id)reason="ACCESS_POLICY_MISMATCH";
+   else{
+    const auto used=receipt.reference_bytes_returned;
+    if(descriptor_bytes>q.max_reference_bytes-used){reason="REFERENCE_BYTE_BUDGET_EXHAUSTED";receipt.truncated=true;}
+    else{receipt.selected.push_back(c);receipt.selection_decisions.push_back({c.record_id,"IN_WINDOW_ALLOWED_KIND_ACCESSIBLE_AND_AVAILABLE","encounter_sequence,item_sequence,record_kind,record_id"});add_checked(receipt.reference_bytes_returned,descriptor_bytes,"retrieval returned bytes");add_checked(receipt.payload_bytes_referenced,c.payload_bytes,"retrieval referenced payload bytes");}
+   }
+   if(!reason.empty())receipt.excluded.push_back({c.record_id,reason});
   }
-  if(!reason.empty())receipt.excluded.push_back({c.record_id,reason});
  }
+ receipt.candidate_manifest_complete=receipt.uninspected_candidates==0;receipt.gaps_complete=receipt.candidate_manifest_complete;
+ receipt.candidate_manifest_sha256=ana::protocol::sha256_hex(candidate_bytes);
+ std::uint64_t cursor=q.first_sequence;bool complete=false;
+ for(auto seq:observed){if(seq>cursor)receipt.gaps.push_back({cursor,seq-1,"NO_RECORDED_ENCOUNTER"});if(seq==std::numeric_limits<std::uint64_t>::max()){complete=true;break;}cursor=seq+1;}
+ if(!complete&&cursor<=q.last_sequence)receipt.gaps.push_back({cursor,q.last_sequence,"NO_RECORDED_ENCOUNTER"});
  receipt.seal();return receipt;
 }
 ExactTailManifest HistoryIndex::make_tail_manifest(const std::string& id,const RetrievalRequest& q,const RetrievalReceipt& receipt)const{
- q.validate();receipt.verify();if(id.empty()||receipt.request_id!=q.request_id||receipt.stream_id!=q.stream_id||receipt.current_experience_id!=q.current_experience_id||receipt.current_sequence!=q.current_sequence||receipt.first_sequence!=q.first_sequence||receipt.last_sequence!=q.last_sequence||receipt.query_identity!=q.query_identity||receipt.access_policy_id!=q.access_policy_id||receipt.max_candidates!=q.max_candidates||receipt.max_reference_bytes!=q.max_reference_bytes||receipt.max_work_units!=q.max_work_units||receipt.retrieval_policy_id!=q.retrieval_policy_id||receipt.retrieval_policy_version!=q.retrieval_policy_version)throw std::invalid_argument("tail manifest source receipt/request mismatch");
+ q.validate();receipt.verify();if(id.empty()||receipt.truncated||!receipt.candidate_manifest_complete||!receipt.gaps_complete||receipt.request_id!=q.request_id||receipt.stream_id!=q.stream_id||receipt.current_experience_id!=q.current_experience_id||receipt.current_sequence!=q.current_sequence||receipt.first_sequence!=q.first_sequence||receipt.last_sequence!=q.last_sequence||receipt.query_identity!=q.query_identity||receipt.access_policy_id!=q.access_policy_id||receipt.max_candidates!=q.max_candidates||receipt.max_reference_bytes!=q.max_reference_bytes||receipt.max_work_units!=q.max_work_units||receipt.retrieval_policy_id!=q.retrieval_policy_id||receipt.retrieval_policy_version!=q.retrieval_policy_version)throw std::invalid_argument("tail manifest source receipt/request mismatch");
  for(const auto& member:receipt.selected){auto it=records_.find(member.record_id);if(it==records_.end()||it->second.canonical_json()!=member.canonical_json()||tombstones_.count(member.record_id))throw std::invalid_argument("tail manifest contains unknown, changed or tombstoned member");}
  ExactTailManifest m;m.tail_id=id;m.stream_id=q.stream_id;m.first_sequence=q.first_sequence;m.last_sequence=q.last_sequence;m.members=receipt.selected;m.gaps=receipt.gaps;m.source_receipt_digest=receipt.digest_sha256;m.seal();m.verify();return m;
 }
