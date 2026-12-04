@@ -60,7 +60,9 @@ namespace ana::history {
 namespace {
 constexpr char Magic[]="ANASNP01";
 constexpr char IndexMagic[]="ANAHIDX1";
-constexpr std::uint32_t Schema=1;
+constexpr std::uint32_t SnapshotSchema=2;
+constexpr std::uint32_t LegacySnapshotSchema=1;
+constexpr std::uint32_t HistoricalSchema=1;
 std::atomic<std::uint64_t> temp_counter{0};
 void put_u8(std::string& b,std::uint8_t v){b.push_back(static_cast<char>(v));}
 void put_u32(std::string& b,std::uint32_t v){for(unsigned i=0;i<4;++i)b.push_back(static_cast<char>((v>>(8*i))&0xff));}
@@ -86,9 +88,9 @@ std::vector<double> get_vector(Reader& r,std::uint64_t max){auto n=r.u64();if(n>
 std::string encode(const SnapshotIdentity& id,const temporal::Snapshot& s){
  ana::validate(s.config,s.kernel,s.state);
  if(s.config.mode!=ana::Mode::InputDriven&&s.config.mode!=ana::Mode::NegativeFeedback)throw std::invalid_argument("unknown SOE mode");
- std::string b(Magic,sizeof(Magic)-1);put_u32(b,Schema);
+ std::string b(Magic,sizeof(Magic)-1);put_u32(b,SnapshotSchema);
  put_string(b,id.snapshot_id);put_string(b,id.stream_id);put_string(b,id.experience_id);put_u64(b,id.encounter_sequence);
- put_string(b,id.cycle_id);put_u8(b,static_cast<std::uint8_t>(id.capture_point));put_string(b,id.source_commit);put_string(b,id.config_fingerprint);
+ put_string(b,id.cycle_id);put_u8(b,static_cast<std::uint8_t>(id.capture_point));put_string(b,id.source_commit);put_string(b,id.config_fingerprint);put_string(b,id.access_policy_id);
  put_u64(b,static_cast<std::uint64_t>(s.config.dimension));put_u64(b,static_cast<std::uint64_t>(s.config.channels));
  put_double(b,s.config.dt);put_double(b,s.config.leak);put_u8(b,static_cast<std::uint8_t>(s.config.mode));
  put_vector(b,s.kernel.gamma);put_vector(b,s.kernel.weights);put_vector(b,s.state.u);put_vector(b,s.state.chi);put_double(b,s.state.time);
@@ -96,10 +98,10 @@ std::string encode(const SnapshotIdentity& id,const temporal::Snapshot& s){
 }
 struct Decoded { SnapshotIdentity id; temporal::Snapshot snapshot; };
 Decoded decode(const std::string& b){
- Reader r(b);r.magic();if(r.u32()!=Schema)throw std::invalid_argument("unsupported SOE snapshot schema");
+ Reader r(b);r.magic();const auto schema=r.u32();if(schema!=SnapshotSchema&&schema!=LegacySnapshotSchema)throw std::invalid_argument("unsupported SOE snapshot schema");
  Decoded d;auto& id=d.id;id.snapshot_id=r.str();id.stream_id=r.str();id.experience_id=r.str();id.encounter_sequence=r.u64();id.cycle_id=r.str();
  auto cp=r.u8();if(cp!=1&&cp!=2)throw std::invalid_argument("unknown SOE snapshot capture point");id.capture_point=static_cast<CapturePoint>(cp);
- id.source_commit=r.str();id.config_fingerprint=r.str();
+ id.source_commit=r.str();id.config_fingerprint=r.str();if(schema>=SnapshotSchema)id.access_policy_id=r.str();
  auto dim=r.u64(),channels=r.u64();if(dim==0||channels==0||dim>10000000||channels>1000000||channels>std::numeric_limits<std::uint64_t>::max()/dim)throw std::invalid_argument("invalid SOE snapshot dimensions");
  auto& s=d.snapshot;s.config.dimension=static_cast<std::size_t>(dim);s.config.channels=static_cast<std::size_t>(channels);
  s.config.dt=r.dbl();s.config.leak=r.dbl();auto mode=r.u8();if(mode>1)throw std::invalid_argument("unknown SOE mode");s.config.mode=static_cast<ana::Mode>(mode);
@@ -208,11 +210,11 @@ std::string serialize_cycle_trace(const runtime::CycleTrace& t){
  return out;
 }
 void SnapshotIdentity::validate() const{
- if(snapshot_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||cycle_id.empty()||source_commit.empty()||config_fingerprint.empty())throw std::invalid_argument("SOE snapshot identity is incomplete");
+ if(snapshot_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||cycle_id.empty()||source_commit.empty()||config_fingerprint.empty()||access_policy_id.empty())throw std::invalid_argument("SOE snapshot identity is incomplete");
  if(capture_point!=CapturePoint::BeforeCycle&&capture_point!=CapturePoint::AfterCycle)throw std::invalid_argument("unknown capture point");
 }
 void SnapshotReference::validate() const{
- if(schema_version!=Schema||reference_kind!="SOE_STATE_SNAPSHOT"||snapshot_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||cycle_id.empty()||source_commit.empty()||config_fingerprint.empty()||digest_sha256.size()!=64||payload_bytes==0)throw std::invalid_argument("SOE snapshot reference is incomplete or unsupported");
+ if((schema_version!=SnapshotSchema&&schema_version!=LegacySnapshotSchema)||reference_kind!="SOE_STATE_SNAPSHOT"||snapshot_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||cycle_id.empty()||source_commit.empty()||config_fingerprint.empty()||access_policy_id.empty()||(schema_version==LegacySnapshotSchema&&access_policy_id!="ANA_WP16_DEFAULT")||digest_sha256.size()!=64||payload_bytes==0)throw std::invalid_argument("SOE snapshot reference is incomplete or unsupported");
  for(unsigned char c:digest_sha256)if(!std::isdigit(c)&&!(c>='a'&&c<='f'))throw std::invalid_argument("snapshot digest must be 64 lowercase hexadecimal characters");
  if(capture_point!=CapturePoint::BeforeCycle&&capture_point!=CapturePoint::AfterCycle)throw std::invalid_argument("unknown capture point");
 }
@@ -228,13 +230,13 @@ SnapshotReference SnapshotStore::put(const SnapshotIdentity& id,const temporal::
  const auto index_path=identity_path(id.stream_id,id.snapshot_id);
  write_immutable(index_path,digest);
  write_immutable(target,bytes);
- SnapshotReference ref;ref.snapshot_id=id.snapshot_id;ref.stream_id=id.stream_id;ref.experience_id=id.experience_id;ref.encounter_sequence=id.encounter_sequence;ref.cycle_id=id.cycle_id;ref.capture_point=id.capture_point;ref.source_commit=id.source_commit;ref.config_fingerprint=id.config_fingerprint;ref.digest_sha256=digest;ref.payload_bytes=static_cast<std::uint64_t>(bytes.size());ref.validate();if(metrics){metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());metrics->bytes_processed=static_cast<std::uint64_t>(bytes.size());metrics->work_units=1;metrics->process_peak_resident_bytes=process_peak_resident_bytes();metrics->working_set_bytes_estimate=static_cast<std::uint64_t>(bytes.capacity()+sizeof(s));}return ref;
+ SnapshotReference ref;ref.schema_version=SnapshotSchema;ref.snapshot_id=id.snapshot_id;ref.stream_id=id.stream_id;ref.experience_id=id.experience_id;ref.encounter_sequence=id.encounter_sequence;ref.cycle_id=id.cycle_id;ref.capture_point=id.capture_point;ref.source_commit=id.source_commit;ref.config_fingerprint=id.config_fingerprint;ref.access_policy_id=id.access_policy_id;ref.digest_sha256=digest;ref.payload_bytes=static_cast<std::uint64_t>(bytes.size());ref.validate();if(metrics){metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());metrics->bytes_processed=static_cast<std::uint64_t>(bytes.size());metrics->work_units=1;metrics->process_peak_resident_bytes=process_peak_resident_bytes();metrics->working_set_bytes_estimate=static_cast<std::uint64_t>(bytes.capacity()+sizeof(s));}return ref;
 }
 temporal::Snapshot SnapshotStore::read(const SnapshotReference& ref,HistoryOperationMetrics* metrics)const{
  const auto started=std::chrono::steady_clock::now();if(metrics)*metrics={};
  ref.validate();const auto indexed_digest=read_bytes(identity_path(ref.stream_id,ref.snapshot_id));if(indexed_digest!=ref.digest_sha256)throw std::invalid_argument("SOE snapshot identity index mismatch");const auto bytes=read_bytes(object_path(ref.digest_sha256));if(static_cast<std::uint64_t>(bytes.size())!=ref.payload_bytes||ana::protocol::sha256_hex(bytes)!=ref.digest_sha256)throw std::invalid_argument("SOE snapshot content digest/size mismatch");
  const auto d=decode(bytes);const auto& i=d.id;
- if(i.snapshot_id!=ref.snapshot_id||i.stream_id!=ref.stream_id||i.experience_id!=ref.experience_id||i.encounter_sequence!=ref.encounter_sequence||i.cycle_id!=ref.cycle_id||i.capture_point!=ref.capture_point||i.source_commit!=ref.source_commit||i.config_fingerprint!=ref.config_fingerprint)throw std::invalid_argument("SOE snapshot reference identity mismatch");
+ if(i.snapshot_id!=ref.snapshot_id||i.stream_id!=ref.stream_id||i.experience_id!=ref.experience_id||i.encounter_sequence!=ref.encounter_sequence||i.cycle_id!=ref.cycle_id||i.capture_point!=ref.capture_point||i.source_commit!=ref.source_commit||i.config_fingerprint!=ref.config_fingerprint||i.access_policy_id!=ref.access_policy_id)throw std::invalid_argument("SOE snapshot reference identity mismatch");
  if(metrics){metrics->elapsed_nanoseconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count());metrics->bytes_processed=static_cast<std::uint64_t>(bytes.size());metrics->work_units=1;metrics->working_set_bytes_estimate=static_cast<std::uint64_t>(bytes.capacity()+sizeof(d.snapshot));}
  return d.snapshot;
 }
@@ -284,7 +286,7 @@ std::string gaps_json(const std::vector<SequenceGap>& gaps){std::string out="[";
 std::string refs_json(const std::vector<HistoricalReference>& refs){std::string out="[";for(std::size_t i=0;i<refs.size();++i){if(i)out+=",";out+=refs[i].canonical_json();}return out+"]";}
 }
 void HistoricalReference::validate()const{
- if(schema_version!=1||record_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||!valid_digest(digest_sha256)||payload_bytes==0||access_policy_id.empty()||retention_class.empty())throw std::invalid_argument("historical reference identity/digest/access/retention metadata is incomplete");
+ if(schema_version!=HistoricalSchema||record_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||!valid_digest(digest_sha256)||payload_bytes==0||access_policy_id.empty()||retention_class.empty())throw std::invalid_argument("historical reference identity/digest/access/retention metadata is incomplete");
  (void)kind_name(kind);
  if(kind!=RecordKind::ExperienceEvent&&cycle_id.empty())throw std::invalid_argument("SOE snapshot/trace reference requires cycle identity");
  const bool valid_capture_point=capture_point=="BEFORE_CYCLE"||capture_point=="AFTER_CYCLE";
@@ -354,7 +356,7 @@ void ExactTailManifest::verify_persisted(const std::filesystem::path& path)const
  verify();if(path.empty()||read_bytes(path)!=canonical_json())throw std::invalid_argument("persisted exact-tail manifest differs from sealed manifest");
 }
 HistoricalReference reference_for_snapshot(const SnapshotReference& r){
- r.validate();HistoricalReference h;h.kind=RecordKind::SoeStateSnapshot;h.record_id=r.snapshot_id;h.stream_id=r.stream_id;h.experience_id=r.experience_id;h.encounter_sequence=r.encounter_sequence;h.cycle_id=r.cycle_id;h.capture_point=capture_point_name(r.capture_point);h.source_commit=r.source_commit;h.config_fingerprint=r.config_fingerprint;h.digest_sha256=r.digest_sha256;h.payload_bytes=r.payload_bytes;h.access_policy_id="ANA_WP16_DEFAULT";h.retention_class="EXACT_SNAPSHOT";h.validate();return h;
+ r.validate();HistoricalReference h;h.kind=RecordKind::SoeStateSnapshot;h.record_id=r.snapshot_id;h.stream_id=r.stream_id;h.experience_id=r.experience_id;h.encounter_sequence=r.encounter_sequence;h.cycle_id=r.cycle_id;h.capture_point=capture_point_name(r.capture_point);h.source_commit=r.source_commit;h.config_fingerprint=r.config_fingerprint;h.access_policy_id=r.access_policy_id;h.digest_sha256=r.digest_sha256;h.payload_bytes=r.payload_bytes;h.access_policy_id="ANA_WP16_DEFAULT";h.retention_class="EXACT_SNAPSHOT";h.validate();return h;
 }
 HistoryPayloadStore::HistoryPayloadStore(std::filesystem::path root):root_(std::move(root)){
  if(root_.empty())throw std::invalid_argument("history payload store root is required");
