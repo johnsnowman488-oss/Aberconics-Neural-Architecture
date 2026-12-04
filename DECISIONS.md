@@ -169,3 +169,14 @@ Decisions are append-only records. A superseding decision links to the earlier e
 - **Evidence basis:** ANA-0.7 experience-preservation policy; current ANA-0.6 task, experiment, protocol, portable-artifact, temporal snapshot and checkpoint interfaces; HLG main design-source review pinned at 2e484b162e00ca2d99a9352093c69ddcd136f5f3 and recorded in the branch evidence ledger.
 - **Consequences:** The WP-18A, WP-16 and WP-17 documents are design drafts. This decision does not approve the proposed ANA-0.7 policy, authorise runtime implementation, alter ANA-0.6, enable neural learning, or promote scientific claims. Explicit ANA-0.7 entry approval and a frozen protocol remain required.
 - **Alternatives considered:** Implement all of WP-18 before WP-16/17; rejected because it would either prematurely freeze SOE/HLG payload formats or require a second incompatible integration pass. Strictly follow numerical WP order as implementation dependency; rejected because package numbering is not the actual reference dependency graph.
+
+
+## D-0018 — Authorise staged ANA-0.7 engineering work on PR #13
+
+- **Date:** 2026-12-04
+- **Status:** Accepted for scoped engineering implementation under PR #13.
+- **Decision:** Continue the agreed sequence on the existing `ana-0.7/wp-18a-core-experience-contract` branch and PR #13 until the staged exit gate. Start with WP-18A, then WP-16, WP-17 and WP-18B. Freeze and satisfy a stage-specific engineering protocol before moving to the next stage.
+- **Authority:** User instruction to use the same branch and PR for implementation through the exit gate and to proceed with the agreed sequence.
+- **Guardrails:** Preserve ANA-0.6 as the unchanged learning-disabled control. This scoped authorisation does not approve neural learning, optimizer updates, developmental checkpoint activation, confirmatory scientific campaigns, external dataset adoption or claim promotion. The broader ANA-0.7 experience/checkpoint policy remains proposed outside the explicitly authorised engineering scope. WP-18A feedback defaults to disabled unless an independently authorised protocol permits it.
+- **Protocol:** `research/ANA_0_7_WP_18A_IMPLEMENTATION_PROTOCOL.md` (ANA-07-WP18A-ENG-01, frozen for WP-18A engineering).
+- **Exit:** Each stage must pass its declared implementation acceptance tests, preserve earlier-stage tests and update the evidence ledger before the next stage begins.
