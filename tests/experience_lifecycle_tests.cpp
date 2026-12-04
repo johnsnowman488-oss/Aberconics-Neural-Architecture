@@ -66,7 +66,7 @@ int main(){
     require(throws([&]{ledger.append_feedback("event-A4",feedback,false,"evaluator");}),
             "feedback was accepted without explicit authorisation");
     ledger.append_feedback("event-A4",feedback,true,"feedback-gateway");
-    auto altered_feedback=feedback;altered_feedback.feedback_id="feedback-B";altered_feedback.content_json="{\\"verified\\":false}";
+    auto altered_feedback=feedback;altered_feedback.feedback_id="feedback-B";altered_feedback.content_json="{\"verified\":false}";
     require(throws([&]{ledger.append_feedback("event-A4",altered_feedback,true,"feedback-gateway");}),
             "same event ID was accepted with altered content");
     ledger.commit_experience("event-A5","ledger");
@@ -83,7 +83,7 @@ int main(){
     correction.correction_id="correction-A";correction.target_event_id="event-A3";
     correction.operation="correct";correction.source_id="later-verified-source";
     correction.reason="post-prediction correction fixture";
-    correction.content_json="{\\"verified\\":true}";correction.policy_id="correction-policy-v1";
+    correction.content_json="{\"verified\":true}";correction.policy_id="correction-policy-v1";
     ledger.append_correction("event-A7",correction,"correction-gateway");
     require(ledger.events().back().type==ana::experience::EventType::CorrectionRecorded&&
             ledger.events().back().experience_id=="experience-A"&&
