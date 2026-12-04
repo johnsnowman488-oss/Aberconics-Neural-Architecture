@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 namespace {void req(bool b,const char*m){if(!b)throw std::runtime_error(m);}bool eq(double a,double b){return std::fabs(a-b)<1e-14*(1+std::fabs(a)+std::fabs(b));}}
@@ -21,6 +22,10 @@ int main(){try{
  auto changed=snap;changed.state.time+=1.0;rejected=false;try{(void)store.put(id,changed);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"snapshot ID cannot be rebound to different content");
  auto unsafe=ref;unsafe.digest_sha256="../../etc/passwd";rejected=false;try{(void)store.read(unsafe);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unsafe digest path rejected");
  auto invalid_mode=snap;invalid_mode.config.mode=static_cast<ana::Mode>(99);rejected=false;try{(void)store.put({"snap-invalid","stream-1","experience-1",8,"cycle-8",ana::history::CapturePoint::AfterCycle,"commit-abc","config-fp"},invalid_mode);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unknown SOE mode rejected");
+ auto bad_dimensions=snap;bad_dimensions.config.dimension=0;rejected=false;try{(void)store.put({"snap-bad-dim","stream-1","experience-1",8,"cycle-8",ana::history::CapturePoint::AfterCycle,"commit-abc","config-fp"},bad_dimensions);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"invalid snapshot dimensions rejected");
+ auto bad_arrays=snap;bad_arrays.kernel.gamma.pop_back();rejected=false;try{(void)store.put({"snap-bad-arrays","stream-1","experience-1",8,"cycle-8",ana::history::CapturePoint::AfterCycle,"commit-abc","config-fp"},bad_arrays);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"mismatched snapshot arrays rejected");
+ auto bad_values=snap;bad_values.state.u[0]=std::numeric_limits<double>::quiet_NaN();rejected=false;try{(void)store.put({"snap-bad-values","stream-1","experience-1",8,"cycle-8",ana::history::CapturePoint::AfterCycle,"commit-abc","config-fp"},bad_values);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"non-finite snapshot values rejected");
+ auto unsupported=ref;unsupported.schema_version=99;rejected=false;try{(void)store.read(unsupported);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unsupported snapshot reference schema rejected");
  ana::history::HistoryPayloadStore payload_store(root/"opaque");
   ana::runtime::CycleTrace cycle;cycle.cycle_id="cycle-6";cycle.observation_id="obs-6";cycle.source_id="source-6";cycle.config_hash="config-hash";cycle.seed=77;cycle.event_time=4.5;cycle.observed_time=5.0;cycle.processing_time=5.25;cycle.observation_features={0.25,-0.5};cycle.temporal_readout={0.1,0.2};cycle.neural_input={0.3};cycle.neural_output={0.4};cycle.semantic_projection={0.5};cycle.semantic_projection_token_count=2;cycle.semantic_projection_collision_count=1;cycle.semantic_projection_version="projection-v1";cycle.retrieved_fact_ids={"fact-1"};cycle.relational_query.subject="entity-1";cycle.retrieval_status=ana::relational::RetrievalStatus::Unique;cycle.relational_conflicts={{"fact-a","fact-b"}};cycle.semantic_relations.retrieval_status="Unique";cycle.semantic_relations.total_count=1;cycle.semantic_relations.records.push_back({"fact-1","entity-1","likes","entity-2","evidence-1",1.0,2.0,3.0,"",true,false,true,true});cycle.temporal_executed=true;cycle.relational_executed=true;cycle.neural_executed=true;
  const std::string trace_payload=ana::history::serialize_cycle_trace(cycle);
