@@ -13,6 +13,8 @@ namespace ana::experience { struct LifecycleEvent; }
 
 namespace ana::history {
 
+class HistoryIndex;
+
 enum class CapturePoint : std::uint8_t { BeforeCycle=1, AfterCycle=2 };
 
 struct SnapshotIdentity {
@@ -51,6 +53,7 @@ public:
     temporal::Snapshot read(const SnapshotReference& reference) const;
     void verify(const SnapshotReference& reference) const;
     std::uint64_t stored_payload_bytes() const;
+    std::uint64_t collect_garbage(const HistoryIndex& index);
     const std::filesystem::path& root() const noexcept { return root_; }
 private:
     std::filesystem::path object_path(const std::string& digest) const;
@@ -191,6 +194,7 @@ public:
                                          const runtime::CycleTrace& trace);
     void verify(const HistoricalReference& reference) const;
     std::uint64_t stored_payload_bytes() const;
+    std::uint64_t collect_garbage(const HistoryIndex& index);
 private:
     std::filesystem::path object_path(const std::string& digest) const;
     std::filesystem::path identity_path(const std::string& stream_id,
@@ -211,9 +215,12 @@ public:
                                          const RetrievalReceipt& receipt) const;
     void require_available(const HistoricalReference& reference) const;
     std::string read_payload(const HistoricalReference& reference,
-                             const HistoryPayloadStore& store) const;
+                             const HistoryPayloadStore& store,
+                             const std::string& access_policy_id) const;
     temporal::Snapshot read_snapshot(const SnapshotReference& reference,
-                                     const SnapshotStore& store) const;
+                                     const SnapshotStore& store,
+                                     const std::string& access_policy_id) const;
+    bool is_payload_live(const std::string& digest_sha256) const;
     void verify_journal() const;
     static void verify_journal_file(const std::filesystem::path& journal_path);
     std::size_t size() const noexcept { return records_.size(); }
