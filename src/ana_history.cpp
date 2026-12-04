@@ -478,6 +478,15 @@ std::string HistoryIndex::read_payload(const HistoricalReference& reference,cons
 temporal::Snapshot HistoryIndex::read_snapshot(const SnapshotReference& reference,const SnapshotStore& store,const std::string& access_policy_id)const{
  const auto indexed=reference_for_snapshot(reference);if(access_policy_id.empty()||indexed.access_policy_id!=access_policy_id)throw std::invalid_argument("SOE snapshot access policy mismatch");require_available(indexed);return store.read(reference);
 }
+std::string HistoryIndex::read_payload(const HistoricalReference& reference,const HistoryPayloadStore& store,const std::string& access_policy_id,const HistoryAccessPolicyRegistry& policies)const{
+ const auto& policy=policies.at(access_policy_id);if(!policy.allows(reference.access_policy_id,reference.kind))throw std::invalid_argument("historical payload is outside the registered access policy");
+ require_available(reference);return store.read(reference);
+}
+temporal::Snapshot HistoryIndex::read_snapshot(const SnapshotReference& reference,const SnapshotStore& store,const std::string& access_policy_id,const HistoryAccessPolicyRegistry& policies)const{
+ const auto indexed=reference_for_snapshot(reference);const auto& policy=policies.at(access_policy_id);
+ if(!policy.allows(indexed.access_policy_id,indexed.kind))throw std::invalid_argument("SOE snapshot is outside the registered access policy");
+ require_available(indexed);return store.read(reference);
+}
 HistoryIndexResourceStats HistoryIndex::resource_stats()const{
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
  HistoryIndexResourceStats stats;stats.record_count=static_cast<std::uint64_t>(records_.size());stats.tombstone_count=static_cast<std::uint64_t>(tombstones_.size());stats.journal_bytes=journal_size_bytes_;
@@ -618,7 +627,7 @@ void HistoryCycleCaptureHook::before_cycle(const runtime::CycleCaptureIdentity& 
                                             const temporal::Snapshot& snapshot){
  identity.validate(identity.cycle_id);
  SnapshotIdentity snapshot_identity{identity.before_snapshot_id,identity.stream_id,identity.experience_id,
-   identity.encounter_sequence,identity.cycle_id,CapturePoint::BeforeCycle,identity.source_commit,identity.config_fingerprint};
+   identity.encounter_sequence,identity.cycle_id,CapturePoint::BeforeCycle,identity.source_commit,identity.config_fingerprint,identity.snapshot_access_policy_id};
  const auto reference=snapshots_.put(snapshot_identity,snapshot);
  index_.add(reference_for_snapshot(reference));
 }
@@ -628,7 +637,7 @@ void HistoryCycleCaptureHook::after_cycle(const runtime::CycleCaptureIdentity& i
  identity.validate(identity.cycle_id);
  if(trace.cycle_id!=identity.cycle_id)throw std::invalid_argument("captured CycleTrace identity does not match capture request");
  SnapshotIdentity snapshot_identity{identity.after_snapshot_id,identity.stream_id,identity.experience_id,
-   identity.encounter_sequence,identity.cycle_id,CapturePoint::AfterCycle,identity.source_commit,identity.config_fingerprint};
+   identity.encounter_sequence,identity.cycle_id,CapturePoint::AfterCycle,identity.source_commit,identity.config_fingerprint,identity.snapshot_access_policy_id};
  const auto snapshot_reference=snapshots_.put(snapshot_identity,snapshot);
  const auto trace_reference=payloads_.put_cycle_trace(identity.trace_record_id,identity.stream_id,identity.experience_id,
    identity.encounter_sequence,identity.cycle_sequence,trace);
