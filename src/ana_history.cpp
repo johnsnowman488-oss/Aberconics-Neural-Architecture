@@ -44,11 +44,12 @@ public:
  std::string str(){auto n=u64();if(n>static_cast<std::uint64_t>(b.size()-p))throw std::invalid_argument("truncated snapshot string");std::string s=b.substr(p,static_cast<std::size_t>(n));p+=static_cast<std::size_t>(n);return s;}
  double dbl(){auto bits=u64();double v=0;std::memcpy(&v,&bits,sizeof(v));if(!std::isfinite(v))throw std::invalid_argument("non-finite snapshot value");return v;}
  void magic(){need(sizeof(Magic)-1);if(b.compare(p,sizeof(Magic)-1,Magic,sizeof(Magic)-1)!=0)throw std::invalid_argument("invalid SOE snapshot magic");p+=sizeof(Magic)-1;}
+ std::size_t remaining()const noexcept{return b.size()-p;}
  void finish(){if(p!=b.size())throw std::invalid_argument("trailing SOE snapshot bytes");}
 private:void need(std::size_t n){if(n>b.size()-p)throw std::invalid_argument("truncated SOE snapshot payload");}const std::string&b;std::size_t p=0;
 };
 void put_vector(std::string& b,const std::vector<double>& v){put_u64(b,static_cast<std::uint64_t>(v.size()));for(double x:v)put_double(b,x);}
-std::vector<double> get_vector(Reader& r,std::uint64_t max){auto n=r.u64();if(n>max||n>static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max()))throw std::invalid_argument("snapshot vector exceeds bounds");std::vector<double> v;v.reserve(static_cast<std::size_t>(n));for(std::uint64_t i=0;i<n;++i)v.push_back(r.dbl());return v;}
+std::vector<double> get_vector(Reader& r,std::uint64_t max){auto n=r.u64();if(n>max||n>static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())||n>r.remaining()/sizeof(double))throw std::invalid_argument("snapshot vector exceeds payload bounds");std::vector<double> v;v.reserve(static_cast<std::size_t>(n));for(std::uint64_t i=0;i<n;++i)v.push_back(r.dbl());return v;}
 std::string encode(const SnapshotIdentity& id,const temporal::Snapshot& s){
  ana::validate(s.config,s.kernel,s.state);
  if(s.config.mode!=ana::Mode::InputDriven&&s.config.mode!=ana::Mode::NegativeFeedback)throw std::invalid_argument("unknown SOE mode");
@@ -118,7 +119,7 @@ SnapshotStore::SnapshotStore(std::filesystem::path root):root_(std::move(root)){
  std::filesystem::create_directories(root_/"objects");std::filesystem::create_directories(root_/"ids");sync_dir(root_);sync_dir(root_/"objects");sync_dir(root_/"ids");
 }
 std::filesystem::path SnapshotStore::object_path(const std::string& digest)const{return root_/"objects"/(digest+".snap");}
-std::filesystem::path SnapshotStore::identity_path(const std::string& stream,const std::string& id)const{return root_/"ids"/(ana::protocol::sha256_hex(stream+std::string(1,'\0')+id)+".ref");}
+std::filesystem::path SnapshotStore::identity_path(const std::string& stream,const std::string& id)const{std::string key;put_string(key,stream);put_string(key,id);return root_/"ids"/(ana::protocol::sha256_hex(key)+".ref");}
 SnapshotReference SnapshotStore::put(const SnapshotIdentity& id,const temporal::Snapshot& s){
  id.validate();const auto bytes=encode(id,s);const auto digest=ana::protocol::sha256_hex(bytes);const auto target=object_path(digest);
  write_immutable(target,bytes);
