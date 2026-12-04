@@ -14,7 +14,7 @@ namespace ana::experience {
 
 enum class EventType {
     Received, EvidenceSealed, PredictionCommitted, FeedbackRecorded,
-    ExecutionFailed, ExperienceCommitted, EligibilityReview
+    ExecutionFailed, ExperienceCommitted, EligibilityReview, CorrectionRecorded
 };
 enum class ExecutionStatus {
     Pending, PredictionCommitted, Completed, FailedBeforePrediction,
@@ -54,6 +54,17 @@ struct EligibilityDecision {
     AccessEligibility retrieval = AccessEligibility::Deferred;
     AccessEligibility learning = AccessEligibility::Deferred;
     std::string reason;
+    std::string policy_id;
+    void validate() const;
+};
+
+struct CorrectionItem {
+    std::string correction_id;
+    std::string target_event_id;
+    std::string operation;
+    std::string source_id;
+    std::string reason;
+    std::string content_json;
     std::string policy_id;
     void validate() const;
 };
@@ -134,6 +145,10 @@ public:
     void review_eligibility(const std::string& event_id,
                             const EligibilityDecision& decision,
                             const std::string& actor_id);
+    // Corrections are append-only and may target a previously committed encounter.
+    void append_correction(const std::string& event_id,
+                           const CorrectionItem& correction,
+                           const std::string& actor_id);
 
     LearnerProjection learner_projection() const;
     const std::vector<LifecycleEvent>& events() const noexcept { return events_; }
@@ -164,6 +179,8 @@ private:
     std::vector<LifecycleEvent> events_;
     std::map<std::string,std::string> event_id_content_;
     std::map<std::string,std::string> experience_id_content_;
+    std::map<std::string,std::uint64_t> experience_sequence_;
+    std::map<std::string,std::string> event_owner_;
 };
 
 } // namespace ana::experience
