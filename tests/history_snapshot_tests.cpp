@@ -33,6 +33,9 @@ int main(){try{
  ana::history::HistoryIndex index(root/"history-index.bin");index.add(ana::history::reference_for_snapshot(ref));index.add(trace);index.add(future);
  index.tombstone("trace-6","retention-test","ana-wp16-retention-v1",1);
  index.require_available(ana::history::reference_for_snapshot(ref));rejected=false;try{index.require_available(trace);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"tombstoned record cannot be resolved through history index");
+ auto indexed_snapshot=index.read_snapshot(ref,store);req(indexed_snapshot.state.u==snap.state.u,"snapshot resolution passes through history index");
+ req(index.read_payload(future,payload_store)==event_payload,"event resolution passes through history index");
+ rejected=false;try{(void)index.read_payload(trace,payload_store);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"tombstoned payload cannot be resolved through history index");
  ana::history::RetrievalRequest request;request.request_id="request-1";request.stream_id="stream-1";request.current_experience_id="experience-current";request.current_sequence=8;request.first_sequence=6;request.last_sequence=8;request.query_identity="query-fingerprint";request.allowed_kinds={ana::history::RecordKind::SoeStateSnapshot,ana::history::RecordKind::SoeCycleTrace};request.access_policy_id="ANA_WP16_DEFAULT";request.retrieval_policy_id="bounded-sequence-v1";request.max_candidates=10;request.max_reference_bytes=10000;request.max_work_units=100;
  auto receipt=index.retrieve(request);receipt.verify();req(receipt.selected.size()==1&&receipt.selected[0].record_id=="snap-1","bounded retrieval selected exact snapshot");
  req(receipt.excluded.size()==2,"tombstone and future encounter exclusions recorded");
