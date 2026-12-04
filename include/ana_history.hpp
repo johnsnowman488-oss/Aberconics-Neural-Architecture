@@ -50,7 +50,8 @@ class SnapshotStore {
 public:
     explicit SnapshotStore(std::filesystem::path root);
     SnapshotReference put(const SnapshotIdentity& identity,
-                          const temporal::Snapshot& snapshot);
+                          const temporal::Snapshot& snapshot,
+                          HistoryOperationMetrics* metrics=nullptr);
     temporal::Snapshot read(const SnapshotReference& reference,
                             HistoryOperationMetrics* metrics=nullptr) const;
     void verify(const SnapshotReference& reference) const;
