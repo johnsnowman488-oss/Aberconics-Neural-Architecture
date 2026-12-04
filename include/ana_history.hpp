@@ -237,6 +237,7 @@ private:
                               std::uint32_t policy_version);
     std::filesystem::path journal_path_;
     std::uint64_t next_journal_sequence_=1;
+    std::uint64_t journal_size_bytes_=0;
     std::string previous_journal_digest_;
     bool poisoned_=false;
     std::map<std::string,HistoricalReference> records_;
