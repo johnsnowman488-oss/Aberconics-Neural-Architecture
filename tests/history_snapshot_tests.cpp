@@ -111,9 +111,9 @@ int main(){try{
  ana::history::HistoryPayloadStore policy_payloads(root/"policy-payloads");
  ana::history::HistoryIndex policy_index(root/"policy-index.bin");
  const auto dev_event=policy_payloads.put(ana::history::RecordKind::ExperienceEvent,"policy-dev-event","policy-stream","dev-experience",1,1,"",
-   ana::history::history_record_access_class_for_split(ana::task::Split::Development),"{\\"event\\":\\"development\\"}");
+   ana::history::history_record_access_class_for_split(ana::task::Split::Development),"{\"event\":\"development\"}");
  const auto heldout_event=policy_payloads.put(ana::history::RecordKind::ExperienceEvent,"policy-heldout-event","policy-stream","heldout-experience",1,2,"",
-   ana::history::history_record_access_class_for_split(ana::task::Split::HeldOut),"{\\"event\\":\\"heldout\\"}");
+   ana::history::history_record_access_class_for_split(ana::task::Split::HeldOut),"{\"event\":\"heldout\"}");
  policy_index.add(dev_event);policy_index.add(heldout_event);
  ana::history::SnapshotStore policy_snapshots(root/"policy-snapshots");
  const ana::temporal::Snapshot heldout_snapshot=snap;
@@ -135,7 +135,7 @@ int main(){try{
  req(learner_receipt.excluded.size()==2&&learner_receipt.excluded[0].reason=="ACCESS_POLICY_RESTRICTED"&&
      learner_receipt.excluded[1].reason=="ACCESS_POLICY_RESTRICTED",
     "held-out exclusions were not recorded without revealing split labels");
- req(policy_index.read_payload(dev_event,policy_payloads,"ANA_WP16_LEARNER",policies)=="{\\"event\\":\\"development\\"}",
+ req(policy_index.read_payload(dev_event,policy_payloads,"ANA_WP16_LEARNER",policies)=="{\"event\":\"development\"}",
     "registered learner policy could not resolve development experience");
  rejected=false;try{(void)policy_index.read_payload(heldout_event,policy_payloads,"ANA_WP16_LEARNER",policies);}catch(const std::invalid_argument&){rejected=true;}
  req(rejected,"registered learner policy resolved held-out experience payload");
@@ -144,7 +144,7 @@ int main(){try{
  auto auditor_request=learner_request;auditor_request.request_id="policy-auditor-request";auditor_request.access_policy_id="ANA_WP16_AUDITOR";
  auto auditor_receipt=policy_index.retrieve(auditor_request,policies);auditor_receipt.verify();
  req(auditor_receipt.selected.size()==3,"auditor policy could not inspect all classified records");
- req(policy_index.read_payload(heldout_event,policy_payloads,"ANA_WP16_AUDITOR",policies)=="{\\"event\\":\\"heldout\\"}",
+ req(policy_index.read_payload(heldout_event,policy_payloads,"ANA_WP16_AUDITOR",policies)=="{\"event\":\"heldout\"}",
     "auditor policy could not resolve held-out audit payload");
  req(policy_index.read_snapshot(heldout_snapshot_ref,policy_snapshots,"ANA_WP16_AUDITOR",policies).state.u==snap.state.u,
     "auditor policy could not resolve held-out SOE snapshot");
