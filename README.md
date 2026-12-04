@@ -67,7 +67,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 | ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
 | ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
 | ANA-0.6 | **Complete and merged** | WP-09–WP-15 accepted within bounded scope; PR #11 merged; no capability or learning claim follows |
-| ANA-0.7 | Scoped WP-18A implementation active on PR #13 | Experience lifecycle contract implementation underway; WP-16/WP-17 follow in sequence; learning-enabled work and checkpoint activation remain separately gated |
+| ANA-0.7 | WP-18A engineering pass; WP-16 next on draft PR #13 | Core experience ledger and prediction barrier pass full CTest (29/29); WP-16/WP-17 and WP-18B remain staged; learning-enabled work and checkpoint activation remain separately gated |
 | ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
 | Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 
