@@ -324,4 +324,37 @@ PR #11, which completed ANA-0.6 WP-14/WP-15, is **merged**. Its merge commit is 
 
 The WP-16 contract was reconciled against the actual ANA source types before freezing the implementation protocol. In particular, `ana::temporal::Snapshot` contains `Config + Kernel + State`; `State` has `u`, flattened `chi` and simulation time, and **does not contain a trace-matrix field**. The earlier contract wording implying a trace matrix was corrected. `CycleTrace` is an individual orchestrator trace and contains a seed plus audit/provenance fields; exact retention does not imply unrestricted learner exposure.
 
-The frozen protocol fixes exact snapshot fields, explicit capture boundaries, distinct reference kinds, request-supplied candidate/byte/work budgets, deterministic retrieval receipts, future-sequence exclusion, explicit gaps/tombstones and resource accounting. It deliberately does not invent numeric retention horizons, quotas, selection weights or compute budgets. No WP-16 runtime code has been added yet; this entry records protocol freeze only.
+The frozen protocol fixes exact snapshot fields, explicit capture boundaries, distinct reference kinds, request-supplied candidate/byte/work budgets, deterministic retrieval receipts, future-sequence exclusion, explicit gaps/tombstones and resource accounting. It deliberately does not invent numeric retention horizons, quotas, selection weights or compute budgets. At protocol freeze, no WP-16 runtime code had yet been added; the implementation evidence below records the subsequent engineering pass.
+
+
+## ANA-0.7 WP-16 implementation pass — 2026-12-04
+
+**Protocol:** `research/ANA_0_7_WP_16_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP16-ENG-01 v1.0 with implementation mapping addendum.  
+**Branch/PR:** `ana-0.7/wp-18a-core-experience-contract`, draft PR #13.  
+**Tested commit:** `04f78bc0fbf1a18164cc076860e40288818754e5`.  
+**CI:** [WP-16 full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47364408453), SUCCESS.  
+**Evidence artifact:** [WP-16 build and CTest evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47364408453/artifacts/15856681795), artifact ID `15856681795`.
+
+### Implemented
+
+- Added `ana::history::SnapshotStore`: versioned exact binary snapshot serialization, SHA-256 content-addressed immutable blobs, stream/snapshot ID binding, capture-point and producer/config provenance, durable storage and round-trip verification.
+- Added `HistoryPayloadStore` for exact opaque trace/event blobs, including a complete current `CycleTrace` serializer with audit-only access identity and a verified WP-18A `LifecycleEvent` archival adapter.
+- Added durable `HistoryIndex` with `ANAHIDX1` append-only hash-chained journal, sequence verification, restart replay, immutable reference IDs, versioned tombstones and fail-closed truncated/corrupt-journal handling.
+- Added deterministic bounded retrieval, explicit access-policy matching, candidate-set digest, selected/excluded reasons and tie-breaks, future exclusion, gaps, exact-tail manifests and sealed retrieval receipts.
+- Added immutable canonical-JSON receipt/manifest persistence and safe explicit garbage collection. GC requires a verified persistent index and deletes only blobs without any live indexed reference; tombstone and identity lineage remain.
+- Added `ANA_WP16_Exact_SOE_Snapshots` to the complete build/CTest workflow.
+
+### Validation
+
+- C++17 release build: **passed**.
+- Complete CTest: **30/30 passed**, including the new WP-16 exact snapshot/history test, WP-18A lifecycle test and existing ANA-0.6 regression tests.
+- Tests cover exact Config/Kernel/State round-trip; malformed dimensions/arrays/non-finite values/mode/schema; immutable ID binding; snapshot capture/provenance identity; CycleTrace and lifecycle-event archival; access-policy isolation; persistent journal replay and truncation rejection; deterministic retrieval; future/tombstone/access exclusions; sequence gaps; candidate/byte/work budgets; receipt/manifest integrity; and safe garbage collection retaining live payloads.
+
+### Remaining exit work
+
+- No automatic orchestrator capture hook yet; exact snapshot and capture identity are supplied by the caller.
+- Access-policy IDs are matched but there is no policy registry or independent held-out split enforcement.
+- Timing and peak-working-memory instrumentation remain to be added; current counters cover stored bytes, candidate/descriptor bytes, referenced payload bytes, work units and GC bytes.
+- The journal assumes a single writer; cross-process locking is not implemented. Retention/GC is explicit, not automatic; no numeric horizons or quotas are invented.
+
+**Disposition:** WP-16 has a passing engineering implementation slice. It is **not yet declared at its full exit gate**; the remaining items above require resolution or explicit disposition in the WP-16 exit review. WP-17 remains gated behind that review. WP-18B follows WP-17. ANA-0.6 remains unchanged; no learning or developmental checkpoint activation was enabled. PR #13 remains draft/open and unmerged.
