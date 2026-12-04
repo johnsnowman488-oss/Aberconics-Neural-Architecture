@@ -338,11 +338,32 @@ void HistoryIndex::require_available(const HistoricalReference& reference)const{
  if(it==records_.end()||it->second.canonical_json()!=reference.canonical_json())throw std::invalid_argument("historical reference is unknown or does not match indexed immutable identity");
  auto t=tombstones_.find(reference.record_id);if(t!=tombstones_.end())throw std::invalid_argument("historical reference is tombstoned by "+t->second.policy_id+": "+t->second.reason);
 }
-std::string HistoryIndex::read_payload(const HistoricalReference& reference,const HistoryPayloadStore& store)const{
+std::string HistoryIndex::read_payload(const HistoricalReference& reference,const HistoryPayloadStore& store,const std::string& access_policy_id)const{
+ if(access_policy_id.empty()||reference.access_policy_id!=access_policy_id)throw std::invalid_argument("historical payload access policy mismatch");
  require_available(reference);return store.read(reference);
 }
-temporal::Snapshot HistoryIndex::read_snapshot(const SnapshotReference& reference,const SnapshotStore& store)const{
- const auto indexed=reference_for_snapshot(reference);require_available(indexed);return store.read(reference);
+temporal::Snapshot HistoryIndex::read_snapshot(const SnapshotReference& reference,const SnapshotStore& store,const std::string& access_policy_id)const{
+ const auto indexed=reference_for_snapshot(reference);if(access_policy_id.empty()||indexed.access_policy_id!=access_policy_id)throw std::invalid_argument("SOE snapshot access policy mismatch");require_available(indexed);return store.read(reference);
+}
+bool HistoryIndex::is_payload_live(const std::string& digest)const{
+ if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
+ if(!valid_digest(digest))throw std::invalid_argument("invalid payload digest query");
+ for(const auto& p:records_)if(p.second.digest_sha256==digest&&!tombstones_.count(p.first))return true;
+ return false;
+}
+std::uint64_t SnapshotStore::collect_garbage(const HistoryIndex& index){
+ index.verify_journal();std::uint64_t removed=0;bool changed=false;const auto dir=root_/"objects";
+ for(const auto& e:std::filesystem::directory_iterator(dir))if(e.is_regular_file()&&e.path().extension()==".snap"){
+  const auto digest=e.path().stem().string();if(!index.is_payload_live(digest)){const auto bytes=e.file_size();if(bytes>std::numeric_limits<std::uint64_t>::max()-removed)throw std::overflow_error("snapshot garbage collection byte counter overflow");std::filesystem::remove(e.path());removed+=bytes;changed=true;}
+ }
+ if(changed)sync_dir(dir);return removed;
+}
+std::uint64_t HistoryPayloadStore::collect_garbage(const HistoryIndex& index){
+ index.verify_journal();std::uint64_t removed=0;bool changed=false;const auto dir=root_/"objects";
+ for(const auto& e:std::filesystem::directory_iterator(dir))if(e.is_regular_file()&&e.path().extension()==".blob"){
+  const auto digest=e.path().stem().string();if(!index.is_payload_live(digest)){const auto bytes=e.file_size();if(bytes>std::numeric_limits<std::uint64_t>::max()-removed)throw std::overflow_error("history payload garbage collection byte counter overflow");std::filesystem::remove(e.path());removed+=bytes;changed=true;}
+ }
+ if(changed)sync_dir(dir);return removed;
 }
 void HistoryIndex::verify_journal()const{
  if(journal_path_.empty())throw std::logic_error("in-memory history index has no durable journal");
