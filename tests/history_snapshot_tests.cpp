@@ -1,4 +1,5 @@
 #include "ana_history.hpp"
+#include "ana_orchestrator.hpp"
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -20,9 +21,11 @@ int main(){try{
  auto unsafe=ref;unsafe.digest_sha256="../../etc/passwd";rejected=false;try{(void)store.read(unsafe);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unsafe digest path rejected");
  auto invalid_mode=snap;invalid_mode.config.mode=static_cast<ana::Mode>(99);rejected=false;try{(void)store.put({"snap-invalid","stream-1","experience-1",8,"cycle-8",ana::history::CapturePoint::AfterCycle,"commit-abc","config-fp"},invalid_mode);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unknown SOE mode rejected");
  ana::history::HistoryPayloadStore payload_store(root/"opaque");
-  const std::string trace_payload="{\"cycle_id\":\"cycle-6\",\"trace\":[0.25,-0.5],\"seed\":77}";
- auto trace=payload_store.put(ana::history::RecordKind::SoeCycleTrace,"trace-6","stream-1","experience-1",6,2,"cycle-6","ANA_WP16_DEFAULT",trace_payload);
- req(payload_store.read(trace)==trace_payload,"exact trace payload round trip");
+  ana::runtime::CycleTrace cycle;cycle.cycle_id="cycle-6";cycle.observation_id="obs-6";cycle.source_id="source-6";cycle.config_hash="config-hash";cycle.seed=77;cycle.event_time=4.5;cycle.observed_time=5.0;cycle.processing_time=5.25;cycle.observation_features={0.25,-0.5};cycle.temporal_readout={0.1,0.2};cycle.neural_input={0.3};cycle.neural_output={0.4};cycle.semantic_projection={0.5};cycle.semantic_projection_token_count=2;cycle.semantic_projection_collision_count=1;cycle.semantic_projection_version="projection-v1";cycle.retrieved_fact_ids={"fact-1"};cycle.relational_query.subject="entity-1";cycle.retrieval_status=ana::relational::RetrievalStatus::Unique;cycle.relational_conflicts={{"fact-a","fact-b"}};cycle.semantic_relations.retrieval_status="Unique";cycle.semantic_relations.total_count=1;cycle.semantic_relations.records.push_back({"fact-1","entity-1","likes","entity-2","evidence-1",1.0,2.0,3.0,"",true,false,true,true});cycle.temporal_executed=true;cycle.relational_executed=true;cycle.neural_executed=true;
+ const std::string trace_payload=ana::history::serialize_cycle_trace(cycle);
+ auto trace=payload_store.put_cycle_trace("trace-6","stream-1","experience-1",6,2,cycle);
+ req(payload_store.read(trace)==trace_payload,"full CycleTrace exact payload round trip");
+ req(trace.access_policy_id=="ANA_WP16_AUDIT_ONLY"&&trace_payload.find("\\\"seed\\\":77")!=std::string::npos&&trace_payload.find("\\\"semantic_relations\\\"")!=std::string::npos,"CycleTrace seed and relational provenance retained under audit-only policy");
   const std::string event_payload="{\"event_id\":\"event-9\",\"event_type\":\"PREDICTION_COMMITTED\"}";
  auto future=payload_store.put(ana::history::RecordKind::ExperienceEvent,"event-9","stream-1","experience-1",9,1,"","ANA_WP16_DEFAULT",event_payload);
  req(payload_store.read(future)==event_payload,"exact experience event payload round trip");
