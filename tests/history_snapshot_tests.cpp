@@ -42,6 +42,9 @@ int main(){try{
  const auto corrupt_index=root/"corrupt-history-index.bin";std::filesystem::copy_file(root/"history-index.bin",corrupt_index);{std::ofstream out(corrupt_index,std::ios::binary|std::ios::app);out.put('x');}
  rejected=false;try{ana::history::HistoryIndex::verify_journal_file(corrupt_index);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"truncated history index journal rejected");
  auto manifest=index.make_tail_manifest("tail-1",request,receipt);manifest.verify();req(manifest.members.size()==1&&manifest.gaps.size()==1,"exact-tail manifest preserves members and gaps");
+ const auto receipt_path=root/"receipts"/"receipt-1.json";receipt.persist(receipt_path);receipt.verify_persisted(receipt_path);
+ const auto manifest_path=root/"tails"/"tail-1.json";manifest.persist(manifest_path);manifest.verify_persisted(manifest_path);
+ {std::ofstream out(manifest_path,std::ios::binary|std::ios::app);out.put(' ');}rejected=false;try{manifest.verify_persisted(manifest_path);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"persisted manifest mutation rejected");
  auto corrupt_receipt=receipt;corrupt_receipt.bytes_inspected++;rejected=false;try{corrupt_receipt.verify();}catch(const std::invalid_argument&){rejected=true;}req(rejected,"receipt tampering rejected");
  auto corrupt_manifest=manifest;corrupt_manifest.last_sequence++;rejected=false;try{corrupt_manifest.verify();}catch(const std::invalid_argument&){rejected=true;}req(rejected,"tail manifest tampering rejected");
  auto no_budget=request;no_budget.max_work_units=0;rejected=false;try{(void)index.retrieve(no_budget);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unbounded retrieval request rejected");
