@@ -23,10 +23,13 @@
 #include <vector>
 #if defined(__unix__) || defined(__APPLE__)
 #include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #elif defined(_WIN32)
 #include <fcntl.h>
 #include <io.h>
+#include <sys/stat.h>
 #endif
 
 namespace ana::history {
@@ -100,6 +103,49 @@ void sync_dir(const std::filesystem::path& p){
 #endif
 }
 std::string read_bytes(const std::filesystem::path& p){std::ifstream in(p,std::ios::binary);if(!in)throw std::runtime_error("snapshot object is unavailable");return std::string(std::istreambuf_iterator<char>(in),{});}
+void write_all_fd(int fd,const char* data,std::size_t size){
+ std::size_t offset=0;while(offset<size){
+#if defined(_WIN32)
+  const auto chunk=static_cast<unsigned>(std::min<std::size_t>(size-offset,static_cast<std::size_t>(std::numeric_limits<int>::max())));
+  const int n=::_write(fd,data+offset,chunk);
+#else
+  const auto n=::write(fd,data+offset,size-offset);
+#endif
+  if(n<=0)throw std::runtime_error("durable journal write failed: "+std::string(std::strerror(errno)));
+  offset+=static_cast<std::size_t>(n);
+ }
+}
+bool create_index_journal_exclusive(const std::filesystem::path& path){
+#if defined(__unix__) || defined(__APPLE__)
+ const int fd=::open(path.c_str(),O_WRONLY|O_CREAT|O_EXCL,0666);
+ if(fd<0){if(errno==EEXIST)return false;throw std::runtime_error("cannot exclusively create history index journal: "+std::string(std::strerror(errno)));}
+ try{write_all_fd(fd,IndexMagic,sizeof(IndexMagic)-1);if(::fsync(fd)!=0)throw std::runtime_error("history index header fsync failed");}catch(...){::close(fd);throw;}::close(fd);return true;
+#elif defined(_WIN32)
+ const int fd=::_open(path.string().c_str(),_O_WRONLY|_O_CREAT|_O_EXCL|_O_BINARY,_S_IREAD|_S_IWRITE);
+ if(fd<0){if(errno==EEXIST)return false;throw std::runtime_error("cannot exclusively create history index journal");}
+ try{write_all_fd(fd,IndexMagic,sizeof(IndexMagic)-1);if(::_commit(fd)!=0)throw std::runtime_error("history index header commit failed");}catch(...){::_close(fd);throw;}::_close(fd);return true;
+#else
+ (void)path;throw std::runtime_error("exclusive durable history journals unsupported on this platform");
+#endif
+}
+void append_journal_durable_locked(const std::filesystem::path& path,const std::string& bytes,std::uint64_t expected_size){
+#if defined(__unix__) || defined(__APPLE__)
+ const int fd=::open(path.c_str(),O_WRONLY|O_APPEND);if(fd<0)throw std::runtime_error("cannot open history journal for append");
+ if(::flock(fd,LOCK_EX)!=0){const int e=errno;::close(fd);throw std::runtime_error("cannot lock history journal: "+std::string(std::strerror(e)));}
+ struct stat st{};if(::fstat(fd,&st)!=0||st.st_size<0||static_cast<std::uint64_t>(st.st_size)!=expected_size){::flock(fd,LOCK_UN);::close(fd);throw std::runtime_error("stale history-index writer detected; reopen journal before appending");}
+ try{write_all_fd(fd,bytes.data(),bytes.size());if(::fsync(fd)!=0)throw std::runtime_error("history journal fsync failed");}catch(...){::flock(fd,LOCK_UN);::close(fd);throw;}
+ ::flock(fd,LOCK_UN);::close(fd);
+#elif defined(_WIN32)
+ const int fd=::_open(path.string().c_str(),_O_RDWR|_O_BINARY);if(fd<0)throw std::runtime_error("cannot open history journal for append");
+ if(::_lseek(fd,0,SEEK_SET)<0||::_locking(fd,_LK_LOCK,1)!=0){::_close(fd);throw std::runtime_error("cannot lock history journal");}
+ const auto end=::_lseeki64(fd,0,SEEK_END);
+ if(end<0||static_cast<std::uint64_t>(end)!=expected_size){::_lseek(fd,0,SEEK_SET);::_locking(fd,_LK_UNLCK,1);::_close(fd);throw std::runtime_error("stale history-index writer detected; reopen journal before appending");}
+ try{write_all_fd(fd,bytes.data(),bytes.size());if(::_commit(fd)!=0)throw std::runtime_error("history journal commit failed");}catch(...){::_lseek(fd,0,SEEK_SET);::_locking(fd,_LK_UNLCK,1);::_close(fd);throw;}
+ ::_lseek(fd,0,SEEK_SET);::_locking(fd,_LK_UNLCK,1);::_close(fd);
+#else
+ (void)path;(void)bytes;(void)expected_size;throw std::runtime_error("durable history journal locking unsupported on this platform");
+#endif
+}
 void write_immutable(const std::filesystem::path& target,const std::string& bytes){
  if(std::filesystem::exists(target)){if(read_bytes(target)!=bytes)throw std::invalid_argument("immutable snapshot identity already maps to different content");return;}
  const auto thread_key=std::hash<std::thread::id>{}(std::this_thread::get_id());
