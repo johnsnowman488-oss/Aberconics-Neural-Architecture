@@ -238,6 +238,13 @@ bool valid_digest(const std::string& d){if(d.size()!=64)return false;for(unsigne
 void add_checked(std::uint64_t& target,std::uint64_t value,const char* label){if(value>std::numeric_limits<std::uint64_t>::max()-target)throw std::overflow_error(std::string(label)+" overflow");target+=value;}
 std::uint64_t work_cost(std::uint64_t bytes){return 1+(bytes+63)/64;}
 HistoryOrderKey order_key(const HistoricalReference& r){return {r.encounter_sequence,r.item_sequence,static_cast<std::uint8_t>(r.kind),r.record_id};}
+void increment_live_digest(std::map<std::string,std::uint64_t>& counts,const std::string& digest){
+ auto& count=counts[digest];if(count==std::numeric_limits<std::uint64_t>::max())throw std::overflow_error("live history digest reference counter overflow");++count;
+}
+void decrement_live_digest(std::map<std::string,std::uint64_t>& counts,const std::string& digest){
+ auto it=counts.find(digest);if(it==counts.end()||it->second==0)throw std::logic_error("live history digest reference counter underflow");
+ if(--it->second==0)counts.erase(it);
+}
 void index_ordered_reference(std::map<std::string,std::vector<std::pair<HistoryOrderKey,std::string>>>& index,const HistoricalReference& r){
  auto& entries=index[r.stream_id];const auto key=order_key(r);
  auto pos=std::lower_bound(entries.begin(),entries.end(),key,[](const auto& entry,const HistoryOrderKey& value){return entry.first<value;});
@@ -392,9 +399,9 @@ void HistoryIndex::load_journal(){
   Reader event(frame);const auto sequence=event.u64();const auto operation=event.u8();const auto previous=event.str();
   if(sequence!=next_journal_sequence_||previous!=previous_journal_digest_)throw std::invalid_argument("history index journal sequence/hash-chain mismatch");
   if(operation==1){
-   auto reference=decode_reference(event);if(records_.count(reference.record_id))throw std::invalid_argument("duplicate historical record in append-only journal");const auto id=reference.record_id,stream=reference.stream_id;index_ordered_reference(stream_order_,reference);records_.emplace(id,std::move(reference));
+   auto reference=decode_reference(event);if(records_.count(reference.record_id))throw std::invalid_argument("duplicate historical record in append-only journal");const auto id=reference.record_id,stream=reference.stream_id,digest=reference.digest_sha256;index_ordered_reference(stream_order_,reference);records_.emplace(id,std::move(reference));increment_live_digest(live_digest_counts_,digest);
   }else if(operation==2){
-   const auto id=event.str(),reason=event.str(),policy=event.str();const auto version=event.u32();if(id.empty()||reason.empty()||policy.empty()||version==0||!records_.count(id)||tombstones_.count(id))throw std::invalid_argument("invalid history journal tombstone");tombstones_.emplace(id,TombstoneRecord{reason,policy,version});
+   const auto id=event.str(),reason=event.str(),policy=event.str();const auto version=event.u32();if(id.empty()||reason.empty()||policy.empty()||version==0||!records_.count(id)||tombstones_.count(id))throw std::invalid_argument("invalid history journal tombstone");tombstones_.emplace(id,TombstoneRecord{reason,policy,version});decrement_live_digest(live_digest_counts_,records_.at(id).digest_sha256);
   }else throw std::invalid_argument("unknown history journal operation");
   event.finish();previous_journal_digest_=digest;++next_journal_sequence_;
  }
@@ -416,8 +423,7 @@ temporal::Snapshot HistoryIndex::read_snapshot(const SnapshotReference& referenc
 bool HistoryIndex::is_payload_live(const std::string& digest)const{
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
  if(!valid_digest(digest))throw std::invalid_argument("invalid payload digest query");
- for(const auto& p:records_)if(p.second.digest_sha256==digest&&!tombstones_.count(p.first))return true;
- return false;
+ const auto it=live_digest_counts_.find(digest);return it!=live_digest_counts_.end()&&it->second>0;
 }
 std::uint64_t SnapshotStore::collect_garbage(const HistoryIndex& index,HistoryOperationMetrics* metrics){
  const auto started=std::chrono::steady_clock::now();if(metrics)*metrics={};std::uint64_t examined=0;
@@ -458,18 +464,19 @@ void HistoryIndex::verify_journal()const{
  if(verified.journal_size_bytes_!=journal_size_bytes_||verified.records_.size()!=records_.size()||verified.stream_order_!=stream_order_||verified.tombstones_.size()!=tombstones_.size())throw std::invalid_argument("history journal does not match in-memory index");
  for(const auto& p:records_){auto it=verified.records_.find(p.first);if(it==verified.records_.end()||it->second.canonical_json()!=p.second.canonical_json())throw std::invalid_argument("history journal record differs from in-memory index");}
  for(const auto& p:tombstones_){auto it=verified.tombstones_.find(p.first);if(it==verified.tombstones_.end()||it->second.reason!=p.second.reason||it->second.policy_id!=p.second.policy_id||it->second.policy_version!=p.second.policy_version)throw std::invalid_argument("history journal tombstone differs from in-memory index");}
+ if(verified.live_digest_counts_!=live_digest_counts_)throw std::invalid_argument("history journal live-payload reference counts differ from in-memory index");
 }
 void HistoryIndex::verify_journal_file(const std::filesystem::path& path){
  if(path.empty()||!std::filesystem::is_regular_file(path))throw std::invalid_argument("history index journal file is unavailable");
  HistoryIndex verified(path);verified.verify_journal();
 }
 void HistoryIndex::add(const HistoricalReference& r){
- r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}append_journal_event(1,&r,{},{},{},0);index_ordered_reference(stream_order_,r);records_.emplace(r.record_id,r);
+ r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}append_journal_event(1,&r,{},{},{},0);index_ordered_reference(stream_order_,r);records_.emplace(r.record_id,r);increment_live_digest(live_digest_counts_,r.digest_sha256);
 }
 void HistoryIndex::tombstone(const std::string& id,const std::string& reason,const std::string& policy,std::uint32_t version){
  if(id.empty()||reason.empty()||policy.empty()||version==0||records_.find(id)==records_.end())throw std::invalid_argument("tombstone requires an existing record, reason and versioned retention policy");
  auto it=tombstones_.find(id);if(it!=tombstones_.end()){if(it->second.reason!=reason||it->second.policy_id!=policy||it->second.policy_version!=version)throw std::invalid_argument("tombstone decision is immutable");return;}
- append_journal_event(2,nullptr,id,reason,policy,version);tombstones_.emplace(id,TombstoneRecord{reason,policy,version});
+ append_journal_event(2,nullptr,id,reason,policy,version);tombstones_.emplace(id,TombstoneRecord{reason,policy,version});decrement_live_digest(live_digest_counts_,records_.at(id).digest_sha256);
 }
 RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q,HistoryOperationMetrics* metrics)const{
  const auto started=std::chrono::steady_clock::now();if(metrics)*metrics={};
