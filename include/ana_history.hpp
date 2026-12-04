@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace ana::history {
 
@@ -55,5 +56,103 @@ private:
 };
 
 std::string capture_point_name(CapturePoint point);
+
+enum class RecordKind : std::uint8_t { SoeStateSnapshot=1, SoeCycleTrace=2, ExperienceEvent=3 };
+enum class RecordAvailability : std::uint8_t { Available=1, Tombstoned=2 };
+
+struct HistoricalReference {
+    std::uint32_t schema_version=1;
+    RecordKind kind=RecordKind::SoeStateSnapshot;
+    std::string record_id;
+    std::string stream_id;
+    std::string experience_id;
+    std::uint64_t encounter_sequence=0;
+    std::uint64_t item_sequence=0;
+    std::string cycle_id;
+    std::string digest_sha256;
+    std::uint64_t payload_bytes=0;
+    std::string access_policy_id;
+    void validate() const;
+    std::string canonical_json() const;
+};
+
+struct SequenceGap {
+    std::uint64_t first_sequence=0;
+    std::uint64_t last_sequence=0;
+    std::string reason="NO_RECORDED_ENCOUNTER";
+};
+
+struct ExcludedReference {
+    std::string record_id;
+    std::string reason;
+};
+
+struct RetrievalRequest {
+    std::string request_id;
+    std::string stream_id;
+    std::string current_experience_id;
+    std::uint64_t current_sequence=0;
+    std::uint64_t first_sequence=0;
+    std::uint64_t last_sequence=0;
+    std::string query_identity;
+    std::vector<RecordKind> allowed_kinds;
+    std::string access_policy_id;
+    std::string retrieval_policy_id;
+    std::uint32_t retrieval_policy_version=1;
+    std::uint64_t max_candidates=0;
+    std::uint64_t max_reference_bytes=0;
+    std::uint64_t max_work_units=0;
+    void validate() const;
+};
+
+struct RetrievalReceipt {
+    std::string request_id;
+    std::string retrieval_policy_id;
+    std::uint32_t retrieval_policy_version=1;
+    std::string candidate_manifest_sha256;
+    std::vector<HistoricalReference> selected;
+    std::vector<ExcludedReference> excluded;
+    std::vector<SequenceGap> gaps;
+    std::uint64_t candidates_inspected=0;
+    std::uint64_t bytes_inspected=0;
+    std::uint64_t reference_bytes_returned=0;
+    std::uint64_t payload_bytes_referenced=0;
+    std::uint64_t work_units=0;
+    bool truncated=false;
+    std::string digest_sha256;
+    std::string canonical_json(bool include_digest=true) const;
+    void seal();
+    void verify() const;
+};
+
+struct ExactTailManifest {
+    std::string tail_id;
+    std::string stream_id;
+    std::uint64_t first_sequence=0;
+    std::uint64_t last_sequence=0;
+    std::vector<HistoricalReference> members;
+    std::vector<SequenceGap> gaps;
+    std::string source_receipt_digest;
+    std::string digest_sha256;
+    std::string canonical_json(bool include_digest=true) const;
+    void seal();
+    void verify() const;
+};
+
+HistoricalReference reference_for_snapshot(const SnapshotReference& reference);
+
+class HistoryIndex {
+public:
+    void add(const HistoricalReference& reference);
+    void tombstone(const std::string& record_id, const std::string& reason);
+    RetrievalReceipt retrieve(const RetrievalRequest& request) const;
+    ExactTailManifest make_tail_manifest(const std::string& tail_id,
+                                         const RetrievalRequest& request,
+                                         const RetrievalReceipt& receipt) const;
+    std::size_t size() const noexcept { return records_.size(); }
+private:
+    std::map<std::string,HistoricalReference> records_;
+    std::map<std::string,std::string> tombstones_;
+};
 
 } // namespace ana::history
