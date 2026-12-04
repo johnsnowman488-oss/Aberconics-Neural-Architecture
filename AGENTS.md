@@ -106,7 +106,7 @@ Use these labels consistently:
 - [ ] Branch/source dependencies are pinned.
 
 
-## 16. Developmental experience preservation (ANA-0.7; proposed until approved)
+## 16. Developmental experience preservation (ANA-0.7; scoped WP-18A engineering authorised)
 
 - Treat experience retention, parameter learning, checkpointing and activation as separate operations. Recording an encounter does not imply a learning update.
 - Persist the model prediction before exposing permitted feedback. Keep evaluator-only ground truth, hidden witnesses, split labels and generator internals outside learner-visible records.
@@ -115,4 +115,5 @@ Use these labels consistently:
 - Learning updates must be explicit, reproducible and tied to eligible experience batches, a parent checkpoint, code/configuration identity and evaluation results. Batch learning is the proposed initial default; no silent per-task weight mutation.
 - Developmental checkpoints are immutable and content-verified. Preserve the learning-disabled reference, support validated restore/fork/rollback, and activate a candidate only under criteria frozen in the experiment protocol.
 - Retention horizons, quotas, eligibility rules and acceptance thresholds are protocol parameters; do not invent or tune them retrospectively.
-- This section specifies the proposed ANA-0.7 policy boundary. It does not authorise implementation or promote a scientific claim before the ANA-0.7 entry decision.
+- D-0018 authorises the bounded engineering sequence WP-18A → WP-16 → WP-17 → WP-18B on PR #13, with a frozen stage-specific engineering protocol and exit evidence for each package. This is not blanket approval of the broader proposed learning/checkpoint policy.
+- Neural parameter updates, optimiser/training batches, confirmatory developmental campaigns and checkpoint activation remain unauthorised until their own explicit entry decision and frozen protocol. Engineering acceptance does not promote a scientific claim.
