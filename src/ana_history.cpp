@@ -549,11 +549,13 @@ void HistoryIndex::tombstone(const std::string& id,const std::string& reason,con
  auto it=tombstones_.find(id);if(it!=tombstones_.end()){if(it->second.reason!=reason||it->second.policy_id!=policy||it->second.policy_version!=version)throw std::invalid_argument("tombstone decision is immutable");return;}
  append_journal_event(2,nullptr,id,reason,policy,version);tombstones_.emplace(id,TombstoneRecord{reason,policy,version});decrement_live_digest(live_digest_counts_,records_.at(id).digest_sha256);
 }
-RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q,HistoryOperationMetrics* metrics)const{
+RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q,HistoryOperationMetrics* metrics)const{return retrieve_impl(q,nullptr,metrics);}
+RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q,const HistoryAccessPolicyRegistry& policies,HistoryOperationMetrics* metrics)const{return retrieve_impl(q,&policies,metrics);}
+RetrievalReceipt HistoryIndex::retrieve_impl(const RetrievalRequest& q,const HistoryAccessPolicyRegistry* policies,HistoryOperationMetrics* metrics)const{
  const auto started=std::chrono::steady_clock::now();if(metrics)*metrics={};
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
- q.validate();RetrievalReceipt receipt;
- receipt.request_id=q.request_id;receipt.stream_id=q.stream_id;receipt.current_experience_id=q.current_experience_id;receipt.current_sequence=q.current_sequence;receipt.first_sequence=q.first_sequence;receipt.last_sequence=q.last_sequence;receipt.query_identity=q.query_identity;receipt.access_policy_id=q.access_policy_id;receipt.max_candidates=q.max_candidates;receipt.max_reference_bytes=q.max_reference_bytes;receipt.max_work_units=q.max_work_units;receipt.retrieval_policy_id=q.retrieval_policy_id;receipt.retrieval_policy_version=q.retrieval_policy_version;
+ q.validate();const HistoryAccessPolicy* access_policy=policies?&policies->at(q.access_policy_id,q.access_policy_version):nullptr;RetrievalReceipt receipt;
+ receipt.request_id=q.request_id;receipt.stream_id=q.stream_id;receipt.current_experience_id=q.current_experience_id;receipt.current_sequence=q.current_sequence;receipt.first_sequence=q.first_sequence;receipt.last_sequence=q.last_sequence;receipt.query_identity=q.query_identity;receipt.access_policy_id=q.access_policy_id;receipt.access_policy_version=q.access_policy_version;receipt.max_candidates=q.max_candidates;receipt.max_reference_bytes=q.max_reference_bytes;receipt.max_work_units=q.max_work_units;receipt.retrieval_policy_id=q.retrieval_policy_id;receipt.retrieval_policy_version=q.retrieval_policy_version;
  std::string candidate_bytes;std::set<std::uint64_t> observed;std::set<unsigned> allowed;for(auto k:q.allowed_kinds)allowed.insert(static_cast<unsigned>(k));
  const auto stream=stream_order_.find(q.stream_id);
  if(stream!=stream_order_.end()){
@@ -571,7 +573,7 @@ RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q,HistoryOperati
    std::string reason;
    if(tombstones_.count(c.record_id))reason="TOMBSTONED:"+tombstones_.at(c.record_id).reason+"@"+tombstones_.at(c.record_id).policy_id+":"+std::to_string(tombstones_.at(c.record_id).policy_version);
    else if(!allowed.count(static_cast<unsigned>(c.kind)))reason="DISALLOWED_REFERENCE_KIND";
-   else if(c.access_policy_id!=q.access_policy_id)reason="ACCESS_POLICY_MISMATCH";
+   else if(policies?!access_policy->allows(c.access_policy_id,c.kind):c.access_policy_id!=q.access_policy_id)reason=policies?"ACCESS_POLICY_RESTRICTED":"ACCESS_POLICY_MISMATCH";
    else{
     const auto used=receipt.reference_bytes_returned;
     if(descriptor_bytes>q.max_reference_bytes-used){reason="REFERENCE_BYTE_BUDGET_EXHAUSTED";receipt.truncated=true;}
@@ -602,7 +604,7 @@ RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q,HistoryOperati
  return receipt;
 }
 ExactTailManifest HistoryIndex::make_tail_manifest(const std::string& id,const RetrievalRequest& q,const RetrievalReceipt& receipt)const{
- q.validate();receipt.verify();if(id.empty()||receipt.truncated||!receipt.candidate_manifest_complete||!receipt.gaps_complete||receipt.request_id!=q.request_id||receipt.stream_id!=q.stream_id||receipt.current_experience_id!=q.current_experience_id||receipt.current_sequence!=q.current_sequence||receipt.first_sequence!=q.first_sequence||receipt.last_sequence!=q.last_sequence||receipt.query_identity!=q.query_identity||receipt.access_policy_id!=q.access_policy_id||receipt.max_candidates!=q.max_candidates||receipt.max_reference_bytes!=q.max_reference_bytes||receipt.max_work_units!=q.max_work_units||receipt.retrieval_policy_id!=q.retrieval_policy_id||receipt.retrieval_policy_version!=q.retrieval_policy_version)throw std::invalid_argument("tail manifest source receipt/request mismatch");
+ q.validate();receipt.verify();if(id.empty()||receipt.truncated||!receipt.candidate_manifest_complete||!receipt.gaps_complete||receipt.request_id!=q.request_id||receipt.stream_id!=q.stream_id||receipt.current_experience_id!=q.current_experience_id||receipt.current_sequence!=q.current_sequence||receipt.first_sequence!=q.first_sequence||receipt.last_sequence!=q.last_sequence||receipt.query_identity!=q.query_identity||receipt.access_policy_id!=q.access_policy_id||receipt.access_policy_version!=q.access_policy_version||receipt.max_candidates!=q.max_candidates||receipt.max_reference_bytes!=q.max_reference_bytes||receipt.max_work_units!=q.max_work_units||receipt.retrieval_policy_id!=q.retrieval_policy_id||receipt.retrieval_policy_version!=q.retrieval_policy_version)throw std::invalid_argument("tail manifest source receipt/request mismatch");
  for(const auto& member:receipt.selected){auto it=records_.find(member.record_id);if(it==records_.end()||it->second.canonical_json()!=member.canonical_json()||tombstones_.count(member.record_id))throw std::invalid_argument("tail manifest contains unknown, changed or tombstoned member");}
  ExactTailManifest m;m.tail_id=id;m.stream_id=q.stream_id;m.first_sequence=q.first_sequence;m.last_sequence=q.last_sequence;m.members=receipt.selected;m.gaps=receipt.gaps;
  for(const auto& excluded_ref:receipt.excluded){auto t=tombstones_.find(excluded_ref.record_id);if(t!=tombstones_.end()){const auto& reference=records_.at(excluded_ref.record_id);if(reference.stream_id==q.stream_id&&reference.encounter_sequence>=q.first_sequence&&reference.encounter_sequence<=q.last_sequence)m.tombstones.push_back({reference,t->second.reason,t->second.policy_id,t->second.policy_version});}}
