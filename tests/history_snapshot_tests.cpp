@@ -88,5 +88,13 @@ int main(){try{
  auto path=root/"objects"/(ref.digest_sha256+".snap");{std::ofstream out(path,std::ios::binary|std::ios::app);out.put('x');}
  rejected=false;try{store.verify(ref);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"corruption rejected");
  req(store.stored_payload_bytes()>0,"storage accounting");
+ ana::history::HistoryPayloadStore dedup_store(root/"dedup-opaque");const std::string shared_payload="shared-exact-payload";
+ auto shared_a=dedup_store.put(ana::history::RecordKind::SoeCycleTrace,"shared-a","dedup-stream","dedup-exp",1,1,"dedup-cycle","ANA_WP16_AUDIT_ONLY",shared_payload);
+ auto shared_b=dedup_store.put(ana::history::RecordKind::SoeCycleTrace,"shared-b","dedup-stream","dedup-exp",1,2,"dedup-cycle","ANA_WP16_AUDIT_ONLY",shared_payload);
+ ana::history::HistoryIndex dedup_index(root/"dedup-index.bin");dedup_index.add(shared_a);dedup_index.add(shared_b);
+ dedup_index.tombstone("shared-a","one reference expired","ana-wp16-retention-v1",1);
+ req(dedup_store.collect_garbage(dedup_index)==0&&dedup_store.stored_payload_bytes()==shared_payload.size(),"shared blob retained while any live reference remains");
+ dedup_index.tombstone("shared-b","last reference expired","ana-wp16-retention-v1",1);
+ req(dedup_store.collect_garbage(dedup_index)==shared_payload.size()&&dedup_store.stored_payload_bytes()==0,"shared blob collected after last reference tombstoned");
  std::filesystem::remove_all(root);std::cout<<"WP-16 exact snapshot store tests passed\n";return 0;
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
