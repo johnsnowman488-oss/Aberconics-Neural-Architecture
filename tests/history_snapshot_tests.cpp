@@ -25,7 +25,7 @@ int main(){try{
  const std::string trace_payload=ana::history::serialize_cycle_trace(cycle);
  auto trace=payload_store.put_cycle_trace("trace-6","stream-1","experience-1",6,2,cycle);
  req(payload_store.read(trace)==trace_payload,"full CycleTrace exact payload round trip");
- req(trace.access_policy_id=="ANA_WP16_AUDIT_ONLY"&&trace_payload.find("\\\"seed\\\":77")!=std::string::npos&&trace_payload.find("\\\"semantic_relations\\\"")!=std::string::npos,"CycleTrace seed and relational provenance retained under audit-only policy");
+ req(trace.access_policy_id=="ANA_WP16_AUDIT_ONLY"&&trace_payload.find("\"seed\":77")!=std::string::npos&&trace_payload.find("\"semantic_relations\"")!=std::string::npos,"CycleTrace seed and relational provenance retained under audit-only policy");
   const std::string event_payload="{\"event_id\":\"event-9\",\"event_type\":\"PREDICTION_COMMITTED\"}";
  auto future=payload_store.put(ana::history::RecordKind::ExperienceEvent,"event-9","stream-1","experience-1",9,1,"","ANA_WP16_DEFAULT",event_payload);
  req(payload_store.read(future)==event_payload,"exact experience event payload round trip");
