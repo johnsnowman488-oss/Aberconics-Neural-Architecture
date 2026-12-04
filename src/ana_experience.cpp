@@ -6,6 +6,7 @@
 #include <fstream>
 #include <sstream>
 #include <cerrno>
+#include <cstring>
 #include <system_error>
 #if defined(__unix__) || defined(__APPLE__)
 #include <fcntl.h>
@@ -328,6 +329,8 @@ LifecycleEvent ExperienceLedger::append(const std::string& event_id,EventType ty
     if(!out)throw std::runtime_error("cannot open experience journal for append");
     out<<event.canonical_json()<<'\n';out.flush();
     if(!out)throw std::runtime_error("experience event append/flush failed");
+    out.close();if(!out)throw std::runtime_error("experience event close failed");
+    durable_sync_file(path_);
     events_.push_back(event);event_id_content_.emplace(event_id,signature);event_owner_[event_id]=experience_id_;++next_event_sequence_;
     return event;
 }
@@ -489,6 +492,8 @@ void ExperienceLedger::append_correction(const std::string& event_id,const Corre
     if(!out)throw std::runtime_error("cannot open experience journal for correction append");
     out<<event.canonical_json()<<'\n';out.flush();
     if(!out)throw std::runtime_error("experience correction append/flush failed");
+    out.close();if(!out)throw std::runtime_error("experience correction close failed");
+    durable_sync_file(path_);
     events_.push_back(event);event_id_content_.emplace(event_id,signature);
     event_owner_[event_id]=target->second;correction_id_content_.emplace(correction.correction_id,event_id);++next_event_sequence_;
 }
