@@ -420,6 +420,19 @@ std::string HistoryIndex::read_payload(const HistoricalReference& reference,cons
 temporal::Snapshot HistoryIndex::read_snapshot(const SnapshotReference& reference,const SnapshotStore& store,const std::string& access_policy_id)const{
  const auto indexed=reference_for_snapshot(reference);if(access_policy_id.empty()||indexed.access_policy_id!=access_policy_id)throw std::invalid_argument("SOE snapshot access policy mismatch");require_available(indexed);return store.read(reference);
 }
+HistoryIndexResourceStats HistoryIndex::resource_stats()const{
+ if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
+ HistoryIndexResourceStats stats;stats.record_count=static_cast<std::uint64_t>(records_.size());stats.tombstone_count=static_cast<std::uint64_t>(tombstones_.size());stats.journal_bytes=journal_size_bytes_;
+ std::uint64_t estimate=sizeof(*this);
+ for(const auto& p:records_){
+  const auto& r=p.second;++stats.records_by_kind[r.kind];++stats.records_by_retention_class[r.retention_class];add_checked(stats.referenced_payload_bytes_by_retention_class[r.retention_class],r.payload_bytes,"retention-class payload bytes");
+  add_checked(estimate,static_cast<std::uint64_t>(sizeof(r)+3*sizeof(void*)+p.first.capacity()+r.stream_id.capacity()+r.experience_id.capacity()+r.cycle_id.capacity()+r.capture_point.capacity()+r.source_commit.capacity()+r.config_fingerprint.capacity()+r.digest_sha256.capacity()+r.access_policy_id.capacity()+r.retention_class.capacity()),"history index memory estimate");
+ }
+ for(const auto& p:stream_order_)add_checked(estimate,static_cast<std::uint64_t>(p.first.capacity()+3*sizeof(void*)+p.second.capacity()*sizeof(p.second.front())),"history index memory estimate");
+ for(const auto& p:tombstones_)add_checked(estimate,static_cast<std::uint64_t>(sizeof(p.second)+3*sizeof(void*)+p.first.capacity()+p.second.reason.capacity()+p.second.policy_id.capacity()),"history index memory estimate");
+ for(const auto& p:live_digest_counts_)add_checked(estimate,static_cast<std::uint64_t>(sizeof(p.second)+3*sizeof(void*)+p.first.capacity()),"history index memory estimate");
+ stats.estimated_index_bytes=estimate;return stats;
+}
 bool HistoryIndex::is_payload_live(const std::string& digest)const{
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
  if(!valid_digest(digest))throw std::invalid_argument("invalid payload digest query");
