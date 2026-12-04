@@ -575,4 +575,37 @@ ExactTailManifest HistoryIndex::make_tail_manifest(const std::string& id,const R
  m.source_receipt_digest=receipt.digest_sha256;m.seal();m.verify();return m;
 }
 
+HistoryCycleCaptureHook::HistoryCycleCaptureHook(SnapshotStore& snapshots,HistoryPayloadStore& payloads,HistoryIndex& index)
+ :snapshots_(snapshots),payloads_(payloads),index_(index){}
+void HistoryCycleCaptureHook::before_cycle(const runtime::CycleCaptureIdentity& identity,
+                                            const temporal::Snapshot& snapshot){
+ identity.validate(identity.cycle_id);
+ SnapshotIdentity snapshot_identity{identity.before_snapshot_id,identity.stream_id,identity.experience_id,
+   identity.encounter_sequence,identity.cycle_id,CapturePoint::BeforeCycle,identity.source_commit,identity.config_fingerprint};
+ const auto reference=snapshots_.put(snapshot_identity,snapshot);
+ index_.add(reference_for_snapshot(reference));
+}
+void HistoryCycleCaptureHook::after_cycle(const runtime::CycleCaptureIdentity& identity,
+                                           const temporal::Snapshot& snapshot,
+                                           const runtime::CycleTrace& trace){
+ identity.validate(identity.cycle_id);
+ if(trace.cycle_id!=identity.cycle_id)throw std::invalid_argument("captured CycleTrace identity does not match capture request");
+ SnapshotIdentity snapshot_identity{identity.after_snapshot_id,identity.stream_id,identity.experience_id,
+   identity.encounter_sequence,identity.cycle_id,CapturePoint::AfterCycle,identity.source_commit,identity.config_fingerprint};
+ const auto snapshot_reference=snapshots_.put(snapshot_identity,snapshot);
+ const auto trace_reference=payloads_.put_cycle_trace(identity.trace_record_id,identity.stream_id,identity.experience_id,
+   identity.encounter_sequence,identity.cycle_sequence,trace);
+ index_.add(reference_for_snapshot(snapshot_reference));
+ index_.add(trace_reference);
+}
+void HistoryCycleCaptureHook::failed_cycle(const runtime::CycleCaptureIdentity& identity,
+                                            const runtime::CycleTrace& trace){
+ identity.validate(identity.cycle_id);
+ if(trace.cycle_id!=identity.cycle_id||trace.error.empty())throw std::invalid_argument("failed cycle capture requires matching cycle identity and a diagnostic");
+ const auto trace_reference=payloads_.put(RecordKind::SoeCycleTrace,identity.failed_trace_record_id,
+   identity.stream_id,identity.experience_id,identity.encounter_sequence,identity.cycle_sequence,
+   identity.cycle_id,"ANA_WP16_AUDIT_ONLY",serialize_cycle_trace(trace));
+ index_.add(trace_reference);
+}
+
 } // namespace ana::history
