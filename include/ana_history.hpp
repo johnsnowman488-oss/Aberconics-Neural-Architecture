@@ -15,6 +15,7 @@ namespace ana::experience { struct LifecycleEvent; }
 namespace ana::history {
 
 class HistoryIndex;
+enum class RecordKind : std::uint8_t;
 struct HistoryIndexResourceStats {
     std::uint64_t record_count=0;
     std::uint64_t tombstone_count=0;
