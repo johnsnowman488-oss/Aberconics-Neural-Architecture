@@ -108,6 +108,14 @@ int main(){try{
     "validation split did not map to audit access class");
  req(ana::history::history_record_access_class_for_split(ana::task::Split::HeldOut)=="ANA_WP16_HELDOUT_AUDIT",
     "held-out split did not map to audit access class");
+ ana::task::DatasetManifest split_manifest;split_manifest.id="policy-dataset";split_manifest.dataset_version="v1";
+ split_manifest.development.push_back({"world-development","development-fingerprint"});
+ split_manifest.validation.push_back({"world-validation","validation-fingerprint"});
+ split_manifest.held_out.push_back({"world-heldout","heldout-fingerprint"});
+ ana::task::TaskInstance split_task;split_task.world_id="world-heldout";
+ req(ana::history::history_record_access_class_for_task(split_manifest,split_task)=="ANA_WP16_HELDOUT_AUDIT",
+    "task/world split mapping did not derive held-out access from evaluator manifest");
+
  ana::history::HistoryPayloadStore policy_payloads(root/"policy-payloads");
  ana::history::HistoryIndex policy_index(root/"policy-index.bin");
  const auto dev_event=policy_payloads.put(ana::history::RecordKind::ExperienceEvent,"policy-dev-event","policy-stream","dev-experience",1,1,"",
