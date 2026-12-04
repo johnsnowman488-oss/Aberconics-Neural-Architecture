@@ -23,12 +23,12 @@ namespace ana::experience {
 namespace {
 void durable_sync_file(const std::filesystem::path& path) {
 #if defined(__unix__) || defined(__APPLE__)
-    const int fd=::open(path.c_str(),O_RDONLY);
+    const int fd=::open(path.c_str(),O_WRONLY);
     if(fd<0)throw std::runtime_error("cannot open experience journal for fsync");
     const int result=::fsync(fd);const int saved_errno=errno;::close(fd);
     if(result!=0)throw std::runtime_error("experience journal fsync failed: "+std::string(std::strerror(saved_errno)));
 #elif defined(_WIN32)
-    const int fd=::_open(path.string().c_str(),_O_RDONLY|_O_BINARY);
+    const int fd=::_open(path.string().c_str(),_O_WRONLY|_O_BINARY);
     if(fd<0)throw std::runtime_error("cannot open experience journal for durable commit");
     const int result=::_commit(fd);const int saved_errno=errno;::_close(fd);
     if(result!=0)throw std::runtime_error("experience journal durable commit failed: "+std::string(std::strerror(saved_errno)));
