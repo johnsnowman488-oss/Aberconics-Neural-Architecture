@@ -278,3 +278,39 @@ The reviewed HLG main tree also contains M3 implementation tests. These observat
 ## ANA-0.6 mainline merge reconciliation — 2026-12-04
 
 PR #11, which completed ANA-0.6 WP-14/WP-15, is **merged**. Its merge commit is `4386becf7319a23f0de3ca58aad8ee7196abfaa7`. The later ANA mainline commit reviewed for this WP-18A/WP-16/WP-17 documentation work is `2b1ce722503d432e4b0161eb93c9140a878181f8` (merge of PR #12). Earlier entries in this ledger that describe PR #11 as open or not merged are time-stamped pre-merge evidence snapshots and are not current status.
+
+
+
+## ANA-0.7 WP-18A core experience implementation — 2026-12-04
+
+**Protocol:** `research/ANA_0_7_WP_18A_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP18A-ENG-01 v1.0.  
+**Branch/PR:** `ana-0.7/wp-18a-core-experience-contract`, draft PR #13.  
+**Tested commit:** `8636dec246a6ddc44443177e01998b0efbc0526b`.  
+**CI:** [WP-18A full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47355596873), successful.  
+**Evidence artifact:** [Build and CTest evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47355596873/artifacts/15852006974), artifact ID `15852006974`.
+
+### Implemented
+
+- Added `ana::experience::ExperienceLedger`, typed task/execution/prediction/feedback/eligibility/correction records and learner projection in `include/ana_experience.hpp` / `src/ana_experience.cpp`.
+- Added per-stream encounter sequencing, globally unique-in-stream event/experience/prediction/feedback/correction IDs, append-only JSONL events, SHA-256 event digests and read-only persisted-journal verification.
+- Added POSIX `fsync` / Windows `_commit` before successful append returns; journal creation also syncs the parent directory on POSIX. Unsupported platforms fail closed.
+- Added an explicit prediction barrier: the architecture receives only the task instance; the evaluator callback runs only after the prediction event is flushed, closed and durably committed.
+- Kept evaluator/dataset/build/generator provenance audit-side. Learner projection contains permitted task/evidence, prediction, condition/config/model identity and explicitly authorised feedback only.
+- Added append-only correction events and separate integrity/retrieval/learning eligibility decisions. Feedback remains disabled unless explicit authorisation and policy identity are supplied.
+- Added `ANA_WP18A_Experience_Lifecycle` and a dedicated workflow that builds all targets and runs the complete CTest suite.
+
+### Validation
+
+- C++17 release build: **passed**.
+- Complete CTest: **29/29 passed**, including `ANA_WP18A_Experience_Lifecycle`, existing ANA-0.6 task/oracle, portable codec, experiment runner, protocol, world-model, SOE and relational tests.
+- No warnings were emitted from `src/ana_experience.cpp` in the successful build.
+- An earlier build exposed a malformed C++ escape in the canonical event-signature helper; it was corrected before the successful run. The failed attempt is retained in Actions history and is not counted as a passing run.
+
+### Scope limits carried forward
+
+- ANA-0.6 `ExperimentRunner` and its artifact format were not modified; its existing prediction-before-evaluation flush path remains covered by the baseline tests. The new typed experience ledger is an explicit API and is not yet automatically wired into that generic runner. Full task-runner/reference integration remains part of WP-18B after WP-16/WP-17 contracts.
+- A non-empty journal is not resumed by WP-18A. It can be verified read-only after restart; stream continuation/fork and cross-process late correction integration remain to be designed in WP-18B. This avoids silently resuming an incomplete encounter.
+- SOE-tail payloads/retrieval, HLG context/trajectory payloads, retention quotas and learning updates are not implemented here. WP-16 is next; WP-17 follows WP-16.
+- No neural weights, optimiser state, learning-enabled mode, developmental checkpoint activation or scientific claim was changed or validated.
+
+**Disposition:** WP-18A core engineering implementation passes its frozen build/CTest protocol. It is ready for contract review and for the next dependency stage, WP-16. PR #13 remains draft/open; no merge is authorised by this evidence entry.
