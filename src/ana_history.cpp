@@ -393,7 +393,7 @@ void ExactTailManifest::verify_persisted(const std::filesystem::path& path)const
  verify();if(path.empty()||read_bytes(path)!=canonical_json())throw std::invalid_argument("persisted exact-tail manifest differs from sealed manifest");
 }
 HistoricalReference reference_for_snapshot(const SnapshotReference& r){
- r.validate();HistoricalReference h;h.kind=RecordKind::SoeStateSnapshot;h.record_id=r.snapshot_id;h.stream_id=r.stream_id;h.experience_id=r.experience_id;h.encounter_sequence=r.encounter_sequence;h.cycle_id=r.cycle_id;h.capture_point=capture_point_name(r.capture_point);h.source_commit=r.source_commit;h.config_fingerprint=r.config_fingerprint;h.access_policy_id=r.access_policy_id;h.digest_sha256=r.digest_sha256;h.payload_bytes=r.payload_bytes;h.access_policy_id="ANA_WP16_DEFAULT";h.retention_class="EXACT_SNAPSHOT";h.validate();return h;
+ r.validate();HistoricalReference h;h.kind=RecordKind::SoeStateSnapshot;h.record_id=r.snapshot_id;h.stream_id=r.stream_id;h.experience_id=r.experience_id;h.encounter_sequence=r.encounter_sequence;h.cycle_id=r.cycle_id;h.capture_point=capture_point_name(r.capture_point);h.source_commit=r.source_commit;h.config_fingerprint=r.config_fingerprint;h.access_policy_id=r.access_policy_id;h.digest_sha256=r.digest_sha256;h.payload_bytes=r.payload_bytes;h.retention_class="EXACT_SNAPSHOT";h.validate();return h;
 }
 HistoryPayloadStore::HistoryPayloadStore(std::filesystem::path root):root_(std::move(root)){
  if(root_.empty())throw std::invalid_argument("history payload store root is required");
