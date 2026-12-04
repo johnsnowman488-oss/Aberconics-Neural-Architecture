@@ -213,7 +213,7 @@ std::string serialize_cycle_trace(const runtime::CycleTrace& t){
 void HistoryAccessPolicy::validate() const{
  if(policy_id.empty()||version==0||allowed_reference_access_classes.empty()||allowed_kinds.empty())throw std::invalid_argument("history access policy requires an ID, version, access classes and record kinds");
  std::set<std::string> classes;for(const auto& c:allowed_reference_access_classes)if(c.empty()||!classes.insert(c).second)throw std::invalid_argument("history access policy contains an empty or duplicate access class");
- std::set<unsigned> kinds;for(auto k:allowed_kinds){(void)kind_name(k);if(!kinds.insert(static_cast<unsigned>(k)).second)throw std::invalid_argument("history access policy contains a duplicate record kind");}
+ std::set<unsigned> kinds;for(auto k:allowed_kinds){switch(k){case RecordKind::SoeStateSnapshot:case RecordKind::SoeCycleTrace:case RecordKind::ExperienceEvent:break;default:throw std::invalid_argument("history access policy contains an unknown record kind");}if(!kinds.insert(static_cast<unsigned>(k)).second)throw std::invalid_argument("history access policy contains a duplicate record kind");}
 }
 bool HistoryAccessPolicy::allows(const std::string& access_class,RecordKind kind)const{
  return std::find(allowed_reference_access_classes.begin(),allowed_reference_access_classes.end(),access_class)!=allowed_reference_access_classes.end()&&std::find(allowed_kinds.begin(),allowed_kinds.end(),kind)!=allowed_kinds.end();
