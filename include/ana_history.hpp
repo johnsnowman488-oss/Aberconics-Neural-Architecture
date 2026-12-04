@@ -23,7 +23,8 @@ struct HistoryIndexResourceStats {
     std::uint64_t estimated_index_bytes=0;
     std::map<RecordKind,std::uint64_t> records_by_kind;
     std::map<std::string,std::uint64_t> records_by_retention_class;
-    std::map<std::string,std::uint64_t> referenced_payload_bytes_by_retention_class;
+    std::map<std::string,std::uint64_t> indexed_payload_bytes_by_retention_class;
+    std::map<std::string,std::uint64_t> live_payload_bytes_by_retention_class;
 };
 
 
