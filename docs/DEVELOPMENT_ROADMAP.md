@@ -1,8 +1,8 @@
 # ANA Development Roadmap
 
-**Snapshot:** 2026-12-03  
+**Snapshot:** 2026-12-04  
 **Current stage:** ANA-0.6 WP-09–WP-15 accepted within the bounded engineering scope; final CI and resource artifact audit complete on validation head `cf6a83fbeac35a4094efe77445f84b1cf422873b`  
-**Mainline baseline:** `4386becf7319a23f0de3ca58aad8ee7196abfaa7` (PR #11 merged; includes PR #10)
+**Mainline baseline:** `2b1ce722503d432e4b0161eb93c9140a878181f8` (PR #12 merged; includes ANA-0.7 policy documentation and PR #11 merge)
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
 
@@ -249,7 +249,7 @@ PR #10 is merged at main commit 670da3054e1fd82b5ab041a7953293a48b3aeb56. The co
 
 ## ANA-0.6 final acceptance — 2026-12-03
 
-**Validation head:** `cf6a83fbeac35a4094efe77445f84b1cf422873b` on `ana-0.6/wp-14-15-resource-ci-exit` (PR #11 open; not merged).
+**Validation head:** `cf6a83fbeac35a4094efe77445f84b1cf422873b` on `ana-0.6/wp-14-15-resource-ci-exit`; PR #11 was subsequently merged to `main` at `4386becf7319a23f0de3ca58aad8ee7196abfaa7`.
 
 - WP-14 full CI-16 run `47214857529`: F1 relational, F2 temporal, F3 revision and F4 combined jobs all SUCCESS. Artifacts: F1 `15777288945`, F2 `15777792802`, F3 `15777362755`, F4 `15778062647`.
 - Artifact audit: 231 CSV records per family, 924 total; 463 measured and 461 explicit not-applicable rows. All 32-column records parsed, with no missing cells or malformed rows. Thirteen axes were present: eleven one-factor axes at small/full levels, a two-level composite profile, and a nine-cell temporal step-count × timestep grid.
