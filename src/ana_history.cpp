@@ -31,6 +31,7 @@
 namespace ana::history {
 namespace {
 constexpr char Magic[]="ANASNP01";
+constexpr char IndexMagic[]="ANAHIDX1";
 constexpr std::uint32_t Schema=1;
 std::atomic<std::uint64_t> temp_counter{0};
 void put_u8(std::string& b,std::uint8_t v){b.push_back(static_cast<char>(v));}
@@ -46,7 +47,8 @@ public:
  std::uint64_t u64(){std::uint64_t v=0;for(unsigned i=0;i<8;++i)v|=static_cast<std::uint64_t>(u8())<<(8*i);return v;}
  std::string str(){auto n=u64();if(n>static_cast<std::uint64_t>(b.size()-p))throw std::invalid_argument("truncated snapshot string");std::string s=b.substr(p,static_cast<std::size_t>(n));p+=static_cast<std::size_t>(n);return s;}
  double dbl(){auto bits=u64();double v=0;std::memcpy(&v,&bits,sizeof(v));if(!std::isfinite(v))throw std::invalid_argument("non-finite snapshot value");return v;}
- void magic(){need(sizeof(Magic)-1);if(b.compare(p,sizeof(Magic)-1,Magic,sizeof(Magic)-1)!=0)throw std::invalid_argument("invalid SOE snapshot magic");p+=sizeof(Magic)-1;}
+ void magic(){magic(Magic);}
+ void magic(const char* expected){const auto n=std::strlen(expected);need(n);if(b.compare(p,n,expected,n)!=0)throw std::invalid_argument("invalid ANA history journal magic");p+=n;}
  std::size_t remaining()const noexcept{return b.size()-p;}
  void finish(){if(p!=b.size())throw std::invalid_argument("trailing SOE snapshot bytes");}
 private:void need(std::size_t n){if(n>b.size()-p)throw std::invalid_argument("truncated SOE snapshot payload");}const std::string&b;std::size_t p=0;
@@ -185,6 +187,12 @@ bool valid_digest(const std::string& d){if(d.size()!=64)return false;for(unsigne
 void add_checked(std::uint64_t& target,std::uint64_t value,const char* label){if(value>std::numeric_limits<std::uint64_t>::max()-target)throw std::overflow_error(std::string(label)+" overflow");target+=value;}
 std::uint64_t work_cost(std::uint64_t bytes){return 1+(bytes+63)/64;}
 bool ref_less(const HistoricalReference&a,const HistoricalReference&b){if(a.encounter_sequence!=b.encounter_sequence)return a.encounter_sequence<b.encounter_sequence;if(a.item_sequence!=b.item_sequence)return a.item_sequence<b.item_sequence;if(a.kind!=b.kind)return static_cast<unsigned>(a.kind)<static_cast<unsigned>(b.kind);return a.record_id<b.record_id;}
+void encode_reference(std::string& b,const HistoricalReference& r){
+ r.validate();put_u32(b,r.schema_version);put_u8(b,static_cast<std::uint8_t>(r.kind));put_string(b,r.record_id);put_string(b,r.stream_id);put_string(b,r.experience_id);put_u64(b,r.encounter_sequence);put_u64(b,r.item_sequence);put_string(b,r.cycle_id);put_string(b,r.digest_sha256);put_u64(b,r.payload_bytes);put_string(b,r.access_policy_id);
+}
+HistoricalReference decode_reference(Reader& r){
+ HistoricalReference h;h.schema_version=r.u32();auto kind=r.u8();if(kind<1||kind>3)throw std::invalid_argument("unknown journal historical record kind");h.kind=static_cast<RecordKind>(kind);h.record_id=r.str();h.stream_id=r.str();h.experience_id=r.str();h.encounter_sequence=r.u64();h.item_sequence=r.u64();h.cycle_id=r.str();h.digest_sha256=r.str();h.payload_bytes=r.u64();h.access_policy_id=r.str();h.validate();return h;
+}
 std::string gaps_json(const std::vector<SequenceGap>& gaps){std::string out="[";for(std::size_t i=0;i<gaps.size();++i){if(i)out+=",";out+="{\"first\":"+std::to_string(gaps[i].first_sequence)+",\"last\":"+std::to_string(gaps[i].last_sequence)+",\"reason\":"+json_quote(gaps[i].reason)+"}";}return out+"]";}
 std::string refs_json(const std::vector<HistoricalReference>& refs){std::string out="[";for(std::size_t i=0;i<refs.size();++i){if(i)out+=",";out+=refs[i].canonical_json();}return out+"]";}
 }
@@ -259,12 +267,53 @@ std::uint64_t HistoryPayloadStore::stored_payload_bytes()const{
  }
  return total;
 }
+HistoryIndex::HistoryIndex(std::filesystem::path path):journal_path_(std::move(path)){
+ if(journal_path_.empty())throw std::invalid_argument("history index journal path is required");
+ if(journal_path_.has_parent_path())std::filesystem::create_directories(journal_path_.parent_path());
+ if(std::filesystem::exists(journal_path_)){load_journal();return;}
+ {std::ofstream out(journal_path_,std::ios::binary|std::ios::trunc);if(!out)throw std::runtime_error("cannot create history index journal");out.write(IndexMagic,static_cast<std::streamsize>(sizeof(IndexMagic)-1));out.flush();if(!out)throw std::runtime_error("history index journal header write failed");out.close();if(!out)throw std::runtime_error("history index journal header close failed");}
+ sync_file(journal_path_);sync_dir(journal_path_.has_parent_path()?journal_path_.parent_path():std::filesystem::path("."));
+}
+void HistoryIndex::append_journal_event(std::uint8_t operation,const HistoricalReference* reference,const std::string& id,const std::string& reason){
+ if(journal_path_.empty())return;
+ std::string frame;put_u64(frame,next_journal_sequence_);put_u8(frame,operation);put_string(frame,previous_journal_digest_);
+ if(operation==1){if(!reference)throw std::logic_error("history journal add event missing reference");encode_reference(frame,*reference);}
+ else if(operation==2){put_string(frame,id);put_string(frame,reason);}
+ else throw std::logic_error("unknown history journal operation");
+ const auto digest=ana::protocol::sha256_hex(frame);std::string encoded;put_string(encoded,frame);put_string(encoded,digest);
+ {std::ofstream out(journal_path_,std::ios::binary|std::ios::app);if(!out)throw std::runtime_error("cannot append history index journal");out.write(encoded.data(),static_cast<std::streamsize>(encoded.size()));out.flush();if(!out)throw std::runtime_error("history index journal append failed");out.close();if(!out)throw std::runtime_error("history index journal close failed");}
+ sync_file(journal_path_);previous_journal_digest_=digest;++next_journal_sequence_;
+}
+void HistoryIndex::load_journal(){
+ const auto bytes=read_bytes(journal_path_);Reader journal(bytes);journal.magic(IndexMagic);
+ while(journal.remaining()!=0){
+  const auto frame=journal.str();const auto digest=journal.str();
+  if(!valid_digest(digest)||ana::protocol::sha256_hex(frame)!=digest)throw std::invalid_argument("history index journal event digest mismatch");
+  Reader event(frame);const auto sequence=event.u64();const auto operation=event.u8();const auto previous=event.str();
+  if(sequence!=next_journal_sequence_||previous!=previous_journal_digest_)throw std::invalid_argument("history index journal sequence/hash-chain mismatch");
+  if(operation==1){
+   auto reference=decode_reference(event);if(records_.count(reference.record_id))throw std::invalid_argument("duplicate historical record in append-only journal");records_.emplace(reference.record_id,std::move(reference));
+  }else if(operation==2){
+   const auto id=event.str(),reason=event.str();if(id.empty()||reason.empty()||!records_.count(id)||tombstones_.count(id))throw std::invalid_argument("invalid history journal tombstone");tombstones_.emplace(id,reason);
+  }else throw std::invalid_argument("unknown history journal operation");
+  event.finish();previous_journal_digest_=digest;++next_journal_sequence_;
+ }
+}
+void HistoryIndex::verify_journal()const{
+ if(journal_path_.empty())throw std::logic_error("in-memory history index has no durable journal");
+ HistoryIndex verified(journal_path_);
+ if(verified.records_.size()!=records_.size()||verified.tombstones_.size()!=tombstones_.size())throw std::invalid_argument("history journal does not match in-memory index");
+}
+void HistoryIndex::verify_journal_file(const std::filesystem::path& path){
+ if(path.empty()||!std::filesystem::is_regular_file(path))throw std::invalid_argument("history index journal file is unavailable");
+ HistoryIndex verified(path);verified.verify_journal();
+}
 void HistoryIndex::add(const HistoricalReference& r){
- r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}records_.emplace(r.record_id,r);
+ r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}append_journal_event(1,&r,{},{});records_.emplace(r.record_id,r);
 }
 void HistoryIndex::tombstone(const std::string& id,const std::string& reason){
  if(id.empty()||reason.empty()||records_.find(id)==records_.end())throw std::invalid_argument("tombstone requires an existing record and explicit reason");
- auto it=tombstones_.find(id);if(it!=tombstones_.end()){if(it->second!=reason)throw std::invalid_argument("tombstone reason is immutable");return;}tombstones_.emplace(id,reason);
+ auto it=tombstones_.find(id);if(it!=tombstones_.end()){if(it->second!=reason)throw std::invalid_argument("tombstone reason is immutable");return;}append_journal_event(2,nullptr,id,reason);tombstones_.emplace(id,reason);
 }
 RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
  q.validate();std::vector<HistoricalReference> candidates;for(const auto& p:records_)if(p.second.stream_id==q.stream_id)candidates.push_back(p.second);
@@ -296,6 +345,7 @@ RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
 }
 ExactTailManifest HistoryIndex::make_tail_manifest(const std::string& id,const RetrievalRequest& q,const RetrievalReceipt& receipt)const{
  q.validate();receipt.verify();if(id.empty()||receipt.request_id!=q.request_id||receipt.retrieval_policy_id!=q.retrieval_policy_id||receipt.retrieval_policy_version!=q.retrieval_policy_version)throw std::invalid_argument("tail manifest source receipt/request mismatch");
+ for(const auto& member:receipt.selected){auto it=records_.find(member.record_id);if(it==records_.end()||it->second.canonical_json()!=member.canonical_json()||tombstones_.count(member.record_id))throw std::invalid_argument("tail manifest contains unknown, changed or tombstoned member");}
  ExactTailManifest m;m.tail_id=id;m.stream_id=q.stream_id;m.first_sequence=q.first_sequence;m.last_sequence=q.last_sequence;m.members=receipt.selected;m.gaps=receipt.gaps;m.source_receipt_digest=receipt.digest_sha256;m.seal();m.verify();return m;
 }
 
