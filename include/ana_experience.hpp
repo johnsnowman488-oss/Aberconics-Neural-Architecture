@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -114,6 +115,13 @@ public:
     void commit_prediction(const std::string& event_id,
                            const PredictionData& prediction,
                            const std::string& actor_id);
+    // Calls the evaluator only after the prediction event has been flushed and sealed.
+    // The evaluator may close over audit-only truth; that data is never passed to the adapter.
+    PredictionData execute_prediction_barrier(
+        const std::string& event_id,
+        const std::string& actor_id,
+        const std::function<PredictionData(const ana::task::TaskInstance&)>& architecture,
+        const std::function<void(const PredictionData&)>& evaluator);
     void append_feedback(const std::string& event_id,
                          const FeedbackItem& feedback,
                          bool explicitly_authorised,
