@@ -188,16 +188,16 @@ void add_checked(std::uint64_t& target,std::uint64_t value,const char* label){if
 std::uint64_t work_cost(std::uint64_t bytes){return 1+(bytes+63)/64;}
 bool ref_less(const HistoricalReference&a,const HistoricalReference&b){if(a.encounter_sequence!=b.encounter_sequence)return a.encounter_sequence<b.encounter_sequence;if(a.item_sequence!=b.item_sequence)return a.item_sequence<b.item_sequence;if(a.kind!=b.kind)return static_cast<unsigned>(a.kind)<static_cast<unsigned>(b.kind);return a.record_id<b.record_id;}
 void encode_reference(std::string& b,const HistoricalReference& r){
- r.validate();put_u32(b,r.schema_version);put_u8(b,static_cast<std::uint8_t>(r.kind));put_string(b,r.record_id);put_string(b,r.stream_id);put_string(b,r.experience_id);put_u64(b,r.encounter_sequence);put_u64(b,r.item_sequence);put_string(b,r.cycle_id);put_string(b,r.digest_sha256);put_u64(b,r.payload_bytes);put_string(b,r.access_policy_id);
+ r.validate();put_u32(b,r.schema_version);put_u8(b,static_cast<std::uint8_t>(r.kind));put_string(b,r.record_id);put_string(b,r.stream_id);put_string(b,r.experience_id);put_u64(b,r.encounter_sequence);put_u64(b,r.item_sequence);put_string(b,r.cycle_id);put_string(b,r.digest_sha256);put_u64(b,r.payload_bytes);put_string(b,r.access_policy_id);put_string(b,r.retention_class);
 }
 HistoricalReference decode_reference(Reader& r){
- HistoricalReference h;h.schema_version=r.u32();auto kind=r.u8();if(kind<1||kind>3)throw std::invalid_argument("unknown journal historical record kind");h.kind=static_cast<RecordKind>(kind);h.record_id=r.str();h.stream_id=r.str();h.experience_id=r.str();h.encounter_sequence=r.u64();h.item_sequence=r.u64();h.cycle_id=r.str();h.digest_sha256=r.str();h.payload_bytes=r.u64();h.access_policy_id=r.str();h.validate();return h;
+ HistoricalReference h;h.schema_version=r.u32();auto kind=r.u8();if(kind<1||kind>3)throw std::invalid_argument("unknown journal historical record kind");h.kind=static_cast<RecordKind>(kind);h.record_id=r.str();h.stream_id=r.str();h.experience_id=r.str();h.encounter_sequence=r.u64();h.item_sequence=r.u64();h.cycle_id=r.str();h.digest_sha256=r.str();h.payload_bytes=r.u64();h.access_policy_id=r.str();h.retention_class=r.str();h.validate();return h;
 }
 std::string gaps_json(const std::vector<SequenceGap>& gaps){std::string out="[";for(std::size_t i=0;i<gaps.size();++i){if(i)out+=",";out+="{\"first\":"+std::to_string(gaps[i].first_sequence)+",\"last\":"+std::to_string(gaps[i].last_sequence)+",\"reason\":"+json_quote(gaps[i].reason)+"}";}return out+"]";}
 std::string refs_json(const std::vector<HistoricalReference>& refs){std::string out="[";for(std::size_t i=0;i<refs.size();++i){if(i)out+=",";out+=refs[i].canonical_json();}return out+"]";}
 }
 void HistoricalReference::validate()const{
- if(schema_version!=1||record_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||!valid_digest(digest_sha256)||payload_bytes==0||access_policy_id.empty())throw std::invalid_argument("historical reference identity/digest/access policy is incomplete");
+ if(schema_version!=1||record_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||!valid_digest(digest_sha256)||payload_bytes==0||access_policy_id.empty()||retention_class.empty())throw std::invalid_argument("historical reference identity/digest/access/retention metadata is incomplete");
  (void)kind_name(kind);
  if(kind!=RecordKind::ExperienceEvent&&cycle_id.empty())throw std::invalid_argument("SOE snapshot/trace reference requires cycle identity");
  if((kind==RecordKind::SoeCycleTrace||kind==RecordKind::ExperienceEvent)&&item_sequence==0)throw std::invalid_argument("trace/event reference requires item sequence");
@@ -249,7 +249,7 @@ void ExactTailManifest::verify_persisted(const std::filesystem::path& path)const
  verify();if(path.empty()||read_bytes(path)!=canonical_json())throw std::invalid_argument("persisted exact-tail manifest differs from sealed manifest");
 }
 HistoricalReference reference_for_snapshot(const SnapshotReference& r){
- r.validate();HistoricalReference h;h.kind=RecordKind::SoeStateSnapshot;h.record_id=r.snapshot_id;h.stream_id=r.stream_id;h.experience_id=r.experience_id;h.encounter_sequence=r.encounter_sequence;h.cycle_id=r.cycle_id;h.digest_sha256=r.digest_sha256;h.payload_bytes=r.payload_bytes;h.access_policy_id="ANA_WP16_DEFAULT";h.validate();return h;
+ r.validate();HistoricalReference h;h.kind=RecordKind::SoeStateSnapshot;h.record_id=r.snapshot_id;h.stream_id=r.stream_id;h.experience_id=r.experience_id;h.encounter_sequence=r.encounter_sequence;h.cycle_id=r.cycle_id;h.digest_sha256=r.digest_sha256;h.payload_bytes=r.payload_bytes;h.access_policy_id="ANA_WP16_DEFAULT";h.retention_class="EXACT_SNAPSHOT";h.validate();return h;
 }
 HistoryPayloadStore::HistoryPayloadStore(std::filesystem::path root):root_(std::move(root)){
  if(root_.empty())throw std::invalid_argument("history payload store root is required");
@@ -260,7 +260,7 @@ std::filesystem::path HistoryPayloadStore::identity_path(const std::string& stre
 HistoricalReference HistoryPayloadStore::put(RecordKind kind,const std::string& id,const std::string& stream,const std::string& experience,std::uint64_t encounter,std::uint64_t item,const std::string& cycle,const std::string& access,const std::string& payload){
  if(kind!=RecordKind::SoeCycleTrace&&kind!=RecordKind::ExperienceEvent)throw std::invalid_argument("opaque payload store accepts only exact trace or experience-event records");
  if(payload.empty())throw std::invalid_argument("exact historical payload cannot be empty");
- HistoricalReference ref;ref.kind=kind;ref.record_id=id;ref.stream_id=stream;ref.experience_id=experience;ref.encounter_sequence=encounter;ref.item_sequence=item;ref.cycle_id=cycle;ref.digest_sha256=ana::protocol::sha256_hex(payload);ref.payload_bytes=static_cast<std::uint64_t>(payload.size());ref.access_policy_id=access;ref.validate();
+ HistoricalReference ref;ref.kind=kind;ref.record_id=id;ref.stream_id=stream;ref.experience_id=experience;ref.encounter_sequence=encounter;ref.item_sequence=item;ref.cycle_id=cycle;ref.digest_sha256=ana::protocol::sha256_hex(payload);ref.payload_bytes=static_cast<std::uint64_t>(payload.size());ref.access_policy_id=access;ref.retention_class=(kind==RecordKind::SoeCycleTrace?"EXACT_TRACE":"EXACT_EVENT");ref.validate();
  write_immutable(object_path(ref.digest_sha256),payload);write_immutable(identity_path(stream,id),ref.digest_sha256);return ref;
 }
 HistoricalReference HistoryPayloadStore::put_cycle_trace(const std::string& record_id,const std::string& stream_id,const std::string& experience_id,std::uint64_t encounter_sequence,std::uint64_t item_sequence,const runtime::CycleTrace& trace){
@@ -290,11 +290,11 @@ HistoryIndex::HistoryIndex(std::filesystem::path path):journal_path_(std::move(p
  {std::ofstream out(journal_path_,std::ios::binary|std::ios::trunc);if(!out)throw std::runtime_error("cannot create history index journal");out.write(IndexMagic,static_cast<std::streamsize>(sizeof(IndexMagic)-1));out.flush();if(!out)throw std::runtime_error("history index journal header write failed");out.close();if(!out)throw std::runtime_error("history index journal header close failed");}
  sync_file(journal_path_);sync_dir(journal_path_.has_parent_path()?journal_path_.parent_path():std::filesystem::path("."));
 }
-void HistoryIndex::append_journal_event(std::uint8_t operation,const HistoricalReference* reference,const std::string& id,const std::string& reason){
+void HistoryIndex::append_journal_event(std::uint8_t operation,const HistoricalReference* reference,const std::string& id,const std::string& reason,const std::string& policy_id,std::uint32_t policy_version){
  if(journal_path_.empty())return;
  std::string frame;put_u64(frame,next_journal_sequence_);put_u8(frame,operation);put_string(frame,previous_journal_digest_);
  if(operation==1){if(!reference)throw std::logic_error("history journal add event missing reference");encode_reference(frame,*reference);}
- else if(operation==2){put_string(frame,id);put_string(frame,reason);}
+ else if(operation==2){put_string(frame,id);put_string(frame,reason);put_string(frame,policy_id);put_u32(frame,policy_version);}
  else throw std::logic_error("unknown history journal operation");
  const auto digest=ana::protocol::sha256_hex(frame);std::string encoded;put_string(encoded,frame);put_string(encoded,digest);
  {std::ofstream out(journal_path_,std::ios::binary|std::ios::app);if(!out)throw std::runtime_error("cannot append history index journal");out.write(encoded.data(),static_cast<std::streamsize>(encoded.size()));out.flush();if(!out)throw std::runtime_error("history index journal append failed");out.close();if(!out)throw std::runtime_error("history index journal close failed");}
@@ -310,7 +310,7 @@ void HistoryIndex::load_journal(){
   if(operation==1){
    auto reference=decode_reference(event);if(records_.count(reference.record_id))throw std::invalid_argument("duplicate historical record in append-only journal");records_.emplace(reference.record_id,std::move(reference));
   }else if(operation==2){
-   const auto id=event.str(),reason=event.str();if(id.empty()||reason.empty()||!records_.count(id)||tombstones_.count(id))throw std::invalid_argument("invalid history journal tombstone");tombstones_.emplace(id,reason);
+   const auto id=event.str(),reason=event.str(),policy=event.str();const auto version=event.u32();if(id.empty()||reason.empty()||policy.empty()||version==0||!records_.count(id)||tombstones_.count(id))throw std::invalid_argument("invalid history journal tombstone");tombstones_.emplace(id,TombstoneRecord{reason,policy,version});
   }else throw std::invalid_argument("unknown history journal operation");
   event.finish();previous_journal_digest_=digest;++next_journal_sequence_;
  }
@@ -325,11 +325,12 @@ void HistoryIndex::verify_journal_file(const std::filesystem::path& path){
  HistoryIndex verified(path);verified.verify_journal();
 }
 void HistoryIndex::add(const HistoricalReference& r){
- r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}append_journal_event(1,&r,{},{});records_.emplace(r.record_id,r);
+ r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}append_journal_event(1,&r,{},{},{},0);records_.emplace(r.record_id,r);
 }
-void HistoryIndex::tombstone(const std::string& id,const std::string& reason){
- if(id.empty()||reason.empty()||records_.find(id)==records_.end())throw std::invalid_argument("tombstone requires an existing record and explicit reason");
- auto it=tombstones_.find(id);if(it!=tombstones_.end()){if(it->second!=reason)throw std::invalid_argument("tombstone reason is immutable");return;}append_journal_event(2,nullptr,id,reason);tombstones_.emplace(id,reason);
+void HistoryIndex::tombstone(const std::string& id,const std::string& reason,const std::string& policy,std::uint32_t version){
+ if(id.empty()||reason.empty()||policy.empty()||version==0||records_.find(id)==records_.end())throw std::invalid_argument("tombstone requires an existing record, reason and versioned retention policy");
+ auto it=tombstones_.find(id);if(it!=tombstones_.end()){if(it->second.reason!=reason||it->second.policy_id!=policy||it->second.policy_version!=version)throw std::invalid_argument("tombstone decision is immutable");return;}
+ append_journal_event(2,nullptr,id,reason,policy,version);tombstones_.emplace(id,TombstoneRecord{reason,policy,version});
 }
 RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
  q.validate();std::vector<HistoricalReference> candidates;for(const auto& p:records_)if(p.second.stream_id==q.stream_id)candidates.push_back(p.second);
@@ -347,7 +348,7 @@ RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
   std::string reason;
   if(c.encounter_sequence>q.current_sequence)reason="FUTURE_ENCOUNTER";
   else if(c.encounter_sequence<q.first_sequence||c.encounter_sequence>q.last_sequence)reason="OUTSIDE_REQUESTED_RANGE";
-  else if(tombstones_.count(c.record_id))reason="TOMBSTONED:"+tombstones_.at(c.record_id);
+  else if(tombstones_.count(c.record_id))reason="TOMBSTONED:"+tombstones_.at(c.record_id).reason+"@"+tombstones_.at(c.record_id).policy_id+":"+std::to_string(tombstones_.at(c.record_id).policy_version);
   else if(!allowed.count(static_cast<unsigned>(c.kind)))reason="DISALLOWED_REFERENCE_KIND";
   else if(c.access_policy_id!=q.access_policy_id)reason="ACCESS_POLICY_MISMATCH";
   else{
