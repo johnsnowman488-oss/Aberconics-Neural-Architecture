@@ -222,7 +222,8 @@ public:
                                          const std::string& experience_id,
                                          std::uint64_t encounter_sequence,
                                          std::uint64_t item_sequence,
-                                         const runtime::CycleTrace& trace);
+                                         const runtime::CycleTrace& trace,
+                                         HistoryOperationMetrics* metrics=nullptr);
     void verify(const HistoricalReference& reference) const;
     std::uint64_t stored_payload_bytes() const;
     std::uint64_t collect_garbage(const HistoryIndex& index);
