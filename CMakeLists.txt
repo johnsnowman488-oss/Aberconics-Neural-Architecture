@@ -181,6 +181,19 @@ add_test(NAME ANA_Task_F4_Combined_Oracle COMMAND ana_task_f4_generator_tests)
 
 # ANA-0.6 integrated WP-11/WP-12/WP-13 protocol layer.
 add_library(ana_protocol src/ana_protocol.cpp)
+
+# ANA-0.7 WP-18A: append-only experience identity, prediction barrier and learner projection.
+add_library(ana_experience src/ana_experience.cpp)
+target_include_directories(ana_experience PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_experience PUBLIC ana_protocol)
+target_compile_options(ana_experience PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(ana_experience_lifecycle_tests tests/experience_lifecycle_tests.cpp)
+target_link_libraries(ana_experience_lifecycle_tests PRIVATE ana_experience ana_task_generators)
+add_test(NAME ANA_WP18A_Experience_Lifecycle COMMAND ana_experience_lifecycle_tests)
+install(TARGETS ana_experience EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 target_include_directories(ana_protocol PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
