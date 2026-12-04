@@ -359,3 +359,36 @@ The frozen protocol fixes exact snapshot fields, explicit capture boundaries, di
 - The journal assumes a single writer; cross-process locking is not implemented. Retention/GC is explicit, not automatic; no numeric horizons or quotas are invented.
 
 **Disposition:** WP-16 has a passing engineering implementation slice. It is **not yet declared at its full exit gate**; the remaining items above require resolution or explicit disposition in the WP-16 exit review. WP-17 remains gated behind that review. WP-18B follows WP-17. ANA-0.6 remains unchanged; no learning or developmental checkpoint activation was enabled. PR #13 remains draft/open and unmerged.
+
+
+## ANA-0.7 WP-16 capture integration and split-aware access — 2026-12-04
+
+**Branch/PR:** `ana-0.7/wp-18a-core-experience-contract`, draft PR #13.  
+**Validated commit:** `874a6342e1326cde1ba2b9bdb4ed13fc98247559`.  
+**CI:** [WP-16 full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47374613887), SUCCESS.  
+**Evidence artifact:** [Build and CTest evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47374613887/artifacts/15861387365), artifact ID `15861387365`.
+
+### Implemented in this continuation
+
+- Added the optional `CycleCaptureHook` to `LearningDisabledOrchestrator`. With explicit caller-supplied capture identity it persists the pre-cycle SOE snapshot, post-cycle snapshot and exact success trace; failed cycles retain a separate diagnostic trace. Existing callers remain unchanged unless they opt in.
+- Added `HistoryCycleCaptureHook` to bind the orchestrator hook to `SnapshotStore`, `HistoryPayloadStore` and `HistoryIndex`.
+- Added `HistoryAccessPolicyRegistry` with versioned request roles and allowed record access classes/kinds. Registered learner retrieval is restricted to development-class records; validation and held-out records map to audit classes; auditor/reviewer roles are explicit.
+- Added evaluator-side split mapping helpers from `ana::task::Split` and `DatasetManifest`/task world identity. Split labels are not copied into `TaskInstance`, `EvidencePacket`, `CycleTrace` or learner payloads. Held-out exclusions use a generic access-restriction reason.
+- Extended SOE snapshot binary envelope to schema v2 to persist access-class identity while retaining schema-v1 read compatibility. Snapshot references preserve that class through the history index.
+- Added policy-aware `HistoryIndex::retrieve`, `read_payload` and `read_snapshot` paths. Legacy exact-string overloads remain compatibility/storage primitives; the registry path is the normal policy-enforced retrieval path.
+- Completed process-lifetime RSS high-water sampling across snapshot/payload writes and reads, retrieval and garbage collection. This is a global process high-water observation, not an operation-local peak.
+
+### Validation
+
+- C++17 release build: **passed**.
+- Complete CTest suite: **30/30 passed**, including orchestrator success/failure capture, split-derived access mapping, learner exclusion of held-out event/snapshot payloads, auditor resolution, snapshot schema-v2 access-class round trip, and all existing ANA-0.6 regression tests.
+- An earlier WP-16 test run exposed a snapshot-reference conversion that overwrote the stored access class with the default class. The override was removed; the final run above validates the corrected path. The failed run remains in Actions history and is not counted as passing evidence.
+
+### Remaining WP-16 exit review
+
+- Capture IDs, stream/experience/encounter/cycle sequence, source commit, config fingerprint and snapshot access class remain explicit caller inputs. The hook does not infer identities or split membership; the trusted harness must validate the task against its dataset manifest before assigning the class.
+- `process_peak_resident_bytes` is the process-lifetime OS high-water sample. It is not a per-operation peak; operation-local working-set figures remain estimates. Do not claim operation-specific peak RSS.
+- The journal serializes appends with OS locking and an expected-size fence; stale writers are rejected and must reopen/replay. Multi-writer merge and fork/recovery semantics are not implemented.
+- Retention remains explicit tombstone plus safe garbage collection. No numeric horizon/quota is invented or automatically activated.
+
+**Disposition:** WP-16 has a passing expanded engineering implementation. This is not yet the WP-16 exit-gate declaration. Complete the resource-measurement/identity-boundary review before WP-17. WP-17 and WP-18B remain gated; no ANA-0.6 behavior, neural weights or learning mode changed. PR #13 remains draft/open and unmerged.
