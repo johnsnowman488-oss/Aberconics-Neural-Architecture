@@ -71,6 +71,69 @@ std::string event_signature(const LifecycleEvent& e) {
       ",\"actor_id\":"+quote(e.actor_id)+
       ",\"policy_id\":"+quote(e.policy_id)+"}";
 }
+
+std::string json_string_field(const std::string& json,const std::string& key) {
+    const auto marker="\""+key+"\":\"";
+    const auto start=json.find(marker);
+    if(start==std::string::npos||json.find(marker,start+marker.size())!=std::string::npos)
+        throw std::invalid_argument("journal event missing or duplicates string field: "+key);
+    std::size_t p=start+marker.size();std::string out;
+    while(p<json.size()){
+        const char c=json[p++];
+        if(c=='"')return out;
+        if(c!='\\'){out.push_back(c);continue;}
+        if(p>=json.size())throw std::invalid_argument("truncated journal JSON escape");
+        const char e=json[p++];
+        switch(e){
+        case '"':out.push_back('"');break;
+        case '\\':out.push_back('\\');break;
+        case '/':out.push_back('/');break;
+        case 'b':out.push_back('\b');break;
+        case 'f':out.push_back('\f');break;
+        case 'n':out.push_back('\n');break;
+        case 'r':out.push_back('\r');break;
+        case 't':out.push_back('\t');break;
+        case 'u':{
+            if(p+4>json.size())throw std::invalid_argument("truncated journal unicode escape");
+            unsigned cp=0;
+            for(int i=0;i<4;++i){const char h=json[p++];cp<<=4;
+                if(h>='0'&&h<='9')cp|=static_cast<unsigned>(h-'0');
+                else if(h>='a'&&h<='f')cp|=static_cast<unsigned>(h-'a'+10);
+                else if(h>='A'&&h<='F')cp|=static_cast<unsigned>(h-'A'+10);
+                else throw std::invalid_argument("invalid journal unicode escape");
+            }
+            if(cp>0x7f)throw std::invalid_argument("non-ASCII escaped code point is not canonical in journal");
+            out.push_back(static_cast<char>(cp));break;
+        }
+        default:throw std::invalid_argument("invalid journal JSON escape");
+        }
+    }
+    throw std::invalid_argument("unterminated journal JSON string");
+}
+std::uint64_t json_u64_field(const std::string& json,const std::string& key) {
+    const auto marker="\""+key+"\":";
+    const auto start=json.find(marker);
+    if(start==std::string::npos||json.find(marker,start+marker.size())!=std::string::npos)
+        throw std::invalid_argument("journal event missing or duplicates numeric field: "+key);
+    const auto begin=start+marker.size();auto end=begin;
+    while(end<json.size()&&json[end]>='0'&&json[end]<='9')++end;
+    if(end==begin)throw std::invalid_argument("journal numeric field is malformed: "+key);
+    std::size_t consumed=0;const auto value=std::stoull(json.substr(begin,end-begin),&consumed);
+    if(consumed!=end-begin)throw std::invalid_argument("journal numeric field is malformed: "+key);
+    return value;
+}
+EventType event_type_from_name(const std::string& value) {
+    if(value=="RECEIVED")return EventType::Received;
+    if(value=="EVIDENCE_SEALED")return EventType::EvidenceSealed;
+    if(value=="PREDICTION_COMMITTED")return EventType::PredictionCommitted;
+    if(value=="FEEDBACK_RECORDED")return EventType::FeedbackRecorded;
+    if(value=="EXECUTION_FAILED")return EventType::ExecutionFailed;
+    if(value=="EXPERIENCE_COMMITTED")return EventType::ExperienceCommitted;
+    if(value=="ELIGIBILITY_REVIEW")return EventType::EligibilityReview;
+    if(value=="CORRECTION_RECORDED")return EventType::CorrectionRecorded;
+    throw std::invalid_argument("unknown journal event type");
+}
+
 }
 
 const char* event_type_name(EventType value) noexcept {
@@ -397,5 +460,54 @@ void ExperienceLedger::verify_journal() const {
         ++index;
     }
     if(!in.eof()||index!=events_.size())throw std::invalid_argument("journal is truncated or incomplete");
+}
+
+void ExperienceLedger::verify_journal_file(const std::filesystem::path& path) {
+    std::ifstream in(path,std::ios::binary);
+    if(!in)throw std::runtime_error("cannot read experience journal file");
+    std::ostringstream bytes;bytes<<in.rdbuf();const auto content=bytes.str();
+    if(!content.empty()&&content.back()!='\n')
+        throw std::invalid_argument("experience journal has a truncated final line");
+    std::istringstream lines(content);std::string line,stream_id,previous_id;
+    std::map<std::string,std::uint64_t> encounter_sequences;
+    std::set<std::string> event_ids;
+    std::uint64_t expected_event_sequence=1,expected_encounter_sequence=1;
+    while(std::getline(lines,line)){
+        if(line.empty())throw std::invalid_argument("experience journal contains a blank line");
+        LifecycleEvent event;
+        event.event_id=json_string_field(line,"event_id");
+        event.experience_id=json_string_field(line,"experience_id");
+        event.stream_id=json_string_field(line,"stream_id");
+        event.encounter_sequence=json_u64_field(line,"encounter_sequence");
+        event.event_sequence=json_u64_field(line,"event_sequence");
+        event.type=event_type_from_name(json_string_field(line,"event_type"));
+        event.payload_json=json_string_field(line,"payload_json");
+        event.actor_id=json_string_field(line,"actor_id");
+        event.policy_id=json_string_field(line,"policy_id");
+        event.previous_event_id=json_string_field(line,"previous_event_id");
+        event.digest_sha256=json_string_field(line,"digest_sha256");
+        if(event.event_sequence!=expected_event_sequence++)
+            throw std::invalid_argument("experience journal event sequence is not contiguous");
+        if(stream_id.empty())stream_id=event.stream_id;
+        if(event.stream_id!=stream_id)throw std::invalid_argument("experience journal mixes stream identities");
+        if(event.previous_event_id!=previous_id)
+            throw std::invalid_argument("experience journal previous-event chain is broken");
+        if(event.event_id.empty()||!event_ids.insert(event.event_id).second)
+            throw std::invalid_argument("experience journal has an empty or duplicate event ID");
+        if(event.type==EventType::Received){
+            if(encounter_sequences.count(event.experience_id)||
+               event.encounter_sequence!=expected_encounter_sequence++)
+                throw std::invalid_argument("experience journal encounter sequence/identity is invalid");
+            encounter_sequences.emplace(event.experience_id,event.encounter_sequence);
+        }else{
+            const auto found=encounter_sequences.find(event.experience_id);
+            if(found==encounter_sequences.end()||found->second!=event.encounter_sequence)
+                throw std::invalid_argument("journal event references an unknown experience or wrong encounter sequence");
+        }
+        event.verify();
+        if(event.canonical_json()!=line)
+            throw std::invalid_argument("journal event is not in canonical schema form");
+        previous_id=event.event_id;
+    }
 }
 } // namespace ana::experience
