@@ -61,6 +61,9 @@ int main(){try{
  auto work_limited=request;work_limited.max_work_units=1;auto work_receipt=reopened.retrieve(work_limited);req(work_receipt.truncated&&work_receipt.selected.empty(),"work budget enforced");
  const auto corrupt_index=root/"corrupt-history-index.bin";std::filesystem::copy_file(root/"history-index.bin",corrupt_index);{std::ofstream out(corrupt_index,std::ios::binary|std::ios::app);out.put('x');}
  rejected=false;try{ana::history::HistoryIndex::verify_journal_file(corrupt_index);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"truncated history index journal rejected");
+ const auto writer_path=root/"writer-fence.bin";ana::history::HistoryIndex writer_a(writer_path);ana::history::HistoryIndex stale_writer(writer_path);writer_a.add(ana::history::reference_for_snapshot(ref));
+ rejected=false;try{stale_writer.add(trace);}catch(const std::runtime_error&){rejected=true;}req(rejected,"stale history-index writer is fenced");
+ ana::history::HistoryIndex recovered_writer(writer_path);recovered_writer.add(trace);recovered_writer.verify_journal();req(recovered_writer.size()==2,"history index can recover by reopening after stale writer rejection");
  auto manifest=index.make_tail_manifest("tail-1",request,receipt);manifest.verify();req(manifest.members.size()==1&&manifest.gaps.size()==1,"exact-tail manifest preserves members and gaps");
  const auto receipt_path=root/"receipts"/"receipt-1.json";receipt.persist(receipt_path);receipt.verify_persisted(receipt_path);
  const auto manifest_path=root/"tails"/"tail-1.json";manifest.persist(manifest_path);manifest.verify_persisted(manifest_path);
