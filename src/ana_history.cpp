@@ -353,19 +353,34 @@ bool HistoryIndex::is_payload_live(const std::string& digest)const{
 }
 std::uint64_t SnapshotStore::collect_garbage(const HistoryIndex& index){
  index.verify_journal();std::uint64_t removed=0;bool changed=false;const auto dir=root_/"objects";
- for(const auto& e:std::filesystem::directory_iterator(dir))if(e.is_regular_file()&&e.path().extension()==".snap"){
-  const auto digest=e.path().stem().string();if(!index.is_payload_live(digest)){const auto bytes=e.file_size();if(bytes>std::numeric_limits<std::uint64_t>::max()-removed)throw std::overflow_error("snapshot garbage collection byte counter overflow");std::filesystem::remove(e.path());removed+=bytes;changed=true;}
+ for(const auto& e:std::filesystem::directory_iterator(dir)){
+  if(e.is_regular_file()&&e.path().extension()==".snap"){
+   const auto digest=e.path().stem().string();
+   if(!index.is_payload_live(digest)){
+    const auto bytes=e.file_size();if(bytes>std::numeric_limits<std::uint64_t>::max()-removed)throw std::overflow_error("snapshot garbage collection byte counter overflow");
+    std::filesystem::remove(e.path());removed+=bytes;changed=true;
+   }
+  }
  }
- if(changed)sync_dir(dir);return removed;
+ if(changed)sync_dir(dir);
+ return removed;
 }
 std::uint64_t HistoryPayloadStore::collect_garbage(const HistoryIndex& index){
  index.verify_journal();std::uint64_t removed=0;bool changed=false;const auto dir=root_/"objects";
- for(const auto& e:std::filesystem::directory_iterator(dir))if(e.is_regular_file()&&e.path().extension()==".blob"){
-  const auto digest=e.path().stem().string();if(!index.is_payload_live(digest)){const auto bytes=e.file_size();if(bytes>std::numeric_limits<std::uint64_t>::max()-removed)throw std::overflow_error("history payload garbage collection byte counter overflow");std::filesystem::remove(e.path());removed+=bytes;changed=true;}
+ for(const auto& e:std::filesystem::directory_iterator(dir)){
+  if(e.is_regular_file()&&e.path().extension()==".blob"){
+   const auto digest=e.path().stem().string();
+   if(!index.is_payload_live(digest)){
+    const auto bytes=e.file_size();if(bytes>std::numeric_limits<std::uint64_t>::max()-removed)throw std::overflow_error("history payload garbage collection byte counter overflow");
+    std::filesystem::remove(e.path());removed+=bytes;changed=true;
+   }
+  }
  }
- if(changed)sync_dir(dir);return removed;
+ if(changed)sync_dir(dir);
+ return removed;
 }
 void HistoryIndex::verify_journal()const{
+ if(poisoned_)throw std::logic_error("history index is poisoned; reopen it to verify the durable journal");
  if(journal_path_.empty())throw std::logic_error("in-memory history index has no durable journal");
  HistoryIndex verified(journal_path_);
  if(verified.records_.size()!=records_.size()||verified.tombstones_.size()!=tombstones_.size())throw std::invalid_argument("history journal does not match in-memory index");
