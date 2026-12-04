@@ -430,7 +430,6 @@ std::uint64_t HistoryPayloadStore::collect_garbage(const HistoryIndex& index){
  }
  if(changed)sync_dir(dir);
  return removed;
- journal_size_bytes_=static_cast<std::uint64_t>(bytes.size());
 }
 void HistoryIndex::verify_journal()const{
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen it to verify the durable journal");
