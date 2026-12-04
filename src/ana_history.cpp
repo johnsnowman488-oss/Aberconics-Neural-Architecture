@@ -303,13 +303,15 @@ HistoryIndex::HistoryIndex(std::filesystem::path path):journal_path_(std::move(p
 }
 void HistoryIndex::append_journal_event(std::uint8_t operation,const HistoricalReference* reference,const std::string& id,const std::string& reason,const std::string& policy_id,std::uint32_t policy_version){
  if(journal_path_.empty())return;
+ if(poisoned_)throw std::logic_error("history index is poisoned after an uncertain journal write");
+ poisoned_=true;
  std::string frame;put_u64(frame,next_journal_sequence_);put_u8(frame,operation);put_string(frame,previous_journal_digest_);
  if(operation==1){if(!reference)throw std::logic_error("history journal add event missing reference");encode_reference(frame,*reference);}
  else if(operation==2){put_string(frame,id);put_string(frame,reason);put_string(frame,policy_id);put_u32(frame,policy_version);}
  else throw std::logic_error("unknown history journal operation");
  const auto digest=ana::protocol::sha256_hex(frame);std::string encoded;put_string(encoded,frame);put_string(encoded,digest);
  {std::ofstream out(journal_path_,std::ios::binary|std::ios::app);if(!out)throw std::runtime_error("cannot append history index journal");out.write(encoded.data(),static_cast<std::streamsize>(encoded.size()));out.flush();if(!out)throw std::runtime_error("history index journal append failed");out.close();if(!out)throw std::runtime_error("history index journal close failed");}
- sync_file(journal_path_);previous_journal_digest_=digest;++next_journal_sequence_;
+ sync_file(journal_path_);previous_journal_digest_=digest;++next_journal_sequence_;poisoned_=false;
 }
 void HistoryIndex::load_journal(){
  const auto bytes=read_bytes(journal_path_);Reader journal(bytes);journal.magic(IndexMagic);
@@ -327,9 +329,16 @@ void HistoryIndex::load_journal(){
  }
 }
 void HistoryIndex::require_available(const HistoricalReference& reference)const{
+ if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
  reference.validate();auto it=records_.find(reference.record_id);
  if(it==records_.end()||it->second.canonical_json()!=reference.canonical_json())throw std::invalid_argument("historical reference is unknown or does not match indexed immutable identity");
  auto t=tombstones_.find(reference.record_id);if(t!=tombstones_.end())throw std::invalid_argument("historical reference is tombstoned by "+t->second.policy_id+": "+t->second.reason);
+}
+std::string HistoryIndex::read_payload(const HistoricalReference& reference,const HistoryPayloadStore& store)const{
+ require_available(reference);return store.read(reference);
+}
+temporal::Snapshot HistoryIndex::read_snapshot(const SnapshotReference& reference,const SnapshotStore& store)const{
+ const auto indexed=reference_for_snapshot(reference);require_available(indexed);return store.read(reference);
 }
 void HistoryIndex::verify_journal()const{
  if(journal_path_.empty())throw std::logic_error("in-memory history index has no durable journal");
@@ -351,6 +360,7 @@ void HistoryIndex::tombstone(const std::string& id,const std::string& reason,con
  append_journal_event(2,nullptr,id,reason,policy,version);tombstones_.emplace(id,TombstoneRecord{reason,policy,version});
 }
 RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
+ if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
  q.validate();std::vector<HistoricalReference> candidates;for(const auto& p:records_)if(p.second.stream_id==q.stream_id)candidates.push_back(p.second);
  std::sort(candidates.begin(),candidates.end(),ref_less);
  std::string candidate_bytes;for(const auto& c:candidates)candidate_bytes+=c.canonical_json()+"\n";
