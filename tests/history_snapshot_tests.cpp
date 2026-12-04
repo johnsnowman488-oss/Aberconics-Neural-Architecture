@@ -1,4 +1,5 @@
 #include "ana_history.hpp"
+#include "ana_experience.hpp"
 #include "ana_orchestrator.hpp"
 #include <cmath>
 #include <filesystem>
@@ -26,9 +27,10 @@ int main(){try{
  auto trace=payload_store.put_cycle_trace("trace-6","stream-1","experience-1",6,2,cycle);
  req(payload_store.read(trace)==trace_payload,"full CycleTrace exact payload round trip");
  req(trace.access_policy_id=="ANA_WP16_AUDIT_ONLY"&&trace_payload.find("\"seed\":77")!=std::string::npos&&trace_payload.find("\"semantic_relations\"")!=std::string::npos,"CycleTrace seed and relational provenance retained under audit-only policy");
-  const std::string event_payload="{\"event_id\":\"event-9\",\"event_type\":\"PREDICTION_COMMITTED\"}";
- auto future=payload_store.put(ana::history::RecordKind::ExperienceEvent,"event-9","stream-1","experience-1",9,1,"","ANA_WP16_DEFAULT",event_payload);
- req(payload_store.read(future)==event_payload,"exact experience event payload round trip");
+  ana::experience::LifecycleEvent event;event.event_id="event-9";event.experience_id="experience-1";event.stream_id="stream-1";event.encounter_sequence=9;event.event_sequence=1;event.type=ana::experience::EventType::PredictionCommitted;event.payload_json="{\"prediction_id\":\"prediction-9\"}";event.actor_id="orchestrator";event.policy_id="prediction-commit-v1";event.seal();
+ auto event_payload=event.canonical_json();
+ auto future=payload_store.put_experience_event(event,"ANA_WP16_DEFAULT");
+ req(payload_store.read(future)==event_payload,"verified WP-18A event payload round trip");
  bool payload_rebind_rejected=false;try{(void)payload_store.put(ana::history::RecordKind::SoeCycleTrace,"trace-6","stream-1","experience-1",6,2,"cycle-6","ANA_WP16_DEFAULT",trace_payload+" ");}catch(const std::invalid_argument&){payload_rebind_rejected=true;}req(payload_rebind_rejected,"opaque record ID cannot be rebound");
  ana::history::HistoryIndex index(root/"history-index.bin");index.add(ana::history::reference_for_snapshot(ref));index.add(trace);index.add(future);
  index.tombstone("trace-6","retention-test","ana-wp16-retention-v1",1);
