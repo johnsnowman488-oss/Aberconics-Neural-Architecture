@@ -79,20 +79,35 @@ int main(){
     eligibility.reason="engineering fixture; no learning protocol";
     eligibility.policy_id="eligibility-policy-v1";
     ledger.review_eligibility("event-A6",eligibility,"policy-reviewer");
+    ana::experience::CorrectionItem correction;
+    correction.correction_id="correction-A";correction.target_event_id="event-A3";
+    correction.operation="correct";correction.source_id="later-verified-source";
+    correction.reason="post-prediction correction fixture";
+    correction.content_json="{\\"verified\\":true}";correction.policy_id="correction-policy-v1";
+    ledger.append_correction("event-A7",correction,"correction-gateway");
+    require(ledger.events().back().type==ana::experience::EventType::CorrectionRecorded&&
+            ledger.events().back().experience_id=="experience-A"&&
+            ledger.events().back().encounter_sequence==1,
+            "correction did not append against the original encounter");
+    require(throws([&]{ledger.begin("experience-A","event-A-reuse",generated.instance,
+                     provenance("condition-X","run-X"),"test-runner");}),
+            "duplicate experience identity was accepted");
 
     const auto seq2=ledger.begin("experience-B","event-B1",generated.instance,
                                   provenance("condition-B","run-B"),"test-runner");
     require(seq2==2,"second encounter sequence must advance within stream");
     ledger.seal_evidence("event-B2","test-runner");
     ana::experience::PredictionData second=prediction;second.prediction_id="prediction-B";
+    second.answer_status=ana::task::AnswerStatus::NoMatch;second.answers.clear();
     ledger.commit_prediction("event-B3",second,"architecture-adapter");
     ledger.commit_experience("event-B4","ledger");
     ledger.review_eligibility("event-B5",eligibility,"policy-reviewer");
     ledger.verify_journal();
 
-    require(ledger.events().size()==11,"unexpected lifecycle event count");
+    require(ledger.events().size()==12,"unexpected lifecycle event count");
     require(ledger.events().front().encounter_sequence==1&&
-            ledger.events()[6].encounter_sequence==2,
+            ledger.events()[6].type==ana::experience::EventType::CorrectionRecorded&&
+            ledger.events()[7].encounter_sequence==2,
             "encounter identity/sequence association is incorrect");
     for(std::size_t i=0;i<ledger.events().size();++i){
         require(ledger.events()[i].event_sequence==i+1,"event sequence is not strictly increasing");
@@ -107,6 +122,8 @@ int main(){
     ana::experience::ExperienceLedger failed(failed_path,"failure-stream");
     failed.begin("failed-experience","failed-event-1",generated.instance,
                  provenance("condition-A","run-failed"),"test-runner");
+    require(throws([&]{failed.commit_prediction("failed-event-2",prediction,"architecture-adapter");}),
+            "prediction was accepted before evidence sealing");
     failed.seal_evidence("failed-event-2","test-runner");
     bool failed_evaluator_called=false;
     require(throws([&]{failed.execute_prediction_barrier("","architecture-adapter",
