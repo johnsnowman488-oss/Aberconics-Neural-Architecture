@@ -26,7 +26,8 @@ Source constraints: `AGENTS.md`; ANA-0.7 proposed experience policy; WP-18A core
 
 ## 3. Data-access boundary
 
-- Learner projection contains task specification identity, exact permitted evidence identity/fingerprint/policy, committed prediction, cited witnesses actually emitted, producer/condition/configuration identity, and explicitly authorised feedback.
+- Learner projection contains task specification identity, exact permitted evidence identity/fingerprint/policy, committed prediction, cited witnesses actually emitted, condition/configuration and model-version identity, and explicitly authorised feedback.
+- Compiler/build/platform, task-provider and evaluator identity, dataset fingerprint and source commit remain operational audit provenance; they are not copied into the learner projection.
 - It excludes `GroundTruth`, expected answers, acceptable witness sets, evaluator rationale/metrics, dataset split membership, generator root seed, hidden world state, future observations and evaluator artifacts.
 - Evaluations remain audit-only. WP-18A feedback permission defaults to **disabled**. No evaluation value is promoted to feedback by default.
 - The feedback API must reject appends unless a caller supplies a non-empty protocol policy identity and an explicit authorisation flag. Feedback append is legal only after a durable prediction event.
@@ -48,6 +49,7 @@ Failure/interruption events preserve the already committed prefix and carry a di
 
 - Canonical event encoding is deterministic UTF-8 JSON with fixed field order and escaped strings.
 - Every event is sealed with SHA-256 over canonical event content excluding the digest field.
+- Operational provenance records source commit, compiler ID/version, CMake version, build type, platform, task-provider/evaluator IDs, run/condition/config fingerprints, dataset fingerprint, architecture/parameter versions and optional checkpoint reference.
 - Event IDs are idempotent only when canonical content and digest match exactly; reuse with different content is rejected.
 - Event references must resolve to the same experience and stream; illegal ordering, dangling references, duplicate sequence numbers and digest mismatch fail closed.
 - The append-only JSONL journal is the source of truth. A successful append must flush the event before returning success. A partial/truncated final line is invalid and must not be silently discarded.
