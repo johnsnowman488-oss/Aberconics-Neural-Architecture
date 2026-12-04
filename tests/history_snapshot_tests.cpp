@@ -15,8 +15,8 @@ int main(){try{
  ana::temporal::Snapshot snap{c,k,s};ana::history::SnapshotIdentity id{"snap-1","stream-1","experience-1",7,"cycle-7",ana::history::CapturePoint::AfterCycle,"commit-abc","config-fp"};
  ana::history::SnapshotStore store(root);ana::history::HistoryOperationMetrics snapshot_write_metrics;auto ref=store.put(id,snap,&snapshot_write_metrics);store.verify(ref);ana::history::HistoryOperationMetrics snapshot_read_metrics;auto got=store.read(ref,&snapshot_read_metrics);
  req(got.config.dimension==2&&got.config.channels==2&&got.config.mode==ana::Mode::NegativeFeedback,"config round trip");
- req(snapshot_write_metrics.bytes_processed==ref.payload_bytes&&snapshot_write_metrics.work_units==1&&snapshot_write_metrics.peak_working_set_bytes_estimate>=ref.payload_bytes,"snapshot write resource metrics");
- req(snapshot_read_metrics.bytes_processed==ref.payload_bytes&&snapshot_read_metrics.work_units==1&&snapshot_read_metrics.peak_working_set_bytes_estimate>=ref.payload_bytes,"snapshot read resource metrics");
+ req(snapshot_write_metrics.bytes_processed==ref.payload_bytes&&snapshot_write_metrics.work_units==1&&snapshot_write_metrics.working_set_bytes_estimate>=ref.payload_bytes,"snapshot write resource metrics");
+ req(snapshot_read_metrics.bytes_processed==ref.payload_bytes&&snapshot_read_metrics.work_units==1&&snapshot_read_metrics.working_set_bytes_estimate>=ref.payload_bytes,"snapshot read resource metrics");
  req(eq(got.config.dt,c.dt)&&eq(got.config.leak,c.leak)&&eq(got.kernel.gamma[1],k.gamma[1])&&eq(got.kernel.weights[0],k.weights[0]),"kernel/config values");
  req(eq(got.state.time,s.time)&&got.state.u==s.u&&got.state.chi==s.chi,"state round trip");
  auto same=store.put(id,snap);req(same.digest_sha256==ref.digest_sha256,"idempotent content-addressed put");
@@ -54,7 +54,7 @@ int main(){try{
  req(receipt.excluded.size()==2&&receipt.candidate_count==3&&receipt.future_excluded_count==1&&receipt.candidate_manifest_complete,"tombstone, access-policy and future encounter exclusions recorded");
  const auto index_stats=index.resource_stats();req(index_stats.record_count==4&&index_stats.tombstone_count==1&&index_stats.journal_bytes>0&&index_stats.estimated_index_bytes>0,"history index resource statistics");
  req(index_stats.records_by_kind.at(ana::history::RecordKind::SoeStateSnapshot)==1&&index_stats.records_by_kind.at(ana::history::RecordKind::SoeCycleTrace)==1&&index_stats.records_by_kind.at(ana::history::RecordKind::ExperienceEvent)==2,"resource statistics by record kind");
- req(retrieval_metrics.bytes_processed==receipt.bytes_inspected&&retrieval_metrics.work_units==receipt.work_units&&retrieval_metrics.peak_working_set_bytes_estimate>0,"retrieval latency and working-set metrics are reported separately");
+ req(retrieval_metrics.bytes_processed==receipt.bytes_inspected&&retrieval_metrics.work_units==receipt.work_units&&retrieval_metrics.working_set_bytes_estimate>0,"retrieval latency and working-set metrics are reported separately");
  req(receipt.gaps.size()==1&&receipt.gaps[0].first_sequence==8&&receipt.gaps[0].last_sequence==8,"missing encounter sequence recorded as gap");
  rejected=false;try{(void)index.read_payload(audit_event,payload_store,"ANA_WP16_DEFAULT");}catch(const std::invalid_argument&){rejected=true;}req(rejected,"audit-only payload blocked by learner access policy");
  req(index.read_payload(audit_event,payload_store,"ANA_WP16_AUDIT_ONLY")==audit_payload,"audit policy can resolve its own payload");
