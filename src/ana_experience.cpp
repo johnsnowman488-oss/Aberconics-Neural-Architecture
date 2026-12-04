@@ -165,7 +165,9 @@ const char* execution_status_name(ExecutionStatus value) noexcept {
 }
 
 void ExecutionProvenance::validate() const {
-    if(run_id.empty()||condition_id.empty()||source_commit.empty()||config_fingerprint.empty()||
+    if(run_id.empty()||condition_id.empty()||source_commit.empty()||compiler_id.empty()||
+       compiler_version.empty()||cmake_version.empty()||build_type.empty()||platform.empty()||
+       task_provider_id.empty()||evaluator_id.empty()||config_fingerprint.empty()||
        dataset_fingerprint.empty()||architecture_version.empty()||parameter_version.empty())
         throw std::invalid_argument("experience execution provenance is incomplete");
     if(checkpoint_ref&&checkpoint_ref->empty())
