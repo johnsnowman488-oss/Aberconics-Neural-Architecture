@@ -425,7 +425,7 @@ HistoryIndexResourceStats HistoryIndex::resource_stats()const{
  HistoryIndexResourceStats stats;stats.record_count=static_cast<std::uint64_t>(records_.size());stats.tombstone_count=static_cast<std::uint64_t>(tombstones_.size());stats.journal_bytes=journal_size_bytes_;
  std::uint64_t estimate=sizeof(*this);
  for(const auto& p:records_){
-  const auto& r=p.second;++stats.records_by_kind[r.kind];++stats.records_by_retention_class[r.retention_class];add_checked(stats.referenced_payload_bytes_by_retention_class[r.retention_class],r.payload_bytes,"retention-class payload bytes");
+  const auto& r=p.second;++stats.records_by_kind[r.kind];++stats.records_by_retention_class[r.retention_class];add_checked(stats.indexed_payload_bytes_by_retention_class[r.retention_class],r.payload_bytes,"retention-class payload bytes");if(!tombstones_.count(p.first))add_checked(stats.live_payload_bytes_by_retention_class[r.retention_class],r.payload_bytes,"live retention-class payload bytes");
   add_checked(estimate,static_cast<std::uint64_t>(sizeof(r)+3*sizeof(void*)+p.first.capacity()+r.stream_id.capacity()+r.experience_id.capacity()+r.cycle_id.capacity()+r.capture_point.capacity()+r.source_commit.capacity()+r.config_fingerprint.capacity()+r.digest_sha256.capacity()+r.access_policy_id.capacity()+r.retention_class.capacity()),"history index memory estimate");
  }
  for(const auto& p:stream_order_)add_checked(estimate,static_cast<std::uint64_t>(p.first.capacity()+3*sizeof(void*)+p.second.capacity()*sizeof(std::pair<HistoryOrderKey,std::string>)),"history index memory estimate");
