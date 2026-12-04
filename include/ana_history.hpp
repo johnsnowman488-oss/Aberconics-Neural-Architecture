@@ -226,7 +226,8 @@ public:
                                          HistoryOperationMetrics* metrics=nullptr);
     void verify(const HistoricalReference& reference) const;
     std::uint64_t stored_payload_bytes() const;
-    std::uint64_t collect_garbage(const HistoryIndex& index);
+    std::uint64_t collect_garbage(const HistoryIndex& index,
+                                  HistoryOperationMetrics* metrics=nullptr);
 private:
     std::filesystem::path object_path(const std::string& digest) const;
     std::filesystem::path identity_path(const std::string& stream_id,
