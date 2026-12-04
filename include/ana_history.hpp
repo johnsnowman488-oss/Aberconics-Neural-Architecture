@@ -127,6 +127,8 @@ struct RetrievalReceipt {
     std::string canonical_json(bool include_digest=true) const;
     void seal();
     void verify() const;
+    void persist(const std::filesystem::path& path) const;
+    void verify_persisted(const std::filesystem::path& path) const;
 };
 
 struct ExactTailManifest {
@@ -141,6 +143,8 @@ struct ExactTailManifest {
     std::string canonical_json(bool include_digest=true) const;
     void seal();
     void verify() const;
+    void persist(const std::filesystem::path& path) const;
+    void verify_persisted(const std::filesystem::path& path) const;
 };
 
 HistoricalReference reference_for_snapshot(const SnapshotReference& reference);
