@@ -9,7 +9,7 @@
 
 WP-17 defines provenance-preserving HLG context and trajectory references that can be associated with ANA experiences. It specifies how source assertions, evidence, revisions, temporal validity, derived context and ambiguity are represented and audited.
 
-WP-17 does not import the HLG Python runtime, implement a new neural learner, or treat a context embedding/centroid as a substitute for evidence. The target is an ANA-owned C++ contract and adapter, with HLG research informing semantics. The HLG repository has no verified reuse licence in the ANA branch evidence/decision records; **do not copy or vendor HLG source code** without explicit permission or a verified licence and attribution review.
+WP-17 does not import the HLG Python runtime, implement a new neural learner, or treat a context embedding/centroid as a substitute for evidence. The target is an ANA-owned C++ contract and adapter, with HLG research informing semantics. HLG main at the inspected commit contains a root GNU GPL-3.0 LICENSE; ANA's component-reuse ledger and THIRD_PARTY_NOTICES record scoped GPL-3.0 reuse authorisation for selected HLG semantics. This is not blanket clearance for every file or contributor: preserve notices and verify exact file history/provenance before copying additional source. This WP-17 draft uses HLG as a design reference and copies no HLG source.
 
 ## 2. HLG mainline observations and claim boundaries
 
