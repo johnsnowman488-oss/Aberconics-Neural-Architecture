@@ -7,6 +7,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <tuple>
 
 namespace ana::runtime { struct CycleTrace; }
 namespace ana::experience { struct LifecycleEvent; }
@@ -142,7 +143,11 @@ struct RetrievalReceipt {
     std::vector<SelectionDecision> selection_decisions;
     std::vector<ExcludedReference> excluded;
     std::vector<SequenceGap> gaps;
+    std::uint64_t candidate_count=0;
     std::uint64_t candidates_inspected=0;
+    std::uint64_t uninspected_candidates=0;
+    bool candidate_manifest_complete=true;
+    bool gaps_complete=true;
     std::uint64_t bytes_inspected=0;
     std::uint64_t reference_bytes_returned=0;
     std::uint64_t payload_bytes_referenced=0;
@@ -205,6 +210,17 @@ private:
     std::filesystem::path root_;
 };
 
+struct HistoryOrderKey {
+    std::uint64_t encounter_sequence=0;
+    std::uint64_t item_sequence=0;
+    std::uint8_t record_kind=0;
+    std::string record_id;
+    bool operator<(const HistoryOrderKey& other) const {
+        return std::tie(encounter_sequence,item_sequence,record_kind,record_id) <
+               std::tie(other.encounter_sequence,other.item_sequence,other.record_kind,other.record_id);
+    }
+};
+
 class HistoryIndex {
 public:
     HistoryIndex() = default;
@@ -241,6 +257,7 @@ private:
     std::string previous_journal_digest_;
     bool poisoned_=false;
     std::map<std::string,HistoricalReference> records_;
+    std::map<std::string,std::map<HistoryOrderKey,std::string>> stream_order_;
     struct TombstoneRecord { std::string reason; std::string policy_id; std::uint32_t policy_version=1; };
     std::map<std::string,TombstoneRecord> tombstones_;
 };
