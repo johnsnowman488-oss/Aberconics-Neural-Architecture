@@ -1,6 +1,16 @@
 name: ANA-0.7 WP-18A Experience Lifecycle
 
 on:
+  push:
+    branches: [ana-0.7/wp-18a-core-experience-contract]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_experience.hpp'
+      - 'include/ana_protocol.hpp'
+      - 'src/ana_experience.cpp'
+      - 'src/ana_protocol.cpp'
+      - 'tests/experience_lifecycle_tests.cpp'
+      - '.github/workflows/ana-07-wp18a-experience.yml'
   pull_request:
     branches: [main]
     paths:
