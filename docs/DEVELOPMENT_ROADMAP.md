@@ -137,6 +137,8 @@ Exit means the experiment infrastructure is ready. It does not automatically aut
 
 Contract drafts: [WP-18A](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md), [WP-16](../research/ANA_0_7_WP_16_SOE_HISTORICAL_RETRIEVAL_CONTRACT.md), and [WP-17](../research/ANA_0_7_WP_17_HLG_CONTEXT_INTEGRATION_CONTRACT.md). These are design contracts. WP-18A implementation is active under its frozen engineering protocol; WP-16 and WP-17 implementation remain sequenced behind WP-18A acceptance and their stage-specific protocols.
 
+**WP-16 implementation evidence:** [Snapshot/history API](../include/ana_history.hpp), [frozen implementation protocol and mapping addendum](../research/ANA_0_7_WP_16_IMPLEMENTATION_PROTOCOL.md), and [branch evidence ledger](../research/BRANCH_EVIDENCE_LEDGER.md). C++17 release build and full CTest passed 30/30 on commit `04f78bc0fbf1a18164cc076860e40288818754e5` (CI run 47364408453). This is an implementation pass, not WP-16 exit acceptance: automatic orchestrator capture, policy-registry/held-out split enforcement, timing/peak-memory instrumentation and single-writer enforcement remain explicit review items. WP-17 remains gated until WP-16 exit review.
+
 | WP | Scope | Required outcome |
 |---|---|---|
 | WP-16 | SOE historical experience retrieval | Query-conditioned retrieval of selected exact historical tails/snapshots by stable reference; bounded retention, provenance and resource limits; no claim that compressed SOE state reconstructs arbitrary history |
