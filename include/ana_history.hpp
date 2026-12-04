@@ -51,10 +51,12 @@ public:
     explicit SnapshotStore(std::filesystem::path root);
     SnapshotReference put(const SnapshotIdentity& identity,
                           const temporal::Snapshot& snapshot);
-    temporal::Snapshot read(const SnapshotReference& reference) const;
+    temporal::Snapshot read(const SnapshotReference& reference,
+                            HistoryOperationMetrics* metrics=nullptr) const;
     void verify(const SnapshotReference& reference) const;
     std::uint64_t stored_payload_bytes() const;
-    std::uint64_t collect_garbage(const HistoryIndex& index);
+    std::uint64_t collect_garbage(const HistoryIndex& index,
+                                  HistoryOperationMetrics* metrics=nullptr);
     const std::filesystem::path& root() const noexcept { return root_; }
 private:
     std::filesystem::path object_path(const std::string& digest) const;
@@ -65,6 +67,13 @@ private:
 
 std::string capture_point_name(CapturePoint point);
 std::string serialize_cycle_trace(const runtime::CycleTrace& trace);
+
+struct HistoryOperationMetrics {
+    std::uint64_t elapsed_nanoseconds=0;
+    std::uint64_t bytes_processed=0;
+    std::uint64_t work_units=0;
+    std::uint64_t working_set_bytes_estimate=0;
+};
 
 enum class RecordKind : std::uint8_t { SoeStateSnapshot=1, SoeCycleTrace=2, ExperienceEvent=3 };
 enum class RecordAvailability : std::uint8_t { Available=1, Tombstoned=2 };
@@ -199,8 +208,10 @@ public:
                             std::uint64_t item_sequence,
                             const std::string& cycle_id,
                             const std::string& access_policy_id,
-                            const std::string& exact_payload);
-    std::string read(const HistoricalReference& reference) const;
+                            const std::string& exact_payload,
+                            HistoryOperationMetrics* metrics=nullptr);
+    std::string read(const HistoricalReference& reference,
+                     HistoryOperationMetrics* metrics=nullptr) const;
     HistoricalReference put_experience_event(const experience::LifecycleEvent& event,
                                                const std::string& access_policy_id);
     HistoricalReference put_cycle_trace(const std::string& record_id,
@@ -241,7 +252,8 @@ public:
     void add(const HistoricalReference& reference);
     void tombstone(const std::string& record_id, const std::string& reason,
                    const std::string& retention_policy_id, std::uint32_t retention_policy_version);
-    RetrievalReceipt retrieve(const RetrievalRequest& request) const;
+    RetrievalReceipt retrieve(const RetrievalRequest& request,
+                              HistoryOperationMetrics* metrics=nullptr) const;
     ExactTailManifest make_tail_manifest(const std::string& tail_id,
                                          const RetrievalRequest& request,
                                          const RetrievalReceipt& receipt) const;
