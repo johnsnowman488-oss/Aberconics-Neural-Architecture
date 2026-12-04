@@ -63,8 +63,13 @@ std::string integrity_name(IntegrityEligibility value) {
     throw std::invalid_argument("unknown integrity eligibility");
 }
 std::string event_signature(const LifecycleEvent& e) {
-    return e.experience_id+"|"+e.stream_id+"|"+std::to_string(e.encounter_sequence)+"|"+
-      event_type_name(e.type)+"|"+e.payload_json+"|"+e.actor_id+"|"+e.policy_id;
+    return "{\\"experience_id\\":"+quote(e.experience_id)+
+      ",\\"stream_id\\":"+quote(e.stream_id)+
+      ",\\"encounter_sequence\\":"+std::to_string(e.encounter_sequence)+
+      ",\\"event_type\\":"+quote(event_type_name(e.type))+
+      ",\\"payload_json\\":"+quote(e.payload_json)+
+      ",\\"actor_id\\":"+quote(e.actor_id)+
+      ",\\"policy_id\\":"+quote(e.policy_id)+"}";
 }
 }
 
@@ -252,7 +257,7 @@ std::uint64_t ExperienceLedger::begin(const std::string& experience_id,const std
     return encounter_sequence_;
 }
 void ExperienceLedger::seal_evidence(const std::string& event_id,const std::string& actor) {
-    require_active();if(evidence_sealed_)throw std::logic_error("evidence already sealed");
+    require_active();if(evidence_sealed_||experience_committed_||execution_status_!=ExecutionStatus::Pending)throw std::logic_error("evidence cannot be sealed in the current lifecycle state");
     const auto payload="{\"evidence_fingerprint\":"+quote(evidence_fingerprint_)+
       ",\"evidence_policy_id\":"+quote(evidence_policy_id_)+
       ",\"task_instance_id\":"+quote(task_.id)+"}";
@@ -260,7 +265,7 @@ void ExperienceLedger::seal_evidence(const std::string& event_id,const std::stri
 }
 void ExperienceLedger::commit_prediction(const std::string& event_id,const PredictionData& prediction,const std::string& actor) {
     require_active();if(!evidence_sealed_)throw std::logic_error("prediction cannot precede evidence seal");
-    if(prediction_)throw std::logic_error("prediction is immutable and already committed");
+    if(prediction_||experience_committed_||execution_status_!=ExecutionStatus::Pending)throw std::logic_error("prediction is immutable or execution is no longer active");
     prediction.validate();
     const auto payload="{\"prediction_id\":"+quote(prediction.prediction_id)+
       ",\"answer_status\":"+quote(ana::task::answer_status_name(prediction.answer_status))+
@@ -272,6 +277,7 @@ void ExperienceLedger::commit_prediction(const std::string& event_id,const Predi
 void ExperienceLedger::append_feedback(const std::string& event_id,const FeedbackItem& feedback,
                                        bool authorised,const std::string& actor) {
     require_active();if(!prediction_)throw std::logic_error("feedback is forbidden before prediction commitment");
+    if(experience_committed_||execution_status_!=ExecutionStatus::PredictionCommitted)throw std::logic_error("feedback is closed after failure or experience commit");
     if(!authorised)throw std::invalid_argument("feedback is disabled unless explicitly authorised by protocol");
     feedback.validate();
     if(feedback.available_sequence<encounter_sequence_)
@@ -284,6 +290,8 @@ void ExperienceLedger::append_feedback(const std::string& event_id,const Feedbac
 void ExperienceLedger::record_failure(const std::string& event_id,ExecutionStatus status,
                                       const std::string& reason,const std::string& actor) {
     require_active();
+    if(experience_committed_||(execution_status_!=ExecutionStatus::Pending&&execution_status_!=ExecutionStatus::PredictionCommitted))
+        throw std::logic_error("execution failure is already terminal or experience is committed");
     const bool before=status==ExecutionStatus::FailedBeforePrediction||status==ExecutionStatus::InterruptedBeforePrediction;
     const bool after=status==ExecutionStatus::FailedAfterPrediction||status==ExecutionStatus::InterruptedAfterPrediction;
     if(reason.empty()||(!before&&!after)||(before&&prediction_)||(after&&!prediction_))
@@ -298,6 +306,9 @@ void ExperienceLedger::commit_experience(const std::string& event_id,const std::
     if(!prediction_&&execution_status_!=ExecutionStatus::FailedBeforePrediction&&
        execution_status_!=ExecutionStatus::InterruptedBeforePrediction)
         throw std::logic_error("experience requires a prediction or an explicit pre-prediction failure");
+    if(prediction_&&execution_status_!=ExecutionStatus::PredictionCommitted&&
+       execution_status_!=ExecutionStatus::FailedAfterPrediction&&execution_status_!=ExecutionStatus::InterruptedAfterPrediction)
+        throw std::logic_error("prediction exists but execution status is inconsistent");
     if(prediction_&&execution_status_==ExecutionStatus::PredictionCommitted)
         execution_status_=ExecutionStatus::Completed;
     append(event_id,EventType::ExperienceCommitted,
