@@ -92,6 +92,15 @@ void sync_dir(const std::filesystem::path& p){
 #endif
 }
 std::string read_bytes(const std::filesystem::path& p){std::ifstream in(p,std::ios::binary);if(!in)throw std::runtime_error("snapshot object is unavailable");return std::string(std::istreambuf_iterator<char>(in),{});}
+void write_immutable(const std::filesystem::path& target,const std::string& bytes){
+ if(std::filesystem::exists(target)){if(read_bytes(target)!=bytes)throw std::invalid_argument("immutable snapshot identity already maps to different content");return;}
+ const auto thread_key=std::hash<std::thread::id>{}(std::this_thread::get_id());
+ const auto temp=target.string()+".tmp-"+std::to_string(thread_key)+"-"+std::to_string(temp_counter.fetch_add(1));
+ {std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out)throw std::runtime_error("cannot create immutable snapshot file");out.write(bytes.data(),static_cast<std::streamsize>(bytes.size()));out.flush();if(!out)throw std::runtime_error("immutable snapshot file write failed");out.close();if(!out)throw std::runtime_error("immutable snapshot file close failed");}
+ sync_file(temp);std::error_code ec;std::filesystem::rename(temp,target,ec);
+ if(ec){if(std::filesystem::exists(target)){std::filesystem::remove(temp);if(read_bytes(target)!=bytes)throw std::invalid_argument("immutable snapshot identity race detected conflicting content");}else throw std::runtime_error("immutable snapshot rename failed: "+ec.message());}
+ sync_dir(target.parent_path());
+}
 }
 std::string capture_point_name(CapturePoint p){switch(p){case CapturePoint::BeforeCycle:return "BEFORE_CYCLE";case CapturePoint::AfterCycle:return "AFTER_CYCLE";}throw std::invalid_argument("unknown capture point");}
 void SnapshotIdentity::validate() const{
@@ -105,23 +114,19 @@ void SnapshotReference::validate() const{
 }
 SnapshotStore::SnapshotStore(std::filesystem::path root):root_(std::move(root)){
  if(root_.empty())throw std::invalid_argument("snapshot store root is required");
- std::filesystem::create_directories(root_/"objects");sync_dir(root_);sync_dir(root_/"objects");
+ std::filesystem::create_directories(root_/"objects");std::filesystem::create_directories(root_/"ids");sync_dir(root_);sync_dir(root_/"objects");sync_dir(root_/"ids");
 }
 std::filesystem::path SnapshotStore::object_path(const std::string& digest)const{return root_/"objects"/(digest+".snap");}
+std::filesystem::path SnapshotStore::identity_path(const std::string& stream,const std::string& id)const{return root_/"ids"/(ana::protocol::sha256_hex(stream+std::string(1,'\\0')+id)+".ref");}
 SnapshotReference SnapshotStore::put(const SnapshotIdentity& id,const temporal::Snapshot& s){
  id.validate();const auto bytes=encode(id,s);const auto digest=ana::protocol::sha256_hex(bytes);const auto target=object_path(digest);
- if(std::filesystem::exists(target)){if(read_bytes(target)!=bytes)throw std::runtime_error("content-address collision or corrupt existing snapshot object");}
- else{
-  const auto thread_key=std::hash<std::thread::id>{}(std::this_thread::get_id());
-  const auto temp=target.string()+".tmp-"+std::to_string(thread_key)+"-"+std::to_string(temp_counter.fetch_add(1));
-  {std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out)throw std::runtime_error("cannot create snapshot object");out.write(bytes.data(),static_cast<std::streamsize>(bytes.size()));out.flush();if(!out)throw std::runtime_error("snapshot object write failed");out.close();if(!out)throw std::runtime_error("snapshot object close failed");}
-  sync_file(temp);std::error_code ec;std::filesystem::rename(temp,target,ec);if(ec){if(std::filesystem::exists(target)){std::filesystem::remove(temp);if(read_bytes(target)!=bytes)throw std::runtime_error("snapshot object race produced mismatched content");}else throw std::runtime_error("snapshot object atomic rename failed: "+ec.message());}
-  sync_dir(target.parent_path());
- }
+ write_immutable(target,bytes);
+ const auto index_path=identity_path(id.stream_id,id.snapshot_id);
+ write_immutable(index_path,digest);
  SnapshotReference ref;ref.snapshot_id=id.snapshot_id;ref.stream_id=id.stream_id;ref.experience_id=id.experience_id;ref.encounter_sequence=id.encounter_sequence;ref.cycle_id=id.cycle_id;ref.capture_point=id.capture_point;ref.source_commit=id.source_commit;ref.config_fingerprint=id.config_fingerprint;ref.digest_sha256=digest;ref.payload_bytes=static_cast<std::uint64_t>(bytes.size());ref.validate();return ref;
 }
 temporal::Snapshot SnapshotStore::read(const SnapshotReference& ref)const{
- ref.validate();const auto bytes=read_bytes(object_path(ref.digest_sha256));if(static_cast<std::uint64_t>(bytes.size())!=ref.payload_bytes||ana::protocol::sha256_hex(bytes)!=ref.digest_sha256)throw std::invalid_argument("SOE snapshot content digest/size mismatch");
+ ref.validate();const auto indexed_digest=read_bytes(identity_path(ref.stream_id,ref.snapshot_id));if(indexed_digest!=ref.digest_sha256)throw std::invalid_argument("SOE snapshot identity index mismatch");const auto bytes=read_bytes(object_path(ref.digest_sha256));if(static_cast<std::uint64_t>(bytes.size())!=ref.payload_bytes||ana::protocol::sha256_hex(bytes)!=ref.digest_sha256)throw std::invalid_argument("SOE snapshot content digest/size mismatch");
  const auto d=decode(bytes);const auto& i=d.id;
  if(i.snapshot_id!=ref.snapshot_id||i.stream_id!=ref.stream_id||i.experience_id!=ref.experience_id||i.encounter_sequence!=ref.encounter_sequence||i.cycle_id!=ref.cycle_id||i.capture_point!=ref.capture_point||i.source_commit!=ref.source_commit||i.config_fingerprint!=ref.config_fingerprint)throw std::invalid_argument("SOE snapshot reference identity mismatch");
  return d.snapshot;
