@@ -247,8 +247,8 @@ std::string ExactTailManifest::canonical_json(bool include_digest)const{
 void ExactTailManifest::seal(){digest_sha256=ana::protocol::sha256_hex(canonical_json(false));}
 void ExactTailManifest::verify()const{
  if(tail_id.empty()||stream_id.empty()||first_sequence==0||last_sequence<first_sequence||!valid_digest(source_receipt_digest)||!valid_digest(digest_sha256)||ana::protocol::sha256_hex(canonical_json(false))!=digest_sha256)throw std::invalid_argument("exact-tail manifest identity/digest verification failed");
- std::uint64_t previous=0;std::set<std::string> member_ids;const HistoricalReference* previous_ref=nullptr;
- for(const auto& r:members){r.validate();if(r.stream_id!=stream_id||r.encounter_sequence<first_sequence||r.encounter_sequence>last_sequence||(previous_ref&&ref_less(r,*previous_ref))||!member_ids.insert(r.record_id).second)throw std::invalid_argument("tail member stream/range/order/identity mismatch");previous=r.encounter_sequence;previous_ref=&r;}
+ std::set<std::string> member_ids;const HistoricalReference* previous_ref=nullptr;
+ for(const auto& r:members){r.validate();if(r.stream_id!=stream_id||r.encounter_sequence<first_sequence||r.encounter_sequence>last_sequence||(previous_ref&&ref_less(r,*previous_ref))||!member_ids.insert(r.record_id).second)throw std::invalid_argument("tail member stream/range/order/identity mismatch");previous_ref=&r;}
  for(const auto& g:gaps)if(g.first_sequence==0||g.last_sequence<g.first_sequence||g.first_sequence<first_sequence||g.last_sequence>last_sequence||g.reason.empty())throw std::invalid_argument("invalid exact-tail gap");
 }
 void ExactTailManifest::persist(const std::filesystem::path& path)const{
