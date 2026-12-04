@@ -58,7 +58,12 @@ int main(){
             projection.find("acceptable_witness_sets")==std::string::npos&&
             projection.find("evaluator_rationale")==std::string::npos&&
             projection.find("generator_seed")==std::string::npos&&
-            projection.find("\"split\"")==std::string::npos,
+            projection.find("\"split\"")==std::string::npos&&
+            projection.find("evaluator_id")==std::string::npos&&
+            projection.find("dataset_fingerprint")==std::string::npos&&
+            projection.find("compiler_id")==std::string::npos&&
+            projection.find("source_commit")==std::string::npos&&
+            projection.find("task_provider_id")==std::string::npos,
             "learner projection exposed evaluator/generator/split fields");
 
     ana::experience::FeedbackItem feedback;
