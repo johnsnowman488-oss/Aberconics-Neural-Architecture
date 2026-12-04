@@ -117,21 +117,21 @@ Exit means the experiment infrastructure is ready. It does not automatically aut
 - **Adaptive structure:** pruning, growth, conditional activation and dynamic depth require separate mechanisms, ablations and evidence.
 - **External validation:** select public benchmarks only after task fit, licence, split integrity, contamination risk and baseline feasibility are reviewed.
 
-## ANA-0.7 — Developmental Experience and Selective Learning (planned; entry gated)
+## ANA-0.7 — Developmental Experience and Selective Learning (scoped engineering active; learning entry gate remains)
 
 **Purpose:** move from independent task execution to a persistent learner whose experience accumulates across successive tasks. Synthetic tasks become developmental encounters as well as controlled evaluations: ANA attempts, receives permitted feedback, retains selected experience and is later tested on retrieval and reuse.
 
 **Invariant:** first establish the strongest valid learning-disabled result for each task. SOE/HLG structured execution remains an independently testable capability. Neural learning is introduced only where it demonstrates additional capability, transfer, robustness or efficiency. No separate general-purpose Experience Vault is introduced.
 
-**Experience preservation policy:** [ANA-0.7 Experience Preservation and Checkpoint Policy](../research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md) defines the proposed encounter lifecycle, immutable experience records, feedback eligibility, bounded SOE-tail/HLG evidence retention, batch-update default, immutable developmental checkpoints, restore/fork/rollback and activation rules. It is a proposed design contract, not an implementation report or authorisation. Explicit approval and a frozen experiment protocol remain required.
+**Experience preservation policy:** [ANA-0.7 Experience Preservation and Checkpoint Policy](../research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md) defines the proposed encounter lifecycle, immutable experience records, feedback eligibility, bounded SOE-tail/HLG evidence retention, batch-update default, immutable developmental checkpoints, restore/fork/rollback and activation rules. It remains a proposed policy for learning/checkpoint scope. D-0018 authorises only the staged engineering work on PR #13; the WP-18A engineering protocol is frozen separately. Learning-enabled execution and developmental checkpoint activation still require their own explicit protocol approval.
 
-**WP-18A contract draft:** [Core Experience Record Contract](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md) defines encounter/task identity, learner-vs-audit data boundaries, prediction-before-feedback ordering, append-only lifecycle events, provenance and independent eligibility axes. It reserves SOE and HLG references without defining their payload formats. The draft is contract work only; it does not authorise runtime implementation.
+**WP-18A contract draft:** [Core Experience Record Contract](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md) defines encounter/task identity, learner-vs-audit data boundaries, prediction-before-feedback ordering, append-only lifecycle events, provenance and independent eligibility axes. It reserves SOE and HLG references without defining their payload formats. The contract is being implemented under D-0018 and the frozen WP-18A engineering protocol; it does not authorise neural learning or checkpoint activation.
 
-**Planned work packages (not authorised for implementation until the entry gate passes):**
+**Work-package sequence (WP-18A engineering authorised by D-0018; later packages begin only after preceding-stage acceptance):**
 
 **Design/implementation dependency order (distinct from WP numbering):** WP-18A core identity and prediction/feedback contract → WP-16 SOE historical-tail/snapshot references and bounded retrieval → WP-17 HLG evidence/context/trajectory references → WP-18B complete experience association, commit and eligibility integration. WP-18 is therefore staged: its core contract is defined first, while its final integration depends on WP-16 and WP-17. This ordering follows the proposed policy's schema-first dependency and does not reorder or renumber the work packages.
 
-Contract drafts: [WP-18A](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md), [WP-16](../research/ANA_0_7_WP_16_SOE_HISTORICAL_RETRIEVAL_CONTRACT.md), and [WP-17](../research/ANA_0_7_WP_17_HLG_CONTEXT_INTEGRATION_CONTRACT.md). All three are design drafts only; runtime implementation remains gated.
+Contract drafts: [WP-18A](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md), [WP-16](../research/ANA_0_7_WP_16_SOE_HISTORICAL_RETRIEVAL_CONTRACT.md), and [WP-17](../research/ANA_0_7_WP_17_HLG_CONTEXT_INTEGRATION_CONTRACT.md). These are design contracts. WP-18A implementation is active under its frozen engineering protocol; WP-16 and WP-17 implementation remain sequenced behind WP-18A acceptance and their stage-specific protocols.
 
 | WP | Scope | Required outcome |
 |---|---|---|
@@ -154,7 +154,7 @@ Contract drafts: [WP-18A](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONT
 7. Resource budgets and CI-safe versus scheduled/manual campaign boundaries are declared before training begins.
 8. The experience-preservation/checkpoint policy is explicitly approved and reconciled with a frozen ANA-0.7 experiment protocol, including encounter commit semantics, learner-visible feedback, record eligibility, batch/update policy, immutable checkpoint schema, restore guarantees and activation/rollback criteria.
 
-Passing the gate authorises only the approved 0.7 scope; it does not assert learning benefit. CI success remains engineering evidence, while cumulative learning claims require task-level evaluation. The experience-preservation policy is not considered approved merely because it is present in the repository; its approval must be recorded explicitly.
+D-0018 authorises the bounded WP-18A → WP-16 → WP-17 → WP-18B engineering sequence on PR #13. The broader learning/checkpoint entry gate below remains applicable to learning-enabled work and activation. Passing that gate authorises only the approved 0.7 scope; it does not assert learning benefit. CI success remains engineering evidence, while cumulative learning claims require task-level evaluation. The experience-preservation policy is not considered approved merely because it is present in the repository; its approval must be recorded explicitly.
 
 ## ANA-0.8 — External Data, Transfer and Generalisation (planned; entry gated)
 
