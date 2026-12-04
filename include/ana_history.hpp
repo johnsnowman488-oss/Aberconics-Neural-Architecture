@@ -175,14 +175,26 @@ private:
 
 class HistoryIndex {
 public:
+    HistoryIndex() = default;
+    explicit HistoryIndex(std::filesystem::path journal_path);
     void add(const HistoricalReference& reference);
     void tombstone(const std::string& record_id, const std::string& reason);
     RetrievalReceipt retrieve(const RetrievalRequest& request) const;
     ExactTailManifest make_tail_manifest(const std::string& tail_id,
                                          const RetrievalRequest& request,
                                          const RetrievalReceipt& receipt) const;
+    void verify_journal() const;
+    static void verify_journal_file(const std::filesystem::path& journal_path);
     std::size_t size() const noexcept { return records_.size(); }
 private:
+    void load_journal();
+    void append_journal_event(std::uint8_t operation,
+                              const HistoricalReference* reference,
+                              const std::string& record_id,
+                              const std::string& reason);
+    std::filesystem::path journal_path_;
+    std::uint64_t next_journal_sequence_=1;
+    std::string previous_journal_digest_;
     std::map<std::string,HistoricalReference> records_;
     std::map<std::string,std::string> tombstones_;
 };
