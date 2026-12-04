@@ -14,6 +14,7 @@
 #include <fstream>
 #include <limits>
 #include <stdexcept>
+#include <set>
 #include <type_traits>
 #include <vector>
 #if defined(__unix__) || defined(__APPLE__)
