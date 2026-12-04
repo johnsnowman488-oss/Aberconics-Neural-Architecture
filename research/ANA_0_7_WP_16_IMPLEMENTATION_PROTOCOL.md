@@ -104,4 +104,31 @@ No performance superiority or SOE compression claim follows from implementation 
 - Numeric retention quotas/horizons, novelty weights or confirmatory performance claims.
 - WP-18B complete experience association and generic runner integration.
 
+## 10. Implementation mapping and current engineering evidence
+
+The first implementation pass is on the shared ANA-0.7 branch/PR and maps to the contracts above:
+
+- `SnapshotStore` serializes the actual `Config + Kernel + State` snapshot in a versioned `ANASNP01` binary envelope using fixed-width little-endian fields and binary64 values. It round-trips dimension, channels, timestep, leak, mode, gamma, weights, `u`, flattened `chi` and simulation time. SHA-256 content addressing, a length-prefixed stream/snapshot identity index, durable writes and explicit `BEFORE_CYCLE`/`AFTER_CYCLE` plus source-commit/config-fingerprint identity are enforced.
+- `HistoryPayloadStore` retains exact trace/event payload bytes as immutable content-addressed blobs. The CycleTrace serializer covers all current trace fields; its writer fixes access policy to `ANA_WP16_AUDIT_ONLY`. The WP-18A lifecycle-event adapter verifies the event digest before storing its canonical JSON.
+- `HistoryIndex` persists an `ANAHIDX1` append-only, sequence- and SHA-256 hash-chained journal. Replay verifies the complete chain and rejects truncated, reordered, duplicate or digest-mismatched entries. A journal is single-writer; cross-process locking is not implemented.
+- References carry record kind, immutable identity, digest, payload size, access-policy identity and retention class. Snapshot references additionally carry capture point, source commit and config fingerprint.
+- Retrieval is deterministic: encounter sequence, item sequence, record kind, then record ID. The receipt seals the complete request/window/policy/budgets, candidate-set digest, ordered selections and selection/tie-break reasons, exclusions, gaps, truncation and resource counters.
+- Resource accounting defines one work unit as one candidate check plus `ceil(reference_descriptor_bytes / 64)`; inspected bytes and returned reference bytes are descriptor bytes. Referenced payload bytes are reported separately because retrieval returns references, not payload bodies.
+- Exact-tail manifests and retrieval receipts are persisted as immutable canonical JSON artifacts. Versioned tombstone events are appended to the index journal. Explicit garbage collection removes a snapshot/trace/event blob only when the verified index contains no live reference to its digest; identity indexes and tombstone lineage remain.
+- Normal payload resolution goes through `HistoryIndex` and requires the requested access-policy ID to match the indexed reference. The low-level store `read` methods are storage primitives, not the normal learner retrieval path.
+
+**CI evidence:** C++17 release build and complete CTest passed **30/30** on commit `04f78bc0fbf1a18164cc076860e40288818754e5`; [WP-16 CI run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47364408453), [evidence artifact](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47364408453/artifacts/15856681795).
+
+### Remaining WP-16 exit work
+
+This is an implementation pass, not a claim that the complete WP-16 exit gate is closed:
+
+- The orchestrator does not yet automatically capture snapshots/traces at every specified cycle boundary. Callers must supply the exact snapshot and explicit identity/capture point.
+- Access-policy IDs are compared exactly; the repository does not yet provide a policy registry/authorisation engine or independent held-out split enforcement. Policy assignment remains the caller's responsibility.
+- Retrieval currently measures candidate count, descriptor bytes, referenced payload bytes and deterministic work units; elapsed-time and peak-working-memory instrumentation are not yet implemented.
+- The append-only history journal assumes one writer per journal. Cross-process writer locking and recovery/fork semantics are not implemented.
+- Retention is explicit: a versioned tombstone followed by safe garbage collection. No automatic retention horizon, quota or score-weighted eviction is introduced.
+
+These limitations remain in the WP-16 exit review. They do not authorise WP-17 before WP-16 acceptance, and do not change ANA-0.6 or enable neural learning.
+
 **Stop condition:** WP-16 passes all declared tests and records its evidence entry. Only then proceed to WP-17. WP-18B follows WP-17. The broader learning/checkpoint gate remains separate.
