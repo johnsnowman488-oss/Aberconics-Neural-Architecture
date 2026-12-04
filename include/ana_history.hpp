@@ -142,6 +142,28 @@ struct ExactTailManifest {
 
 HistoricalReference reference_for_snapshot(const SnapshotReference& reference);
 
+class HistoryPayloadStore {
+public:
+    explicit HistoryPayloadStore(std::filesystem::path root);
+    HistoricalReference put(RecordKind kind,
+                            const std::string& record_id,
+                            const std::string& stream_id,
+                            const std::string& experience_id,
+                            std::uint64_t encounter_sequence,
+                            std::uint64_t item_sequence,
+                            const std::string& cycle_id,
+                            const std::string& access_policy_id,
+                            const std::string& exact_payload);
+    std::string read(const HistoricalReference& reference) const;
+    void verify(const HistoricalReference& reference) const;
+    std::uint64_t stored_payload_bytes() const;
+private:
+    std::filesystem::path object_path(const std::string& digest) const;
+    std::filesystem::path identity_path(const std::string& stream_id,
+                                        const std::string& record_id) const;
+    std::filesystem::path root_;
+};
+
 class HistoryIndex {
 public:
     void add(const HistoricalReference& reference);
