@@ -209,6 +209,39 @@ std::string serialize_cycle_trace(const runtime::CycleTrace& t){
  out+=",\"temporal_executed\":"+(t.temporal_executed?std::string("true"):"false")+",\"relational_executed\":"+(t.relational_executed?"true":"false")+",\"neural_executed\":"+(t.neural_executed?"true":"false")+",\"error\":"+json_quote(t.error)+"}";
  return out;
 }
+
+void HistoryAccessPolicy::validate() const{
+ if(policy_id.empty()||version==0||allowed_reference_access_classes.empty()||allowed_kinds.empty())throw std::invalid_argument("history access policy requires an ID, version, access classes and record kinds");
+ std::set<std::string> classes;for(const auto& c:allowed_reference_access_classes)if(c.empty()||!classes.insert(c).second)throw std::invalid_argument("history access policy contains an empty or duplicate access class");
+ std::set<unsigned> kinds;for(auto k:allowed_kinds){(void)kind_name(k);if(!kinds.insert(static_cast<unsigned>(k)).second)throw std::invalid_argument("history access policy contains a duplicate record kind");}
+}
+bool HistoryAccessPolicy::allows(const std::string& access_class,RecordKind kind)const{
+ return std::find(allowed_reference_access_classes.begin(),allowed_reference_access_classes.end(),access_class)!=allowed_reference_access_classes.end()&&std::find(allowed_kinds.begin(),allowed_kinds.end(),kind)!=allowed_kinds.end();
+}
+void HistoryAccessPolicyRegistry::add(HistoryAccessPolicy policy){
+ policy.validate();if(policies_.count(policy.policy_id))throw std::invalid_argument("duplicate history access policy ID");policies_.emplace(policy.policy_id,std::move(policy));
+}
+const HistoryAccessPolicy& HistoryAccessPolicyRegistry::at(const std::string& id,std::uint32_t version)const{
+ const auto it=policies_.find(id);if(it==policies_.end()||it->second.version!=version)throw std::invalid_argument("unknown or unsupported history access policy/version");return it->second;
+}
+HistoryAccessPolicyRegistry HistoryAccessPolicyRegistry::ana07_defaults(){
+ HistoryAccessPolicyRegistry registry;const std::vector<RecordKind> all_kinds{RecordKind::SoeStateSnapshot,RecordKind::SoeCycleTrace,RecordKind::ExperienceEvent};
+ registry.add({"ANA_WP16_DEFAULT",1,{"ANA_WP16_DEFAULT"},all_kinds});
+ registry.add({"ANA_WP16_AUDIT_ONLY",1,{"ANA_WP16_AUDIT_ONLY"},all_kinds});
+ registry.add({"ANA_WP16_LEARNER",1,{"ANA_WP16_DEFAULT"},all_kinds});
+ registry.add({"ANA_WP16_VALIDATION_REVIEWER",1,{"ANA_WP16_VALIDATION_AUDIT"},all_kinds});
+ registry.add({"ANA_WP16_HELDOUT_REVIEWER",1,{"ANA_WP16_HELDOUT_AUDIT"},all_kinds});
+ registry.add({"ANA_WP16_AUDITOR",1,{"ANA_WP16_DEFAULT","ANA_WP16_AUDIT_ONLY","ANA_WP16_VALIDATION_AUDIT","ANA_WP16_HELDOUT_AUDIT"},all_kinds});
+ return registry;
+}
+std::string history_record_access_class_for_split(ana::task::Split split){
+ switch(split){
+  case ana::task::Split::Development:return "ANA_WP16_DEFAULT";
+  case ana::task::Split::Validation:return "ANA_WP16_VALIDATION_AUDIT";
+  case ana::task::Split::HeldOut:return "ANA_WP16_HELDOUT_AUDIT";
+ }
+ throw std::invalid_argument("unknown dataset split for history access classification");
+}
 void SnapshotIdentity::validate() const{
  if(snapshot_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||cycle_id.empty()||source_commit.empty()||config_fingerprint.empty()||access_policy_id.empty())throw std::invalid_argument("SOE snapshot identity is incomplete");
  if(capture_point!=CapturePoint::BeforeCycle&&capture_point!=CapturePoint::AfterCycle)throw std::invalid_argument("unknown capture point");
@@ -298,7 +331,7 @@ std::string HistoricalReference::canonical_json()const{
  validate();return "{\"schema_version\":"+std::to_string(schema_version)+",\"kind\":"+json_quote(kind_name(kind))+",\"record_id\":"+json_quote(record_id)+",\"stream_id\":"+json_quote(stream_id)+",\"experience_id\":"+json_quote(experience_id)+",\"encounter_sequence\":"+std::to_string(encounter_sequence)+",\"item_sequence\":"+std::to_string(item_sequence)+",\"cycle_id\":"+json_quote(cycle_id)+",\"capture_point\":"+json_quote(capture_point)+",\"source_commit\":"+json_quote(source_commit)+",\"config_fingerprint\":"+json_quote(config_fingerprint)+",\"digest_sha256\":"+json_quote(digest_sha256)+",\"payload_bytes\":"+std::to_string(payload_bytes)+",\"access_policy_id\":"+json_quote(access_policy_id)+",\"retention_class\":"+json_quote(retention_class)+"}";
 }
 void RetrievalRequest::validate()const{
- if(request_id.empty()||stream_id.empty()||current_experience_id.empty()||current_sequence==0||first_sequence==0||last_sequence<first_sequence||last_sequence>current_sequence||query_identity.empty()||access_policy_id.empty()||retrieval_policy_id.empty()||retrieval_policy_version==0||max_candidates==0||max_reference_bytes==0||max_work_units==0||allowed_kinds.empty())throw std::invalid_argument("retrieval request identity, window, policy, kinds and explicit nonzero budgets are required");
+ if(request_id.empty()||stream_id.empty()||current_experience_id.empty()||current_sequence==0||first_sequence==0||last_sequence<first_sequence||last_sequence>current_sequence||query_identity.empty()||access_policy_id.empty()||access_policy_version==0||retrieval_policy_id.empty()||retrieval_policy_version==0||max_candidates==0||max_reference_bytes==0||max_work_units==0||allowed_kinds.empty())throw std::invalid_argument("retrieval request identity, window, policy, kinds and explicit nonzero budgets are required");
  std::set<unsigned> kinds;for(auto k:allowed_kinds){(void)kind_name(k);if(!kinds.insert(static_cast<unsigned>(k)).second)throw std::invalid_argument("duplicate allowed historical record kind");}
 }
 std::string RetrievalReceipt::canonical_json(bool include_digest)const{
@@ -312,7 +345,7 @@ std::string RetrievalReceipt::canonical_json(bool include_digest)const{
 }
 void RetrievalReceipt::seal(){digest_sha256=ana::protocol::sha256_hex(canonical_json(false));}
 void RetrievalReceipt::verify()const{
- if(request_id.empty()||stream_id.empty()||current_experience_id.empty()||current_sequence==0||first_sequence==0||last_sequence<first_sequence||last_sequence>current_sequence||query_identity.empty()||access_policy_id.empty()||max_candidates==0||max_reference_bytes==0||max_work_units==0||retrieval_policy_id.empty()||retrieval_policy_version==0||candidate_count<candidates_inspected||uninspected_candidates!=candidate_count-candidates_inspected||candidate_manifest_complete!=(uninspected_candidates==0)||gaps_complete!=candidate_manifest_complete||candidates_inspected>max_candidates||!valid_digest(candidate_manifest_sha256)||!valid_digest(digest_sha256)||ana::protocol::sha256_hex(canonical_json(false))!=digest_sha256||selection_decisions.size()!=selected.size())throw std::invalid_argument("retrieval receipt identity/digest verification failed");
+ if(request_id.empty()||stream_id.empty()||current_experience_id.empty()||current_sequence==0||first_sequence==0||last_sequence<first_sequence||last_sequence>current_sequence||query_identity.empty()||access_policy_id.empty()||access_policy_version==0||max_candidates==0||max_reference_bytes==0||max_work_units==0||retrieval_policy_id.empty()||retrieval_policy_version==0||candidate_count<candidates_inspected||uninspected_candidates!=candidate_count-candidates_inspected||candidate_manifest_complete!=(uninspected_candidates==0)||gaps_complete!=candidate_manifest_complete||candidates_inspected>max_candidates||!valid_digest(candidate_manifest_sha256)||!valid_digest(digest_sha256)||ana::protocol::sha256_hex(canonical_json(false))!=digest_sha256||selection_decisions.size()!=selected.size())throw std::invalid_argument("retrieval receipt identity/digest verification failed");
  std::uint64_t expected_reference_bytes=0,expected_payload_bytes=0;
  for(std::size_t i=0;i<selected.size();++i){
   selected[i].validate();
