@@ -161,12 +161,20 @@ struct RetrievalReceipt {
     void verify_persisted(const std::filesystem::path& path) const;
 };
 
+struct TombstoneReference {
+    HistoricalReference reference;
+    std::string reason;
+    std::string retention_policy_id;
+    std::uint32_t retention_policy_version=0;
+};
+
 struct ExactTailManifest {
     std::string tail_id;
     std::string stream_id;
     std::uint64_t first_sequence=0;
     std::uint64_t last_sequence=0;
     std::vector<HistoricalReference> members;
+    std::vector<TombstoneReference> tombstones;
     std::vector<SequenceGap> gaps;
     std::string source_receipt_digest;
     std::string digest_sha256;
