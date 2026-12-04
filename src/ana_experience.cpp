@@ -82,6 +82,7 @@ const char* event_type_name(EventType value) noexcept {
     case EventType::ExecutionFailed:return "EXECUTION_FAILED";
     case EventType::ExperienceCommitted:return "EXPERIENCE_COMMITTED";
     case EventType::EligibilityReview:return "ELIGIBILITY_REVIEW";
+    case EventType::CorrectionRecorded:return "CORRECTION_RECORDED";
     }
     return "UNKNOWN";
 }
@@ -113,6 +114,11 @@ void FeedbackItem::validate() const {
 }
 void EligibilityDecision::validate() const {
     if(reason.empty()||policy_id.empty())throw std::invalid_argument("eligibility decision requires reason and policy identity");
+}
+void CorrectionItem::validate() const {
+    if(correction_id.empty()||target_event_id.empty()||operation.empty()||source_id.empty()||
+       reason.empty()||content_json.empty()||policy_id.empty())
+        throw std::invalid_argument("correction identity, target, operation, source, reason, content and policy are required");
 }
 void PredictionData::validate() const {
     if(prediction_id.empty())throw std::invalid_argument("prediction identity is required");
@@ -220,7 +226,7 @@ LifecycleEvent ExperienceLedger::append(const std::string& event_id,EventType ty
     if(!out)throw std::runtime_error("cannot open experience journal for append");
     out<<event.canonical_json()<<'\n';out.flush();
     if(!out)throw std::runtime_error("experience event append/flush failed");
-    events_.push_back(event);event_id_content_.emplace(event_id,signature);++next_event_sequence_;
+    events_.push_back(event);event_id_content_.emplace(event_id,signature);event_owner_[event_id]=experience_id_;++next_event_sequence_;
     return event;
 }
 
@@ -254,6 +260,7 @@ std::uint64_t ExperienceLedger::begin(const std::string& experience_id,const std
     try { append(event_id,EventType::Received,payload,actor); }
     catch(...) { active_=false;--encounter_sequence_;throw; }
     experience_id_content_.emplace(experience_id_,task.fingerprint()+"|"+execution.condition_id+"|"+execution.run_id);
+    experience_sequence_[experience_id_]=encounter_sequence_;
     return encounter_sequence_;
 }
 void ExperienceLedger::seal_evidence(const std::string& event_id,const std::string& actor) {
@@ -339,6 +346,39 @@ void ExperienceLedger::review_eligibility(const std::string& event_id,const Elig
       ",\"reason\":"+quote(decision.reason)+",\"policy_id\":"+quote(decision.policy_id)+"}";
     append(event_id,EventType::EligibilityReview,payload,actor,decision.policy_id);
     active_=false;
+}
+void ExperienceLedger::append_correction(const std::string& event_id,const CorrectionItem& correction,
+                                         const std::string& actor) {
+    correction.validate();
+    if(event_id.empty()||actor.empty())throw std::invalid_argument("correction event ID and actor are required");
+    const auto target=event_owner_.find(correction.target_event_id);
+    if(target==event_owner_.end())throw std::invalid_argument("correction target event is not present in this stream");
+    const auto sequence=experience_sequence_.find(target->second);
+    if(sequence==experience_sequence_.end())throw std::logic_error("correction target experience sequence is missing");
+    LifecycleEvent event;event.event_id=event_id;event.experience_id=target->second;
+    event.stream_id=stream_id_;event.encounter_sequence=sequence->second;
+    event.event_sequence=next_event_sequence_;event.type=EventType::CorrectionRecorded;
+    event.actor_id=actor;event.policy_id=correction.policy_id;
+    event.payload_json="{\"correction_id\":"+quote(correction.correction_id)+
+      ",\"target_event_id\":"+quote(correction.target_event_id)+
+      ",\"operation\":"+quote(correction.operation)+
+      ",\"source_id\":"+quote(correction.source_id)+
+      ",\"reason\":"+quote(correction.reason)+
+      ",\"content_json\":"+quote(correction.content_json)+"}";
+    if(!events_.empty())event.previous_event_id=events_.back().event_id;
+    const auto signature=event_signature(event);
+    const auto duplicate=event_id_content_.find(event_id);
+    if(duplicate!=event_id_content_.end()){
+        if(duplicate->second!=signature)throw std::invalid_argument("correction event ID reused with different content");
+        return;
+    }
+    event.seal();
+    std::ofstream out(path_,std::ios::binary|std::ios::app);
+    if(!out)throw std::runtime_error("cannot open experience journal for correction append");
+    out<<event.canonical_json()<<'\n';out.flush();
+    if(!out)throw std::runtime_error("experience correction append/flush failed");
+    events_.push_back(event);event_id_content_.emplace(event_id,signature);
+    event_owner_[event_id]=target->second;++next_event_sequence_;
 }
 LearnerProjection ExperienceLedger::learner_projection() const {
     require_active();
