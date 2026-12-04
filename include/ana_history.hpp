@@ -77,6 +77,9 @@ struct HistoricalReference {
     std::uint64_t encounter_sequence=0;
     std::uint64_t item_sequence=0;
     std::string cycle_id;
+    std::string capture_point;
+    std::string source_commit;
+    std::string config_fingerprint;
     std::string digest_sha256;
     std::uint64_t payload_bytes=0;
     std::string access_policy_id;
