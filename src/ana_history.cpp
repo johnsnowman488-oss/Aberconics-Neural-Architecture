@@ -3,6 +3,11 @@
 #include "ana_protocol.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <cctype>
+#include <functional>
+#include <iterator>
+#include <thread>
 #include <cerrno>
 #include <cmath>
 #include <cstring>
@@ -23,6 +28,7 @@ namespace ana::history {
 namespace {
 constexpr char Magic[]="ANASNP01";
 constexpr std::uint32_t Schema=1;
+std::atomic<std::uint64_t> temp_counter{0};
 void put_u8(std::string& b,std::uint8_t v){b.push_back(static_cast<char>(v));}
 void put_u32(std::string& b,std::uint32_t v){for(unsigned i=0;i<4;++i)b.push_back(static_cast<char>((v>>(8*i))&0xff));}
 void put_u64(std::string& b,std::uint64_t v){for(unsigned i=0;i<8;++i)b.push_back(static_cast<char>((v>>(8*i))&0xff));}
@@ -44,6 +50,7 @@ void put_vector(std::string& b,const std::vector<double>& v){put_u64(b,static_ca
 std::vector<double> get_vector(Reader& r,std::uint64_t max){auto n=r.u64();if(n>max||n>static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max()))throw std::invalid_argument("snapshot vector exceeds bounds");std::vector<double> v;v.reserve(static_cast<std::size_t>(n));for(std::uint64_t i=0;i<n;++i)v.push_back(r.dbl());return v;}
 std::string encode(const SnapshotIdentity& id,const temporal::Snapshot& s){
  ana::validate(s.config,s.kernel,s.state);
+ if(s.config.mode!=ana::Mode::InputDriven&&s.config.mode!=ana::Mode::NegativeFeedback)throw std::invalid_argument("unknown SOE mode");
  std::string b(Magic,sizeof(Magic)-1);put_u32(b,Schema);
  put_string(b,id.snapshot_id);put_string(b,id.stream_id);put_string(b,id.experience_id);put_u64(b,id.encounter_sequence);
  put_string(b,id.cycle_id);put_u8(b,static_cast<std::uint8_t>(id.capture_point));put_string(b,id.source_commit);put_string(b,id.config_fingerprint);
@@ -93,18 +100,21 @@ void SnapshotIdentity::validate() const{
 }
 void SnapshotReference::validate() const{
  if(schema_version!=Schema||reference_kind!="SOE_STATE_SNAPSHOT"||snapshot_id.empty()||stream_id.empty()||experience_id.empty()||encounter_sequence==0||cycle_id.empty()||source_commit.empty()||config_fingerprint.empty()||digest_sha256.size()!=64||payload_bytes==0)throw std::invalid_argument("SOE snapshot reference is incomplete or unsupported");
+ for(unsigned char c:digest_sha256)if(!std::isdigit(c)&&!(c>='a'&&c<='f'))throw std::invalid_argument("snapshot digest must be 64 lowercase hexadecimal characters");
  if(capture_point!=CapturePoint::BeforeCycle&&capture_point!=CapturePoint::AfterCycle)throw std::invalid_argument("unknown capture point");
 }
 SnapshotStore::SnapshotStore(std::filesystem::path root):root_(std::move(root)){
  if(root_.empty())throw std::invalid_argument("snapshot store root is required");
- std::filesystem::create_directories(root_/"objects");
+ std::filesystem::create_directories(root_/"objects");sync_dir(root_);sync_dir(root_/"objects");
 }
 std::filesystem::path SnapshotStore::object_path(const std::string& digest)const{return root_/"objects"/(digest+".snap");}
 SnapshotReference SnapshotStore::put(const SnapshotIdentity& id,const temporal::Snapshot& s){
  id.validate();const auto bytes=encode(id,s);const auto digest=ana::protocol::sha256_hex(bytes);const auto target=object_path(digest);
  if(std::filesystem::exists(target)){if(read_bytes(target)!=bytes)throw std::runtime_error("content-address collision or corrupt existing snapshot object");}
  else{
-  const auto temp=target.string()+".tmp";{std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out)throw std::runtime_error("cannot create snapshot object");out.write(bytes.data(),static_cast<std::streamsize>(bytes.size()));out.flush();if(!out)throw std::runtime_error("snapshot object write failed");out.close();if(!out)throw std::runtime_error("snapshot object close failed");}
+  const auto thread_key=std::hash<std::thread::id>{}(std::this_thread::get_id());
+  const auto temp=target.string()+".tmp-"+std::to_string(thread_key)+"-"+std::to_string(temp_counter.fetch_add(1));
+  {std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out)throw std::runtime_error("cannot create snapshot object");out.write(bytes.data(),static_cast<std::streamsize>(bytes.size()));out.flush();if(!out)throw std::runtime_error("snapshot object write failed");out.close();if(!out)throw std::runtime_error("snapshot object close failed");}
   sync_file(temp);std::error_code ec;std::filesystem::rename(temp,target,ec);if(ec){if(std::filesystem::exists(target)){std::filesystem::remove(temp);if(read_bytes(target)!=bytes)throw std::runtime_error("snapshot object race produced mismatched content");}else throw std::runtime_error("snapshot object atomic rename failed: "+ec.message());}
   sync_dir(target.parent_path());
  }
