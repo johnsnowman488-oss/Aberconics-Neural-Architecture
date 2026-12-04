@@ -76,6 +76,7 @@ struct HistoricalReference {
     std::string digest_sha256;
     std::uint64_t payload_bytes=0;
     std::string access_policy_id;
+    std::string retention_class;
     void validate() const;
     std::string canonical_json() const;
 };
@@ -84,6 +85,12 @@ struct SequenceGap {
     std::uint64_t first_sequence=0;
     std::uint64_t last_sequence=0;
     std::string reason="NO_RECORDED_ENCOUNTER";
+};
+
+struct SelectionDecision {
+    std::string record_id;
+    std::string reason;
+    std::string tie_break;
 };
 
 struct ExcludedReference {
@@ -111,10 +118,21 @@ struct RetrievalRequest {
 
 struct RetrievalReceipt {
     std::string request_id;
+    std::string stream_id;
+    std::string current_experience_id;
+    std::uint64_t current_sequence=0;
+    std::uint64_t first_sequence=0;
+    std::uint64_t last_sequence=0;
+    std::string query_identity;
+    std::string access_policy_id;
+    std::uint64_t max_candidates=0;
+    std::uint64_t max_reference_bytes=0;
+    std::uint64_t max_work_units=0;
     std::string retrieval_policy_id;
     std::uint32_t retrieval_policy_version=1;
     std::string candidate_manifest_sha256;
     std::vector<HistoricalReference> selected;
+    std::vector<SelectionDecision> selection_decisions;
     std::vector<ExcludedReference> excluded;
     std::vector<SequenceGap> gaps;
     std::uint64_t candidates_inspected=0;
@@ -182,11 +200,13 @@ public:
     HistoryIndex() = default;
     explicit HistoryIndex(std::filesystem::path journal_path);
     void add(const HistoricalReference& reference);
-    void tombstone(const std::string& record_id, const std::string& reason);
+    void tombstone(const std::string& record_id, const std::string& reason,
+                   const std::string& retention_policy_id, std::uint32_t retention_policy_version);
     RetrievalReceipt retrieve(const RetrievalRequest& request) const;
     ExactTailManifest make_tail_manifest(const std::string& tail_id,
                                          const RetrievalRequest& request,
                                          const RetrievalReceipt& receipt) const;
+    void require_available(const HistoricalReference& reference) const;
     void verify_journal() const;
     static void verify_journal_file(const std::filesystem::path& journal_path);
     std::size_t size() const noexcept { return records_.size(); }
@@ -200,7 +220,8 @@ private:
     std::uint64_t next_journal_sequence_=1;
     std::string previous_journal_digest_;
     std::map<std::string,HistoricalReference> records_;
-    std::map<std::string,std::string> tombstones_;
+    struct TombstoneRecord { std::string reason; std::string policy_id; std::uint32_t policy_version=1; };
+    std::map<std::string,TombstoneRecord> tombstones_;
 };
 
 } // namespace ana::history
