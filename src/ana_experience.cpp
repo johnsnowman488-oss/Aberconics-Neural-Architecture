@@ -274,6 +274,18 @@ void ExperienceLedger::commit_prediction(const std::string& event_id,const Predi
     append(event_id,EventType::PredictionCommitted,payload,actor);
     prediction_=prediction;execution_status_=ExecutionStatus::PredictionCommitted;
 }
+PredictionData ExperienceLedger::execute_prediction_barrier(
+    const std::string& event_id,const std::string& actor,
+    const std::function<PredictionData(const ana::task::TaskInstance&)>& architecture,
+    const std::function<void(const PredictionData&)>& evaluator) {
+    require_active();
+    if(!architecture||!evaluator)throw std::invalid_argument("architecture and evaluator callbacks are required");
+    const auto prediction=architecture(task_);
+    commit_prediction(event_id,prediction,actor);
+    // commit_prediction returns only after the JSONL append and flush succeed.
+    evaluator(prediction);
+    return prediction;
+}
 void ExperienceLedger::append_feedback(const std::string& event_id,const FeedbackItem& feedback,
                                        bool authorised,const std::string& actor) {
     require_active();if(!prediction_)throw std::logic_error("feedback is forbidden before prediction commitment");
