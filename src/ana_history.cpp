@@ -136,7 +136,14 @@ temporal::Snapshot SnapshotStore::read(const SnapshotReference& ref)const{
 void SnapshotStore::verify(const SnapshotReference& ref)const{(void)read(ref);}
 std::uint64_t SnapshotStore::stored_payload_bytes()const{
  std::uint64_t total=0;const auto dir=root_/"objects";if(!std::filesystem::exists(dir))return 0;
- for(const auto& e:std::filesystem::directory_iterator(dir))if(e.is_regular_file()&&e.path().extension()==".snap"){const auto n=e.file_size();if(n>std::numeric_limits<std::uint64_t>::max()-total)throw std::overflow_error("snapshot storage byte counter overflow");total+=n;}return total;
+ for(const auto& e:std::filesystem::directory_iterator(dir)) {
+  if(e.is_regular_file()&&e.path().extension()==".snap"){
+   const auto n=e.file_size();
+   if(n>std::numeric_limits<std::uint64_t>::max()-total)throw std::overflow_error("snapshot storage byte counter overflow");
+   total+=n;
+  }
+ }
+ return total;
 }
 
 namespace {
@@ -169,7 +176,8 @@ std::string RetrievalReceipt::canonical_json(bool include_digest)const{
  std::string out="{\"request_id\":"+json_quote(request_id)+",\"retrieval_policy_id\":"+json_quote(retrieval_policy_id)+",\"retrieval_policy_version\":"+std::to_string(retrieval_policy_version)+",\"candidate_manifest_sha256\":"+json_quote(candidate_manifest_sha256)+",\"selected\":"+refs_json(selected)+",\"excluded\":[";
  for(std::size_t i=0;i<excluded.size();++i){if(i)out+=",";out+="{\"record_id\":"+json_quote(excluded[i].record_id)+",\"reason\":"+json_quote(excluded[i].reason)+"}";}
  out+="],\"gaps\":"+gaps_json(gaps)+",\"candidates_inspected\":"+std::to_string(candidates_inspected)+",\"bytes_inspected\":"+std::to_string(bytes_inspected)+",\"reference_bytes_returned\":"+std::to_string(reference_bytes_returned)+",\"payload_bytes_referenced\":"+std::to_string(payload_bytes_referenced)+",\"work_units\":"+std::to_string(work_units)+",\"truncated\":"+(truncated?"true":"false");
- if(include_digest)out+=",\"digest_sha256\":"+json_quote(digest_sha256);return out+"}";
+ if(include_digest)out+=",\"digest_sha256\":"+json_quote(digest_sha256);
+ return out+"}";
 }
 void RetrievalReceipt::seal(){digest_sha256=ana::protocol::sha256_hex(canonical_json(false));}
 void RetrievalReceipt::verify()const{
@@ -178,7 +186,8 @@ void RetrievalReceipt::verify()const{
 }
 std::string ExactTailManifest::canonical_json(bool include_digest)const{
  std::string out="{\"tail_id\":"+json_quote(tail_id)+",\"stream_id\":"+json_quote(stream_id)+",\"first_sequence\":"+std::to_string(first_sequence)+",\"last_sequence\":"+std::to_string(last_sequence)+",\"members\":"+refs_json(members)+",\"gaps\":"+gaps_json(gaps)+",\"source_receipt_digest\":"+json_quote(source_receipt_digest);
- if(include_digest)out+=",\"digest_sha256\":"+json_quote(digest_sha256);return out+"}";
+ if(include_digest)out+=",\"digest_sha256\":"+json_quote(digest_sha256);
+ return out+"}";
 }
 void ExactTailManifest::seal(){digest_sha256=ana::protocol::sha256_hex(canonical_json(false));}
 void ExactTailManifest::verify()const{
@@ -209,7 +218,14 @@ std::string HistoryPayloadStore::read(const HistoricalReference& ref)const{
 void HistoryPayloadStore::verify(const HistoricalReference& ref)const{(void)read(ref);}
 std::uint64_t HistoryPayloadStore::stored_payload_bytes()const{
  std::uint64_t total=0;const auto dir=root_/"objects";if(!std::filesystem::exists(dir))return 0;
- for(const auto& e:std::filesystem::directory_iterator(dir))if(e.is_regular_file()&&e.path().extension()==".blob"){const auto n=e.file_size();if(n>std::numeric_limits<std::uint64_t>::max()-total)throw std::overflow_error("history payload byte counter overflow");total+=n;}return total;
+ for(const auto& e:std::filesystem::directory_iterator(dir)) {
+  if(e.is_regular_file()&&e.path().extension()==".blob"){
+   const auto n=e.file_size();
+   if(n>std::numeric_limits<std::uint64_t>::max()-total)throw std::overflow_error("history payload byte counter overflow");
+   total+=n;
+  }
+ }
+ return total;
 }
 void HistoryIndex::add(const HistoricalReference& r){
  r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}records_.emplace(r.record_id,r);
