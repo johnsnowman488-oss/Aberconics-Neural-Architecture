@@ -5,6 +5,7 @@
 
 #include <fstream>
 #include <sstream>
+#include <set>
 #include <stdexcept>
 #include <utility>
 
@@ -451,6 +452,7 @@ LearnerProjection ExperienceLedger::learner_projection() const {
     p.prediction=prediction_;p.authorised_feedback=feedback_;p.execution_status=execution_status_;return p;
 }
 void ExperienceLedger::verify_journal() const {
+    verify_journal_file(path_);
     std::ifstream in(path_,std::ios::binary);if(!in)throw std::runtime_error("cannot read experience journal");
     std::string line;std::size_t index=0;
     while(std::getline(in,line)){
