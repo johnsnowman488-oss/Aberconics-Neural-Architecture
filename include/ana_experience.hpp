@@ -31,6 +31,13 @@ struct ExecutionProvenance {
     std::string run_id;
     std::string condition_id;
     std::string source_commit;
+    std::string compiler_id;
+    std::string compiler_version;
+    std::string cmake_version;
+    std::string build_type;
+    std::string platform;
+    std::string task_provider_id;
+    std::string evaluator_id;
     std::string config_fingerprint;
     std::string dataset_fingerprint;
     std::string architecture_version;
