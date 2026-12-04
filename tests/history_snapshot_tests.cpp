@@ -20,10 +20,10 @@ int main(){try{
  auto unsafe=ref;unsafe.digest_sha256="../../etc/passwd";rejected=false;try{(void)store.read(unsafe);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unsafe digest path rejected");
  auto invalid_mode=snap;invalid_mode.config.mode=static_cast<ana::Mode>(99);rejected=false;try{(void)store.put({"snap-invalid","stream-1","experience-1",8,"cycle-8",ana::history::CapturePoint::AfterCycle,"commit-abc","config-fp"},invalid_mode);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unknown SOE mode rejected");
  ana::history::HistoryPayloadStore payload_store(root/"opaque");
- const std::string trace_payload="{\\"cycle_id\\":\\"cycle-6\\",\\"trace\\":[0.25,-0.5],\\"seed\\":77}";
+  const std::string trace_payload="{\"cycle_id\":\"cycle-6\",\"trace\":[0.25,-0.5],\"seed\":77}";
  auto trace=payload_store.put(ana::history::RecordKind::SoeCycleTrace,"trace-6","stream-1","experience-1",6,2,"cycle-6","ANA_WP16_DEFAULT",trace_payload);
  req(payload_store.read(trace)==trace_payload,"exact trace payload round trip");
- const std::string event_payload="{\\"event_id\\":\\"event-9\\",\\"event_type\\":\\"PREDICTION_COMMITTED\\"}";
+  const std::string event_payload="{\"event_id\":\"event-9\",\"event_type\":\"PREDICTION_COMMITTED\"}";
  auto future=payload_store.put(ana::history::RecordKind::ExperienceEvent,"event-9","stream-1","experience-1",9,1,"","ANA_WP16_DEFAULT",event_payload);
  req(payload_store.read(future)==event_payload,"exact experience event payload round trip");
  bool payload_rebind_rejected=false;try{(void)payload_store.put(ana::history::RecordKind::SoeCycleTrace,"trace-6","stream-1","experience-1",6,2,"cycle-6","ANA_WP16_DEFAULT",trace_payload+" ");}catch(const std::invalid_argument&){payload_rebind_rejected=true;}req(payload_rebind_rejected,"opaque record ID cannot be rebound");
