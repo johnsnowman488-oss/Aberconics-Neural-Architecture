@@ -219,7 +219,7 @@ bool HistoryAccessPolicy::allows(const std::string& access_class,RecordKind kind
  return std::find(allowed_reference_access_classes.begin(),allowed_reference_access_classes.end(),access_class)!=allowed_reference_access_classes.end()&&std::find(allowed_kinds.begin(),allowed_kinds.end(),kind)!=allowed_kinds.end();
 }
 void HistoryAccessPolicyRegistry::add(HistoryAccessPolicy policy){
- policy.validate();if(policies_.count(policy.policy_id))throw std::invalid_argument("duplicate history access policy ID");policies_.emplace(policy.policy_id,std::move(policy));
+ policy.validate();if(policies_.count(policy.policy_id))throw std::invalid_argument("duplicate history access policy ID");const auto id=policy.policy_id;policies_.emplace(id,std::move(policy));
 }
 const HistoryAccessPolicy& HistoryAccessPolicyRegistry::at(const std::string& id,std::uint32_t version)const{
  const auto it=policies_.find(id);if(it==policies_.end()||it->second.version!=version)throw std::invalid_argument("unknown or unsupported history access policy/version");return it->second;
