@@ -50,6 +50,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 - [ANA-0.7 WP-18A core experience record contract (design draft)](research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md)
 - [ANA-0.7 WP-16 SOE historical retrieval contract (design draft)](research/ANA_0_7_WP_16_SOE_HISTORICAL_RETRIEVAL_CONTRACT.md)
 - [ANA-0.7 WP-16 implementation protocol (frozen engineering scope)](research/ANA_0_7_WP_16_IMPLEMENTATION_PROTOCOL.md)
+- [ANA-0.7 WP-16 exact SOE snapshot store API](include/ana_history.hpp)
 - [ANA-0.7 WP-17 HLG evidence/context integration contract (design draft)](research/ANA_0_7_WP_17_HLG_CONTEXT_INTEGRATION_CONTRACT.md)
 - [ANA-0.7 WP-18A implementation protocol (frozen engineering scope)](research/ANA_0_7_WP_18A_IMPLEMENTATION_PROTOCOL.md)
 - [ANA-0.7 WP-18A experience lifecycle API](include/ana_experience.hpp)
