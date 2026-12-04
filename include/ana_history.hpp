@@ -215,7 +215,9 @@ private:
     void append_journal_event(std::uint8_t operation,
                               const HistoricalReference* reference,
                               const std::string& record_id,
-                              const std::string& reason);
+                              const std::string& reason,
+                              const std::string& policy_id,
+                              std::uint32_t policy_version);
     std::filesystem::path journal_path_;
     std::uint64_t next_journal_sequence_=1;
     std::string previous_journal_digest_;
