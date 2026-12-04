@@ -32,7 +32,7 @@ struct HistoryOperationMetrics {
     std::uint64_t elapsed_nanoseconds=0;
     std::uint64_t bytes_processed=0;
     std::uint64_t work_units=0;
-    std::uint64_t peak_working_set_bytes_estimate=0;
+    std::uint64_t working_set_bytes_estimate=0;
 };
 
 
