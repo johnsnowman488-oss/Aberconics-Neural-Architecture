@@ -317,10 +317,17 @@ void HistoryIndex::load_journal(){
   event.finish();previous_journal_digest_=digest;++next_journal_sequence_;
  }
 }
+void HistoryIndex::require_available(const HistoricalReference& reference)const{
+ reference.validate();auto it=records_.find(reference.record_id);
+ if(it==records_.end()||it->second.canonical_json()!=reference.canonical_json())throw std::invalid_argument("historical reference is unknown or does not match indexed immutable identity");
+ auto t=tombstones_.find(reference.record_id);if(t!=tombstones_.end())throw std::invalid_argument("historical reference is tombstoned by "+t->second.policy_id+": "+t->second.reason);
+}
 void HistoryIndex::verify_journal()const{
  if(journal_path_.empty())throw std::logic_error("in-memory history index has no durable journal");
  HistoryIndex verified(journal_path_);
  if(verified.records_.size()!=records_.size()||verified.tombstones_.size()!=tombstones_.size())throw std::invalid_argument("history journal does not match in-memory index");
+ for(const auto& p:records_){auto it=verified.records_.find(p.first);if(it==verified.records_.end()||it->second.canonical_json()!=p.second.canonical_json())throw std::invalid_argument("history journal record differs from in-memory index");}
+ for(const auto& p:tombstones_){auto it=verified.tombstones_.find(p.first);if(it==verified.tombstones_.end()||it->second.reason!=p.second.reason||it->second.policy_id!=p.second.policy_id||it->second.policy_version!=p.second.policy_version)throw std::invalid_argument("history journal tombstone differs from in-memory index");}
 }
 void HistoryIndex::verify_journal_file(const std::filesystem::path& path){
  if(path.empty()||!std::filesystem::is_regular_file(path))throw std::invalid_argument("history index journal file is unavailable");
@@ -363,7 +370,7 @@ RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q)const{
  receipt.seal();return receipt;
 }
 ExactTailManifest HistoryIndex::make_tail_manifest(const std::string& id,const RetrievalRequest& q,const RetrievalReceipt& receipt)const{
- q.validate();receipt.verify();if(id.empty()||receipt.request_id!=q.request_id||receipt.retrieval_policy_id!=q.retrieval_policy_id||receipt.retrieval_policy_version!=q.retrieval_policy_version)throw std::invalid_argument("tail manifest source receipt/request mismatch");
+ q.validate();receipt.verify();if(id.empty()||receipt.request_id!=q.request_id||receipt.stream_id!=q.stream_id||receipt.current_experience_id!=q.current_experience_id||receipt.current_sequence!=q.current_sequence||receipt.first_sequence!=q.first_sequence||receipt.last_sequence!=q.last_sequence||receipt.query_identity!=q.query_identity||receipt.access_policy_id!=q.access_policy_id||receipt.max_candidates!=q.max_candidates||receipt.max_reference_bytes!=q.max_reference_bytes||receipt.max_work_units!=q.max_work_units||receipt.retrieval_policy_id!=q.retrieval_policy_id||receipt.retrieval_policy_version!=q.retrieval_policy_version)throw std::invalid_argument("tail manifest source receipt/request mismatch");
  for(const auto& member:receipt.selected){auto it=records_.find(member.record_id);if(it==records_.end()||it->second.canonical_json()!=member.canonical_json()||tombstones_.count(member.record_id))throw std::invalid_argument("tail manifest contains unknown, changed or tombstoned member");}
  ExactTailManifest m;m.tail_id=id;m.stream_id=q.stream_id;m.first_sequence=q.first_sequence;m.last_sequence=q.last_sequence;m.members=receipt.selected;m.gaps=receipt.gaps;m.source_receipt_digest=receipt.digest_sha256;m.seal();m.verify();return m;
 }
