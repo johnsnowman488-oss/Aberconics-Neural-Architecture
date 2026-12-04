@@ -31,7 +31,7 @@ int main(){try{
  auto event_payload=event.canonical_json();
  auto future=payload_store.put_experience_event(event,"ANA_WP16_DEFAULT");
  req(payload_store.read(future)==event_payload,"verified WP-18A event payload round trip");
- const std::string audit_payload="{\\"audit\\":true}";
+ const std::string audit_payload="{\"audit\":true}";
  auto audit_event=payload_store.put(ana::history::RecordKind::ExperienceEvent,"event-7-audit","stream-1","experience-1",7,2,"","ANA_WP16_AUDIT_ONLY",audit_payload);
  bool payload_rebind_rejected=false;try{(void)payload_store.put(ana::history::RecordKind::SoeCycleTrace,"trace-6","stream-1","experience-1",6,2,"cycle-6","ANA_WP16_DEFAULT",trace_payload+" ");}catch(const std::invalid_argument&){payload_rebind_rejected=true;}req(payload_rebind_rejected,"opaque record ID cannot be rebound");
  ana::history::HistoryIndex index(root/"history-index.bin");index.add(ana::history::reference_for_snapshot(ref));index.add(trace);index.add(future);index.add(audit_event);
