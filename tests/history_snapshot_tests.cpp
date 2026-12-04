@@ -35,6 +35,8 @@ int main(){try{
  auto audit_event=payload_store.put(ana::history::RecordKind::ExperienceEvent,"event-7-audit","stream-1","experience-1",7,2,"","ANA_WP16_AUDIT_ONLY",audit_payload);
  bool payload_rebind_rejected=false;try{(void)payload_store.put(ana::history::RecordKind::SoeCycleTrace,"trace-6","stream-1","experience-1",6,2,"cycle-6","ANA_WP16_DEFAULT",trace_payload+" ");}catch(const std::invalid_argument&){payload_rebind_rejected=true;}req(payload_rebind_rejected,"opaque record ID cannot be rebound");
  ana::history::HistoryIndex index(root/"history-index.bin");index.add(ana::history::reference_for_snapshot(ref));index.add(trace);index.add(future);index.add(audit_event);
+ auto indexed_ref=ana::history::reference_for_snapshot(ref);req(indexed_ref.capture_point=="AFTER_CYCLE"&&indexed_ref.source_commit=="commit-abc"&&indexed_ref.config_fingerprint=="config-fp","snapshot reference preserves exact capture/provenance identity");
+ auto altered_ref=indexed_ref;altered_ref.capture_point="BEFORE_CYCLE";rejected=false;try{index.require_available(altered_ref);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"snapshot capture boundary tampering rejected");
  index.tombstone("trace-6","retention-test","ana-wp16-retention-v1",1);
  index.require_available(ana::history::reference_for_snapshot(ref));rejected=false;try{index.require_available(trace);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"tombstoned record cannot be resolved through history index");
  auto indexed_snapshot=index.read_snapshot(ref,store,"ANA_WP16_DEFAULT");req(indexed_snapshot.state.u==snap.state.u,"snapshot resolution passes through history index");
