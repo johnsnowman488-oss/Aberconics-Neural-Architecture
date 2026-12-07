@@ -488,3 +488,39 @@ C++17 Release configuration and all-target build passed. Complete CTest passed *
 The `ContextLedger` is append-only in memory only; persistence/restart recovery and multi-writer merge are not implemented. Replay tests are deterministic re-derivation tests, not restart recovery. FNV-1a digests are not cryptographic hashes. Byte accounting is an estimate, not measured RSS. Access classes and observation sequences are trusted-host inputs, not authenticated. No cross-clock mapping is inferred or implemented. Predicate cardinality is caller-declared. Trajectory paths are explicit inputs, not inferred or learned. NOVEL is a policy-scoped candidate decision, not a scientific claim.
 
 **Disposition: WP-17B IMPLEMENTATION_PASS for its bounded engineering scope. Together with WP-17A, WP-17 acceptance evidence is complete. WP-18B gate conditions are satisfied, but WP-18B has not been started in this PR.** No HLG runtime was imported, no neural learning/optimiser update was enabled and no scientific claim was promoted.
+
+
+---
+
+## 2026-12-07 — WP-18B engineering exit accepted
+
+**Decision:** `IMPLEMENTATION_PASS` — WP-18B engineering exit accepted with recorded limitations.  
+**Protocol:** `research/ANA_0_7_WP_18B_IMPLEMENTATION_PROTOCOL.md` (`ANA-07-WP18B-ENG-01 v1.0`).  
+**Implementation record:** `research/ANA_0_7_WP_18B_IMPLEMENTATION_RECORD.md`.  
+**Exit review:** `research/ANA_0_7_WP_18B_EXIT_REVIEW.md`.
+
+### Exact validation evidence
+
+- Tested commit: `170d5832128703014626b2a3da26fe111fd45bda`
+- Workflow run: [47872409190](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47872409190)
+- C++17 Release configure: PASS
+- All-target build: PASS
+- Complete CTest suite: **33/33 PASS**
+- WP-18B integration test and WP-18A/WP-16/WP-17 regressions: PASS
+- Artifact ID: `16084116529`
+- Artifact SHA-256: `5cb10a6c5d050c152f237ea79037b216306ee2561b1773e7c273255a16a90d2d`
+
+### Scope accepted
+
+WP-18B binds the exact WP-18A experience commit to WP-16 historical references and WP-17 context/trajectory references in a separate append-only SHA-256 journal. WP-16 references resolve against `HistoryIndex`; WP-17 references are checked against the supplied immutable context/trajectory source view. Explicit versioned encounter-to-HLG sequence mappings preserve the separation of clock domains. All six HLG decision outcomes are retained without promotion. Optional reference absence remains supported, and integrity/retrieval/learning decisions remain separate. Learning eligibility `ELIGIBLE` is rejected under current authorisation.
+
+### Limitations retained
+
+- WP-18A core journal and WP-18B reference journal are separate files, not an atomic transaction. Partial integration is incomplete and must not be treated as reviewed/eligible.
+- No automatic generic ExperimentRunner hook; callers must commit/review WP-18B references before the WP-18A overall eligibility review.
+- WP-17 context/trajectory payloads remain in-memory; the WP-18B journal persists references and lineage metadata, not HLG payloads or restart-time recovery.
+- HLG source-record view is trusted host input; WP-17 FNV-1a digests are reproducibility digests, not cryptographic hashes.
+- No journal resume, multi-writer merge, fork or recovery.
+- No neural learning, optimiser update, checkpoint activation, external dataset adoption or scientific claim promotion.
+
+The final run is associated only with tested commit `170d5832128703014626b2a3da26fe111fd45bda`; subsequent record/ledger/documentation commits do not alter tested runtime or test source. Earlier failed/cancelled attempts are not counted as exit evidence.
