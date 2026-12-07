@@ -122,6 +122,7 @@ struct IntegrationEvent {
     std::string experience_commit_digest_sha256;
     std::string policy_id;
     std::string payload_json;
+    std::string actor_id;
     std::string previous_event_id;
     std::string digest_sha256;
     std::string canonical_json(bool include_digest = true) const;
