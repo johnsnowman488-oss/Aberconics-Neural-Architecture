@@ -128,7 +128,9 @@ int main(){
     ana::history::HistoryIndex history_index;
     history_index.add(history);
     const std::vector<ana::hlg::ContextRecord> hlg_contexts={
-        context_record("context-1","ACCEPT"),context_record("context-abstain","ABSTAIN")};
+        context_record("context-1","ACCEPT"),context_record("context-abstain","ABSTAIN"),
+        context_record("context-novel","NOVEL"),context_record("context-ambiguous","AMBIGUOUS"),
+        context_record("context-conflict","CONFLICT"),context_record("context-capacity","CAPACITY_EXCEEDED")};
     const std::vector<ana::hlg::TrajectoryRecord> hlg_trajectories={trajectory_record()};
     const auto canonical=bundle.canonical_json();
     require(canonical.find("ABSTAIN")!=std::string::npos&&
@@ -191,13 +193,14 @@ int main(){
     auto empty_bundle=bundle;
     empty_bundle.soe_references.clear();empty_bundle.hlg_contexts.clear();
     empty_bundle.hlg_trajectories.clear();empty_bundle.sequence_mappings.clear();
-    empty_bundle.absence_reason="no historical or HLG references available";
-    auto incomplete_review=review;incomplete_review.bundle_id=empty_bundle.bundle_id;
-    incomplete_review.integrity=ana::experience::ReferenceIntegrity::Incomplete;
-    require(throws([&]{
-        incomplete_review.retrieval=ana::experience::AccessEligibility::Eligible;
-        incomplete_review.validate(empty_bundle);
-    }),"incomplete reference bundle was marked retrieval-eligible");
+    empty_bundle.absence_reason.clear();
+    empty_bundle.validate(committed);
+    auto empty_review=review;empty_review.bundle_id=empty_bundle.bundle_id;
+    empty_review.integrity=ana::experience::ReferenceIntegrity::Valid;
+    empty_review.retrieval=ana::experience::AccessEligibility::Eligible;
+    empty_review.learning=ana::experience::AccessEligibility::Deferred;
+    require(!throws([&]{empty_review.validate(empty_bundle);}),
+            "optional absence of WP-16/WP-17 references was incorrectly treated as invalid");
     integration.review_references(review,"references-review","eligibility-reviewer");
     require(throws([&]{integration.review_references(review,"references-review-duplicate","eligibility-reviewer");}),
             "duplicate reference eligibility review was accepted");
