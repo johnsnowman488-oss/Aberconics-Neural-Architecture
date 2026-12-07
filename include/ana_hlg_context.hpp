@@ -97,6 +97,7 @@ private:
     std::vector<RevisionRef> revision_refs_;
     std::map<std::string, SourceEvidenceRef> evidence_by_id_;
     std::map<std::string, AssertionRef> assertions_by_id_;
+    std::map<std::string, std::optional<ana::world::ValidityInterval>> fact_validity_;
     std::map<std::string, RevisionRef> revisions_by_id_;
     std::map<LineageNode, std::vector<LineageNode>> forward_;
     std::map<LineageNode, std::vector<LineageNode>> reverse_;
