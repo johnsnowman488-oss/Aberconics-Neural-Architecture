@@ -84,7 +84,7 @@ public:
     std::vector<LineageNode> forward_lineage(const std::string& assertion_or_revision_id) const;
     std::vector<LineageNode> reverse_lineage(const std::string& assertion_or_revision_id) const;
 
-    // Recomputes the deterministic index from immutable source records.
+    // Checks that the deterministic forward and reverse indexes remain symmetric.
     bool verify_lineage_index() const;
 
 private:
