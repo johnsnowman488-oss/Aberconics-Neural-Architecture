@@ -32,6 +32,17 @@ std::string fact_signature(const ana::world::FactRecord& fact) {
     return out.str();
 }
 
+std::string object_signature(const ana::world::ObjectValue& value) {
+    std::ostringstream out;
+    if (const auto* entity = std::get_if<ana::world::EntityReference>(&value))
+        out << "entity|" << entity->entity_id;
+    else {
+        const auto& literal = std::get<ana::world::TypedLiteral>(value);
+        out << "literal|" << literal.datatype << '|' << literal.lexical_value;
+    }
+    return out.str();
+}
+
 std::string event_signature(const ana::world::EventRecord& event) {
     std::ostringstream out;
     out << "event|" << event.id << '|' << event.event_type << '|'
@@ -103,7 +114,8 @@ EvidenceGraph::EvidenceGraph(
         const auto evidence = evidence_by_id_.find(fact.evidence_id);
         if (evidence == evidence_by_id_.end())
             throw std::invalid_argument("fact evidence reference is unresolved: " + fact.id);
-        AssertionRef ref{identity_, AssertionKind::Fact, fact.id, evidence->second,
+        AssertionRef ref{identity_, AssertionKind::Fact, fact.id, fact.subject_id, fact.predicate,
+            digest_text(object_signature(fact.object)), evidence->second,
             digest_text(fact_signature(fact)),
             fact.event_time, fact.observed_time, sequence_for(fact.id)};
         assertions_by_id_.emplace(ref.record_id, ref);
@@ -117,7 +129,8 @@ EvidenceGraph::EvidenceGraph(
         const auto evidence = evidence_by_id_.find(event.evidence_id);
         if (evidence == evidence_by_id_.end())
             throw std::invalid_argument("event evidence reference is unresolved: " + event.id);
-        AssertionRef ref{identity_, AssertionKind::Event, event.id, evidence->second,
+        AssertionRef ref{identity_, AssertionKind::Event, event.id, "", event.event_type,
+            digest_text(event_signature(event)), evidence->second,
             digest_text(event_signature(event)),
             event.event_time, event.observed_time, sequence_for(event.id)};
         assertions_by_id_.emplace(ref.record_id, ref);
