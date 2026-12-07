@@ -128,6 +128,7 @@ struct TrajectoryRecord {
     std::vector<TrajectoryPath> paths;
     std::vector<SourceEvidenceRef> source_evidence;
     std::vector<std::string> lineage_assertion_ids;
+    std::vector<std::string> lineage_revision_ids;
     ContextDecision decision;
     std::uint64_t candidates_examined = 0;
     std::uint64_t bytes_accounted = 0;
