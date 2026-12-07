@@ -333,12 +333,17 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
                         }
                         else {
                             lineage_access_denied = true;
+                            result.excluded.push_back({node.id, "lineage_access_class_denied"});
                             result.decision.diagnostics.push_back("lineage_access_class_denied:" + node.id);
                         }
                     }
                 } else {
                     const auto* ancestor = find_assertion(node.id);
-                    if (ancestor && ancestor->observation_sequence <= request.as_of_sequence) {
+                    if (ancestor && ancestor->observation_sequence > request.as_of_sequence) {
+                        lineage_access_denied = true;
+                        result.excluded.push_back({node.id, "lineage_not_visible_at_requested_as_of"});
+                        result.decision.diagnostics.push_back("lineage_not_visible_at_requested_as_of:" + node.id);
+                    } else if (ancestor && ancestor->observation_sequence <= request.as_of_sequence) {
                         if (contains(request.allowed_access_classes, ancestor->evidence.access_class)) {
                             if (!lineage_assertions.count(node.id)) {
                                 const auto bytes = assertion_bytes(*ancestor);
@@ -346,6 +351,7 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
                                     bytes > request.limits.byte_limit - result.bytes_accounted ||
                                     result.work_units >= request.limits.work_limit) {
                                     capacity_exceeded = true;
+                                    result.excluded.push_back({node.id, "transitive_lineage_capacity_exceeded"});
                                     result.decision.diagnostics.push_back("transitive_lineage_capacity_exceeded");
                                 } else {
                                     result.bytes_accounted += bytes;
@@ -570,9 +576,9 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
               << result.world.fingerprint << '|' << result.context_id << '|' << result.request_id << '|'
               << result.schema_id << '|' << result.derivation_policy_id << '|' << result.policy_version << '|'
               << result.producer_id << '|' << result.source_revision << '|' << result.hlg_source_pin << '|'
-              << result.as_of_sequence << '|' << result.world_time << '|'
-              << context_decision_name(result.decision.kind) << '|' << result.bytes_accounted << '|'
-              << result.work_units << '|';
+              << result.as_of_sequence << '|' << result.world_time << '|' << result.stream_id << '|'
+              << context_decision_name(result.decision.kind) << '|' << result.decision.reason << '|'
+              << result.bytes_accounted << '|' << result.work_units << '|';
     for (const auto& path : result.paths) {
         canonical << "P:" << path.path_id << '|';
         for (const auto& ref : path.assertions) canonical << ref.record_id << ',';
