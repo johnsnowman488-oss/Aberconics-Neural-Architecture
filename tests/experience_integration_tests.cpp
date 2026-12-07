@@ -112,6 +112,11 @@ int main(){
     bundle.hlg_trajectories.push_back(ana::experience::make_hlg_trajectory_reference(
         trajectory_record(),mapping));
     bundle.validate(committed);
+    ana::history::HistoryIndex history_index;
+    history_index.add(history);
+    const std::vector<ana::hlg::ContextRecord> hlg_contexts={
+        context_record("context-1","ACCEPT"),context_record("context-abstain","ABSTAIN")};
+    const std::vector<ana::hlg::TrajectoryRecord> hlg_trajectories={trajectory_record()};
     const auto canonical=bundle.canonical_json();
     require(canonical.find("ABSTAIN")!=std::string::npos&&
             canonical.find("ACCEPT")!=std::string::npos,
@@ -135,7 +140,12 @@ int main(){
     require(throws([&]{recursive.validate(committed);}),
             "recursive WP-16 experience-event reference was accepted");
 
-    ana::experience::ExperienceIntegrationLedger integration(root/"references.jsonl",experience);
+    ana::experience::ExperienceIntegrationLedger integration(
+        root/"references.jsonl",experience,history_index,hlg_contexts,hlg_trajectories);
+    auto forged=bundle;
+    forged.hlg_contexts.front().content_digest="forged-context-digest";
+    require(throws([&]{integration.commit_references(forged,"forged-bundle","integration-adapter");}),
+            "forged HLG context digest was not checked against the source record");
     const auto commit=integration.commit_references(bundle,"references-commit","integration-adapter");
     require(commit.event_type=="REFERENCE_BUNDLE_COMMITTED"&&
             commit.experience_commit_digest_sha256==committed.digest_sha256,
