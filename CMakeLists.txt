@@ -224,6 +224,20 @@ install(TARGETS ana_history EXPORT ANAArchitectureTargets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(TARGETS ana_experience EXPORT ANAArchitectureTargets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+
+# ANA-0.7 WP-18B: append-only binding of WP-16/WP-17 references to committed experiences.
+add_library(ana_experience_integration src/ana_experience_integration.cpp)
+target_include_directories(ana_experience_integration PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_experience_integration PUBLIC ana_experience ana_history ana_hlg_derivation)
+target_compile_options(ana_experience_integration PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(ana_experience_integration_tests tests/experience_integration_tests.cpp)
+target_link_libraries(ana_experience_integration_tests PRIVATE
+  ana_experience_integration ana_task_generators)
+add_test(NAME ANA_WP18B_Experience_Integration COMMAND ana_experience_integration_tests)
+install(TARGETS ana_experience_integration EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 target_include_directories(ana_protocol PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
