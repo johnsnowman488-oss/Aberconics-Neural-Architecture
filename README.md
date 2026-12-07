@@ -51,9 +51,11 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 - [ANA-0.7 WP-16 SOE historical retrieval contract (design draft)](research/ANA_0_7_WP_16_SOE_HISTORICAL_RETRIEVAL_CONTRACT.md)
 - [ANA-0.7 WP-16 implementation protocol (frozen engineering scope)](research/ANA_0_7_WP_16_IMPLEMENTATION_PROTOCOL.md)
 - [ANA-0.7 WP-16 exact SOE snapshot store API](include/ana_history.hpp)
-- [ANA-0.7 WP-17 HLG evidence/context integration contract (design draft)](research/ANA_0_7_WP_17_HLG_CONTEXT_INTEGRATION_CONTRACT.md)
+- [ANA-0.7 WP-17 HLG evidence/context integration contract (accepted engineering baseline)](research/ANA_0_7_WP_17_HLG_CONTEXT_INTEGRATION_CONTRACT.md)
 - [ANA-0.7 WP-18A implementation protocol (frozen engineering scope)](research/ANA_0_7_WP_18A_IMPLEMENTATION_PROTOCOL.md)
 - [ANA-0.7 WP-18A experience lifecycle API](include/ana_experience.hpp)
+- [ANA-0.7 WP-18B frozen integration protocol](research/ANA_0_7_WP_18B_IMPLEMENTATION_PROTOCOL.md)
+- [ANA-0.7 WP-18B reference integration API](include/ana_experience_integration.hpp)
 - [Research register](research/RESEARCH_REGISTER.md)
 - [Branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md)
 - [Component reuse ledger](research/COMPONENT_REUSE_LEDGER.md)
@@ -69,7 +71,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 | ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
 | ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
 | ANA-0.6 | **Complete and merged** | WP-09–WP-15 accepted within bounded scope; PR #11 merged; no capability or learning claim follows |
-| ANA-0.7 | WP-18A pass; WP-16 implementation pass, exit review pending on draft PR #13 | Exact SOE snapshot/trace/event storage, bounded retrieval, persistent index, receipts, tombstones and safe GC pass full CTest (30/30); retrieval scans only the requested sequence window, partial scans cannot produce exact-tail manifests, stale journal writers are fenced, and the optional orchestrator hook persists pre/post snapshots plus success/failure traces. Caller-supplied capture identity remains explicit; access-policy registry/held-out split enforcement and per-operation peak-RSS measurement remain before WP-16 exit; WP-17 follows WP-16 |
+| ANA-0.7 | WP-18A, WP-16 and WP-17 accepted; WP-18B implementation under validation on draft PR #15 | WP-18A preserves append-only encounter lifecycle and prediction-before-feedback; WP-16 provides exact SOE references, bounded retrieval, receipts and explicit retention; WP-17 provides provenance-linked evidence graphs, contexts and trajectories. WP-18B is adding exact reference binding and eligibility review. WP-16 limitations remain explicit (estimated working-set accounting, trusted-host access assignment, serialized single-writer journal); WP-17 contexts/trajectories remain in-memory. No learning, optimiser updates or checkpoint activation are authorised |
 | ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
 | Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 
@@ -83,6 +85,6 @@ HLG-derived relation semantics are reused within the GPL-3.0 scope and attributi
 
 ## Planned progression after ANA-0.6
 
-- **ANA-0.7 — Developmental Experience and Selective Learning:** a persistent learner accumulates and reuses experience across successive synthetic tasks. SOE retains temporal state and selected historical tails; HLG organises selected neural evidence, context and trajectories; neural updates are selective and feedback-governed. Developmental checkpoints preserve weights, optimiser state, SOE/HLG experience and provenance independently of architecture version.
+- **ANA-0.7 — Developmental Experience and Selective Learning (staged engineering active; learning remains gated):** WP-18A, WP-16 and WP-17 have accepted engineering records; WP-18B reference/eligibility integration is under validation. Future learning batches and developmental checkpoint activation still require their own explicit protocols and approvals. No parameter update or scientific capability claim follows from the engineering sequence.
 - **ANA-0.8 — External Data, Transfer and Generalisation:** after cumulative synthetic retention is reproducible, introduce reviewed external datasets and test transfer, generalisation, forgetting and resource cost. Each dataset requires licence, provenance, split, contamination and baseline review.
 - These are planned, entry-gated stages, not part of ANA-0.6. The 0.6 flat-SOE and learning-disabled freeze is unchanged. No separate general-purpose Experience Vault is planned.
