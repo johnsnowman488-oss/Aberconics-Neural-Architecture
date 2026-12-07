@@ -426,3 +426,34 @@ The implementation is staged:
 
 WP-18B remains gated behind both WP-17 increments and their acceptance evidence. ANA-0.6 remains unchanged and learning-disabled; no neural learning, optimiser update, checkpoint activation or scientific claim is authorised.
 
+
+
+## ANA-0.7 WP-17A implementation pass — 2026-12-07
+
+**Protocol:** `research/ANA_0_7_WP_17_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP17-ENG-01 v1.0.  
+**Implementation record:** `research/ANA_0_7_WP_17A_IMPLEMENTATION_RECORD.md`.  
+**Branch/PR:** `ana-0.7/wp-16-exit-wp-17-context`, draft PR #14.  
+**Tested runtime commit:** `32b07ca80974832223b5fa9ea7420243688f9907`.  
+**CI:** [WP-17A full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47861587193), SUCCESS.  
+**Evidence artifact:** [WP-17A build and test evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47861587193/artifacts/16078578778), artifact ID `16078578778`, SHA-256 `65fe3b47a089370d011982b397b8404a6e3a9eecfd1b1c74eeaf60ccda9181a4`.
+
+### Implemented and validated
+
+- Added ANA-owned `ana::hlg::EvidenceGraph` over the existing canonical `ana::world` records. No second fact schema and no modification to `ana::world` or `ana::relational::Store`.
+- Added world/schema/fingerprint-bound evidence, assertion and revision references, including exact evidence provenance on revisions.
+- Required trusted per-evidence access classes and trusted per-record observation sequences. Missing or extra map entries fail closed; neither split membership nor encounter order is inferred.
+- Added deterministic forward/reverse lineage for supersession and revision target → revision → replacement edges.
+- Added as-of assertion/revision sequence filtering and half-open fact-validity selection. Event time is not implicitly compared with world logical time.
+- Added the WP-17A focused test and dedicated C++17 full-build workflow.
+
+### Validation
+
+C++17 Release configuration and all-target build passed. Complete CTest passed **31/31**, including the new `ANA_WP17A_Evidence_Graph` test and all existing regression tests. The final WP-17A source commit is the tested commit above; the artifact is tied to CI run 47861587193.
+
+A preliminary CI attempt at commit `2df988fb3427a6a40a3233d8827c6955e0261346` failed during CMake parsing because the new install target declaration was closed too early. This was corrected before the successful run. A subsequent successful build exposed one unused helper warning in the new source; it was removed before the final tested commit. The final WP-17A source emitted no new warning. Existing warnings in `ana_checkpoint.cpp` and `ana_protocol.cpp` remain outside this WP's changes.
+
+### Limits and disposition
+
+Per-record/world fingerprints in the adapter are deterministic FNV-1a reproducibility digests, not cryptographic integrity hashes; WP-16 SHA-256 artifact verification remains authoritative. The graph is an in-memory index over the immutable canonical world snapshot; it adds no persistent journal or multi-writer recovery semantics. Trusted host access classes and observation sequences are enforced as inputs, not authenticated. Cross-clock conversion is not implemented. Context/trajectory derivation, bounded assembly, explicit decisions and correction-driven invalidation remain WP-17B.
+
+**Disposition: WP-17A IMPLEMENTATION_PASS for its bounded engineering scope. WP-17B is authorised to begin. WP-18B remains gated.** No HLG runtime was imported, no learning/optimiser update was enabled and no scientific claim was promoted.
