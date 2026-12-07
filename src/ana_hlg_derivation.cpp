@@ -23,7 +23,7 @@ void sort_unique(T& values) {
 
 std::uint64_t assertion_bytes(const AssertionRef& ref) {
     return static_cast<std::uint64_t>(ref.record_id.size() + ref.subject_id.size() +
-        ref.semantic_key.size() + ref.value_fingerprint.size() +
+        ref.semantic_key.size() + ref.value_signature.size() +
         ref.evidence.evidence_id.size() + ref.evidence.content_digest.size() +
         ref.evidence.access_class.size());
 }
