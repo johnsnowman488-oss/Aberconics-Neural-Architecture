@@ -136,10 +136,14 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
         result.decision.kind = ContextDecisionKind::CapacityExceeded;
         result.decision.reason = "one or more required resource limits are zero";
         result.decision.diagnostics.push_back("invalid_resource_limits");
+        for (const auto& id : candidate_ids) result.excluded.push_back({id, "invalid_resource_limits"});
+        for (const auto& id : revision_ids) result.excluded.push_back({id, "invalid_resource_limits"});
     } else if (request.allowed_access_classes.empty() || request.allowed_kinds.empty()) {
         result.decision.kind = ContextDecisionKind::Abstain;
         result.decision.reason = "no permitted access class or record kind was declared";
         result.decision.diagnostics.push_back("missing_allowlist");
+        for (const auto& id : candidate_ids) result.excluded.push_back({id, "missing_allowlist"});
+        for (const auto& id : revision_ids) result.excluded.push_back({id, "missing_allowlist"});
     } else {
         std::map<std::string, AssertionRef> visible_assertions;
         for (const auto& ref : graph_.select({request.as_of_sequence, request.world_time}))
@@ -460,11 +464,15 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
         result.decision.kind = ContextDecisionKind::Abstain;
         result.decision.reason = "trajectory derivation requires an accepted immutable context";
         result.decision.diagnostics.push_back("context_not_accepted");
+        for (const auto& path : request.paths)
+            result.excluded.push_back({path.path_id, "context_not_accepted"});
     } else if (request.limits.candidate_limit == 0 || request.limits.byte_limit == 0 ||
                request.limits.work_limit == 0) {
         result.decision.kind = ContextDecisionKind::CapacityExceeded;
         result.decision.reason = "one or more required trajectory resource limits are zero";
         result.decision.diagnostics.push_back("invalid_resource_limits");
+        for (const auto& path : request.paths)
+            result.excluded.push_back({path.path_id, "invalid_resource_limits"});
     } else {
         std::set<std::string> path_ids;
         std::set<std::string> source_ids;
@@ -603,6 +611,10 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
         }
     }
 
+    std::sort(result.excluded.begin(), result.excluded.end(),
+        [](const auto& a, const auto& b) {
+            return a.record_id == b.record_id ? a.reason < b.reason : a.record_id < b.record_id;
+        });
     std::ostringstream canonical;
     canonical << result.world.world_id << '|' << result.world.schema_version << '|'
               << result.world.fingerprint << '|' << result.context_id << '|' << result.request_id << '|'
