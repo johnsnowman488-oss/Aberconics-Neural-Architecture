@@ -44,7 +44,7 @@ int main() {
         const auto world = fixture();
         const std::unordered_map<std::string, std::uint64_t> sequences{
             {"fact-1", 1}, {"fact-2", 4}, {"event-1", 5}, {"revision-1", 4}};
-        EvidenceGraph graph(world, "development", sequences);
+        EvidenceGraph graph(world, {{"ev-1", "development"}, {"ev-2", "development"}, {"ev-3", "audit"}}, sequences);
 
         require(graph.identity().world_id == "hlg-world-01" &&
                 graph.identity().schema_version == SyntheticWorld::SchemaVersion &&
@@ -74,6 +74,13 @@ int main() {
             require(ref.record_id != "event-1",
                     "future-observed event leaked into an earlier encounter view");
 
+        require(graph.revisions_as_of(3).empty() && graph.revisions_as_of(4).size() == 1,
+                "revision observation sequence was not applied independently");
+        const auto audit_event = std::find_if(graph.assertion_refs().begin(), graph.assertion_refs().end(),
+            [](const auto& ref) { return ref.record_id == "event-1"; });
+        require(audit_event != graph.assertion_refs().end() && audit_event->evidence.access_class == "audit",
+                "evidence-specific trusted access class was not preserved");
+
         const auto forward = graph.forward_lineage("fact-1");
         require(forward.size() == 2 &&
                 forward[0] == LineageNode{"fact-2", false} &&
@@ -90,7 +97,7 @@ int main() {
 
         auto incomplete = sequences;
         incomplete.erase("event-1");
-        require_invalid([&] { EvidenceGraph invalid(world, "development", incomplete); },
+        require_invalid([&] { EvidenceGraph invalid(world, {{"ev-1", "development"}, {"ev-2", "development"}, {"ev-3", "audit"}}, incomplete); },
                         "missing trusted observation sequence was inferred");
 
         std::cout << "WP-17A evidence graph tests passed\n";
