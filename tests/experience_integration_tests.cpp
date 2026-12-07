@@ -1,0 +1,184 @@
+#include "ana_experience_integration.hpp"
+#include "ana_task_generators.hpp"
+#include "ana_protocol.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+namespace {
+void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
+bool throws(const std::function<void()>& fn){try{fn();}catch(const std::exception&){return true;}return false;}
+ana::experience::ExecutionProvenance provenance(){
+    ana::experience::ExecutionProvenance p;
+    p.run_id="wp18b-run";p.condition_id="learning-disabled";
+    p.source_commit="wp18b-test-source";p.compiler_id="GNU";p.compiler_version="15.2";
+    p.cmake_version="4.5";p.build_type="Release";p.platform="linux-x86_64";
+    p.task_provider_id="f1-generator";p.evaluator_id="f1-oracle";
+    p.config_fingerprint="config-fp";p.dataset_fingerprint="dataset-fp";
+    p.architecture_version="ana-0.7";p.parameter_version="fixed-weights";
+    return p;
+}
+ana::hlg::ContextRecord context_record(const std::string& id,const std::string& decision){
+    ana::hlg::ContextRecord c;
+    c.id=id;c.world={"world-wp18b",1,"world-fingerprint"};
+    c.request_id="request-"+id;c.query_id="query-1";c.stream_id="hlg-world-stream";
+    c.schema_id="schema-v1";c.derivation_policy_id="context-policy";
+    c.policy_version="1";c.producer_id="hlg-adapter";c.source_revision="ana-source";
+    c.hlg_source_pin="relational-grassmannian@2e484b1";c.as_of_sequence=9;
+    c.world_time=12;c.content_digest="fnv-reproducibility-digest";
+    c.decision.kind=decision=="ACCEPT"?ana::hlg::ContextDecisionKind::Accept:
+        ana::hlg::ContextDecisionKind::Abstain;
+    c.decision.reason="fixture decision";c.decision.policy_id="context-policy";
+    c.decision.policy_version="1";
+    if(decision=="ACCEPT"){
+        c.lineage_assertion_ids={"fact-1"};c.lineage_revision_ids={"revision-1"};
+        ana::hlg::SourceEvidenceRef evidence;
+        evidence.world=c.world;evidence.evidence_id="evidence-1";
+        evidence.content_digest="evidence-fingerprint";evidence.availability_policy_id="access-v1";
+        evidence.access_class="development";c.source_evidence.push_back(evidence);
+    }
+    return c;
+}
+ana::hlg::TrajectoryRecord trajectory_record(){
+    ana::hlg::TrajectoryRecord t;
+    t.id="trajectory-1";t.world={"world-wp18b",1,"world-fingerprint"};
+    t.request_id="trajectory-request";t.context_id="context-1";
+    t.stream_id="hlg-world-stream";t.schema_id="schema-v1";
+    t.derivation_policy_id="trajectory-policy";t.policy_version="1";
+    t.producer_id="hlg-adapter";t.source_revision="ana-source";
+    t.hlg_source_pin="relational-grassmannian@2e484b1";t.as_of_sequence=9;
+    t.content_digest="trajectory-reproducibility-digest";
+    t.decision.kind=ana::hlg::ContextDecisionKind::Accept;
+    t.decision.reason="fixture trajectory";t.decision.policy_id="trajectory-policy";
+    t.decision.policy_version="1";t.lineage_assertion_ids={"fact-1","fact-2"};
+    t.lineage_revision_ids={"revision-1"};
+    ana::hlg::SourceEvidenceRef evidence;
+    evidence.world=t.world;evidence.evidence_id="evidence-1";
+    evidence.content_digest="evidence-fingerprint";evidence.availability_policy_id="access-v1";
+    evidence.access_class="development";t.source_evidence.push_back(evidence);
+    return t;
+}
+}
+
+int main(){
+ try{
+    const auto root=std::filesystem::temp_directory_path()/"ana-wp18b-integration-tests";
+    std::filesystem::remove_all(root);std::filesystem::create_directories(root);
+    const auto generated=ana::task::generators::make_f1_relational(818,"wp18b-world");
+    ana::experience::ExperienceLedger experience(root/"experience.jsonl","development-stream");
+    experience.begin("experience-1","experience-received",generated.instance,provenance(),"test");
+    experience.seal_evidence("experience-evidence","test");
+    ana::experience::PredictionData prediction;
+    prediction.prediction_id="prediction-1";
+    prediction.answer_status=ana::task::AnswerStatus::Resolved;
+    prediction.answers={{"answer","entity-1"}};
+    experience.commit_prediction("experience-prediction",prediction,"architecture");
+    experience.commit_experience("experience-commit","experience-ledger");
+    const auto committed=experience.events().back();
+    require(committed.type==ana::experience::EventType::ExperienceCommitted,"WP-18A commit missing");
+
+    ana::experience::EncounterSequenceMapping mapping;
+    mapping.mapping_id="encounter-to-hlg-v1";mapping.version=1;
+    mapping.experience_stream_id="development-stream";mapping.experience_sequence=1;
+    mapping.hlg_stream_id="hlg-world-stream";mapping.hlg_as_of_sequence=9;
+
+    ana::history::HistoricalReference history;
+    history.schema_version=1;history.kind=ana::history::RecordKind::SoeStateSnapshot;
+    history.record_id="snapshot-1";history.stream_id="development-stream";
+    history.experience_id="experience-1";history.encounter_sequence=1;
+    history.item_sequence=0;history.cycle_id="cycle-1";history.capture_point="AFTER_CYCLE";
+    history.source_commit="runtime-commit";history.config_fingerprint="runtime-config";
+    history.digest_sha256=ana::protocol::sha256_hex("snapshot-payload");
+    history.payload_bytes=64;history.access_policy_id="history-access-v1";
+    history.retention_class="development";
+    history.validate();
+
+    ana::experience::ExperienceReferenceBundle bundle;
+    bundle.bundle_id="bundle-1";bundle.experience_id="experience-1";
+    bundle.stream_id="development-stream";bundle.encounter_sequence=1;
+    bundle.experience_commit_event_id=committed.event_id;
+    bundle.experience_commit_digest_sha256=committed.digest_sha256;
+    bundle.producer_id="wp18b-adapter";bundle.source_revision="source-revision";
+    bundle.bundle_policy_id="reference-bundle-policy";bundle.bundle_policy_version=1;
+    bundle.soe_references.push_back(history);bundle.sequence_mappings.push_back(mapping);
+    bundle.hlg_contexts.push_back(ana::experience::make_hlg_context_reference(
+        context_record("context-1","ACCEPT"),mapping));
+    bundle.hlg_contexts.push_back(ana::experience::make_hlg_context_reference(
+        context_record("context-abstain","ABSTAIN"),mapping));
+    bundle.hlg_trajectories.push_back(ana::experience::make_hlg_trajectory_reference(
+        trajectory_record(),mapping));
+    bundle.validate(committed);
+    const auto canonical=bundle.canonical_json();
+    require(canonical.find("ABSTAIN")!=std::string::npos&&
+            canonical.find("ACCEPT")!=std::string::npos,
+            "HLG decision outcomes were not preserved in the bundle");
+
+    auto wrong_mapping=bundle;
+    wrong_mapping.sequence_mappings.front().hlg_as_of_sequence=10;
+    require(throws([&]{wrong_mapping.validate(committed);}),
+            "mismatched HLG/encounter sequence mapping was accepted");
+    auto wrong_history=bundle;
+    wrong_history.soe_references.front().experience_id="another-experience";
+    require(throws([&]{wrong_history.validate(committed);}),
+            "WP-16 reference from another encounter was accepted");
+    auto recursive=bundle;
+    recursive.soe_references.front().kind=ana::history::RecordKind::ExperienceEvent;
+    recursive.soe_references.front().cycle_id.clear();
+    recursive.soe_references.front().capture_point.clear();
+    recursive.soe_references.front().source_commit.clear();
+    recursive.soe_references.front().config_fingerprint.clear();
+    recursive.soe_references.front().item_sequence=1;
+    require(throws([&]{recursive.validate(committed);}),
+            "recursive WP-16 experience-event reference was accepted");
+
+    ana::experience::ExperienceIntegrationLedger integration(root/"references.jsonl",experience);
+    const auto commit=integration.commit_references(bundle,"references-commit","integration-adapter");
+    require(commit.event_type=="REFERENCE_BUNDLE_COMMITTED"&&
+            commit.experience_commit_digest_sha256==committed.digest_sha256,
+            "WP-18B reference bundle did not bind to the committed experience");
+    require(throws([&]{integration.commit_references(bundle,"references-duplicate","integration-adapter");}),
+            "duplicate reference bundle was accepted");
+
+    ana::experience::ReferenceEligibilityReview review;
+    review.review_id="reference-review-1";review.bundle_id="bundle-1";
+    review.integrity=ana::experience::ReferenceIntegrity::Valid;
+    review.retrieval=ana::experience::AccessEligibility::Eligible;
+    review.learning=ana::experience::AccessEligibility::Deferred;
+    review.reason="all supplied WP-16/WP-17 references verified; learning remains gated";
+    review.policy_id="reference-review-policy";review.policy_version=1;
+    require(throws([&]{
+        auto forbidden=review;forbidden.learning=ana::experience::AccessEligibility::Eligible;
+        forbidden.validate(bundle);
+    }),"WP-18B permitted learning eligibility without authorisation");
+    integration.review_references(review,"references-review","eligibility-reviewer");
+    require(throws([&]{integration.review_references(review,"references-review-duplicate","eligibility-reviewer");}),
+            "duplicate reference eligibility review was accepted");
+
+    ana::experience::EligibilityDecision overall;
+    overall.integrity=ana::experience::IntegrityEligibility::Valid;
+    overall.retrieval=ana::experience::AccessEligibility::Eligible;
+    overall.learning=ana::experience::AccessEligibility::Deferred;
+    overall.reason="reference integration reviewed; no learning protocol";
+    overall.policy_id="overall-eligibility-v1";
+    experience.review_eligibility("experience-eligibility",overall,"eligibility-reviewer");
+    integration.verify_journal();
+    ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"references.jsonl");
+    require(integration.events().size()==2,"expected reference commit and review events");
+
+    {
+        std::ofstream tamper(root/"references.jsonl",std::ios::binary|std::ios::app);
+        tamper<<"{partial";
+    }
+    require(throws([&]{ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"references.jsonl");}),
+            "read-only WP-18B verifier accepted a truncated journal");
+    std::filesystem::remove_all(root);
+    std::cout<<"ANA-0.7 WP-18B experience integration tests passed\n";
+    return 0;
+ }catch(const std::exception& error){
+    std::cerr<<error.what()<<'\n';return 1;
+ }
+}
