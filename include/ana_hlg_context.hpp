@@ -30,6 +30,9 @@ struct AssertionRef {
     WorldIdentity world;
     AssertionKind kind = AssertionKind::Fact;
     std::string record_id;
+    std::string subject_id;
+    std::string semantic_key;
+    std::string value_fingerprint;
     SourceEvidenceRef evidence;
     std::string content_digest;
     ana::world::LogicalTime event_time = 0;
