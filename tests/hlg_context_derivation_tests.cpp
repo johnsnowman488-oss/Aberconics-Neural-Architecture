@@ -226,6 +226,26 @@ int main() {
         require(ambiguous_ledger.assemble(ambiguous_request).decision.kind == ContextDecisionKind::Ambiguous,
                 "singular unresolved alternatives did not produce AMBIGUOUS");
 
+        auto trajectory_lineage_request = trajectory_request;
+        trajectory_lineage_request.request_id = "trajectory-lineage-capacity";
+        trajectory_lineage_request.paths = {{"path-fact-2", {"fact-2"}, {}}};
+        const auto fact_two_for_path = std::find_if(graph.assertion_refs().begin(), graph.assertion_refs().end(),
+            [](const auto& ref) { return ref.record_id == "fact-2"; });
+        trajectory_lineage_request.limits.byte_limit =
+            fact_two_for_path->record_id.size() + fact_two_for_path->subject_id.size() +
+            fact_two_for_path->semantic_key.size() + fact_two_for_path->value_signature.size() +
+            fact_two_for_path->evidence.evidence_id.size() + fact_two_for_path->evidence.content_digest.size() +
+            fact_two_for_path->evidence.access_class.size();
+        ContextLedger trajectory_lineage_ledger(graph);
+        const auto trajectory_lineage_context = trajectory_lineage_ledger.assemble(request);
+        trajectory_lineage_request.context_id = trajectory_lineage_context.id;
+        const auto trajectory_lineage_capacity =
+            trajectory_lineage_ledger.derive_trajectory(trajectory_lineage_request);
+        require(trajectory_lineage_capacity.decision.kind == ContextDecisionKind::CapacityExceeded &&
+                std::any_of(trajectory_lineage_capacity.excluded.begin(), trajectory_lineage_capacity.excluded.end(),
+                    [](const auto& item) { return item.reason == "trajectory_lineage_capacity_exceeded"; }),
+                "trajectory transitive lineage budget exhaustion was not recorded");
+
         auto trajectory_capacity_request = trajectory_request;
         trajectory_capacity_request.request_id = "trajectory-capacity";
         trajectory_capacity_request.context_id = context.id;
@@ -233,8 +253,9 @@ int main() {
         ContextLedger trajectory_capacity_ledger(graph);
         const auto capacity_context = trajectory_capacity_ledger.assemble(request);
         trajectory_capacity_request.context_id = capacity_context.id;
-        require(trajectory_capacity_ledger.derive_trajectory(trajectory_capacity_request).decision.kind ==
-                    ContextDecisionKind::CapacityExceeded,
+        const auto trajectory_capacity_result = trajectory_capacity_ledger.derive_trajectory(trajectory_capacity_request);
+        require(trajectory_capacity_result.decision.kind == ContextDecisionKind::CapacityExceeded &&
+                !trajectory_capacity_result.excluded.empty(),
                 "trajectory byte exhaustion did not produce CAPACITY_EXCEEDED");
 
         auto rejected_context = base_request();
