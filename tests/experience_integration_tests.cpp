@@ -253,10 +253,10 @@ int main(){
             "read-only WP-18B verifier accepted an altered payload");
 
     auto broken_chain=original;
-    const auto chain_at=broken_chain.find("\\"previous_event_id\\":\\"references-commit\\"");
+    const auto chain_at=broken_chain.find("\"previous_event_id\":\"references-commit\"");
     require(chain_at!=std::string::npos,"test fixture could not find reference event chain");
-    broken_chain.replace(chain_at,std::string("\\"previous_event_id\\":\\"references-commit\\"").size(),
-                         "\\"previous_event_id\\":\\"wrong-event\\"");
+    broken_chain.replace(chain_at,std::string("\"previous_event_id\":\"references-commit\"").size(),
+                         "\"previous_event_id\":\"wrong-event\"");
     {std::ofstream out(root/"broken-chain.jsonl",std::ios::binary);out<<broken_chain;}
     require(throws([&]{ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"broken-chain.jsonl");}),
             "read-only WP-18B verifier accepted a broken event chain");
@@ -267,7 +267,7 @@ int main(){
     duplicate_event.previous_event_id=integration.events().back().event_id;
     duplicate_event.seal();
     {std::ofstream out(root/"duplicate-event.jsonl",std::ios::binary);
-     out<<original<<duplicate_event.canonical_json()<<'\\n';}
+     out<<original<<duplicate_event.canonical_json()<<'\n';}
     require(throws([&]{ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"duplicate-event.jsonl");}),
             "read-only WP-18B verifier accepted a duplicate event ID");
 
