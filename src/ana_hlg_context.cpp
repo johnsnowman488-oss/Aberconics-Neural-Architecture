@@ -18,10 +18,11 @@ std::string fact_signature(const ana::world::FactRecord& fact) {
     out << "fact|" << fact.id << '|' << fact.subject_id << '|' << fact.predicate << '|'
         << fact.evidence_id << '|' << fact.event_time << '|' << fact.observed_time << '|';
     if (const auto* entity = std::get_if<ana::world::EntityReference>(&fact.object))
-        out << "entity|" << entity->entity_id;
+        out << "entity:" << entity->entity_id.size() << ":" << entity->entity_id;
     else {
         const auto& literal = std::get<ana::world::TypedLiteral>(fact.object);
-        out << "literal|" << literal.datatype << '|' << literal.lexical_value;
+        out << "literal:" << literal.datatype.size() << ":" << literal.datatype << ":"
+            << literal.lexical_value.size() << ":" << literal.lexical_value;
     }
     if (fact.validity) {
         out << "|valid|" << fact.validity->valid_from << '|';
