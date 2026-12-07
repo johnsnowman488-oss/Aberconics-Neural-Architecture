@@ -22,7 +22,7 @@ WP-18B adds an append-only reference/eligibility integration layer without rewri
 
 ## 2. Validation evidence
 
-<badge color="success">Final validation passed</badge>
+**Validation disposition: `IMPLEMENTATION_PASS`**
 
 - CI run: [47872409190](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47872409190)
 - Tested commit: `170d5832128703014626b2a3da26fe111fd45bda`
