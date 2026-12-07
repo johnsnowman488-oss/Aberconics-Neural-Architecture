@@ -242,6 +242,11 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
                 result.excluded.push_back({id, "access_class_not_allowed"});
                 continue;
             }
+            if (std::find(request.allowed_kinds.begin(), request.allowed_kinds.end(), ref.target_kind) ==
+                request.allowed_kinds.end()) {
+                result.excluded.push_back({id, "revision_target_kind_not_allowed"});
+                continue;
+            }
             const auto bytes = revision_bytes(ref);
             if (bytes > request.limits.byte_limit -
                         std::min(result.bytes_accounted, request.limits.byte_limit)) {
@@ -317,6 +322,7 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
                                     bytes > request.limits.byte_limit - result.bytes_accounted ||
                                     result.work_units >= request.limits.work_limit) {
                                     capacity_exceeded = true;
+                                    result.excluded.push_back({node.id, "transitive_lineage_capacity_exceeded"});
                                     result.decision.diagnostics.push_back("transitive_lineage_capacity_exceeded");
                                 } else {
                                     result.bytes_accounted += bytes;
@@ -359,6 +365,7 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
         for (const auto& ref : result.revisions) lineage_revisions.emplace(ref.revision_id, ref);
         for (const auto& item : lineage_assertions) {
             result.lineage_assertion_ids.push_back(item.first);
+            result.lineage_assertions.push_back(item.second);
             result.source_evidence.push_back(item.second.evidence);
         }
         for (const auto& item : lineage_revisions) {
@@ -391,11 +398,15 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
               << result.policy_version << '|' << result.producer_id << '|' << result.source_revision << '|'
               << result.hlg_source_pin << '|' << result.as_of_sequence << '|' << result.world_time << '|'
               << result.candidate_set_digest << '|' << context_decision_name(result.decision.kind) << '|'
-              << result.decision.reason << '|' << result.bytes_accounted << '|' << result.work_units << '|';
+              << result.decision.reason << '|' << result.candidates_examined << '|'
+              << result.bytes_accounted << '|' << result.work_units << '|';
     for (const auto& ref : result.assertions) canonical << "A:" << ref.record_id << ':' << ref.content_digest << ';';
     for (const auto& ref : result.revisions) canonical << "R:" << ref.revision_id << ':' << ref.content_digest << ';';
+    for (const auto& ref : result.lineage_assertions) canonical << "LAR:" << ref.record_id << ':' << ref.content_digest << ';';
     for (const auto& id : result.lineage_assertion_ids) canonical << "LA:" << id << ';';
     for (const auto& id : result.lineage_revision_ids) canonical << "LR:" << id << ';';
+    for (const auto& item : result.source_evidence) canonical << "EV:" << item.evidence_id << ':' << item.content_digest << ':' << item.access_class << ';';
+    for (const auto& diagnostic : result.decision.diagnostics) canonical << "D:" << diagnostic << ';';
     for (const auto& item : result.excluded) canonical << "X:" << item.record_id << ':' << item.reason << ';';
     result.content_digest = digest_text(canonical.str());
     result.id = "ctx-" + result.content_digest;
@@ -425,6 +436,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
     result.world = context_it->world;
     result.request_id = request.request_id;
     result.context_id = context_it->id;
+    result.stream_id = context_it->stream_id;
     result.schema_id = context_it->schema_id;
     result.derivation_policy_id = request.derivation_policy_id;
     result.policy_version = request.policy_version;
@@ -466,6 +478,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
             }
             ++result.candidates_examined;
             ++result.work_units;
+            result.decision.candidate_refs.push_back("path:" + input.path_id);
             if (input.assertion_ids.empty() ||
                 input.edge_labels.size() != input.assertion_ids.size() - 1)
                 throw std::invalid_argument("trajectory path requires nodes and exactly one label per edge");
@@ -531,7 +544,15 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
             result.decision.reason = "all supplied witness paths were preserved with exact assertion references";
         }
         result.lineage_assertion_ids.assign(source_ids.begin(), source_ids.end());
+        for (const auto& id : result.lineage_assertion_ids) {
+            const auto* ref = find_assertion(id);
+            if (ref) result.lineage_assertions.push_back(*ref);
+        }
         result.lineage_revision_ids.assign(source_revision_ids.begin(), source_revision_ids.end());
+        for (const auto& id : result.lineage_revision_ids) {
+            const auto* ref = find_revision(id);
+            if (ref) result.lineage_revisions.push_back(*ref);
+        }
         for (const auto& item : source_evidence) result.source_evidence.push_back(item.second);
         for (auto& path : result.paths) {
             for (const auto& ref : path.assertions)
@@ -557,8 +578,10 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
         for (const auto& ref : path.assertions) canonical << ref.record_id << ',';
         for (const auto& edge : path.edge_labels) canonical << "E:" << edge << ',';
     }
-    for (const auto& id : result.lineage_assertion_ids) canonical << "L:" << id << ';';
-    for (const auto& id : result.lineage_revision_ids) canonical << "LR:" << id << ';';
+    for (const auto& ref : result.lineage_assertions) canonical << "LA:" << ref.record_id << ':' << ref.content_digest << ';';
+    for (const auto& ref : result.lineage_revisions) canonical << "LR:" << ref.revision_id << ':' << ref.content_digest << ';';
+    for (const auto& item : result.source_evidence) canonical << "EV:" << item.evidence_id << ':' << item.content_digest << ':' << item.access_class << ';';
+    for (const auto& diagnostic : result.decision.diagnostics) canonical << "D:" << diagnostic << ';';
     result.content_digest = digest_text(canonical.str());
     result.id = "traj-" + result.content_digest;
     if (std::any_of(trajectories_.begin(), trajectories_.end(),
