@@ -56,6 +56,8 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 - [ANA-0.7 WP-18A experience lifecycle API](include/ana_experience.hpp)
 - [ANA-0.7 WP-18B frozen integration protocol](research/ANA_0_7_WP_18B_IMPLEMENTATION_PROTOCOL.md)
 - [ANA-0.7 WP-18B reference integration API](include/ana_experience_integration.hpp)
+- [ANA-0.7 WP-18B implementation record](research/ANA_0_7_WP_18B_IMPLEMENTATION_RECORD.md)
+- [ANA-0.7 WP-18B exit review](research/ANA_0_7_WP_18B_EXIT_REVIEW.md)
 - [Research register](research/RESEARCH_REGISTER.md)
 - [Branch evidence ledger](research/BRANCH_EVIDENCE_LEDGER.md)
 - [Component reuse ledger](research/COMPONENT_REUSE_LEDGER.md)
@@ -71,7 +73,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 | ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
 | ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
 | ANA-0.6 | **Complete and merged** | WP-09–WP-15 accepted within bounded scope; PR #11 merged; no capability or learning claim follows |
-| ANA-0.7 | WP-18A, WP-16 and WP-17 accepted; WP-18B implementation under validation on draft PR #15 | WP-18A preserves append-only encounter lifecycle and prediction-before-feedback; WP-16 provides exact SOE references, bounded retrieval, receipts and explicit retention; WP-17 provides provenance-linked evidence graphs, contexts and trajectories. WP-18B is adding exact reference binding and eligibility review. WP-16 limitations remain explicit (estimated working-set accounting, trusted-host access assignment, serialized single-writer journal); WP-17 contexts/trajectories remain in-memory. No learning, optimiser updates or checkpoint activation are authorised |
+| ANA-0.7 | WP-18A, WP-16, WP-17 and WP-18B engineering exits accepted; PR #15 ready for review | WP-18A preserves append-only encounter lifecycle and prediction-before-feedback; WP-16 provides exact SOE references, bounded retrieval, receipts and explicit retention; WP-17 provides provenance-linked evidence graphs, contexts and trajectories; WP-18B binds those references to committed experiences and records eligibility. WP-16 limits remain explicit (estimated working-set accounting, trusted-host access assignment, serialized single-writer journal); WP-17 contexts/trajectories remain in-memory; WP-18B uses a separate non-atomic reference journal. No learning, optimiser updates or checkpoint activation are authorised |
 | ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
 | Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 
@@ -85,6 +87,6 @@ HLG-derived relation semantics are reused within the GPL-3.0 scope and attributi
 
 ## Planned progression after ANA-0.6
 
-- **ANA-0.7 — Developmental Experience and Selective Learning (staged engineering active; learning remains gated):** WP-18A, WP-16 and WP-17 have accepted engineering records; WP-18B reference/eligibility integration is under validation. Future learning batches and developmental checkpoint activation still require their own explicit protocols and approvals. No parameter update or scientific capability claim follows from the engineering sequence.
+- **ANA-0.7 — Developmental Experience and Selective Learning (staged engineering active; learning remains gated):** WP-18A, WP-16, WP-17A/WP-17B and WP-18B have accepted engineering records. Future learning batches and developmental checkpoint activation still require their own explicit protocols and approvals. No parameter update or scientific capability claim follows from the engineering sequence.
 - **ANA-0.8 — External Data, Transfer and Generalisation:** after cumulative synthetic retention is reproducible, introduce reviewed external datasets and test transfer, generalisation, forgetting and resource cost. Each dataset requires licence, provenance, split, contamination and baseline review.
 - These are planned, entry-gated stages, not part of ANA-0.6. The 0.6 flat-SOE and learning-disabled freeze is unchanged. No separate general-purpose Experience Vault is planned.
