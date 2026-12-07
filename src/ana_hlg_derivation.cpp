@@ -296,7 +296,7 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
                 result.decision.reason = "no eligible candidate satisfies the required predicates";
                 result.decision.diagnostics.push_back("required_evidence_missing");
             }
-        } else if (result.assertions.empty() && result.revisions.empty()) {
+        } else if (result.assertions.empty()) {
             result.decision.kind = ContextDecisionKind::Abstain;
             result.decision.reason = "no permitted, temporally eligible evidence remains";
             result.decision.diagnostics.push_back("empty_context");
@@ -579,7 +579,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
               << result.producer_id << '|' << result.source_revision << '|' << result.hlg_source_pin << '|'
               << result.as_of_sequence << '|' << result.world_time << '|' << result.stream_id << '|'
               << context_decision_name(result.decision.kind) << '|' << result.decision.reason << '|'
-              << result.bytes_accounted << '|' << result.work_units << '|';
+              << result.candidates_examined << '|' << result.bytes_accounted << '|' << result.work_units << '|';
     for (const auto& path : result.paths) {
         canonical << "P:" << path.path_id << '|';
         for (const auto& ref : path.assertions) canonical << ref.record_id << ',';
