@@ -115,5 +115,10 @@ Use these labels consistently:
 - Learning updates must be explicit, reproducible and tied to eligible experience batches, a parent checkpoint, code/configuration identity and evaluation results. Batch learning is the proposed initial default; no silent per-task weight mutation.
 - Developmental checkpoints are immutable and content-verified. Preserve the learning-disabled reference, support validated restore/fork/rollback, and activate a candidate only under criteria frozen in the experiment protocol.
 - Retention horizons, quotas, eligibility rules and acceptance thresholds are protocol parameters; do not invent or tune them retrospectively.
-- D-0018 authorises the bounded engineering sequence WP-18A → WP-16 → WP-17 → WP-18B on PR #13, with a frozen stage-specific engineering protocol and exit evidence for each package. This is not blanket approval of the broader proposed learning/checkpoint policy.
+- D-0018 authorises the bounded engineering sequence WP-18A → WP-16 → WP-17 → WP-18B, with a frozen stage-specific engineering protocol and exit evidence for each package. The original WP-18A work began on PR #13; after its merge, WP-16/WP-17 continued on PR #14 and WP-18B on PR #15. This is not blanket approval of the broader proposed learning/checkpoint policy.
 - Neural parameter updates, optimiser/training batches, confirmatory developmental campaigns and checkpoint activation remain unauthorised until their own explicit entry decision and frozen protocol. Engineering acceptance does not promote a scientific claim.
+
+
+### 16.1. Implementation lineage clarification — 2026-12-07
+
+D-0018's WP-18A → WP-16 → WP-17 → WP-18B order is unchanged. The original WP-18A branch/PR #13 and the WP-16/WP-17 continuation PR #14 have since been merged. WP-18B completed its engineering exit on PR #15, based on the WP-17 merge commit and targeting `main`; PR #15 is now the review vehicle. This preserves the merged dependency history and does not rewrite or retarget closed PRs. This branch/PR adjustment does not broaden D-0018 or authorise learning, optimiser updates, checkpoint activation or scientific claims.

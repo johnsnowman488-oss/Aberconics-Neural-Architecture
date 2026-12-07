@@ -1,9 +1,9 @@
 # ANA-0.7 WP-18A — Core Experience Record Contract
 
 **Work package:** WP-18A  
-**Status:** DESIGN DRAFT — contract definition only; runtime implementation is not authorised by this document  
+**Status:** ACCEPTED ENGINEERING CONTRACT BASELINE — implemented under `ANA-07-WP18A-ENG-01`; exact implementation/CI evidence is recorded in `research/BRANCH_EVIDENCE_LEDGER.md`. This contract does not authorise learning or checkpoint activation.  
 **Baseline:** ANA `main` at `2b1ce722503d432e4b0161eb93c9140a878181f8` when this draft was created  
-**Policy authority:** `research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md` (PROPOSED; explicit ANA-0.7 entry approval and frozen protocol remain required)
+**Policy authority:** `research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md` remains PROPOSED for learning/checkpoint scope; D-0018 and the frozen WP-18A protocol authorise only the bounded engineering implementation.
 
 ## 1. Purpose and scope
 
@@ -13,7 +13,7 @@ An **encounter** is one execution of one `TaskInstance` by one declared ANA cond
 
 WP-18A deliberately does **not** define SOE historical-tail/snapshot payloads, retrieval ranking, retention quotas, HLG context/trajectory payloads, neural updates, developmental checkpoint manifests, or checkpoint activation. Those are later packages. The WP-18A contract provides opaque, optional reference slots only where needed to keep the record extensible; WP-16 and WP-17 own the semantics of their references.
 
-This is contract design, not evidence that ANA currently preserves developmental experience and not an authorisation to change the ANA-0.6 runtime.
+This contract is the accepted engineering baseline for the WP-18A lifecycle implementation. Its acceptance is not evidence of learned developmental capability and does not authorise changes to the ANA-0.6 learning-disabled runtime.
 
 ## 2. Source-grounded design constraints
 

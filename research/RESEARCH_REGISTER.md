@@ -1,6 +1,6 @@
 # ANA Research Register
 
-**Snapshot:** 2026-12-04  
+**Snapshot:** 2026-12-07  
 **Register version:** 0.4
 
 | ID | Objective | Current status | Required output | Next decision |
@@ -11,7 +11,7 @@
 | ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
 | ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — merged to main at `70723a5332eae4efc3470365c16982237c5469cf` | WP-01–WP-08, CI-01–CI-09 and inspected artifacts | Preserve as learning-disabled reference |
 | ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | **COMPLETE and merged to main; bounded WP-09–WP-15 scope** | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, typed artifacts/runtime restore, inspected resource evidence and CI campaigns | Preserve the merged learning-disabled baseline; keep capability claims separate |
-| ANA-0.7 | Developmental experience and selective learning | PLANNED — ENTRY GATED; policy proposal documented | SOE historical-tail retrieval, HLG evidence/context/trajectory integration, append-only experience lifecycle, selective learning, immutable developmental checkpoints and sequential synthetic curriculum | Review/approve experience-preservation policy and freeze separate learning/retention protocol before implementation |
+| ANA-0.7 | Developmental experience and selective learning | **SCOPED ENGINEERING SEQUENCE COMPLETE — WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits accepted; PR #15 ready for review. Learning remains separately gated.** | Exact SOE historical retrieval, provenance-preserving HLG evidence/context/trajectory, append-only encounter lifecycle and reference/eligibility integration; later learning/checkpoint work remains gated | Review/merge the accepted engineering PR; any learning/checkpoint work requires a separate explicit entry decision and frozen protocol |
 | ANA-0.8 | External data, transfer and generalisation | PLANNED — ENTRY GATED | External dataset adaptation, synthetic-to-external transfer, retention/forgetting and matched baselines | Enter only after ANA-0.7 evidence and dataset-specific licence/protocol review |
 | ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation and explicit approval |
 
@@ -474,3 +474,16 @@ This note supersedes earlier in-progress and pre-merge snapshots retained below 
 - The four bounded synthetic task families F1–F4 and generator/oracle contracts are accepted as experimental infrastructure. This does not establish ANA task capability.
 - ANA-0.7 remains planned and entry-gated. [The experience-preservation and checkpoint policy](ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md) is a proposed design contract only; it does not mean experience persistence, developmental checkpointing or online learning has been implemented or approved.
 - The next decision is explicit review/approval of that policy and a separate frozen ANA-0.7 experiment protocol. No implementation, ANA-E1, external benchmark use or scientific capability claim is authorised by this documentation update.
+
+
+## ANA-0.7 staged engineering status — 2026-12-07
+
+The preceding 2026-12-04 disposition bullets are historical and are superseded by this later staged-engineering checkpoint.
+
+- WP-18A core experience lifecycle: accepted engineering implementation; prediction-before-feedback, learner/audit separation and append-only SHA-256 journal are recorded in the merged WP-18A branch history and evidence ledger.
+- WP-16 SOE historical retrieval: engineering exit accepted with explicit limits in `research/ANA_0_7_WP_16_EXIT_REVIEW.md`.
+- WP-17A evidence/assertion/revision graph: `IMPLEMENTATION_PASS`; exact CI run/artifact recorded in the branch evidence ledger and WP-17A implementation record.
+- WP-17B context/trajectory derivation: `IMPLEMENTATION_PASS`; exact CI run/artifact recorded in the branch evidence ledger and WP-17B implementation record.
+- WP-18B: `IMPLEMENTATION_PASS`; exit accepted with recorded limitations. Tested commit `170d5832128703014626b2a3da26fe111fd45bda`, CI run [47872409190](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47872409190), CTest 33/33, artifact `16084116529` (SHA-256 `5cb10a6c5d050c152f237ea79037b216306ee2561b1773e7c273255a16a90d2d`). Records: `research/ANA_0_7_WP_18B_IMPLEMENTATION_RECORD.md` and `research/ANA_0_7_WP_18B_EXIT_REVIEW.md`. PR #15 is ready for review.
+
+The 0.7 engineering sequence does not authorise neural parameter updates, optimiser training, developmental checkpoint activation, external dataset adoption or scientific claim promotion. The proposed experience-preservation/checkpoint policy remains proposed for learning/checkpoint scope.

@@ -392,3 +392,135 @@ The frozen protocol fixes exact snapshot fields, explicit capture boundaries, di
 - Retention remains explicit tombstone plus safe garbage collection. No numeric horizon/quota is invented or automatically activated.
 
 **Disposition:** WP-16 has a passing expanded engineering implementation. This is not yet the WP-16 exit-gate declaration. Complete the resource-measurement/identity-boundary review before WP-17. WP-17 and WP-18B remain gated; no ANA-0.6 behavior, neural weights or learning mode changed. PR #13 remains draft/open and unmerged.
+
+
+---
+
+## ANA-0.7 WP-16 exit accepted and WP-17 engineering entry — 2026-12-07
+
+**Continuation branch:** `ana-0.7/wp-16-exit-wp-17-context`, created from PR #13 head `3ffd8ae8108a3cb54a3e231b633e9c8f1314930c`.  
+**WP-16 exit record:** `research/ANA_0_7_WP_16_EXIT_REVIEW.md`.  
+**WP-17 protocol:** `research/ANA_0_7_WP_17_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP17-ENG-01 v1.0.  
+**New PR:** to be opened against parent branch `ana-0.7/wp-18a-core-experience-contract`; it remains stacked on PR #13 and does not target main directly.
+
+### WP-16 exit decision
+
+WP-16 is **CLOSED — ENGINEERING EXIT ACCEPTED WITH RECORDED LIMITATIONS**. The reviewed validation commit is `874a6342e1326cde1ba2b9bdb4ed13fc98247559`; C++17 release build and complete CTest passed 30/30 on CI run [47374613887](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47374613887), with artifact [15861387365](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47374613887/artifacts/15861387365). The result is tied to that tested commit.
+
+Accepted limitations:
+1. Operation-local working-set values are estimates. `process_peak_resident_bytes` is a process-lifetime OS high-water observation, not an operation-local peak. No per-operation peak RSS or memory-efficiency claim is made.
+2. The trusted host must validate each task against its source world and trusted `DatasetManifest` before assigning an access class. The registry enforces the supplied class; it is not authentication or independent dataset attestation.
+3. Journal locking and an expected-size fence reject stale writers. Multi-writer merge, stream fork and fork/recovery semantics are not implemented. The supported boundary remains serialized single-writer append/replay.
+
+These are explicit engineering limitations accepted for WP-16 exit; they are not silently promoted to implemented capabilities. Explicit tombstone/GC retention remains in force, with no invented quotas or automatic horizon.
+
+### WP-17 entry
+
+WP-17 is now **OPEN — ENGINEERING PROTOCOL FROZEN; RUNTIME IMPLEMENTATION NOT YET VALIDATED**.
+
+The implementation protocol uses the existing ANA world-model types and the WP-17 design contract. HLG main design sources are pinned at `2e484b162e00ca2d99a9352093c69ddcd136f5f3`; HLG is a semantic/design source only, not a runtime dependency. No HLG source was copied.
+
+The implementation is staged:
+- WP-17A: canonical evidence/assertion/revision graph, temporal validation and deterministic forward/reverse lineage.
+- WP-17B: immutable query-scoped contexts/trajectories, explicit decision outcomes, bounded assembly and correction-driven invalidation.
+
+WP-18B remains gated behind both WP-17 increments and their acceptance evidence. ANA-0.6 remains unchanged and learning-disabled; no neural learning, optimiser update, checkpoint activation or scientific claim is authorised.
+
+
+
+## ANA-0.7 WP-17A implementation pass — 2026-12-07
+
+**Protocol:** `research/ANA_0_7_WP_17_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP17-ENG-01 v1.0.  
+**Implementation record:** `research/ANA_0_7_WP_17A_IMPLEMENTATION_RECORD.md`.  
+**Branch/PR:** `ana-0.7/wp-16-exit-wp-17-context`, draft PR #14.  
+**Tested runtime commit:** `32b07ca80974832223b5fa9ea7420243688f9907`.  
+**CI:** [WP-17A full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47861587193), SUCCESS.  
+**Evidence artifact:** [WP-17A build and test evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47861587193/artifacts/16078578778), artifact ID `16078578778`, SHA-256 `65fe3b47a089370d011982b397b8404a6e3a9eecfd1b1c74eeaf60ccda9181a4`.
+
+### Implemented and validated
+
+- Added ANA-owned `ana::hlg::EvidenceGraph` over the existing canonical `ana::world` records. No second fact schema and no modification to `ana::world` or `ana::relational::Store`.
+- Added world/schema/fingerprint-bound evidence, assertion and revision references, including exact evidence provenance on revisions.
+- Required trusted per-evidence access classes and trusted per-record observation sequences. Missing or extra map entries fail closed; neither split membership nor encounter order is inferred.
+- Added deterministic forward/reverse lineage for supersession and revision target → revision → replacement edges.
+- Added as-of assertion/revision sequence filtering and half-open fact-validity selection. Event time is not implicitly compared with world logical time.
+- Added the WP-17A focused test and dedicated C++17 full-build workflow.
+
+### Validation
+
+C++17 Release configuration and all-target build passed. Complete CTest passed **31/31**, including the new `ANA_WP17A_Evidence_Graph` test and all existing regression tests. The final WP-17A source commit is the tested commit above; the artifact is tied to CI run 47861587193.
+
+A preliminary CI attempt at commit `2df988fb3427a6a40a3233d8827c6955e0261346` failed during CMake parsing because the new install target declaration was closed too early. This was corrected before the successful run. A subsequent successful build exposed one unused helper warning in the new source; it was removed before the final tested commit. The final WP-17A source emitted no new warning. Existing warnings in `ana_checkpoint.cpp` and `ana_protocol.cpp` remain outside this WP's changes.
+
+### Limits and disposition
+
+Per-record/world fingerprints in the adapter are deterministic FNV-1a reproducibility digests, not cryptographic integrity hashes; WP-16 SHA-256 artifact verification remains authoritative. The graph is an in-memory index over the immutable canonical world snapshot; it adds no persistent journal or multi-writer recovery semantics. Trusted host access classes and observation sequences are enforced as inputs, not authenticated. Cross-clock conversion is not implemented. Context/trajectory derivation, bounded assembly, explicit decisions and correction-driven invalidation remain WP-17B.
+
+**Disposition: WP-17A IMPLEMENTATION_PASS for its bounded engineering scope. WP-17B is authorised to begin. WP-18B remains gated.** No HLG runtime was imported, no learning/optimiser update was enabled and no scientific claim was promoted.
+
+
+## ANA-0.7 WP-17B implementation pass — 2026-12-07
+
+**Protocol:** `research/ANA_0_7_WP_17_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP17-ENG-01 v1.0.  
+**Implementation record:** `research/ANA_0_7_WP_17B_IMPLEMENTATION_RECORD.md`.  
+**Branch/PR:** `ana-0.7/wp-16-exit-wp-17-context`, draft PR #14.  
+**Tested runtime commit:** `26272953a58b6e41e92729edba28bfe870d33cc2`.  
+**CI:** [WP-17A/B full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47864264693), SUCCESS.  
+**Evidence artifact:** [WP-17A/B build and test evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47864264693/artifacts/16079718309), artifact ID `16079718309`, SHA-256 `ca09988c1320f73a6bca5be4514ebdad09a92e7481c54f7e5c64bbe19dae0f14`.
+
+### Implemented and validated
+
+- Added immutable query-scoped `ContextRecord` and ordered `TrajectoryRecord` derivation through `ana::hlg::ContextLedger`, using WP-17A exact world/evidence/assertion/revision references.
+- Every derived record carries world identity, schema, query/stream, derivation policy/version, producer, source revision, HLG design pin, as-of sequence, world validity time, deterministic content digest and decision diagnostics.
+- Added transitive source assertion, revision and evidence references; access-class and as-of checks apply to lineage as well as direct candidates.
+- Added explicit ACCEPT/ABSTAIN/NOVEL/AMBIGUOUS/CONFLICT/CAPACITY_EXCEEDED decisions. Functional and singular predicate semantics are caller-declared under the named schema/policy; novelty requires a named novelty policy.
+- Added deterministic bounded assembly with candidate, byte-accounting and work-unit limits. Selected, excluded and capacity-limited references receive explicit receipts; incomplete assembly cannot return ACCEPT.
+- Added separately addressable ordered witness paths and exact transitive lineage. Paths are supplied by the caller; no path inference, embedding substitution or learned trajectory generation.
+- Added append-only correction invalidation events for all stored contexts/trajectories depending directly or transitively on an affected assertion. Prior derived records are preserved. New as-of requests create distinct derived records.
+- Added deterministic context/trajectory replay and new-as-of derivation tests.
+
+### Validation
+
+C++17 Release configuration and all-target build passed. Complete CTest passed **32/32**, including `ANA_WP17A_Evidence_Graph`, `ANA_WP17B_Context_Derivation` and all existing regressions. The final tested source commit is the commit above; evidence is tied to CI run 47864264693 and artifact 16079718309. The final WP-17 source files emitted no compiler warnings; remaining warnings are in existing `ana_checkpoint.cpp` and `ana_protocol.cpp`.
+
+### Limits and disposition
+
+The `ContextLedger` is append-only in memory only; persistence/restart recovery and multi-writer merge are not implemented. Replay tests are deterministic re-derivation tests, not restart recovery. FNV-1a digests are not cryptographic hashes. Byte accounting is an estimate, not measured RSS. Access classes and observation sequences are trusted-host inputs, not authenticated. No cross-clock mapping is inferred or implemented. Predicate cardinality is caller-declared. Trajectory paths are explicit inputs, not inferred or learned. NOVEL is a policy-scoped candidate decision, not a scientific claim.
+
+**Disposition: WP-17B IMPLEMENTATION_PASS for its bounded engineering scope. Together with WP-17A, WP-17 acceptance evidence is complete. WP-18B gate conditions are satisfied, but WP-18B has not been started in this PR.** No HLG runtime was imported, no neural learning/optimiser update was enabled and no scientific claim was promoted.
+
+
+---
+
+## 2026-12-07 — WP-18B engineering exit accepted
+
+**Decision:** `IMPLEMENTATION_PASS` — WP-18B engineering exit accepted with recorded limitations.  
+**Protocol:** `research/ANA_0_7_WP_18B_IMPLEMENTATION_PROTOCOL.md` (`ANA-07-WP18B-ENG-01 v1.0`).  
+**Implementation record:** `research/ANA_0_7_WP_18B_IMPLEMENTATION_RECORD.md`.  
+**Exit review:** `research/ANA_0_7_WP_18B_EXIT_REVIEW.md`.
+
+### Exact validation evidence
+
+- Tested commit: `170d5832128703014626b2a3da26fe111fd45bda`
+- Workflow run: [47872409190](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47872409190)
+- C++17 Release configure: PASS
+- All-target build: PASS
+- Complete CTest suite: **33/33 PASS**
+- WP-18B integration test and WP-18A/WP-16/WP-17 regressions: PASS
+- Artifact ID: `16084116529`
+- Artifact SHA-256: `5cb10a6c5d050c152f237ea79037b216306ee2561b1773e7c273255a16a90d2d`
+
+### Scope accepted
+
+WP-18B binds the exact WP-18A experience commit to WP-16 historical references and WP-17 context/trajectory references in a separate append-only SHA-256 journal. WP-16 references resolve against `HistoryIndex`; WP-17 references are checked against the supplied immutable context/trajectory source view. Explicit versioned encounter-to-HLG sequence mappings preserve the separation of clock domains. All six HLG decision outcomes are retained without promotion. Optional reference absence remains supported, and integrity/retrieval/learning decisions remain separate. Learning eligibility `ELIGIBLE` is rejected under current authorisation.
+
+### Limitations retained
+
+- WP-18A core journal and WP-18B reference journal are separate files, not an atomic transaction. Partial integration is incomplete and must not be treated as reviewed/eligible.
+- No automatic generic ExperimentRunner hook; callers must commit/review WP-18B references before the WP-18A overall eligibility review.
+- WP-17 context/trajectory payloads remain in-memory; the WP-18B journal persists references and lineage metadata, not HLG payloads or restart-time recovery.
+- HLG source-record view is trusted host input; WP-17 FNV-1a digests are reproducibility digests, not cryptographic hashes.
+- No journal resume, multi-writer merge, fork or recovery.
+- No neural learning, optimiser update, checkpoint activation, external dataset adoption or scientific claim promotion.
+
+The final run is associated only with tested commit `170d5832128703014626b2a3da26fe111fd45bda`; subsequent record/ledger/documentation commits do not alter tested runtime or test source. Earlier failed/cancelled attempts are not counted as exit evidence.

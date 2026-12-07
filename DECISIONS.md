@@ -180,3 +180,15 @@ Decisions are append-only records. A superseding decision links to the earlier e
 - **Guardrails:** Preserve ANA-0.6 as the unchanged learning-disabled control. This scoped authorisation does not approve neural learning, optimizer updates, developmental checkpoint activation, confirmatory scientific campaigns, external dataset adoption or claim promotion. The broader ANA-0.7 experience/checkpoint policy remains proposed outside the explicitly authorised engineering scope. WP-18A feedback defaults to disabled unless an independently authorised protocol permits it.
 - **Protocol:** `research/ANA_0_7_WP_18A_IMPLEMENTATION_PROTOCOL.md` (ANA-07-WP18A-ENG-01, frozen for WP-18A engineering).
 - **Exit:** Each stage must pass its declared implementation acceptance tests, preserve earlier-stage tests and update the evidence ledger before the next stage begins.
+
+
+## D-0019 — Close WP-16 with bounded limitations and open WP-17 on a stacked PR
+
+- **Date:** 2026-12-07
+- **Status:** Accepted for scoped ANA-0.7 engineering.
+- **Decision:** Close the WP-16 engineering exit gate with the three limitations documented in `research/ANA_0_7_WP_16_EXIT_REVIEW.md`: operation-local peak RSS is unmeasured; access-class correctness depends on trusted host-side world/manifest validation; journal concurrency is serialized single-writer with stale-writer rejection and no multi-writer merge/fork/recovery.
+- **Decision:** Begin WP-17 under frozen protocol `research/ANA_0_7_WP_17_IMPLEMENTATION_PROTOCOL.md` on a new stacked branch/PR whose base is the WP-18A/WP-16 parent branch. Keep PR #13 intact as the parent dependency; do not retarget this continuation directly to main.
+- **Authority:** User instruction on 2026-12-07 explicitly accepted the three limitations, requested WP-16 exit closure, and authorised beginning WP-17 on a new PR.
+- **Evidence:** WP-16 tested commit `874a6342e1326cde1ba2b9bdb4ed13fc98247559`, CI run 47374613887, 30/30 CTest; current parent PR #13 head at branch creation `3ffd8ae8108a3cb54a3e231b633e9c8f1314930c`.
+- **Guardrails:** The WP-16 limitations must remain visible and must not be represented as solved. WP-17 uses ANA-owned C++17 contracts and HLG main as a pinned design source only; no HLG Python runtime or source code is imported. Preserve ANA-0.6, learning-disabled behaviour and all prior tests. No neural learning, optimiser update, developmental checkpoint activation, external dataset adoption or scientific claim promotion is authorised.
+- **Sequence:** WP-17A evidence/assertion/revision graph; WP-17B context/trajectory assembly and lineage; only after both pass may WP-18B begin.

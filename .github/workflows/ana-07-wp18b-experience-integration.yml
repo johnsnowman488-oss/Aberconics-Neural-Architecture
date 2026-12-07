@@ -1,0 +1,76 @@
+name: ANA-0.7 WP-18B Experience Reference Integration
+
+on:
+  push:
+    branches: [ana-0.7/wp-18b-experience-integration]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_experience.hpp'
+      - 'include/ana_experience_integration.hpp'
+      - 'include/ana_history.hpp'
+      - 'include/ana_hlg_context.hpp'
+      - 'include/ana_hlg_derivation.hpp'
+      - 'src/ana_experience.cpp'
+      - 'src/ana_experience_integration.cpp'
+      - 'src/ana_history.cpp'
+      - 'src/ana_hlg_context.cpp'
+      - 'src/ana_hlg_derivation.cpp'
+      - 'tests/experience_lifecycle_tests.cpp'
+      - 'tests/experience_integration_tests.cpp'
+      - 'tests/history_snapshot_tests.cpp'
+      - 'tests/hlg_evidence_graph_tests.cpp'
+      - 'tests/hlg_context_derivation_tests.cpp'
+      - '.github/workflows/ana-07-wp18b-experience-integration.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_experience.hpp'
+      - 'include/ana_experience_integration.hpp'
+      - 'include/ana_history.hpp'
+      - 'include/ana_hlg_context.hpp'
+      - 'include/ana_hlg_derivation.hpp'
+      - 'src/ana_experience.cpp'
+      - 'src/ana_experience_integration.cpp'
+      - 'src/ana_history.cpp'
+      - 'src/ana_hlg_context.cpp'
+      - 'src/ana_hlg_derivation.cpp'
+      - 'tests/experience_lifecycle_tests.cpp'
+      - 'tests/experience_integration_tests.cpp'
+      - 'tests/history_snapshot_tests.cpp'
+      - 'tests/hlg_evidence_graph_tests.cpp'
+      - 'tests/hlg_context_derivation_tests.cpp'
+      - '.github/workflows/ana-07-wp18b-experience-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ana-07-wp18b-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wp18b:
+    name: WP-18B reference integration and full regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 release build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build all targets
+        run: cmake --build build --parallel 2
+      - name: Run complete CTest suite
+        run: ctest --test-dir build --output-on-failure
+      - name: Verify WP-18A/B and WP-17 test registration
+        run: ctest --test-dir build -N | grep -E 'ANA_WP18A_Experience_Lifecycle|ANA_WP18B_Experience_Integration|ANA_WP17A_Evidence_Graph|ANA_WP17B_Context_Derivation'
+      - name: Preserve build and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-07-wp18b-build-and-test-evidence
+          path: |
+            build/Testing/Temporary/LastTest.log
+            build/CTestTestfile.cmake
+          if-no-files-found: warn
