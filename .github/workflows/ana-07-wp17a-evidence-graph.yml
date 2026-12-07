@@ -1,4 +1,4 @@
-name: ANA-0.7 WP-17A Evidence Graph
+name: ANA-0.7 WP-17 Evidence and Context Integration
 
 on:
   push:
@@ -7,9 +7,12 @@ on:
       - 'CMakeLists.txt'
       - 'include/ana_world.hpp'
       - 'include/ana_hlg_context.hpp'
+      - 'include/ana_hlg_derivation.hpp'
       - 'src/ana_world.cpp'
       - 'src/ana_hlg_context.cpp'
+      - 'src/ana_hlg_derivation.cpp'
       - 'tests/hlg_evidence_graph_tests.cpp'
+      - 'tests/hlg_context_derivation_tests.cpp'
       - '.github/workflows/ana-07-wp17a-evidence-graph.yml'
   pull_request:
     branches: [ana-0.7/wp-18a-core-experience-contract]
@@ -32,7 +35,7 @@ concurrency:
 
 jobs:
   wp17a:
-    name: WP-17A evidence graph and full regression
+    name: WP-17A/B evidence graph, context and full regression
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -44,12 +47,12 @@ jobs:
       - name: Run complete CTest suite
         run: ctest --test-dir build --output-on-failure
       - name: Verify WP-17A test registration
-        run: ctest --test-dir build -N | grep -F 'ANA_WP17A_Evidence_Graph'
+        run: ctest --test-dir build -N | grep -E 'ANA_WP17A_Evidence_Graph|ANA_WP17B_Context_Derivation'
       - name: Preserve build and test evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ana-07-wp17a-build-and-test-evidence
+          name: ana-07-wp17-build-and-test-evidence
           path: |
             build/Testing/Temporary/LastTest.log
             build/CTestTestfile.cmake
