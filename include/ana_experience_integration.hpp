@@ -134,7 +134,10 @@ struct IntegrationEvent {
 class ExperienceIntegrationLedger {
 public:
     ExperienceIntegrationLedger(std::filesystem::path journal_path,
-                                const ExperienceLedger& experience);
+                                const ExperienceLedger& experience,
+                                const ana::history::HistoryIndex& history_index,
+                                const std::vector<ana::hlg::ContextRecord>& hlg_contexts,
+                                const std::vector<ana::hlg::TrajectoryRecord>& hlg_trajectories);
     IntegrationEvent commit_references(const ExperienceReferenceBundle& bundle,
                                        const std::string& event_id,
                                        const std::string& actor_id);
@@ -152,8 +155,12 @@ private:
                             const std::string& payload_json,
                             const std::string& actor_id);
     const LifecycleEvent& find_experience_commit(const ExperienceReferenceBundle& bundle) const;
+    void validate_source_references(const ExperienceReferenceBundle& bundle) const;
     std::filesystem::path path_;
     const ExperienceLedger& experience_;
+    const ana::history::HistoryIndex& history_index_;
+    const std::vector<ana::hlg::ContextRecord>& hlg_contexts_;
+    const std::vector<ana::hlg::TrajectoryRecord>& hlg_trajectories_;
     std::vector<IntegrationEvent> events_;
     std::map<std::string, ExperienceReferenceBundle> bundles_;
     std::map<std::string, ReferenceEligibilityReview> reviews_;
