@@ -149,6 +149,8 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
             visible_revisions.emplace(ref.revision_id, ref);
 
         bool capacity_exceeded = false;
+        bool any_permitted_candidate = false;
+        bool lineage_access_denied = false;
         bool conflict = false;
         bool ambiguous = false;
         std::set<std::string> matched_predicates;
@@ -189,6 +191,7 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
                 result.excluded.push_back({id, "record_kind_not_allowed"});
                 continue;
             }
+            any_permitted_candidate = true;
             if (!request.required_predicates.empty() &&
                 (ref.kind != AssertionKind::Fact ||
                  !contains(request.required_predicates, ref.semantic_key))) {
@@ -272,6 +275,10 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
             result.decision.kind = ContextDecisionKind::Ambiguous;
             result.decision.reason = "multiple distinct candidates remain for a predicate declared singular by the request policy";
             result.decision.diagnostics.push_back("singular_predicate_ambiguity");
+        } else if (!request.required_predicates.empty() && !any_permitted_candidate) {
+            result.decision.kind = ContextDecisionKind::Abstain;
+            result.decision.reason = "no permitted candidate remains after access, kind and temporal filtering";
+            result.decision.diagnostics.push_back("no_permitted_candidate");
         } else if (!request.required_predicates.empty() &&
                    std::none_of(request.required_predicates.begin(), request.required_predicates.end(),
                        [&](const auto& predicate) { return matched_predicates.count(predicate) != 0; })) {
@@ -303,22 +310,46 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
                 if (node.revision) {
                     const auto* revision = find_revision(node.id);
                     if (revision && revision->observation_sequence <= request.as_of_sequence) {
-                        if (contains(request.allowed_access_classes, revision->evidence.access_class))
-                            lineage_revisions.emplace(node.id, *revision);
+                        if (contains(request.allowed_access_classes, revision->evidence.access_class)) {
+                            if (!lineage_revisions.count(node.id)) {
+                                const auto bytes = revision_bytes(*revision);
+                                if (result.bytes_accounted > request.limits.byte_limit ||
+                                    bytes > request.limits.byte_limit - result.bytes_accounted ||
+                                    result.work_units >= request.limits.work_limit) {
+                                    capacity_exceeded = true;
+                                    result.decision.diagnostics.push_back("transitive_lineage_capacity_exceeded");
+                                } else {
+                                    result.bytes_accounted += bytes;
+                                    ++result.work_units;
+                                    lineage_revisions.emplace(node.id, *revision);
+                                }
+                            }
+                        }
                         else {
-                            result.decision.kind = ContextDecisionKind::Abstain;
-                            result.decision.reason = "transitive lineage contains evidence outside the permitted access classes";
+                            lineage_access_denied = true;
                             result.decision.diagnostics.push_back("lineage_access_class_denied:" + node.id);
                         }
                     }
                 } else {
                     const auto* ancestor = find_assertion(node.id);
                     if (ancestor && ancestor->observation_sequence <= request.as_of_sequence) {
-                        if (contains(request.allowed_access_classes, ancestor->evidence.access_class))
-                            lineage_assertions.emplace(node.id, *ancestor);
+                        if (contains(request.allowed_access_classes, ancestor->evidence.access_class)) {
+                            if (!lineage_assertions.count(node.id)) {
+                                const auto bytes = assertion_bytes(*ancestor);
+                                if (result.bytes_accounted > request.limits.byte_limit ||
+                                    bytes > request.limits.byte_limit - result.bytes_accounted ||
+                                    result.work_units >= request.limits.work_limit) {
+                                    capacity_exceeded = true;
+                                    result.decision.diagnostics.push_back("transitive_lineage_capacity_exceeded");
+                                } else {
+                                    result.bytes_accounted += bytes;
+                                    ++result.work_units;
+                                    lineage_assertions.emplace(node.id, *ancestor);
+                                }
+                            }
+                        }
                         else {
-                            result.decision.kind = ContextDecisionKind::Abstain;
-                            result.decision.reason = "transitive lineage contains evidence outside the permitted access classes";
+                            lineage_access_denied = true;
                             result.decision.diagnostics.push_back("lineage_access_class_denied:" + node.id);
                         }
                     }
@@ -338,8 +369,15 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
             [](const auto& a, const auto& b) { return a.evidence_id < b.evidence_id; });
         result.source_evidence.erase(std::unique(result.source_evidence.begin(), result.source_evidence.end(),
             [](const auto& a, const auto& b) { return a.evidence_id == b.evidence_id; }), result.source_evidence.end());
-        result.revisions.assign(lineage_revisions.begin(), lineage_revisions.end());
-        // Map assignment above is deterministic by opaque revision ID.
+        result.revisions.clear();
+        for (const auto& item : lineage_revisions) result.revisions.push_back(item.second);
+        if (capacity_exceeded) {
+            result.decision.kind = ContextDecisionKind::CapacityExceeded;
+            result.decision.reason = "transitive lineage exceeded the caller-supplied byte or work budget";
+        } else if (lineage_access_denied) {
+            result.decision.kind = ContextDecisionKind::Abstain;
+            result.decision.reason = "transitive lineage contains evidence outside the permitted access classes";
+        }
     }
 
     std::sort(result.excluded.begin(), result.excluded.end(),
@@ -350,7 +388,8 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
     canonical << result.world.world_id << '|' << result.world.schema_version << '|'
               << result.world.fingerprint << '|' << result.request_id << '|' << result.query_id << '|'
               << result.stream_id << '|' << result.schema_id << '|' << result.derivation_policy_id << '|'
-              << result.policy_version << '|' << result.as_of_sequence << '|' << result.world_time << '|'
+              << result.policy_version << '|' << result.producer_id << '|' << result.source_revision << '|'
+              << result.hlg_source_pin << '|' << result.as_of_sequence << '|' << result.world_time << '|'
               << result.candidate_set_digest << '|' << context_decision_name(result.decision.kind) << '|'
               << result.decision.reason << '|' << result.bytes_accounted << '|' << result.work_units << '|';
     for (const auto& ref : result.assertions) canonical << "A:" << ref.record_id << ':' << ref.content_digest << ';';
@@ -461,10 +500,17 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
                     if (node.revision) {
                         const auto* revision = find_revision(node.id);
                         if (revision && revision->observation_sequence <= context_it->as_of_sequence &&
-                            contains(context_it->lineage_revision_ids, node.id))
+                            contains(context_it->lineage_revision_ids, node.id)) {
                             source_evidence.emplace(revision->evidence.evidence_id, revision->evidence);
+                            path.source_evidence.push_back(revision->evidence);
+                        }
                     } else if (context_lineage.count(node.id)) {
                         source_ids.insert(node.id);
+                        const auto* ancestor = find_assertion(node.id);
+                        if (ancestor) {
+                            source_evidence.emplace(ancestor->evidence.evidence_id, ancestor->evidence);
+                            path.source_evidence.push_back(ancestor->evidence);
+                        }
                     }
                 }
             }
