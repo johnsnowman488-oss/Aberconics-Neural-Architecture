@@ -392,3 +392,37 @@ The frozen protocol fixes exact snapshot fields, explicit capture boundaries, di
 - Retention remains explicit tombstone plus safe garbage collection. No numeric horizon/quota is invented or automatically activated.
 
 **Disposition:** WP-16 has a passing expanded engineering implementation. This is not yet the WP-16 exit-gate declaration. Complete the resource-measurement/identity-boundary review before WP-17. WP-17 and WP-18B remain gated; no ANA-0.6 behavior, neural weights or learning mode changed. PR #13 remains draft/open and unmerged.
+
+
+---
+
+## ANA-0.7 WP-16 exit accepted and WP-17 engineering entry — 2026-12-07
+
+**Continuation branch:** `ana-0.7/wp-16-exit-wp-17-context`, created from PR #13 head `3ffd8ae8108a3cb54a3e231b633e9c8f1314930c`.  
+**WP-16 exit record:** `research/ANA_0_7_WP_16_EXIT_REVIEW.md`.  
+**WP-17 protocol:** `research/ANA_0_7_WP_17_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP17-ENG-01 v1.0.  
+**New PR:** to be opened against parent branch `ana-0.7/wp-18a-core-experience-contract`; it remains stacked on PR #13 and does not target main directly.
+
+### WP-16 exit decision
+
+WP-16 is **CLOSED — ENGINEERING EXIT ACCEPTED WITH RECORDED LIMITATIONS**. The reviewed validation commit is `874a6342e1326cde1ba2b9bdb4ed13fc98247559`; C++17 release build and complete CTest passed 30/30 on CI run [47374613887](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47374613887), with artifact [15861387365](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47374613887/artifacts/15861387365). The result is tied to that tested commit.
+
+Accepted limitations:
+1. Operation-local working-set values are estimates. `process_peak_resident_bytes` is a process-lifetime OS high-water observation, not an operation-local peak. No per-operation peak RSS or memory-efficiency claim is made.
+2. The trusted host must validate each task against its source world and trusted `DatasetManifest` before assigning an access class. The registry enforces the supplied class; it is not authentication or independent dataset attestation.
+3. Journal locking and an expected-size fence reject stale writers. Multi-writer merge, stream fork and fork/recovery semantics are not implemented. The supported boundary remains serialized single-writer append/replay.
+
+These are explicit engineering limitations accepted for WP-16 exit; they are not silently promoted to implemented capabilities. Explicit tombstone/GC retention remains in force, with no invented quotas or automatic horizon.
+
+### WP-17 entry
+
+WP-17 is now **OPEN — ENGINEERING PROTOCOL FROZEN; RUNTIME IMPLEMENTATION NOT YET VALIDATED**.
+
+The implementation protocol uses the existing ANA world-model types and the WP-17 design contract. HLG main design sources are pinned at `2e484b162e00ca2d99a9352093c69ddcd136f5f3`; HLG is a semantic/design source only, not a runtime dependency. No HLG source was copied.
+
+The implementation is staged:
+- WP-17A: canonical evidence/assertion/revision graph, temporal validation and deterministic forward/reverse lineage.
+- WP-17B: immutable query-scoped contexts/trajectories, explicit decision outcomes, bounded assembly and correction-driven invalidation.
+
+WP-18B remains gated behind both WP-17 increments and their acceptance evidence. ANA-0.6 remains unchanged and learning-disabled; no neural learning, optimiser update, checkpoint activation or scientific claim is authorised.
+
