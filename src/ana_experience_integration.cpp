@@ -21,11 +21,11 @@
 namespace ana::experience {
 namespace {
 std::string quote(const std::string& value) {
-    std::string out="\\\"";
+    std::string out="\"";
     for (unsigned char c : value) {
         switch (c) {
-        case '"': out += "\\\\""; break;
-        case '\\': out += "\\\\\\"; break;
+        case '"': out += "\\\""; break;
+        case '\\': out += "\\\\"; break;
         case '\b': out += "\\b"; break;
         case '\f': out += "\\f"; break;
         case '\n': out += "\\n"; break;
@@ -98,7 +98,7 @@ void durable_sync_directory(const std::filesystem::path& path) {
 #endif
 }
 std::string json_string_field(const std::string& json,const std::string& key) {
-    const auto marker="\\""+key+"\\":\\"";
+    const auto marker="\""+key+"\":\"";
     const auto start=json.find(marker);
     if(start==std::string::npos||json.find(marker,start+marker.size())!=std::string::npos)
         throw std::invalid_argument("WP-18B journal missing/duplicate string field: "+key);
@@ -106,25 +106,37 @@ std::string json_string_field(const std::string& json,const std::string& key) {
     while(p<json.size()) {
         const char c=json[p++];
         if(c=='"')return out;
-        if(c!='\\\\'){out.push_back(c);continue;}
+        if(c!='\\'){out.push_back(c);continue;}
         if(p>=json.size())throw std::invalid_argument("truncated WP-18B JSON escape");
         const char e=json[p++];
         switch(e) {
         case '"':out.push_back('"');break;
-        case '\\\\':out.push_back('\\\\');break;
+        case '\\':out.push_back('\\');break;
         case '/':out.push_back('/');break;
-        case 'b':out.push_back('\\b');break;
-        case 'f':out.push_back('\\f');break;
-        case 'n':out.push_back('\\n');break;
-        case 'r':out.push_back('\\r');break;
-        case 't':out.push_back('\\t');break;
+        case 'b':out.push_back('\b');break;
+        case 'f':out.push_back('\f');break;
+        case 'n':out.push_back('\n');break;
+        case 'r':out.push_back('\r');break;
+        case 't':out.push_back('\t');break;
+        case 'u': {
+            if(p+4>json.size())throw std::invalid_argument("truncated WP-18B unicode escape");
+            unsigned cp=0;
+            for(int i=0;i<4;++i) {
+                const char h=json[p++];cp<<=4;
+                if(h>='0'&&h<='9')cp|=static_cast<unsigned>(h-'0');
+                else if(h>='a'&&h<='f')cp|=static_cast<unsigned>(h-'a'+10);
+                else throw std::invalid_argument("invalid WP-18B unicode escape");
+            }
+            if(cp>0x7f)throw std::invalid_argument("non-ASCII escaped code point is not canonical");
+            out.push_back(static_cast<char>(cp));break;
+        }
         default:throw std::invalid_argument("non-canonical WP-18B JSON escape");
         }
     }
     throw std::invalid_argument("unterminated WP-18B journal string");
 }
 std::uint64_t json_u64_field(const std::string& json,const std::string& key) {
-    const auto marker="\\""+key+"\\":";
+    const auto marker="\""+key+"\":";
     const auto start=json.find(marker);
     if(start==std::string::npos||json.find(marker,start+marker.size())!=std::string::npos)
         throw std::invalid_argument("WP-18B journal missing/duplicate numeric field: "+key);
@@ -144,11 +156,11 @@ void EncounterSequenceMapping::validate() const {
 }
 std::string EncounterSequenceMapping::canonical_json() const {
     validate();
-    return "{\\"mapping_id\\":"+quote(mapping_id)+",\\"version\\":"+std::to_string(version)+
-      ",\\"experience_stream_id\\":"+quote(experience_stream_id)+
-      ",\\"experience_sequence\\":"+std::to_string(experience_sequence)+
-      ",\\"hlg_stream_id\\":"+quote(hlg_stream_id)+
-      ",\\"hlg_as_of_sequence\\":"+std::to_string(hlg_as_of_sequence)+"}";
+    return "{\"mapping_id\":"+quote(mapping_id)+",\"version\":"+std::to_string(version)+
+      ",\"experience_stream_id\":"+quote(experience_stream_id)+
+      ",\"experience_sequence\":"+std::to_string(experience_sequence)+
+      ",\"hlg_stream_id\":"+quote(hlg_stream_id)+
+      ",\"hlg_as_of_sequence\":"+std::to_string(hlg_as_of_sequence)+"}";
 }
 
 void HlgContextReference::validate() const {
@@ -166,16 +178,16 @@ void HlgContextReference::validate() const {
 }
 std::string HlgContextReference::canonical_json() const {
     validate();
-    return "{\\"context_id\\":"+quote(context_id)+",\\"hlg_stream_id\\":"+quote(hlg_stream_id)+
-      ",\\"world_id\\":"+quote(world_id)+",\\"world_schema_version\\":"+std::to_string(world_schema_version)+
-      ",\\"world_fingerprint\\":"+quote(world_fingerprint)+",\\"as_of_sequence\\":"+std::to_string(as_of_sequence)+
-      ",\\"content_digest\\":"+quote(content_digest)+",\\"decision\\":"+quote(decision)+
-      ",\\"policy_id\\":"+quote(policy_id)+",\\"policy_version\\":"+quote(policy_version)+
-      ",\\"source_revision\\":"+quote(source_revision)+",\\"hlg_source_pin\\":"+quote(hlg_source_pin)+
-      ",\\"sequence_mapping_id\\":"+quote(sequence_mapping_id)+
-      ",\\"assertion_lineage_ids\\":"+strings_json(assertion_lineage_ids)+
-      ",\\"revision_lineage_ids\\":"+strings_json(revision_lineage_ids)+
-      ",\\"evidence_ids\\":"+strings_json(evidence_ids)+"}";
+    return "{\"context_id\":"+quote(context_id)+",\"hlg_stream_id\":"+quote(hlg_stream_id)+
+      ",\"world_id\":"+quote(world_id)+",\"world_schema_version\":"+std::to_string(world_schema_version)+
+      ",\"world_fingerprint\":"+quote(world_fingerprint)+",\"as_of_sequence\":"+std::to_string(as_of_sequence)+
+      ",\"content_digest\":"+quote(content_digest)+",\"decision\":"+quote(decision)+
+      ",\"policy_id\":"+quote(policy_id)+",\"policy_version\":"+quote(policy_version)+
+      ",\"source_revision\":"+quote(source_revision)+",\"hlg_source_pin\":"+quote(hlg_source_pin)+
+      ",\"sequence_mapping_id\":"+quote(sequence_mapping_id)+
+      ",\"assertion_lineage_ids\":"+strings_json(assertion_lineage_ids)+
+      ",\"revision_lineage_ids\":"+strings_json(revision_lineage_ids)+
+      ",\"evidence_ids\":"+strings_json(evidence_ids)+"}";
 }
 
 void HlgTrajectoryReference::validate() const {
@@ -193,16 +205,16 @@ void HlgTrajectoryReference::validate() const {
 }
 std::string HlgTrajectoryReference::canonical_json() const {
     validate();
-    return "{\\"trajectory_id\\":"+quote(trajectory_id)+",\\"hlg_stream_id\\":"+quote(hlg_stream_id)+
-      ",\\"world_id\\":"+quote(world_id)+",\\"world_schema_version\\":"+std::to_string(world_schema_version)+
-      ",\\"world_fingerprint\\":"+quote(world_fingerprint)+",\\"as_of_sequence\\":"+std::to_string(as_of_sequence)+
-      ",\\"content_digest\\":"+quote(content_digest)+",\\"decision\\":"+quote(decision)+
-      ",\\"policy_id\\":"+quote(policy_id)+",\\"policy_version\\":"+quote(policy_version)+
-      ",\\"source_revision\\":"+quote(source_revision)+",\\"hlg_source_pin\\":"+quote(hlg_source_pin)+
-      ",\\"sequence_mapping_id\\":"+quote(sequence_mapping_id)+
-      ",\\"assertion_lineage_ids\\":"+strings_json(assertion_lineage_ids)+
-      ",\\"revision_lineage_ids\\":"+strings_json(revision_lineage_ids)+
-      ",\\"evidence_ids\\":"+strings_json(evidence_ids)+"}";
+    return "{\"trajectory_id\":"+quote(trajectory_id)+",\"hlg_stream_id\":"+quote(hlg_stream_id)+
+      ",\"world_id\":"+quote(world_id)+",\"world_schema_version\":"+std::to_string(world_schema_version)+
+      ",\"world_fingerprint\":"+quote(world_fingerprint)+",\"as_of_sequence\":"+std::to_string(as_of_sequence)+
+      ",\"content_digest\":"+quote(content_digest)+",\"decision\":"+quote(decision)+
+      ",\"policy_id\":"+quote(policy_id)+",\"policy_version\":"+quote(policy_version)+
+      ",\"source_revision\":"+quote(source_revision)+",\"hlg_source_pin\":"+quote(hlg_source_pin)+
+      ",\"sequence_mapping_id\":"+quote(sequence_mapping_id)+
+      ",\"assertion_lineage_ids\":"+strings_json(assertion_lineage_ids)+
+      ",\"revision_lineage_ids\":"+strings_json(revision_lineage_ids)+
+      ",\"evidence_ids\":"+strings_json(evidence_ids)+"}";
 }
 
 void ExperienceReferenceBundle::validate(const LifecycleEvent& committed) const {
@@ -262,27 +274,27 @@ void ExperienceReferenceBundle::validate(const LifecycleEvent& committed) const 
 }
 std::string ExperienceReferenceBundle::canonical_json() const {
     std::ostringstream out;
-    out<<"{\\"schema_version\\":"<<schema_version<<",\\"bundle_id\\":"<<quote(bundle_id)
-       <<",\\"experience_id\\":"<<quote(experience_id)<<",\\"stream_id\\":"<<quote(stream_id)
-       <<",\\"encounter_sequence\\":"<<encounter_sequence
-       <<",\\"experience_commit_event_id\\":"<<quote(experience_commit_event_id)
-       <<",\\"experience_commit_digest_sha256\\":"<<quote(experience_commit_digest_sha256)
-       <<",\\"producer_id\\":"<<quote(producer_id)<<",\\"source_revision\\":"<<quote(source_revision)
-       <<",\\"bundle_policy_id\\":"<<quote(bundle_policy_id)
-       <<",\\"bundle_policy_version\\":"<<bundle_policy_version
-       <<",\\"absence_reason\\":"<<quote(absence_reason)<<",\\"soe_references\\":[";
+    out<<"{\"schema_version\":"<<schema_version<<",\"bundle_id\":"<<quote(bundle_id)
+       <<",\"experience_id\":"<<quote(experience_id)<<",\"stream_id\":"<<quote(stream_id)
+       <<",\"encounter_sequence\":"<<encounter_sequence
+       <<",\"experience_commit_event_id\":"<<quote(experience_commit_event_id)
+       <<",\"experience_commit_digest_sha256\":"<<quote(experience_commit_digest_sha256)
+       <<",\"producer_id\":"<<quote(producer_id)<<",\"source_revision\":"<<quote(source_revision)
+       <<",\"bundle_policy_id\":"<<quote(bundle_policy_id)
+       <<",\"bundle_policy_version\":"<<bundle_policy_version
+       <<",\"absence_reason\":"<<quote(absence_reason)<<",\"soe_references\":[";
     auto history=soe_references;
     std::sort(history.begin(),history.end(),[](const auto& a,const auto& b){return a.record_id<b.record_id;});
     for(std::size_t i=0;i<history.size();++i){if(i)out<<",";out<<history[i].canonical_json();}
-    out<<"],\\"sequence_mappings\\":[";
+    out<<"],\"sequence_mappings\":[";
     auto mappings=sequence_mappings;
     std::sort(mappings.begin(),mappings.end(),[](const auto& a,const auto& b){return a.mapping_id<b.mapping_id;});
     for(std::size_t i=0;i<mappings.size();++i){if(i)out<<",";out<<mappings[i].canonical_json();}
-    out<<"],\\"hlg_contexts\\":[";
+    out<<"],\"hlg_contexts\":[";
     auto contexts=hlg_contexts;
     std::sort(contexts.begin(),contexts.end(),[](const auto& a,const auto& b){return a.context_id<b.context_id;});
     for(std::size_t i=0;i<contexts.size();++i){if(i)out<<",";out<<contexts[i].canonical_json();}
-    out<<"],\\"hlg_trajectories\\":[";
+    out<<"],\"hlg_trajectories\":[";
     auto trajectories=hlg_trajectories;
     std::sort(trajectories.begin(),trajectories.end(),[](const auto& a,const auto& b){return a.trajectory_id<b.trajectory_id;});
     for(std::size_t i=0;i<trajectories.size();++i){if(i)out<<",";out<<trajectories[i].canonical_json();}
@@ -335,28 +347,33 @@ void ReferenceEligibilityReview::validate(const ExperienceReferenceBundle& bundl
         throw std::invalid_argument("reference eligibility review identity/reason/policy is incomplete");
     if(learning==AccessEligibility::Eligible)
         throw std::invalid_argument("WP-18B cannot mark an experience learning-eligible without separate authorisation");
-    if(soe_references_empty_placeholder) {}
+    const bool has_references=!bundle.soe_references.empty()||!bundle.hlg_contexts.empty()||
+                              !bundle.hlg_trajectories.empty();
+    if(!has_references&&integrity!=ReferenceIntegrity::Incomplete)
+        throw std::invalid_argument("an empty reference bundle must be reviewed as INCOMPLETE");
+    if(has_references&&integrity!=ReferenceIntegrity::Valid)
+        throw std::invalid_argument("a structurally complete reference bundle must be reviewed as VALID");
 }
 std::string ReferenceEligibilityReview::canonical_json() const {
-    return "{\\"review_id\\":"+quote(review_id)+",\\"bundle_id\\":"+quote(bundle_id)+
-      ",\\"integrity\\":"+quote(reference_integrity_name(integrity))+
-      ",\\"retrieval\\":"+quote(access_name(retrieval))+
-      ",\\"learning\\":"+quote(access_name(learning))+
-      ",\\"reason\\":"+quote(reason)+",\\"policy_id\\":"+quote(policy_id)+
-      ",\\"policy_version\\":"+std::to_string(policy_version)+"}";
+    return "{\"review_id\":"+quote(review_id)+",\"bundle_id\":"+quote(bundle_id)+
+      ",\"integrity\":"+quote(reference_integrity_name(integrity))+
+      ",\"retrieval\":"+quote(access_name(retrieval))+
+      ",\"learning\":"+quote(access_name(learning))+
+      ",\"reason\":"+quote(reason)+",\"policy_id\":"+quote(policy_id)+
+      ",\"policy_version\":"+std::to_string(policy_version)+"}";
 }
 
 std::string IntegrationEvent::canonical_json(bool include_digest) const {
     std::ostringstream out;
-    out<<"{\\"event_id\\":"<<quote(event_id)<<",\\"event_type\\":"<<quote(event_type)
-       <<",\\"event_sequence\\":"<<event_sequence<<",\\"bundle_id\\":"<<quote(bundle_id)
-       <<",\\"experience_id\\":"<<quote(experience_id)<<",\\"stream_id\\":"<<quote(stream_id)
-       <<",\\"encounter_sequence\\":"<<encounter_sequence
-       <<",\\"experience_commit_event_id\\":"<<quote(experience_commit_event_id)
-       <<",\\"experience_commit_digest_sha256\\":"<<quote(experience_commit_digest_sha256)
-       <<",\\"policy_id\\":"<<quote(policy_id)<<",\\"payload_json\\":"<<quote(payload_json)
-       <<",\\"previous_event_id\\":"<<quote(previous_event_id);
-    if(include_digest)out<<",\\"digest_sha256\\":"<<quote(digest_sha256);
+    out<<"{\"event_id\":"<<quote(event_id)<<",\"event_type\":"<<quote(event_type)
+       <<",\"event_sequence\":"<<event_sequence<<",\"bundle_id\":"<<quote(bundle_id)
+       <<",\"experience_id\":"<<quote(experience_id)<<",\"stream_id\":"<<quote(stream_id)
+       <<",\"encounter_sequence\":"<<encounter_sequence
+       <<",\"experience_commit_event_id\":"<<quote(experience_commit_event_id)
+       <<",\"experience_commit_digest_sha256\":"<<quote(experience_commit_digest_sha256)
+       <<",\"policy_id\":"<<quote(policy_id)<<",\"payload_json\":"<<quote(payload_json)
+       <<",\"actor_id\":"<<quote(actor_id)<<",\"previous_event_id\":"<<quote(previous_event_id);
+    if(include_digest)out<<",\"digest_sha256\":"<<quote(digest_sha256);
     out<<"}";
     return out.str();
 }
@@ -364,7 +381,7 @@ void IntegrationEvent::seal() {
     if(event_id.empty()||event_type.empty()||event_sequence==0||bundle_id.empty()||
        experience_id.empty()||stream_id.empty()||encounter_sequence==0||
        experience_commit_event_id.empty()||!digest_shape(experience_commit_digest_sha256)||
-       policy_id.empty()||payload_json.empty())
+       policy_id.empty()||payload_json.empty()||actor_id.empty())
         throw std::invalid_argument("WP-18B integration event identity/payload is incomplete");
     digest_sha256=ana::protocol::sha256_hex(canonical_json(false));
 }
@@ -417,7 +434,7 @@ IntegrationEvent ExperienceIntegrationLedger::append(const std::string& event_id
     event.seal();
     std::ofstream out(path_,std::ios::binary|std::ios::app);
     if(!out)throw std::runtime_error("cannot open WP-18B journal for append");
-    out<<event.canonical_json()<<'\\n';out.flush();
+    out<<event.canonical_json()<<'\n';out.flush();
     if(!out)throw std::runtime_error("WP-18B append/flush failed");
     out.close();if(!out)throw std::runtime_error("WP-18B close failed");
     durable_sync_file(path_);
@@ -464,7 +481,7 @@ void ExperienceIntegrationLedger::verify_journal_file(const std::filesystem::pat
     std::ifstream in(path,std::ios::binary);
     if(!in)throw std::runtime_error("cannot read WP-18B journal file");
     std::ostringstream bytes;bytes<<in.rdbuf();const auto content=bytes.str();
-    if(!content.empty()&&content.back()!='\\n')throw std::invalid_argument("WP-18B journal has a truncated final line");
+    if(!content.empty()&&content.back()!='\n')throw std::invalid_argument("WP-18B journal has a truncated final line");
     std::istringstream lines(content);std::string line,previous;
     std::set<std::string> ids,bundles,reviewed;
     std::uint64_t expected=1;
@@ -482,6 +499,7 @@ void ExperienceIntegrationLedger::verify_journal_file(const std::filesystem::pat
         event.experience_commit_digest_sha256=json_string_field(line,"experience_commit_digest_sha256");
         event.policy_id=json_string_field(line,"policy_id");
         event.payload_json=json_string_field(line,"payload_json");
+        event.actor_id=json_string_field(line,"actor_id");
         event.previous_event_id=json_string_field(line,"previous_event_id");
         event.digest_sha256=json_string_field(line,"digest_sha256");
         if(event.event_sequence!=expected++||event.previous_event_id!=previous)
