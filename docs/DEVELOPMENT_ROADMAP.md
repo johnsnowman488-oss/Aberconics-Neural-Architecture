@@ -1,10 +1,14 @@
 # ANA Development Roadmap
 
 **Snapshot:** 2026-12-07  
-**Current stage:** ANA-0.6 remains the frozen learning-disabled baseline. ANA-0.7 WP-18A, WP-16, WP-17A/WP-17B and WP-18B engineering exits are accepted; PR #15 is ready for review.  
-**Mainline baseline:** `58cec73fb501b8121429419a077d541d1b6f844e` (current main at WP-18B branch creation; WP-18B PR #15 is based on the WP-17 merge continuation)
+**Current stage:** ANA-0.6 remains the frozen learning-disabled baseline. ANA-0.7 WP-18A, WP-16, WP-17A/WP-17B and WP-18B engineering exits are accepted and integrated into `main` by PR #15. Learning and checkpoint activation remain separately gated.  
+**Mainline baseline:** `e8944568649955db612668e74e84fef0dba45955` (PR #15 merge commit; WP-18A/WP-16/WP-17/WP-18B engineering sequence integrated)
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
+
+## Post-merge close-out — 2026-12-07
+
+PR #15 (`ANA-0.7: integrate WP-16/WP-17 references into experience lifecycle (WP-18B)`) was merged to `main` at [`e8944568649955db612668e74e84fef0dba45955`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/e8944568649955db612668e74e84fef0dba45955). The merge commit has the reviewed PR head `1f9c161da6dd3f084e90c5916da6e3b3abdf25da` as its second parent. All 11 PR-head GitHub Actions check runs passed before merge. The WP-18B exit evidence remains tied to tested commit `170d5832128703014626b2a3da26fe111fd45bda` (33/33 CTest); merge does not change that evidence identity. See the WP-18B exit review, implementation record and branch evidence ledger for accepted limitations and exact evidence.
 
 ## Stage history and current disposition
 
