@@ -21,7 +21,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 
 1. Preserve the merged ANA-0.6 implementation and complete resource evidence as the frozen learning-disabled baseline.
 2. Keep capability, prediction, learning, generalisation and efficiency claims separate from engineering/measurement results.
-3. Complete the scoped WP-18A → WP-16 → WP-17 → WP-18B engineering sequence under D-0018; keep learning-enabled updates, developmental checkpoint activation and confirmatory claims gated behind their own approved protocols.
+3. Review/merge the accepted D-0018 WP-18A → WP-16 → WP-17 → WP-18B engineering sequence on PR #15; keep learning-enabled updates, developmental checkpoint activation and confirmatory claims gated behind their own approved protocols.
 4. Keep ANA-E1, hierarchy, adaptive depth, pruning/growth and ANA-0.8 external datasets separately gated.
 
 ## Research principles
