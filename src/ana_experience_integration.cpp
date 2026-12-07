@@ -361,6 +361,8 @@ void ReferenceEligibilityReview::validate(const ExperienceReferenceBundle& bundl
         throw std::invalid_argument("an empty reference bundle must be reviewed as INCOMPLETE");
     if(has_references&&integrity!=ReferenceIntegrity::Valid)
         throw std::invalid_argument("a structurally complete reference bundle must be reviewed as VALID");
+    if(integrity==ReferenceIntegrity::Incomplete&&retrieval==AccessEligibility::Eligible)
+        throw std::invalid_argument("an incomplete reference bundle cannot be marked retrieval-eligible");
 }
 std::string ReferenceEligibilityReview::canonical_json() const {
     return "{\"review_id\":"+quote(review_id)+",\"bundle_id\":"+quote(bundle_id)+
