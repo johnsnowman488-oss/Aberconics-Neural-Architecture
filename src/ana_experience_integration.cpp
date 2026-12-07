@@ -399,8 +399,11 @@ void IntegrationEvent::verify() const {
 }
 
 ExperienceIntegrationLedger::ExperienceIntegrationLedger(std::filesystem::path path,
-                                                         const ExperienceLedger& experience)
-    :path_(std::move(path)),experience_(experience) {
+    const ExperienceLedger& experience,const ana::history::HistoryIndex& history_index,
+    const std::vector<ana::hlg::ContextRecord>& hlg_contexts,
+    const std::vector<ana::hlg::TrajectoryRecord>& hlg_trajectories)
+    :path_(std::move(path)),experience_(experience),history_index_(history_index),
+     hlg_contexts_(hlg_contexts),hlg_trajectories_(hlg_trajectories) {
     if(path_.empty())throw std::invalid_argument("WP-18B journal path is required");
     if(path_.has_parent_path())std::filesystem::create_directories(path_.parent_path());
     if(std::filesystem::exists(path_)&&std::filesystem::file_size(path_)!=0)
@@ -409,6 +412,32 @@ ExperienceIntegrationLedger::ExperienceIntegrationLedger(std::filesystem::path p
     if(!create)throw std::runtime_error("cannot create WP-18B reference journal");
     create.close();if(!create)throw std::runtime_error("cannot close WP-18B reference journal");
     durable_sync_file(path_);durable_sync_directory(path_);
+}
+void ExperienceIntegrationLedger::validate_source_references(const ExperienceReferenceBundle& bundle) const {
+    for(const auto& reference:bundle.soe_references)
+        history_index_.require_available(reference);
+    for(const auto& reference:bundle.hlg_contexts) {
+        const auto source=std::find_if(hlg_contexts_.begin(),hlg_contexts_.end(),
+            [&](const auto& item){return item.id==reference.context_id;});
+        if(source==hlg_contexts_.end())
+            throw std::invalid_argument("WP-17 context reference does not resolve to the supplied ContextLedger view");
+        const auto mapping=std::find_if(bundle.sequence_mappings.begin(),bundle.sequence_mappings.end(),
+            [&](const auto& item){return item.mapping_id==reference.sequence_mapping_id;});
+        if(mapping==bundle.sequence_mappings.end()||
+           make_hlg_context_reference(*source,*mapping).canonical_json()!=reference.canonical_json())
+            throw std::invalid_argument("WP-17 context reference differs from its immutable source record");
+    }
+    for(const auto& reference:bundle.hlg_trajectories) {
+        const auto source=std::find_if(hlg_trajectories_.begin(),hlg_trajectories_.end(),
+            [&](const auto& item){return item.id==reference.trajectory_id;});
+        if(source==hlg_trajectories_.end())
+            throw std::invalid_argument("WP-17 trajectory reference does not resolve to the supplied ContextLedger view");
+        const auto mapping=std::find_if(bundle.sequence_mappings.begin(),bundle.sequence_mappings.end(),
+            [&](const auto& item){return item.mapping_id==reference.sequence_mapping_id;});
+        if(mapping==bundle.sequence_mappings.end()||
+           make_hlg_trajectory_reference(*source,*mapping).canonical_json()!=reference.canonical_json())
+            throw std::invalid_argument("WP-17 trajectory reference differs from its immutable source record");
+    }
 }
 const LifecycleEvent& ExperienceIntegrationLedger::find_experience_commit(
     const ExperienceReferenceBundle& bundle) const {
@@ -453,6 +482,7 @@ IntegrationEvent ExperienceIntegrationLedger::commit_references(const Experience
     const std::string& event_id,const std::string& actor) {
     const auto& base=find_experience_commit(bundle);
     bundle.validate(base);
+    validate_source_references(bundle);
     if(bundles_.count(bundle.bundle_id))throw std::invalid_argument("WP-18B bundle ID is already committed");
     for(const auto& item:bundles_)if(item.second.experience_id==bundle.experience_id)
         throw std::invalid_argument("an experience can have only one immutable WP-18B reference bundle");
@@ -467,7 +497,7 @@ IntegrationEvent ExperienceIntegrationLedger::review_references(const ReferenceE
     if(it==bundles_.end())throw std::invalid_argument("reference review has no committed bundle");
     if(reviews_.count(review.bundle_id))throw std::invalid_argument("reference bundle already has an eligibility review");
     const auto& base=find_experience_commit(it->second);
-    it->second.validate(base);review.validate(it->second);
+    it->second.validate(base);validate_source_references(it->second);review.validate(it->second);
     const auto payload=review.canonical_json();
     const auto event=append(event_id,"REFERENCE_ELIGIBILITY_REVIEWED",it->second,review.policy_id,payload,actor);
     reviews_.emplace(review.bundle_id,review);
