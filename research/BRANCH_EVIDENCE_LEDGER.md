@@ -457,3 +457,34 @@ A preliminary CI attempt at commit `2df988fb3427a6a40a3233d8827c6955e0261346` fa
 Per-record/world fingerprints in the adapter are deterministic FNV-1a reproducibility digests, not cryptographic integrity hashes; WP-16 SHA-256 artifact verification remains authoritative. The graph is an in-memory index over the immutable canonical world snapshot; it adds no persistent journal or multi-writer recovery semantics. Trusted host access classes and observation sequences are enforced as inputs, not authenticated. Cross-clock conversion is not implemented. Context/trajectory derivation, bounded assembly, explicit decisions and correction-driven invalidation remain WP-17B.
 
 **Disposition: WP-17A IMPLEMENTATION_PASS for its bounded engineering scope. WP-17B is authorised to begin. WP-18B remains gated.** No HLG runtime was imported, no learning/optimiser update was enabled and no scientific claim was promoted.
+
+
+## ANA-0.7 WP-17B implementation pass — 2026-12-07
+
+**Protocol:** `research/ANA_0_7_WP_17_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP17-ENG-01 v1.0.  
+**Implementation record:** `research/ANA_0_7_WP_17B_IMPLEMENTATION_RECORD.md`.  
+**Branch/PR:** `ana-0.7/wp-16-exit-wp-17-context`, draft PR #14.  
+**Tested runtime commit:** `26272953a58b6e41e92729edba28bfe870d33cc2`.  
+**CI:** [WP-17A/B full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47864264693), SUCCESS.  
+**Evidence artifact:** [WP-17A/B build and test evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47864264693/artifacts/16079718309), artifact ID `16079718309`, SHA-256 `ca09988c1320f73a6bca5be4514ebdad09a92e7481c54f7e5c64bbe19dae0f14`.
+
+### Implemented and validated
+
+- Added immutable query-scoped `ContextRecord` and ordered `TrajectoryRecord` derivation through `ana::hlg::ContextLedger`, using WP-17A exact world/evidence/assertion/revision references.
+- Every derived record carries world identity, schema, query/stream, derivation policy/version, producer, source revision, HLG design pin, as-of sequence, world validity time, deterministic content digest and decision diagnostics.
+- Added transitive source assertion, revision and evidence references; access-class and as-of checks apply to lineage as well as direct candidates.
+- Added explicit ACCEPT/ABSTAIN/NOVEL/AMBIGUOUS/CONFLICT/CAPACITY_EXCEEDED decisions. Functional and singular predicate semantics are caller-declared under the named schema/policy; novelty requires a named novelty policy.
+- Added deterministic bounded assembly with candidate, byte-accounting and work-unit limits. Selected, excluded and capacity-limited references receive explicit receipts; incomplete assembly cannot return ACCEPT.
+- Added separately addressable ordered witness paths and exact transitive lineage. Paths are supplied by the caller; no path inference, embedding substitution or learned trajectory generation.
+- Added append-only correction invalidation events for all stored contexts/trajectories depending directly or transitively on an affected assertion. Prior derived records are preserved. New as-of requests create distinct derived records.
+- Added deterministic context/trajectory replay and new-as-of derivation tests.
+
+### Validation
+
+C++17 Release configuration and all-target build passed. Complete CTest passed **32/32**, including `ANA_WP17A_Evidence_Graph`, `ANA_WP17B_Context_Derivation` and all existing regressions. The final tested source commit is the commit above; evidence is tied to CI run 47864264693 and artifact 16079718309. The final WP-17 source files emitted no compiler warnings; remaining warnings are in existing `ana_checkpoint.cpp` and `ana_protocol.cpp`.
+
+### Limits and disposition
+
+The `ContextLedger` is append-only in memory only; persistence/restart recovery and multi-writer merge are not implemented. Replay tests are deterministic re-derivation tests, not restart recovery. FNV-1a digests are not cryptographic hashes. Byte accounting is an estimate, not measured RSS. Access classes and observation sequences are trusted-host inputs, not authenticated. No cross-clock mapping is inferred or implemented. Predicate cardinality is caller-declared. Trajectory paths are explicit inputs, not inferred or learned. NOVEL is a policy-scoped candidate decision, not a scientific claim.
+
+**Disposition: WP-17B IMPLEMENTATION_PASS for its bounded engineering scope. Together with WP-17A, WP-17 acceptance evidence is complete. WP-18B gate conditions are satisfied, but WP-18B has not been started in this PR.** No HLG runtime was imported, no neural learning/optimiser update was enabled and no scientific claim was promoted.
