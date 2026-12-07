@@ -97,10 +97,18 @@ void durable_sync_directory(const std::filesystem::path& path) {
     (void)path;
 #endif
 }
+std::size_t find_unescaped_marker(const std::string& json,const std::string& marker,std::size_t from=0) {
+    auto pos=from;
+    while((pos=json.find(marker,pos))!=std::string::npos) {
+        if(pos==0||json[pos-1]!='\\\\')return pos;
+        ++pos;
+    }
+    return std::string::npos;
+}
 std::string json_string_field(const std::string& json,const std::string& key) {
     const auto marker="\""+key+"\":\"";
-    const auto start=json.find(marker);
-    if(start==std::string::npos||json.find(marker,start+marker.size())!=std::string::npos)
+    const auto start=find_unescaped_marker(json,marker);
+    if(start==std::string::npos||find_unescaped_marker(json,marker,start+marker.size())!=std::string::npos)
         throw std::invalid_argument("WP-18B journal missing/duplicate string field: "+key);
     std::size_t p=start+marker.size();std::string out;
     while(p<json.size()) {
@@ -137,8 +145,8 @@ std::string json_string_field(const std::string& json,const std::string& key) {
 }
 std::uint64_t json_u64_field(const std::string& json,const std::string& key) {
     const auto marker="\""+key+"\":";
-    const auto start=json.find(marker);
-    if(start==std::string::npos||json.find(marker,start+marker.size())!=std::string::npos)
+    const auto start=find_unescaped_marker(json,marker);
+    if(start==std::string::npos||find_unescaped_marker(json,marker,start+marker.size())!=std::string::npos)
         throw std::invalid_argument("WP-18B journal missing/duplicate numeric field: "+key);
     auto p=start+marker.size(),end=p;
     while(end<json.size()&&json[end]>='0'&&json[end]<='9')++end;
