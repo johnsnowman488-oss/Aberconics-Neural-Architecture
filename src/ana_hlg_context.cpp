@@ -80,11 +80,9 @@ std::string EvidenceGraph::digest_text(const std::string& value) {
 
 EvidenceGraph::EvidenceGraph(
     const ana::world::SyntheticWorld& world,
-    std::string trusted_access_class,
-    std::unordered_map<std::string, std::uint64_t> observation_sequences)
-    : access_class_(std::move(trusted_access_class)) {
+    std::unordered_map<std::string, std::string> trusted_evidence_access_classes,
+    std::unordered_map<std::string, std::uint64_t> observation_sequences) {
     world.validate();
-    require_text(access_class_, "trusted access class");
     identity_ = {world.id(), world.schema_version(), world.fingerprint()};
 
     const auto sequence_for = [&observation_sequences](const std::string& id) {
@@ -95,11 +93,15 @@ EvidenceGraph::EvidenceGraph(
     };
 
     for (const auto& evidence : world.evidence()) {
+        const auto access = trusted_evidence_access_classes.find(evidence.id);
+        if (access == trusted_evidence_access_classes.end())
+            throw std::invalid_argument("trusted access class missing for evidence: " + evidence.id);
+        require_text(access->second, "trusted evidence access class");
         SourceEvidenceRef ref{identity_, evidence.id,
             digest_text(identity_.fingerprint + "|evidence|" + evidence.id + "|" +
                         evidence.source_id + "|" + evidence.provenance + "|" +
                         evidence.observed_content + "|" + evidence.availability_policy_id),
-            evidence.availability_policy_id, access_class_};
+            evidence.availability_policy_id, access->second};
         evidence_by_id_.emplace(ref.evidence_id, ref);
         evidence_refs_.push_back(std::move(ref));
     }
@@ -175,8 +177,9 @@ void EvidenceGraph::add_edge(const LineageNode& from, const LineageNode& to) {
 std::vector<AssertionRef> EvidenceGraph::select(const TemporalSelection& request) const {
     std::vector<AssertionRef> selected;
     for (const auto& ref : assertion_refs_) {
-        if (ref.observation_sequence > request.as_of_sequence ||
-            ref.event_time > request.world_time) continue;
+        // Encounter sequence and world validity time are independent coordinates.
+        // Never compare event_time to world_time without a declared clock mapping.
+        if (ref.observation_sequence > request.as_of_sequence) continue;
         if (ref.kind == AssertionKind::Fact) {
             // Resolve the canonical fact validity from its immutable world-backed digest index.
             // Validity is represented by the assertion's source world; the graph stores the
@@ -190,6 +193,13 @@ std::vector<AssertionRef> EvidenceGraph::select(const TemporalSelection& request
         selected.push_back(ref);
     }
     return selected;
+}
+
+std::vector<RevisionRef> EvidenceGraph::revisions_as_of(std::uint64_t as_of_sequence) const {
+    std::vector<RevisionRef> visible;
+    for (const auto& ref : revision_refs_)
+        if (ref.observation_sequence <= as_of_sequence) visible.push_back(ref);
+    return visible;
 }
 
 std::vector<LineageNode> EvidenceGraph::forward_lineage(
