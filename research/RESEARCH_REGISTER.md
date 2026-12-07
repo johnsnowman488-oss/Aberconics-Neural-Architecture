@@ -478,6 +478,8 @@ This note supersedes earlier in-progress and pre-merge snapshots retained below 
 
 ## ANA-0.7 staged engineering status — 2026-12-07
 
+The preceding 2026-12-04 disposition bullets are historical and are superseded by this later staged-engineering checkpoint.
+
 - WP-18A core experience lifecycle: accepted engineering implementation; prediction-before-feedback, learner/audit separation and append-only SHA-256 journal are recorded in the merged WP-18A branch history and evidence ledger.
 - WP-16 SOE historical retrieval: engineering exit accepted with explicit limits in `research/ANA_0_7_WP_16_EXIT_REVIEW.md`.
 - WP-17A evidence/assertion/revision graph: `IMPLEMENTATION_PASS`; exact CI run/artifact recorded in the branch evidence ledger and WP-17A implementation record.
