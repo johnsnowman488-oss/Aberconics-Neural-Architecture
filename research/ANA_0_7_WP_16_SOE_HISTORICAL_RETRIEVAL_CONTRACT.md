@@ -1,7 +1,7 @@
 # ANA-0.7 WP-16 — SOE Historical Retrieval Contract
 
 **Work package:** WP-16  
-**Status:** DESIGN DRAFT — contract definition only; runtime implementation remains entry-gated  
+**Status:** ACCEPTED ENGINEERING CONTRACT BASELINE — WP-16 implementation exit accepted 2026-12-04; the original design-draft status is superseded by `research/ANA_0_7_WP_16_EXIT_REVIEW.md`. Learning/checkpoint entry remains separately gated.  
 **Depends on:** WP-18A core encounter identity and immutable event contract  
 **Baseline reviewed:** ANA `main` at `2b1ce722503d432e4b0161eb93c9140a878181f8`
 
