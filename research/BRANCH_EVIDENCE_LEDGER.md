@@ -524,3 +524,22 @@ WP-18B binds the exact WP-18A experience commit to WP-16 historical references a
 - No neural learning, optimiser update, checkpoint activation, external dataset adoption or scientific claim promotion.
 
 The final run is associated only with tested commit `170d5832128703014626b2a3da26fe111fd45bda`; subsequent record/ledger/documentation commits do not alter tested runtime or test source. Earlier failed/cancelled attempts are not counted as exit evidence.
+
+---
+
+## 2026-12-07 — ANA-0.7 D-0018 sequence integrated on main
+
+**Integration:** WP-18A, WP-16, WP-17A, WP-17B and WP-18B engineering exits are integrated by PR [#15](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/15), merge commit `e8944568649955db612668e74e84fef0dba45955`. The merged PR head is `1f9c161da6dd3f084e90c5916da6e3b3abdf25da`. WP-18B's exact implementation validation remains tied to `170d5832128703014626b2a3da26fe111fd45bda`, with 33/33 CTest and artifact SHA-256 `5cb10a6c5d050c152f237ea79037b216306ee2561b1773e7c273255a16a90d2d`.
+
+### Integrated limitations to preserve in future claims and design
+
+- **Resource measurement:** WP-16 working-set values are estimates; RSS is a process-wide high-water sample, not an operation-specific peak. Do not claim per-operation peak memory measurement.
+- **Trusted host boundary:** task identity, dataset membership and access-class assignment depend on trusted-host validation; they are not independently authenticated by the retrieval journal.
+- **Journal concurrency/recovery:** WP-16 and WP-18B journals are serialized single-writer append/replay designs. Do not claim multi-writer merge, automatic resume, fork or recovery.
+- **Cross-journal atomicity:** WP-18A core and WP-18B reference journals are separate and not a distributed atomic transaction. Partial integration is incomplete and must not be treated as reviewed or eligible.
+- **Caller ordering:** the caller must commit/review WP-18B references before WP-18A overall eligibility review; no generic automatic `ExperimentRunner` hook is supplied.
+- **HLG payload durability:** WP-17 context/trajectory payloads remain in-memory; WP-18B persists opaque references and lineage metadata, not restart-recoverable payloads.
+- **Digest trust:** WP-17 FNV-1a digests are reproducibility checks, not cryptographic integrity proofs; HLG source-record views remain trusted host input.
+- **Learning boundary:** no neural learning, optimiser update, checkpoint activation, external dataset adoption or scientific claim promotion is authorised. ANA-0.6 remains the frozen learning-disabled baseline.
+
+These are accepted engineering limitations, not evidence of failure in the bounded WPs. Any attempt to remove them requires a separately scoped protocol, implementation, tests and exit review; do not silently broaden WP-18B or the D-0018 acceptance claim.
