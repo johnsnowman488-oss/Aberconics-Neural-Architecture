@@ -413,6 +413,7 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
     for (const auto& id : result.lineage_assertion_ids) canonical << "LA:" << id << ';';
     for (const auto& id : result.lineage_revision_ids) canonical << "LR:" << id << ';';
     for (const auto& item : result.source_evidence) canonical << "EV:" << item.evidence_id << ':' << item.content_digest << ':' << item.access_class << ';';
+    for (const auto& item : result.excluded) canonical << "X:" << item.record_id << ':' << item.reason << ';';
     for (const auto& diagnostic : result.decision.diagnostics) canonical << "D:" << diagnostic << ';';
     for (const auto& item : result.excluded) canonical << "X:" << item.record_id << ':' << item.reason << ';';
     result.content_digest = digest_text(canonical.str());
@@ -480,6 +481,9 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
             if (result.candidates_examined >= request.limits.candidate_limit ||
                 result.work_units >= request.limits.work_limit) {
                 capacity_exceeded = true;
+                result.excluded.push_back({input.path_id, "trajectory_path_or_work_budget_exceeded"});
+                for (std::size_t j = i + 1; j < request.paths.size(); ++j)
+                    result.excluded.push_back({request.paths[j].path_id, "trajectory_candidate_capacity_exceeded"});
                 result.decision.diagnostics.push_back("path_or_work_budget_exceeded");
                 break;
             }
@@ -507,6 +511,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
                     bytes > request.limits.byte_limit - result.bytes_accounted ||
                     result.work_units >= request.limits.work_limit) {
                     capacity_exceeded = true;
+                    result.excluded.push_back({id, "trajectory_byte_or_work_budget_exceeded"});
                     result.decision.diagnostics.push_back("byte_or_work_budget_exceeded");
                     break;
                 }
@@ -523,20 +528,46 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
                         const auto* revision = find_revision(node.id);
                         if (revision && revision->observation_sequence <= context_it->as_of_sequence &&
                             contains(context_it->lineage_revision_ids, node.id)) {
+                            if (!source_revision_ids.count(node.id)) {
+                                const auto bytes = revision_bytes(*revision);
+                                if (result.bytes_accounted > request.limits.byte_limit ||
+                                    bytes > request.limits.byte_limit - result.bytes_accounted ||
+                                    result.work_units >= request.limits.work_limit) {
+                                    capacity_exceeded = true;
+                                    result.excluded.push_back({node.id, "trajectory_lineage_capacity_exceeded"});
+                                    result.decision.diagnostics.push_back("trajectory_lineage_capacity_exceeded:" + node.id);
+                                    break;
+                                }
+                                result.bytes_accounted += bytes;
+                                ++result.work_units;
+                                source_revision_ids.insert(node.id);
+                            }
                             source_evidence.emplace(revision->evidence.evidence_id, revision->evidence);
-                            source_revision_ids.insert(node.id);
                             path.source_evidence.push_back(revision->evidence);
                         }
-                    } else if (context_lineage.count(node.id)) {
-                        source_ids.insert(node.id);
+                    } else if (context_lineage.count(node.id) && !source_ids.count(node.id)) {
                         const auto* ancestor = find_assertion(node.id);
                         if (ancestor) {
+                            const auto bytes = assertion_bytes(*ancestor);
+                            if (result.bytes_accounted > request.limits.byte_limit ||
+                                bytes > request.limits.byte_limit - result.bytes_accounted ||
+                                result.work_units >= request.limits.work_limit) {
+                                capacity_exceeded = true;
+                                result.excluded.push_back({node.id, "trajectory_lineage_capacity_exceeded"});
+                                result.decision.diagnostics.push_back("trajectory_lineage_capacity_exceeded:" + node.id);
+                                break;
+                            }
+                            result.bytes_accounted += bytes;
+                            ++result.work_units;
+                            source_ids.insert(node.id);
                             source_evidence.emplace(ancestor->evidence.evidence_id, ancestor->evidence);
                             path.source_evidence.push_back(ancestor->evidence);
                         }
                     }
                 }
+                if (capacity_exceeded) break;
             }
+            if (capacity_exceeded) break;
             result.paths.push_back(std::move(path));
         }
 
