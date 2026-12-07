@@ -117,3 +117,8 @@ Use these labels consistently:
 - Retention horizons, quotas, eligibility rules and acceptance thresholds are protocol parameters; do not invent or tune them retrospectively.
 - D-0018 authorises the bounded engineering sequence WP-18A → WP-16 → WP-17 → WP-18B on PR #13, with a frozen stage-specific engineering protocol and exit evidence for each package. This is not blanket approval of the broader proposed learning/checkpoint policy.
 - Neural parameter updates, optimiser/training batches, confirmatory developmental campaigns and checkpoint activation remain unauthorised until their own explicit entry decision and frozen protocol. Engineering acceptance does not promote a scientific claim.
+
+
+### 16.1. Implementation lineage clarification — 2026-12-07
+
+D-0018's WP-18A → WP-16 → WP-17 → WP-18B order is unchanged. The original WP-18A branch/PR #13 and the WP-16/WP-17 continuation PR #14 have since been merged. WP-18B therefore continues in PR #15, based on the WP-17 merge commit and targeting `main`; this preserves the merged dependency history and does not rewrite or retarget closed PRs. This branch/PR adjustment does not broaden D-0018 or authorise learning, optimiser updates, checkpoint activation or scientific claims.
