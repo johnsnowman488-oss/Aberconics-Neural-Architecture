@@ -115,7 +115,7 @@ EvidenceGraph::EvidenceGraph(
         if (evidence == evidence_by_id_.end())
             throw std::invalid_argument("fact evidence reference is unresolved: " + fact.id);
         AssertionRef ref{identity_, AssertionKind::Fact, fact.id, fact.subject_id, fact.predicate,
-            digest_text(object_signature(fact.object)), evidence->second,
+            object_signature(fact.object), evidence->second,
             digest_text(fact_signature(fact)),
             fact.event_time, fact.observed_time, sequence_for(fact.id)};
         assertions_by_id_.emplace(ref.record_id, ref);
