@@ -71,7 +71,7 @@ public:
     // observation_sequences is supplied by the trusted host; this adapter never
     // infers encounter order from event/observation timestamps or record IDs.
     EvidenceGraph(const ana::world::SyntheticWorld& world,
-                  std::string trusted_access_class,
+                  std::unordered_map<std::string, std::string> trusted_evidence_access_classes,
                   std::unordered_map<std::string, std::uint64_t> observation_sequences);
 
     const WorldIdentity& identity() const noexcept { return identity_; }
@@ -80,6 +80,7 @@ public:
     const std::vector<RevisionRef>& revision_refs() const noexcept { return revision_refs_; }
 
     std::vector<AssertionRef> select(const TemporalSelection& request) const;
+    std::vector<RevisionRef> revisions_as_of(std::uint64_t as_of_sequence) const;
     std::vector<LineageNode> forward_lineage(const std::string& assertion_or_revision_id) const;
     std::vector<LineageNode> reverse_lineage(const std::string& assertion_or_revision_id) const;
 
@@ -91,13 +92,12 @@ private:
     void add_edge(const LineageNode& from, const LineageNode& to);
 
     WorldIdentity identity_;
-    std::string access_class_;
+    std::map<std::string, std::optional<ana::world::ValidityInterval>> fact_validity_;
     std::vector<SourceEvidenceRef> evidence_refs_;
     std::vector<AssertionRef> assertion_refs_;
     std::vector<RevisionRef> revision_refs_;
     std::map<std::string, SourceEvidenceRef> evidence_by_id_;
     std::map<std::string, AssertionRef> assertions_by_id_;
-    std::map<std::string, std::optional<ana::world::ValidityInterval>> fact_validity_;
     std::map<std::string, RevisionRef> revisions_by_id_;
     std::map<LineageNode, std::vector<LineageNode>> forward_;
     std::map<LineageNode, std::vector<LineageNode>> reverse_;
