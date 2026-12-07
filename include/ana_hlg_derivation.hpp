@@ -128,6 +128,7 @@ struct TrajectoryRecord {
     std::uint64_t as_of_sequence = 0;
     ana::world::LogicalTime world_time = 0;
     std::vector<TrajectoryPath> paths;
+    std::vector<ExcludedContextMember> excluded;
     std::vector<SourceEvidenceRef> source_evidence;
     std::vector<AssertionRef> lineage_assertions;
     std::vector<RevisionRef> lineage_revisions;
