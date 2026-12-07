@@ -92,8 +92,7 @@ EvidenceGraph::EvidenceGraph(
             throw std::invalid_argument("trusted access class missing for evidence: " + evidence.id);
         require_text(access->second, "trusted evidence access class");
         SourceEvidenceRef ref{identity_, evidence.id,
-            digest_text("evidence|" + evidence.id + "|"
-                        evidence.source_id + "|" + evidence.provenance + "|" +
+            digest_text("evidence|" + evidence.id + "|" + evidence.source_id + "|" + evidence.provenance + "|" +
                         evidence.observed_content + "|" + evidence.availability_policy_id),
             evidence.availability_policy_id, access->second};
         evidence_by_id_.emplace(ref.evidence_id, ref);
