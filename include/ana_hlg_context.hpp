@@ -32,7 +32,7 @@ struct AssertionRef {
     std::string record_id;
     std::string subject_id;
     std::string semantic_key;
-    std::string value_fingerprint;
+    std::string value_signature;
     SourceEvidenceRef evidence;
     std::string content_digest;
     ana::world::LogicalTime event_time = 0;
