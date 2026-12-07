@@ -1,0 +1,56 @@
+name: ANA-0.7 WP-17A Evidence Graph
+
+on:
+  push:
+    branches: [ana-0.7/wp-16-exit-wp-17-context]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_world.hpp'
+      - 'include/ana_hlg_context.hpp'
+      - 'src/ana_world.cpp'
+      - 'src/ana_hlg_context.cpp'
+      - 'tests/hlg_evidence_graph_tests.cpp'
+      - '.github/workflows/ana-07-wp17a-evidence-graph.yml'
+  pull_request:
+    branches: [ana-0.7/wp-18a-core-experience-contract]
+    paths:
+      - 'CMakeLists.txt'
+      - 'include/ana_world.hpp'
+      - 'include/ana_hlg_context.hpp'
+      - 'src/ana_world.cpp'
+      - 'src/ana_hlg_context.cpp'
+      - 'tests/hlg_evidence_graph_tests.cpp'
+      - '.github/workflows/ana-07-wp17a-evidence-graph.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ana-07-wp17a-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wp17a:
+    name: WP-17A evidence graph and full regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 release build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build all targets
+        run: cmake --build build --parallel 2
+      - name: Run complete CTest suite
+        run: ctest --test-dir build --output-on-failure
+      - name: Verify WP-17A test registration
+        run: ctest --test-dir build -N | grep -F 'ANA_WP17A_Evidence_Graph'
+      - name: Preserve build and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-07-wp17a-build-and-test-evidence
+          path: |
+            build/Testing/Temporary/LastTest.log
+            build/CTestTestfile.cmake
+          if-no-files-found: warn
