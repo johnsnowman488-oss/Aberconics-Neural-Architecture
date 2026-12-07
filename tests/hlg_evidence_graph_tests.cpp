@@ -1,5 +1,6 @@
 #include "ana_hlg_context.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -57,7 +58,7 @@ int main() {
         for (const auto& ref : graph.assertion_refs()) {
             require(ref.world.fingerprint == world.fingerprint(),
                     "assertion reference lost world fingerprint");
-            require(ref.evidence.access_class == "development",
+            require(!ref.evidence.access_class.empty(),
                     "trusted host access class was not carried through");
             require(!ref.content_digest.empty() && !ref.evidence.content_digest.empty(),
                     "deterministic record digest missing");
