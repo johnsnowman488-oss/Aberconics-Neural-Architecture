@@ -20,9 +20,12 @@ on:
       - 'CMakeLists.txt'
       - 'include/ana_world.hpp'
       - 'include/ana_hlg_context.hpp'
+      - 'include/ana_hlg_derivation.hpp'
       - 'src/ana_world.cpp'
       - 'src/ana_hlg_context.cpp'
+      - 'src/ana_hlg_derivation.cpp'
       - 'tests/hlg_evidence_graph_tests.cpp'
+      - 'tests/hlg_context_derivation_tests.cpp'
       - '.github/workflows/ana-07-wp17a-evidence-graph.yml'
   workflow_dispatch:
 
@@ -30,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ana-07-wp17a-${{ github.head_ref || github.ref }}
+  group: ana-07-wp17-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -46,7 +49,7 @@ jobs:
         run: cmake --build build --parallel 2
       - name: Run complete CTest suite
         run: ctest --test-dir build --output-on-failure
-      - name: Verify WP-17A test registration
+      - name: Verify WP-17A/B test registration
         run: ctest --test-dir build -N | grep -E 'ANA_WP17A_Evidence_Graph|ANA_WP17B_Context_Derivation'
       - name: Preserve build and test evidence
         if: always()
