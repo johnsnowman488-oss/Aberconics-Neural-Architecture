@@ -77,6 +77,11 @@ int main() {
 
         require(graph.revisions_as_of(3).empty() && graph.revisions_as_of(4).size() == 1,
                 "revision observation sequence was not applied independently");
+        const auto visible_revision = graph.revisions_as_of(4).front();
+        require(visible_revision.evidence.evidence_id == "ev-2" &&
+                visible_revision.evidence.access_class == "development" &&
+                !visible_revision.content_digest.empty(),
+                "revision did not retain exact evidence identity, access class and digest");
         const auto audit_event = std::find_if(graph.assertion_refs().begin(), graph.assertion_refs().end(),
             [](const auto& ref) { return ref.record_id == "event-1"; });
         require(audit_event != graph.assertion_refs().end() && audit_event->evidence.access_class == "audit",
@@ -95,6 +100,10 @@ int main() {
         require(graph.verify_lineage_index(), "forward/reverse lineage index is inconsistent");
         require_invalid([&] { (void)graph.forward_lineage("missing"); },
                         "unknown lineage node was accepted");
+
+        require_invalid([&] {
+            EvidenceGraph invalid(world, {{"ev-1", "development"}, {"ev-2", "development"}}, sequences);
+        }, "missing trusted evidence access class was accepted");
 
         auto incomplete = sequences;
         incomplete.erase("event-1");
