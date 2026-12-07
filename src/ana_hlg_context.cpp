@@ -112,6 +112,7 @@ EvidenceGraph::EvidenceGraph(
             digest_text(identity_.fingerprint + "|" + fact_signature(fact)),
             fact.event_time, fact.observed_time, sequence_for(fact.id)};
         assertions_by_id_.emplace(ref.record_id, ref);
+        fact_validity_.emplace(fact.id, fact.validity);
         assertion_refs_.push_back(std::move(ref));
         if (fact.supersedes)
             add_edge({*fact.supersedes, false}, {fact.id, false});
