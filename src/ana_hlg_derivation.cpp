@@ -472,6 +472,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
             TrajectoryPath path;
             path.path_id = input.path_id;
             path.edge_labels = input.edge_labels;
+            for (const auto& label : path.edge_labels) require_text(label, "trajectory edge label");
             for (std::size_t n = 0; n < input.assertion_ids.size(); ++n) {
                 const auto& id = input.assertion_ids[n];
                 if (!context_lineage.count(id))
@@ -490,6 +491,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
                 }
                 result.bytes_accounted += bytes;
                 ++result.work_units;
+                source_ids.insert(id);
                 path.assertions.push_back(*ref);
                 source_ids.insert(id);
                 source_evidence.emplace(ref->evidence.evidence_id, ref->evidence);
@@ -528,6 +530,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
             result.decision.reason = "all supplied witness paths were preserved with exact assertion references";
         }
         result.lineage_assertion_ids.assign(source_ids.begin(), source_ids.end());
+        result.lineage_revision_ids = context_it->lineage_revision_ids;
         for (const auto& item : source_evidence) result.source_evidence.push_back(item.second);
         for (auto& path : result.paths) {
             for (const auto& ref : path.assertions)
@@ -541,8 +544,11 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
     }
 
     std::ostringstream canonical;
-    canonical << result.world.world_id << '|' << result.context_id << '|' << result.request_id << '|'
-              << result.derivation_policy_id << '|' << result.policy_version << '|'
+    canonical << result.world.world_id << '|' << result.world.schema_version << '|'
+              << result.world.fingerprint << '|' << result.context_id << '|' << result.request_id << '|'
+              << result.schema_id << '|' << result.derivation_policy_id << '|' << result.policy_version << '|'
+              << result.producer_id << '|' << result.source_revision << '|' << result.hlg_source_pin << '|'
+              << result.as_of_sequence << '|' << result.world_time << '|'
               << context_decision_name(result.decision.kind) << '|' << result.bytes_accounted << '|'
               << result.work_units << '|';
     for (const auto& path : result.paths) {
@@ -551,6 +557,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
         for (const auto& edge : path.edge_labels) canonical << "E:" << edge << ',';
     }
     for (const auto& id : result.lineage_assertion_ids) canonical << "L:" << id << ';';
+    for (const auto& id : result.lineage_revision_ids) canonical << "LR:" << id << ';';
     result.content_digest = digest_text(canonical.str());
     result.id = "traj-" + result.content_digest;
     if (std::any_of(trajectories_.begin(), trajectories_.end(),
