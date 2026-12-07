@@ -140,6 +140,31 @@ int main() {
         require(trajectory.source_evidence.size() == 2,
                 "trajectory omitted transitive source evidence");
 
+        ContextLedger replay_context_ledger(graph);
+        const auto replay_context = replay_context_ledger.assemble(request);
+        require(replay_context.id == context.id &&
+                replay_context.content_digest == context.content_digest,
+                "context replay did not reproduce the same immutable content identity");
+
+        ContextRequest later_request = request;
+        later_request.request_id = "ctx-recomputed-as-of-5";
+        later_request.as_of_sequence = 5;
+        ContextLedger recompute_ledger(graph);
+        const auto recomputed_context = recompute_ledger.assemble(later_request);
+        require(recomputed_context.as_of_sequence == 5 && recomputed_context.id != context.id &&
+                recompute_ledger.contexts().size() == 1,
+                "new as-of derivation did not preserve a distinct immutable context");
+
+        ContextLedger replay_trajectory_ledger(graph);
+        const auto replay_trajectory_context = replay_trajectory_ledger.assemble(request);
+        auto replay_trajectory_request = trajectory_request;
+        replay_trajectory_request.context_id = replay_trajectory_context.id;
+        const auto replay_trajectory =
+            replay_trajectory_ledger.derive_trajectory(replay_trajectory_request);
+        require(replay_trajectory.id == trajectory.id &&
+                replay_trajectory.content_digest == trajectory.content_digest,
+                "trajectory replay did not reproduce the same immutable content identity");
+
         const auto context_digest_before = ledger.contexts().front().content_digest;
         const auto invalidations = ledger.invalidate_dependents(
             "fact-1", "revision-1", 4, "source assertion corrected");
@@ -201,8 +226,9 @@ int main() {
         zero_budget_request.request_id = "ctx-zero-budget";
         zero_budget_request.limits.byte_limit = 0;
         ContextLedger zero_budget_ledger(graph);
-        require(zero_budget_ledger.assemble(zero_budget_request).decision.kind ==
-                    ContextDecisionKind::CapacityExceeded,
+        const auto zero_budget = zero_budget_ledger.assemble(zero_budget_request);
+        require(zero_budget.decision.kind == ContextDecisionKind::CapacityExceeded &&
+                !zero_budget.excluded.empty(),
                 "zero resource budget did not fail closed");
 
         auto conflict = conflict_world();
@@ -266,8 +292,9 @@ int main() {
         TrajectoryRequest rejected_trajectory = trajectory_request;
         rejected_trajectory.request_id = "trajectory-rejected";
         rejected_trajectory.context_id = rejected.id;
-        require(rejected_ledger.derive_trajectory(rejected_trajectory).decision.kind ==
-                    ContextDecisionKind::Abstain,
+        const auto rejected_trajectory_result = rejected_ledger.derive_trajectory(rejected_trajectory);
+        require(rejected_trajectory_result.decision.kind == ContextDecisionKind::Abstain &&
+                rejected_trajectory_result.excluded.size() == rejected_trajectory.paths.size(),
                 "trajectory was derived from a non-accepted context");
 
         require_invalid([&] {
