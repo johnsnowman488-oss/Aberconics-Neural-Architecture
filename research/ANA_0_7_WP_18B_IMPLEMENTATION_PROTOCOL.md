@@ -35,7 +35,7 @@ One immutable `ExperienceReferenceBundle` binds:
 
 A WP-16 reference must match the encounter's stream, experience and encounter sequence exactly. An HLG as-of sequence is a separate observation coordinate and must never be compared to the encounter sequence. Each HLG reference therefore requires a named, versioned mapping that binds the experience stream/sequence to the HLG stream/as-of sequence. No mapping means rejection; no implicit clock conversion is allowed.
 
-All references are opaque links, not payload copies. The bundle must not include evaluator-only ground truth, hidden witnesses, split membership, generator internals or future observations. HLG decisions (ACCEPT, ABSTAIN, NOVEL, AMBIGUOUS, CONFLICT, CAPACITY_EXCEEDED) are preserved exactly; no outcome is silently promoted to ACCEPT.
+All references are opaque links, not payload copies. At commit and review time, WP-16 references must resolve by exact immutable identity in the canonical `HistoryIndex`; WP-17 context and trajectory references must match the exact source records supplied from the canonical WP-17 context ledger view. Missing, tombstoned, forged or changed source references fail closed. The bundle must not include evaluator-only ground truth, hidden witnesses, split membership, generator internals or future observations. HLG decisions (ACCEPT, ABSTAIN, NOVEL, AMBIGUOUS, CONFLICT, CAPACITY_EXCEEDED) are preserved exactly; no outcome is silently promoted to ACCEPT.
 
 ## 4. Append and review ordering
 
@@ -72,7 +72,7 @@ Reference integrity, retrieval eligibility and learning eligibility remain separ
 
 ## 7. Non-goals and limits
 
-No WP-18A schema rewrite, no history/context payload copying, no retrieval ranking, no new retention/eviction policy, no multi-writer journal merge, no cross-clock conversion, no model training, no optimiser update, no checkpoint activation and no scientific capability claim. The two-journal commit is not a distributed atomic transaction; a partial integration remains incomplete and ineligible. This protocol does not approve the proposed experience-preservation/checkpoint policy as a learning protocol.
+No WP-18A schema rewrite, no history/context payload copying, no retrieval ranking, no new retention/eviction policy, no multi-writer journal merge, no cross-clock conversion, no model training, no optimiser update, no checkpoint activation and no scientific capability claim. The two-journal commit is not a distributed atomic transaction; a partial integration remains incomplete and ineligible. WP-17 context/trajectory records are currently in-memory only, so the WP-18B journal durably preserves their exact references and lineage metadata but does not provide restart-time payload recovery; restart resolution requires deterministic WP-17 re-derivation or a separately authorised persistence layer. This protocol does not approve the proposed experience-preservation/checkpoint policy as a learning protocol.
 
 ## 8. Reporting and stop condition
 
