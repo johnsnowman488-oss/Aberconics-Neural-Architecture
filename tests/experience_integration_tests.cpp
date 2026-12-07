@@ -30,8 +30,13 @@ ana::hlg::ContextRecord context_record(const std::string& id,const std::string& 
     c.policy_version="1";c.producer_id="hlg-adapter";c.source_revision="ana-source";
     c.hlg_source_pin="relational-grassmannian@2e484b1";c.as_of_sequence=9;
     c.world_time=12;c.content_digest="fnv-reproducibility-digest";
-    c.decision.kind=decision=="ACCEPT"?ana::hlg::ContextDecisionKind::Accept:
-        ana::hlg::ContextDecisionKind::Abstain;
+    if(decision=="ACCEPT")c.decision.kind=ana::hlg::ContextDecisionKind::Accept;
+    else if(decision=="ABSTAIN")c.decision.kind=ana::hlg::ContextDecisionKind::Abstain;
+    else if(decision=="NOVEL")c.decision.kind=ana::hlg::ContextDecisionKind::Novel;
+    else if(decision=="AMBIGUOUS")c.decision.kind=ana::hlg::ContextDecisionKind::Ambiguous;
+    else if(decision=="CONFLICT")c.decision.kind=ana::hlg::ContextDecisionKind::Conflict;
+    else if(decision=="CAPACITY_EXCEEDED")c.decision.kind=ana::hlg::ContextDecisionKind::CapacityExceeded;
+    else throw std::invalid_argument("unknown fixture decision");
     c.decision.reason="fixture decision";c.decision.policy_id="context-policy";
     c.decision.policy_version="1";
     if(decision=="ACCEPT"){
@@ -109,6 +114,14 @@ int main(){
         context_record("context-1","ACCEPT"),mapping));
     bundle.hlg_contexts.push_back(ana::experience::make_hlg_context_reference(
         context_record("context-abstain","ABSTAIN"),mapping));
+    bundle.hlg_contexts.push_back(ana::experience::make_hlg_context_reference(
+        context_record("context-novel","NOVEL"),mapping));
+    bundle.hlg_contexts.push_back(ana::experience::make_hlg_context_reference(
+        context_record("context-ambiguous","AMBIGUOUS"),mapping));
+    bundle.hlg_contexts.push_back(ana::experience::make_hlg_context_reference(
+        context_record("context-conflict","CONFLICT"),mapping));
+    bundle.hlg_contexts.push_back(ana::experience::make_hlg_context_reference(
+        context_record("context-capacity","CAPACITY_EXCEEDED"),mapping));
     bundle.hlg_trajectories.push_back(ana::experience::make_hlg_trajectory_reference(
         trajectory_record(),mapping));
     bundle.validate(committed);
@@ -119,8 +132,12 @@ int main(){
     const std::vector<ana::hlg::TrajectoryRecord> hlg_trajectories={trajectory_record()};
     const auto canonical=bundle.canonical_json();
     require(canonical.find("ABSTAIN")!=std::string::npos&&
-            canonical.find("ACCEPT")!=std::string::npos,
-            "HLG decision outcomes were not preserved in the bundle");
+            canonical.find("ACCEPT")!=std::string::npos&&
+            canonical.find("NOVEL")!=std::string::npos&&
+            canonical.find("AMBIGUOUS")!=std::string::npos&&
+            canonical.find("CONFLICT")!=std::string::npos&&
+            canonical.find("CAPACITY_EXCEEDED")!=std::string::npos,
+            "one or more HLG decision outcomes were not preserved in the bundle");
 
     auto wrong_mapping=bundle;
     wrong_mapping.sequence_mappings.front().hlg_as_of_sequence=10;
@@ -146,6 +163,13 @@ int main(){
     forged.hlg_contexts.front().content_digest="forged-context-digest";
     require(throws([&]{integration.commit_references(forged,"forged-bundle","integration-adapter");}),
             "forged HLG context digest was not checked against the source record");
+    ana::history::HistoryIndex tombstoned_index;
+    tombstoned_index.add(history);
+    tombstoned_index.tombstone("snapshot-1","retention expired","retention-policy",1);
+    ana::experience::ExperienceIntegrationLedger tombstoned_integration(
+        root/"tombstoned-references.jsonl",experience,tombstoned_index,hlg_contexts,hlg_trajectories);
+    require(throws([&]{tombstoned_integration.commit_references(bundle,"tombstoned-commit","integration-adapter");}),
+            "tombstoned WP-16 historical reference was accepted");
     const auto commit=integration.commit_references(bundle,"references-commit","integration-adapter");
     require(commit.event_type=="REFERENCE_BUNDLE_COMMITTED"&&
             commit.experience_commit_digest_sha256==committed.digest_sha256,
@@ -164,6 +188,16 @@ int main(){
         auto forbidden=review;forbidden.learning=ana::experience::AccessEligibility::Eligible;
         forbidden.validate(bundle);
     }),"WP-18B permitted learning eligibility without authorisation");
+    auto empty_bundle=bundle;
+    empty_bundle.soe_references.clear();empty_bundle.hlg_contexts.clear();
+    empty_bundle.hlg_trajectories.clear();empty_bundle.sequence_mappings.clear();
+    empty_bundle.absence_reason="no historical or HLG references available";
+    auto incomplete_review=review;incomplete_review.bundle_id=empty_bundle.bundle_id;
+    incomplete_review.integrity=ana::experience::ReferenceIntegrity::Incomplete;
+    require(throws([&]{
+        incomplete_review.retrieval=ana::experience::AccessEligibility::Eligible;
+        incomplete_review.validate(empty_bundle);
+    }),"incomplete reference bundle was marked retrieval-eligible");
     integration.review_references(review,"references-review","eligibility-reviewer");
     require(throws([&]{integration.review_references(review,"references-review-duplicate","eligibility-reviewer");}),
             "duplicate reference eligibility review was accepted");
