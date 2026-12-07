@@ -1,7 +1,7 @@
 # ANA-0.7 WP-17 — HLG Evidence, Context and Trajectory Contract
 
 **Work package:** WP-17  
-**Status:** DESIGN DRAFT — contract definition only; runtime implementation remains entry-gated  
+**Status:** ACCEPTED ENGINEERING CONTRACT BASELINE — implementation governed by `research/ANA_0_7_WP_17_IMPLEMENTATION_PROTOCOL.md` (ANA-07-WP17-ENG-01 v1.0); runtime implementation and acceptance remain pending  
 **Depends on:** WP-18A core encounter/event identity; WP-16 reference and retention contract  
 **HLG source inspected:** `johnsnowman488-oss/relational-grassmannian-research` main at `2e484b162e00ca2d99a9352093c69ddcd136f5f3`
 
