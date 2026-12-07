@@ -362,6 +362,7 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
                         }
                         else {
                             lineage_access_denied = true;
+                            result.excluded.push_back({node.id, "lineage_access_class_denied"});
                             result.decision.diagnostics.push_back("lineage_access_class_denied:" + node.id);
                         }
                     }
@@ -389,7 +390,7 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
             result.decision.reason = "transitive lineage exceeded the caller-supplied byte or work budget";
         } else if (lineage_access_denied) {
             result.decision.kind = ContextDecisionKind::Abstain;
-            result.decision.reason = "transitive lineage contains evidence outside the permitted access classes";
+            result.decision.reason = "transitive lineage is incomplete under the requested as-of and access policy";
         }
     }
 
