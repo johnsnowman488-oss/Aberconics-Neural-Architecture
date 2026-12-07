@@ -2,6 +2,7 @@
 
 #include "ana_experience.hpp"
 #include "ana_history.hpp"
+#include "ana_hlg_context.hpp"
 #include "ana_hlg_derivation.hpp"
 
 #include <cstdint>
