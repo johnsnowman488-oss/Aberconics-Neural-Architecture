@@ -1,5 +1,6 @@
 #include "ana_hlg_derivation.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -99,7 +100,9 @@ int main() {
                 "context included future, invalid or wrong-kind evidence");
         require(context.excluded.size() == 2,
                 "context did not record explicit exclusions");
-        require(context.lineage_assertion_ids.size() == 2 &&
+        require(context.lineage_assertions.size() == 2 &&
+                context.lineage_assertions[0].record_id == "fact-1" &&
+                context.lineage_assertion_ids.size() == 2 &&
                 context.lineage_assertion_ids[0] == "fact-1" &&
                 context.lineage_assertion_ids[1] == "fact-2",
                 "context did not retain transitive assertion lineage");
@@ -129,7 +132,9 @@ int main() {
                 trajectory.paths[0].path_id == "witness-path-a" &&
                 trajectory.paths[1].path_id == "witness-path-b",
                 "distinct witness paths were coalesced or reordered");
-        require(trajectory.lineage_assertion_ids.size() == 2 &&
+        require(trajectory.lineage_assertions.size() == 2 &&
+                trajectory.lineage_revisions.size() == 1 &&
+                trajectory.lineage_assertion_ids.size() == 2 &&
                 trajectory.lineage_revision_ids.size() == 1,
                 "trajectory omitted transitive assertion/revision lineage");
         require(trajectory.source_evidence.size() == 2,
@@ -172,6 +177,25 @@ int main() {
         require(capacity.decision.kind == ContextDecisionKind::CapacityExceeded &&
                 !capacity.excluded.empty(),
                 "candidate exhaustion was not explicit or excluded members were lost");
+
+        auto lineage_budget_request = base_request();
+        lineage_budget_request.request_id = "ctx-lineage-capacity";
+        lineage_budget_request.candidate_assertion_ids = {"fact-2"};
+        lineage_budget_request.candidate_revision_ids.clear();
+        const auto fact_two = std::find_if(graph.assertion_refs().begin(), graph.assertion_refs().end(),
+            [](const auto& ref) { return ref.record_id == "fact-2"; });
+        require(fact_two != graph.assertion_refs().end(), "fixture fact-2 reference missing");
+        lineage_budget_request.limits.byte_limit =
+            fact_two->record_id.size() + fact_two->subject_id.size() +
+            fact_two->semantic_key.size() + fact_two->value_fingerprint.size() +
+            fact_two->evidence.evidence_id.size() + fact_two->evidence.content_digest.size() +
+            fact_two->evidence.access_class.size();
+        ContextLedger lineage_budget_ledger(graph);
+        const auto lineage_capacity = lineage_budget_ledger.assemble(lineage_budget_request);
+        require(lineage_capacity.decision.kind == ContextDecisionKind::CapacityExceeded &&
+                std::any_of(lineage_capacity.excluded.begin(), lineage_capacity.excluded.end(),
+                    [](const auto& item) { return item.reason == "transitive_lineage_capacity_exceeded"; }),
+                "transitive lineage budget exhaustion was not explicitly recorded");
 
         auto zero_budget_request = base_request();
         zero_budget_request.request_id = "ctx-zero-budget";
