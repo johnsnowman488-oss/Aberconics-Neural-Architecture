@@ -214,7 +214,7 @@ ContextRecord ContextLedger::assemble(const ContextRequest& request) {
                 if (contains(request.functional_predicates, ref.semantic_key))
                     values_by_functional_key[key].insert(ref.value_signature);
                 if (contains(request.singular_predicates, ref.semantic_key))
-                    values_by_singular_key[key].insert(ref.value_fingerprint);
+                    values_by_singular_key[key].insert(ref.value_signature);
             }
         }
 
