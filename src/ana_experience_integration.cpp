@@ -100,7 +100,7 @@ void durable_sync_directory(const std::filesystem::path& path) {
 std::size_t find_unescaped_marker(const std::string& json,const std::string& marker,std::size_t from=0) {
     auto pos=from;
     while((pos=json.find(marker,pos))!=std::string::npos) {
-        if(pos==0||json[pos-1]!='\\\\')return pos;
+        if(pos==0||json[pos-1]!='\\')return pos;
         ++pos;
     }
     return std::string::npos;
