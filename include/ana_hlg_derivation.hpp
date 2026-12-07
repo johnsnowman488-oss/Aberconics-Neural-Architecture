@@ -74,6 +74,7 @@ struct ContextRecord {
     ana::world::LogicalTime world_time = 0;
     std::string candidate_set_digest;
     std::vector<AssertionRef> assertions;
+    std::vector<AssertionRef> lineage_assertions;
     std::vector<RevisionRef> revisions;
     std::vector<SourceEvidenceRef> source_evidence;
     std::vector<std::string> lineage_assertion_ids;
@@ -117,6 +118,7 @@ struct TrajectoryRecord {
     WorldIdentity world;
     std::string request_id;
     std::string context_id;
+    std::string stream_id;
     std::string schema_id;
     std::string derivation_policy_id;
     std::string policy_version;
@@ -127,6 +129,8 @@ struct TrajectoryRecord {
     ana::world::LogicalTime world_time = 0;
     std::vector<TrajectoryPath> paths;
     std::vector<SourceEvidenceRef> source_evidence;
+    std::vector<AssertionRef> lineage_assertions;
+    std::vector<RevisionRef> lineage_revisions;
     std::vector<std::string> lineage_assertion_ids;
     std::vector<std::string> lineage_revision_ids;
     ContextDecision decision;
