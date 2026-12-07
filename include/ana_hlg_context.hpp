@@ -43,10 +43,11 @@ struct RevisionRef {
     AssertionKind target_kind = AssertionKind::Fact;
     std::string target_id;
     ana::world::RevisionOperation operation = ana::world::RevisionOperation::Correct;
-    std::string evidence_id;
+    SourceEvidenceRef evidence;
     ana::world::LogicalTime observed_time = 0;
     ana::world::LogicalTime effective_time = 0;
     std::string replacement_id;
+    std::string content_digest;
     std::uint64_t observation_sequence = 0;
 };
 
