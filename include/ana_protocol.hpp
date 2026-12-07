@@ -11,6 +11,9 @@
 
 namespace ana::protocol {
 
+// Cryptographic digest utility shared by versioned ANA record contracts.
+std::string sha256_hex(const std::string& value);
+
 enum class Component : std::uint32_t { Relational=1u, Temporal=2u, Neural=4u };
 inline std::uint32_t bit(Component c) { return static_cast<std::uint32_t>(c); }
 

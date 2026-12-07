@@ -14,16 +14,23 @@ const char* retrieval_name(relational::RetrievalStatus status) {
  return "Unknown";
 }
 }
-LearningDisabledOrchestrator::LearningDisabledOrchestrator(temporal::TemporalProcessor&t,relational::Store&r,const neural::NeuralProcessor&n,std::size_t d):temporal_(t),relations_(r),neural_(n),feature_dimension_(d){
+void CycleCaptureIdentity::validate(const std::string& expected_cycle_id) const {
+ if(stream_id.empty()||experience_id.empty()||cycle_id.empty()||cycle_id!=expected_cycle_id||encounter_sequence==0||cycle_sequence==0||before_snapshot_id.empty()||after_snapshot_id.empty()||trace_record_id.empty()||failed_trace_record_id.empty()||source_commit.empty()||config_fingerprint.empty()||snapshot_access_policy_id.empty())throw std::invalid_argument("cycle history capture identity is incomplete or does not match the execution cycle");
+ const std::vector<std::string> ids{before_snapshot_id,after_snapshot_id,trace_record_id,failed_trace_record_id};
+ for(std::size_t i=0;i<ids.size();++i)for(std::size_t j=i+1;j<ids.size();++j)if(ids[i]==ids[j])throw std::invalid_argument("cycle history capture record IDs must be distinct");
+}
+LearningDisabledOrchestrator::LearningDisabledOrchestrator(temporal::TemporalProcessor&t,relational::Store&r,const neural::NeuralProcessor&n,std::size_t d,CycleCaptureHook* capture_hook):temporal_(t),relations_(r),neural_(n),feature_dimension_(d),capture_hook_(capture_hook){
  if(!d||temporal_.state().u.size()!=d)throw Error(ErrorCode::InvalidDimension,"orchestrator feature and temporal dimensions must match");
  if(neural_.input_dimension()!=2*d+2)throw Error(ErrorCode::InvalidDimension,"neural input dimension must equal 2*feature_dimension+2");
 }
-CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const Observation&o,const relational::RetrievalQuery&q,const CycleOptions&options){
+CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const Observation&o,const relational::RetrievalQuery&q,const CycleOptions&options,const CycleCaptureIdentity* capture_identity){
  validate(c);validate(o);
  if(o.features.size()!=feature_dimension_)throw Error(ErrorCode::InvalidDimension,"observation feature dimension mismatch");
  if(c.clocks.observed_time!=o.clocks.observed_time||c.clocks.processing_time<last_processing_time_)throw Error(ErrorCode::InvalidClock,"cycle clocks are inconsistent or processing time moved backwards");
  CycleTrace trace;trace.cycle_id=c.cycle_id;trace.observation_id=o.observation_id;trace.source_id=o.source_id;trace.config_hash=c.config_hash;trace.seed=c.seed;trace.event_time=o.clocks.event_time;trace.observed_time=o.clocks.observed_time;trace.processing_time=c.clocks.processing_time;trace.observation_features=o.features;trace.relational_query=q;trace.temporal_executed=options.use_temporal;trace.relational_executed=options.use_relational;trace.neural_executed=options.use_neural;
+ if(capture_identity){if(!capture_hook_)throw std::invalid_argument("cycle capture identity supplied without a capture hook");capture_identity->validate(c.cycle_id);}
  const auto before=temporal_.snapshot();
+ if(capture_identity)capture_hook_->before_cycle(*capture_identity,before);
  try{
   if(options.use_temporal)temporal_.advance(o.features);
   const auto retrieval=options.use_relational?relations_.Query(q):relational::RetrievalResult{};
@@ -65,13 +72,18 @@ CycleResult LearningDisabledOrchestrator::process(const ExecutionContext&c,const
   result.retrieved_facts=facts;result.neural_output=std::move(output);result.retrieval_status=retrieval.status;result.relational_conflicts=retrieval.conflicts;result.trace=trace;
   result.relational_fact_count=stats.fact_count;result.active_fact_count=stats.active_count;
   result.temporal_executed=options.use_temporal;result.relational_executed=options.use_relational;result.neural_executed=options.use_neural;
+  if(capture_identity)capture_hook_->after_cycle(*capture_identity,temporal_.snapshot(),trace);
   last_processing_time_=c.clocks.processing_time;last_trace_=trace;has_last_trace_=true;return result;
  }catch(const std::exception&e){
   try{temporal_.restore(before);}catch(...){trace.error="cycle failed and temporal rollback failed";last_trace_=trace;has_last_trace_=true;throw Error(ErrorCode::TransactionFailure,"cycle failed and temporal rollback failed");}
-  trace.error=e.what();last_trace_=trace;has_last_trace_=true;throw;
+  trace.error=e.what();last_trace_=trace;has_last_trace_=true;
+  if(capture_identity){try{capture_hook_->failed_cycle(*capture_identity,trace);}catch(...){throw Error(ErrorCode::TransactionFailure,"cycle failed and its failure trace could not be durably captured");}}
+  throw;
  }catch(...){
   try{temporal_.restore(before);}catch(...){trace.error="cycle failed and temporal rollback failed";last_trace_=trace;has_last_trace_=true;throw Error(ErrorCode::TransactionFailure,"cycle failed and temporal rollback failed");}
-  trace.error="non-standard exception";last_trace_=trace;has_last_trace_=true;throw;
+  trace.error="non-standard exception";last_trace_=trace;has_last_trace_=true;
+  if(capture_identity){try{capture_hook_->failed_cycle(*capture_identity,trace);}catch(...){throw Error(ErrorCode::TransactionFailure,"cycle failed and its failure trace could not be durably captured");}}
+  throw;
  }
 }
 LearningDisabledOrchestrator::Checkpoint LearningDisabledOrchestrator::checkpoint()const{return{temporal_.snapshot(),relations_.snapshot(),neural_.parameter_version(),last_processing_time_,has_last_trace_,last_trace_};}

@@ -245,3 +245,150 @@ The audit found 463 measured records and 461 explicit not-applicable records. Ev
 Environment recorded in artifacts: Ubuntu x86_64, kernel 7.0.0-1020-azure, CMake 4.5.1 and GCC 15.2.0. Process peak RSS is a process-lifetime high-water mark; persistent-state bytes are estimates. The campaign does not include external architecture baselines, energy or multi-process throughput and does not demonstrate architectural efficiency superiority.
 
 **Disposition:** ANA-0.6 is complete within the bounded C++17, CPU-first, flat-SOE, semantic-aware fixed-neural and learning-disabled scope. ANA-E1 and ANA-0.7 remain separately gated; no hierarchy, adaptive learning, pruning/growth or external-dataset authorisation follows from this engineering acceptance.
+
+
+---
+
+## ANA-0.7 HLG design-source refresh — 2026-12-04
+
+**Repository:** `johnsnowman488-oss/relational-grassmannian-research`  
+**Branch reviewed:** `main`  
+**Current main HEAD at review:** `2e484b162e00ca2d99a9352093c69ddcd136f5f3`  
+**Root licence:** `LICENSE`, blob `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7`, GNU GPL-3.0
+
+The current HLG main tree contains a root `LICENSE` file. This confirms the later GPL-3.0 licence change already recorded in the component reuse ledger and `THIRD_PARTY_NOTICES.md`; it supersedes the earlier historical statements in this ledger that no root licence was present. Those older statements remain as dated audit history, not current licence status.
+
+### Sources inspected for ANA WP-17 design
+
+| HLG main source | Blob SHA at reviewed HEAD | Use in ANA design |
+|---|---|---|
+| `src/rgm/relations/graph.py` | `57437e9ff577597beff9fa1002b3a00ca9b54dc0` | Append-only relation events and supersession lineage |
+| `src/rgm/relations/schema.py` | `cd8d05dd78cdc981f52cbcdf4dc070393db831a5` | Declared inverse/composition/functionality semantics |
+| `src/rgm/relations/temporal.py` | `159bf7ea102611f8352bef9df5ca43ef79a2e217` | Half-open temporal validity |
+| `src/rgm/leptograph/m0.py` | `dfbcc774128d813d70f5eb082738fda37daa29dc` | Scoped analytical memory/routing references |
+| `src/rgm/leptograph/m1.py` | `9e75d19b54de1d968cd146d8612be20897606356` | Heterogeneous routing and geometric invariance |
+| `src/rgm/leptograph/m2.py` | `91ba5c104e394f0e9a6c38fd83463735138593ee` | Multi-route composition, cancellation and stability diagnostics |
+| `src/rgm/leptograph/m3/context.py` | `f10261c27f00b651f28aafe01c3c28a0faf41d6d` | Bounded context bank, ambiguity/abstention/novelty decisions |
+| `src/rgm/leptograph/m3/revision.py` | `6b286734f57b2a84f134e0d293af1d3d43131966` | Candidate/accepted operator revision separation |
+| `LICENSE` | `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7` | GPL-3.0 repository licence |
+
+The reviewed HLG main tree also contains M3 implementation tests. These observations are design-source evidence only; they do not establish that all HLG branches are merged, that ANA implements HLG parity, or that the HLG adaptive-learning claims transfer to ANA. ANA's current reuse authorisation is scoped as recorded in `research/COMPONENT_REUSE_LEDGER.md` and `THIRD_PARTY_NOTICES.md`. Before copying any additional HLG file, verify its exact path history, contributor provenance and notices; preserve GPL-3.0 obligations. No HLG source was copied as part of this WP-17 contract draft.
+
+
+## ANA-0.6 mainline merge reconciliation — 2026-12-04
+
+PR #11, which completed ANA-0.6 WP-14/WP-15, is **merged**. Its merge commit is `4386becf7319a23f0de3ca58aad8ee7196abfaa7`. The later ANA mainline commit reviewed for this WP-18A/WP-16/WP-17 documentation work is `2b1ce722503d432e4b0161eb93c9140a878181f8` (merge of PR #12). Earlier entries in this ledger that describe PR #11 as open or not merged are time-stamped pre-merge evidence snapshots and are not current status.
+
+
+
+## ANA-0.7 WP-18A core experience implementation — 2026-12-04
+
+**Protocol:** `research/ANA_0_7_WP_18A_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP18A-ENG-01 v1.0.  
+**Branch/PR:** `ana-0.7/wp-18a-core-experience-contract`, draft PR #13.  
+**Tested commit:** `8636dec246a6ddc44443177e01998b0efbc0526b`.  
+**CI:** [WP-18A full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47355596873), successful.  
+**Evidence artifact:** [Build and CTest evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47355596873/artifacts/15852006974), artifact ID `15852006974`.
+
+### Implemented
+
+- Added `ana::experience::ExperienceLedger`, typed task/execution/prediction/feedback/eligibility/correction records and learner projection in `include/ana_experience.hpp` / `src/ana_experience.cpp`.
+- Added per-stream encounter sequencing, globally unique-in-stream event/experience/prediction/feedback/correction IDs, append-only JSONL events, SHA-256 event digests and read-only persisted-journal verification.
+- Added POSIX `fsync` / Windows `_commit` before successful append returns; journal creation also syncs the parent directory on POSIX. Unsupported platforms fail closed.
+- Added an explicit prediction barrier: the architecture receives only the task instance; the evaluator callback runs only after the prediction event is flushed, closed and durably committed.
+- Kept evaluator/dataset/build/generator provenance audit-side. Learner projection contains permitted task/evidence, prediction, condition/config/model identity and explicitly authorised feedback only.
+- Added append-only correction events and separate integrity/retrieval/learning eligibility decisions. Feedback remains disabled unless explicit authorisation and policy identity are supplied.
+- Added `ANA_WP18A_Experience_Lifecycle` and a dedicated workflow that builds all targets and runs the complete CTest suite.
+
+### Validation
+
+- C++17 release build: **passed**.
+- Complete CTest: **29/29 passed**, including `ANA_WP18A_Experience_Lifecycle`, existing ANA-0.6 task/oracle, portable codec, experiment runner, protocol, world-model, SOE and relational tests.
+- No warnings were emitted from `src/ana_experience.cpp` in the successful build.
+- An earlier build exposed a malformed C++ escape in the canonical event-signature helper; it was corrected before the successful run. The failed attempt is retained in Actions history and is not counted as a passing run.
+
+### Scope limits carried forward
+
+- ANA-0.6 `ExperimentRunner` and its artifact format were not modified; its existing prediction-before-evaluation flush path remains covered by the baseline tests. The new typed experience ledger is an explicit API and is not yet automatically wired into that generic runner. Full task-runner/reference integration remains part of WP-18B after WP-16/WP-17 contracts.
+- A non-empty journal is not resumed by WP-18A. It can be verified read-only after restart; stream continuation/fork and cross-process late correction integration remain to be designed in WP-18B. This avoids silently resuming an incomplete encounter.
+- SOE-tail payloads/retrieval, HLG context/trajectory payloads, retention quotas and learning updates are not implemented here. WP-16 is next; WP-17 follows WP-16.
+- No neural weights, optimiser state, learning-enabled mode, developmental checkpoint activation or scientific claim was changed or validated.
+
+**Disposition:** WP-18A core engineering implementation passes its frozen build/CTest protocol. It is ready for contract review and for the next dependency stage, WP-16. PR #13 remains draft/open; no merge is authorised by this evidence entry.
+
+
+## ANA-0.7 WP-16 engineering protocol freeze — 2026-12-04
+
+**Protocol:** `research/ANA_0_7_WP_16_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP16-ENG-01 v1.0.  
+**Dependency satisfied:** WP-18A core engineering pass on CI run 47355596873 (29/29 CTest).  
+**Next stage:** WP-16 SOE historical retrieval; WP-17 remains behind WP-16.
+
+The WP-16 contract was reconciled against the actual ANA source types before freezing the implementation protocol. In particular, `ana::temporal::Snapshot` contains `Config + Kernel + State`; `State` has `u`, flattened `chi` and simulation time, and **does not contain a trace-matrix field**. The earlier contract wording implying a trace matrix was corrected. `CycleTrace` is an individual orchestrator trace and contains a seed plus audit/provenance fields; exact retention does not imply unrestricted learner exposure.
+
+The frozen protocol fixes exact snapshot fields, explicit capture boundaries, distinct reference kinds, request-supplied candidate/byte/work budgets, deterministic retrieval receipts, future-sequence exclusion, explicit gaps/tombstones and resource accounting. It deliberately does not invent numeric retention horizons, quotas, selection weights or compute budgets. At protocol freeze, no WP-16 runtime code had yet been added; the implementation evidence below records the subsequent engineering pass.
+
+
+## ANA-0.7 WP-16 implementation pass — 2026-12-04
+
+**Protocol:** `research/ANA_0_7_WP_16_IMPLEMENTATION_PROTOCOL.md`, ANA-07-WP16-ENG-01 v1.0 with implementation mapping addendum.  
+**Branch/PR:** `ana-0.7/wp-18a-core-experience-contract`, draft PR #13.  
+**Tested commit:** `6fe8f130d8af0eb8f246121217cd70732db6c2d6`.  
+**CI:** [WP-16 full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47368768097), SUCCESS.  
+**Evidence artifact:** [WP-16 build and CTest evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47368768097/artifacts/15858072146), artifact ID `15858072146`.
+
+### Implemented
+
+- Added `ana::history::SnapshotStore`: versioned exact binary snapshot serialization, SHA-256 content-addressed immutable blobs, stream/snapshot ID binding, capture-point and producer/config provenance, durable storage and round-trip verification.
+- Added `HistoryPayloadStore` for exact opaque trace/event blobs, including a complete current `CycleTrace` serializer with audit-only access identity and a verified WP-18A `LifecycleEvent` archival adapter.
+- Added durable `HistoryIndex` with `ANAHIDX1` append-only hash-chained journal, sequence verification, restart replay, immutable reference IDs, versioned tombstones and fail-closed truncated/corrupt-journal handling.
+- Added a per-stream sequence-ordered index and lower/upper-bound window retrieval; candidate/work budgets stop the scan and partial receipts report uninspected candidates. Incomplete receipts cannot be sealed as exact-tail manifests. Added explicit access-policy matching, candidate-set digest, selected/excluded reasons and tie-breaks, future-exclusion counts, gaps, exact-tail manifests with tombstone references and sealed retrieval receipts.
+- Added immutable canonical-JSON receipt/manifest persistence and safe explicit garbage collection. GC requires a verified persistent index and deletes only blobs without any live indexed reference; tombstone and identity lineage remain. Live digest reference counts preserve shared blobs until their final live reference is tombstoned. The index journal now uses OS file locking plus a journal-size fence to reject stale writers.
+- Added separate operation metrics for elapsed nanoseconds, processed bytes, work units and estimated working set; added index resource statistics by record kind and retention class, including journal size and indexed/live payload-byte accounting.
+- Added `ANA_WP16_Exact_SOE_Snapshots` to the complete build/CTest workflow.
+
+### Validation
+
+- C++17 release build: **passed**.
+- Complete CTest: **30/30 passed**, including the new WP-16 exact snapshot/history test, WP-18A lifecycle test and existing ANA-0.6 regression tests.
+- Tests cover exact Config/Kernel/State round-trip; malformed dimensions/arrays/non-finite values/mode/schema; immutable ID binding; snapshot capture/provenance identity; CycleTrace and lifecycle-event archival; access-policy isolation; persistent journal replay and truncation rejection; deterministic retrieval; future/tombstone/access exclusions; sequence gaps; candidate/byte/work budgets; receipt/manifest integrity; and safe garbage collection retaining live payloads.
+
+### Remaining exit work
+
+- No automatic orchestrator capture hook yet; exact snapshot and capture identity are supplied by the caller.
+- Access-policy IDs are matched but there is no policy registry or independent held-out split enforcement.
+- Elapsed-time metrics and working-set estimates are implemented. The working-set/index-memory figures are estimates, not allocator-exact or OS-measured peak RSS; a true per-operation peak-memory measurement remains open.
+- The journal assumes a single writer; cross-process locking is not implemented. Retention/GC is explicit, not automatic; no numeric horizons or quotas are invented.
+
+**Disposition:** WP-16 has a passing engineering implementation slice. It is **not yet declared at its full exit gate**; the remaining items above require resolution or explicit disposition in the WP-16 exit review. WP-17 remains gated behind that review. WP-18B follows WP-17. ANA-0.6 remains unchanged; no learning or developmental checkpoint activation was enabled. PR #13 remains draft/open and unmerged.
+
+
+## ANA-0.7 WP-16 capture integration and split-aware access — 2026-12-04
+
+**Branch/PR:** `ana-0.7/wp-18a-core-experience-contract`, draft PR #13.  
+**Validated commit:** `874a6342e1326cde1ba2b9bdb4ed13fc98247559`.  
+**CI:** [WP-16 full build and regression run](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47374613887), SUCCESS.  
+**Evidence artifact:** [Build and CTest evidence](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47374613887/artifacts/15861387365), artifact ID `15861387365`.
+
+### Implemented in this continuation
+
+- Added the optional `CycleCaptureHook` to `LearningDisabledOrchestrator`. With explicit caller-supplied capture identity it persists the pre-cycle SOE snapshot, post-cycle snapshot and exact success trace; failed cycles retain a separate diagnostic trace. Existing callers remain unchanged unless they opt in.
+- Added `HistoryCycleCaptureHook` to bind the orchestrator hook to `SnapshotStore`, `HistoryPayloadStore` and `HistoryIndex`.
+- Added `HistoryAccessPolicyRegistry` with versioned request roles and allowed record access classes/kinds. Registered learner retrieval is restricted to development-class records; validation and held-out records map to audit classes; auditor/reviewer roles are explicit.
+- Added evaluator-side split mapping helpers from `ana::task::Split` and `DatasetManifest`/task world identity. Split labels are not copied into `TaskInstance`, `EvidencePacket`, `CycleTrace` or learner payloads. Held-out exclusions use a generic access-restriction reason.
+- Extended SOE snapshot binary envelope to schema v2 to persist access-class identity while retaining schema-v1 read compatibility. Snapshot references preserve that class through the history index.
+- Added policy-aware `HistoryIndex::retrieve`, `read_payload` and `read_snapshot` paths. Legacy exact-string overloads remain compatibility/storage primitives; the registry path is the normal policy-enforced retrieval path.
+- Completed process-lifetime RSS high-water sampling across snapshot/payload writes and reads, retrieval and garbage collection. This is a global process high-water observation, not an operation-local peak.
+
+### Validation
+
+- C++17 release build: **passed**.
+- Complete CTest suite: **30/30 passed**, including orchestrator success/failure capture, split-derived access mapping, learner exclusion of held-out event/snapshot payloads, auditor resolution, snapshot schema-v2 access-class round trip, and all existing ANA-0.6 regression tests.
+- An earlier WP-16 test run exposed a snapshot-reference conversion that overwrote the stored access class with the default class. The override was removed; the final run above validates the corrected path. The failed run remains in Actions history and is not counted as passing evidence.
+
+### Remaining WP-16 exit review
+
+- Capture IDs, stream/experience/encounter/cycle sequence, source commit, config fingerprint and snapshot access class remain explicit caller inputs. The hook does not infer identities or split membership; the trusted harness must validate the task against its dataset manifest before assigning the class.
+- `process_peak_resident_bytes` is the process-lifetime OS high-water sample. It is not a per-operation peak; operation-local working-set figures remain estimates. Do not claim operation-specific peak RSS.
+- The journal serializes appends with OS locking and an expected-size fence; stale writers are rejected and must reopen/replay. Multi-writer merge and fork/recovery semantics are not implemented.
+- Retention remains explicit tombstone plus safe garbage collection. No numeric horizon/quota is invented or automatically activated.
+
+**Disposition:** WP-16 has a passing expanded engineering implementation. This is not yet the WP-16 exit-gate declaration. Complete the resource-measurement/identity-boundary review before WP-17. WP-17 and WP-18B remain gated; no ANA-0.6 behavior, neural weights or learning mode changed. PR #13 remains draft/open and unmerged.
