@@ -1,0 +1,241 @@
+#include "ana_hlg_derivation.hpp"
+
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <unordered_map>
+
+using namespace ana::world;
+using namespace ana::hlg;
+
+namespace {
+void require(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+template <typename F>
+void require_invalid(F&& fn, const char* message) {
+    bool rejected = false;
+    try { fn(); } catch (const std::invalid_argument&) { rejected = true; }
+    require(rejected, message);
+}
+
+SyntheticWorld history_world() {
+    SyntheticWorld world("wp17b-history", 19, "wp17b-fixture-v1");
+    world.add_entity({"person-1", "person", "Person"});
+    world.add_entity({"org-1", "organisation", "Org"});
+    world.add_evidence({"ev-1", "source-1", "fixture", "old assertion", "development-v1"});
+    world.add_evidence({"ev-2", "source-2", "correction", "replacement assertion", "development-v1"});
+    world.add_evidence({"ev-3", "source-3", "late event", "event payload", "audit-v1"});
+    world.add_fact({"fact-1", "person-1", "works_at", EntityReference{"org-1"},
+                    "ev-1", 2, 3, ValidityInterval{0, 5}, std::nullopt});
+    world.add_fact({"fact-2", "person-1", "works_at", EntityReference{"org-1"},
+                    "ev-2", 2, 12, ValidityInterval{5, 10}, std::string("fact-1")});
+    world.add_event({"event-1", "joined", {{"person", EntityReference{"person-1"}}},
+                     1, 9, "ev-3", std::nullopt});
+    world.add_revision({"revision-1", RevisionTargetKind::Fact, "fact-1",
+                        RevisionOperation::Correct, 13, 5, "ev-2", "fact-2"});
+    world.validate();
+    return world;
+}
+
+EvidenceGraph history_graph(const SyntheticWorld& world) {
+    return EvidenceGraph(world,
+        {{"ev-1", "development"}, {"ev-2", "development"}, {"ev-3", "audit"}},
+        {{"fact-1", 1}, {"fact-2", 4}, {"event-1", 5}, {"revision-1", 4}});
+}
+
+ContextRequest base_request() {
+    ContextRequest request;
+    request.request_id = "ctx-request-1";
+    request.query_id = "query-1";
+    request.stream_id = "stream-1";
+    request.schema_id = "world-schema-v1";
+    request.derivation_policy_id = "context-policy-v1";
+    request.policy_version = "1";
+    request.producer_id = "wp17b-test";
+    request.source_revision = "ana-test-commit";
+    request.hlg_source_pin = "2e484b162e00ca2d99a9352093c69ddcd136f5f3";
+    request.as_of_sequence = 4;
+    request.world_time = 6;
+    request.candidate_assertion_ids = {"fact-1", "fact-2", "event-1"};
+    request.candidate_revision_ids = {"revision-1"};
+    request.allowed_access_classes = {"development"};
+    request.allowed_kinds = {AssertionKind::Fact};
+    request.required_predicates = {"works_at"};
+    request.functional_predicates = {"works_at"};
+    request.limits = {16, 100000, 1000};
+    return request;
+}
+
+SyntheticWorld conflict_world() {
+    SyntheticWorld world("wp17b-conflict", 20, "conflict-fixture-v1");
+    world.add_entity({"person-1", "person", "Person"});
+    world.add_entity({"org-1", "organisation", "Org One"});
+    world.add_entity({"org-2", "organisation", "Org Two"});
+    world.add_evidence({"ev-a", "source-a", "fixture", "first", "development-v1"});
+    world.add_evidence({"ev-b", "source-b", "fixture", "second", "development-v1"});
+    world.add_fact({"fact-a", "person-1", "works_at", EntityReference{"org-1"},
+                    "ev-a", 1, 1, ValidityInterval{0, 10}, std::nullopt});
+    world.add_fact({"fact-b", "person-1", "works_at", EntityReference{"org-2"},
+                    "ev-b", 1, 2, ValidityInterval{0, 10}, std::nullopt});
+    world.validate();
+    return world;
+}
+}
+
+int main() {
+    try {
+        const auto world = history_world();
+        const auto graph = history_graph(world);
+        ContextLedger ledger(graph);
+
+        const auto request = base_request();
+        const auto context = ledger.assemble(request);
+        require(context.decision.kind == ContextDecisionKind::Accept,
+                "valid bounded query did not produce ACCEPT");
+        require(!context.decision.reason.empty() && context.decision.policy_id == request.derivation_policy_id,
+                "context decision omitted reason or policy identity");
+        require(context.assertions.size() == 1 && context.assertions.front().record_id == "fact-2",
+                "context included future, invalid or wrong-kind evidence");
+        require(context.excluded.size() == 2,
+                "context did not record explicit exclusions");
+        require(context.lineage_assertion_ids.size() == 2 &&
+                context.lineage_assertion_ids[0] == "fact-1" &&
+                context.lineage_assertion_ids[1] == "fact-2",
+                "context did not retain transitive assertion lineage");
+        require(context.lineage_revision_ids.size() == 1 &&
+                context.lineage_revision_ids.front() == "revision-1",
+                "context did not retain revision lineage");
+        require(context.source_evidence.size() == 2,
+                "context did not retain exact transitive source evidence");
+
+        TrajectoryRequest trajectory_request;
+        trajectory_request.request_id = "trajectory-request-1";
+        trajectory_request.context_id = context.id;
+        trajectory_request.derivation_policy_id = "trajectory-policy-v1";
+        trajectory_request.policy_version = "1";
+        trajectory_request.producer_id = "wp17b-test";
+        trajectory_request.source_revision = "ana-test-commit";
+        trajectory_request.hlg_source_pin = request.hlg_source_pin;
+        trajectory_request.paths = {
+            {"witness-path-a", {"fact-1", "fact-2"}, {"supersedes"}},
+            {"witness-path-b", {"fact-2"}, {}}
+        };
+        trajectory_request.limits = {8, 100000, 1000};
+        const auto trajectory = ledger.derive_trajectory(trajectory_request);
+        require(trajectory.decision.kind == ContextDecisionKind::Accept,
+                "valid witness paths did not produce ACCEPT trajectory");
+        require(trajectory.paths.size() == 2 &&
+                trajectory.paths[0].path_id == "witness-path-a" &&
+                trajectory.paths[1].path_id == "witness-path-b",
+                "distinct witness paths were coalesced or reordered");
+        require(trajectory.lineage_assertion_ids.size() == 2 &&
+                trajectory.lineage_revision_ids.size() == 1,
+                "trajectory omitted transitive assertion/revision lineage");
+        require(trajectory.source_evidence.size() == 2,
+                "trajectory omitted transitive source evidence");
+
+        const auto context_digest_before = ledger.contexts().front().content_digest;
+        const auto invalidations = ledger.invalidate_dependents(
+            "fact-1", "revision-1", 4, "source assertion corrected");
+        require(invalidations.size() == 2,
+                "correction did not append invalidations for context and trajectory");
+        require(!ledger.is_invalidated(context.id, 3) && ledger.is_invalidated(context.id, 4) &&
+                ledger.is_invalidated(trajectory.id, 4),
+                "invalidation as-of sequence was not respected");
+        require(ledger.contexts().front().content_digest == context_digest_before &&
+                ledger.contexts().size() == 1 && ledger.trajectories().size() == 1,
+                "correction mutated or deleted an immutable derived record");
+
+        auto novel_request = base_request();
+        novel_request.request_id = "ctx-novel";
+        novel_request.required_predicates = {"lives_in"};
+        novel_request.functional_predicates.clear();
+        novel_request.novelty_policy_id = "novelty-policy-v1";
+        ContextLedger novel_ledger(graph);
+        require(novel_ledger.assemble(novel_request).decision.kind == ContextDecisionKind::Novel,
+                "declared novelty candidate did not produce NOVEL");
+
+        auto abstain_request = base_request();
+        abstain_request.request_id = "ctx-abstain";
+        abstain_request.allowed_access_classes = {"audit"};
+        abstain_request.novelty_policy_id = "novelty-policy-v1";
+        ContextLedger abstain_ledger(graph);
+        require(abstain_ledger.assemble(abstain_request).decision.kind == ContextDecisionKind::Abstain,
+                "access-restricted evidence was incorrectly promoted to NOVEL or ACCEPT");
+
+        auto capacity_request = base_request();
+        capacity_request.request_id = "ctx-capacity";
+        capacity_request.limits.candidate_limit = 1;
+        ContextLedger capacity_ledger(graph);
+        const auto capacity = capacity_ledger.assemble(capacity_request);
+        require(capacity.decision.kind == ContextDecisionKind::CapacityExceeded &&
+                !capacity.excluded.empty(),
+                "candidate exhaustion was not explicit or excluded members were lost");
+
+        auto zero_budget_request = base_request();
+        zero_budget_request.request_id = "ctx-zero-budget";
+        zero_budget_request.limits.byte_limit = 0;
+        ContextLedger zero_budget_ledger(graph);
+        require(zero_budget_ledger.assemble(zero_budget_request).decision.kind ==
+                    ContextDecisionKind::CapacityExceeded,
+                "zero resource budget did not fail closed");
+
+        auto conflict = conflict_world();
+        EvidenceGraph conflict_graph(conflict, {{"ev-a", "development"}, {"ev-b", "development"}},
+                                     {{"fact-a", 1}, {"fact-b", 2}});
+        auto conflict_request = base_request();
+        conflict_request.request_id = "ctx-conflict";
+        conflict_request.candidate_assertion_ids = {"fact-a", "fact-b"};
+        conflict_request.candidate_revision_ids.clear();
+        conflict_request.as_of_sequence = 2;
+        conflict_request.world_time = 4;
+        ContextLedger conflict_ledger(conflict_graph);
+        require(conflict_ledger.assemble(conflict_request).decision.kind == ContextDecisionKind::Conflict,
+                "functional predicate contradiction did not produce CONFLICT");
+
+        auto ambiguous_request = conflict_request;
+        ambiguous_request.request_id = "ctx-ambiguous";
+        ambiguous_request.functional_predicates.clear();
+        ambiguous_request.singular_predicates = {"works_at"};
+        ContextLedger ambiguous_ledger(conflict_graph);
+        require(ambiguous_ledger.assemble(ambiguous_request).decision.kind == ContextDecisionKind::Ambiguous,
+                "singular unresolved alternatives did not produce AMBIGUOUS");
+
+        auto trajectory_capacity_request = trajectory_request;
+        trajectory_capacity_request.request_id = "trajectory-capacity";
+        trajectory_capacity_request.context_id = context.id;
+        trajectory_capacity_request.limits.byte_limit = 1;
+        ContextLedger trajectory_capacity_ledger(graph);
+        const auto capacity_context = trajectory_capacity_ledger.assemble(request);
+        trajectory_capacity_request.context_id = capacity_context.id;
+        require(trajectory_capacity_ledger.derive_trajectory(trajectory_capacity_request).decision.kind ==
+                    ContextDecisionKind::CapacityExceeded,
+                "trajectory byte exhaustion did not produce CAPACITY_EXCEEDED");
+
+        auto rejected_context = base_request();
+        rejected_context.request_id = "ctx-rejected";
+        rejected_context.allowed_access_classes = {"audit"};
+        ContextLedger rejected_ledger(graph);
+        const auto rejected = rejected_ledger.assemble(rejected_context);
+        TrajectoryRequest rejected_trajectory = trajectory_request;
+        rejected_trajectory.request_id = "trajectory-rejected";
+        rejected_trajectory.context_id = rejected.id;
+        require(rejected_ledger.derive_trajectory(rejected_trajectory).decision.kind ==
+                    ContextDecisionKind::Abstain,
+                "trajectory was derived from a non-accepted context");
+
+        require_invalid([&] {
+            auto bad = base_request();
+            bad.candidate_assertion_ids = {"not-a-record"};
+            ContextLedger invalid_ledger(graph);
+            (void)invalid_ledger.assemble(bad);
+        }, "unknown context candidate was accepted");
+
+        std::cout << "WP-17B context and trajectory tests passed\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "WP-17B context and trajectory test failure: " << error.what() << '\n';
+        return 1;
+    }
+}
