@@ -187,7 +187,7 @@ int main() {
         require(fact_two != graph.assertion_refs().end(), "fixture fact-2 reference missing");
         lineage_budget_request.limits.byte_limit =
             fact_two->record_id.size() + fact_two->subject_id.size() +
-            fact_two->semantic_key.size() + fact_two->value_fingerprint.size() +
+            fact_two->semantic_key.size() + fact_two->value_signature.size() +
             fact_two->evidence.evidence_id.size() + fact_two->evidence.content_digest.size() +
             fact_two->evidence.access_class.size();
         ContextLedger lineage_budget_ledger(graph);
