@@ -448,6 +448,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
     } else {
         std::set<std::string> path_ids;
         std::set<std::string> source_ids;
+        std::set<std::string> source_revision_ids;
         std::map<std::string, SourceEvidenceRef> source_evidence;
         std::set<std::string> context_lineage(context_it->lineage_assertion_ids.begin(),
                                                context_it->lineage_assertion_ids.end());
@@ -493,7 +494,6 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
                 ++result.work_units;
                 source_ids.insert(id);
                 path.assertions.push_back(*ref);
-                source_ids.insert(id);
                 source_evidence.emplace(ref->evidence.evidence_id, ref->evidence);
             }
             if (capacity_exceeded) break;
@@ -504,6 +504,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
                         if (revision && revision->observation_sequence <= context_it->as_of_sequence &&
                             contains(context_it->lineage_revision_ids, node.id)) {
                             source_evidence.emplace(revision->evidence.evidence_id, revision->evidence);
+                            source_revision_ids.insert(node.id);
                             path.source_evidence.push_back(revision->evidence);
                         }
                     } else if (context_lineage.count(node.id)) {
@@ -530,7 +531,7 @@ TrajectoryRecord ContextLedger::derive_trajectory(const TrajectoryRequest& reque
             result.decision.reason = "all supplied witness paths were preserved with exact assertion references";
         }
         result.lineage_assertion_ids.assign(source_ids.begin(), source_ids.end());
-        result.lineage_revision_ids = context_it->lineage_revision_ids;
+        result.lineage_revision_ids.assign(source_revision_ids.begin(), source_revision_ids.end());
         for (const auto& item : source_evidence) result.source_evidence.push_back(item.second);
         for (auto& path : result.paths) {
             for (const auto& ref : path.assertions)
