@@ -212,9 +212,64 @@ int main(){
     overall.reason="reference integration reviewed; no learning protocol";
     overall.policy_id="overall-eligibility-v1";
     experience.review_eligibility("experience-eligibility",overall,"eligibility-reviewer");
+
+    const auto generated2=ana::task::generators::make_f1_relational(819,"wp18b-world-2");
+    experience.begin("experience-2","experience-received-2",generated2.instance,provenance(),"test");
+    experience.seal_evidence("experience-evidence-2","test");
+    ana::experience::PredictionData prediction2;
+    prediction2.prediction_id="prediction-2";
+    prediction2.answer_status=ana::task::AnswerStatus::Resolved;
+    prediction2.answers={{"answer","entity-2"}};
+    experience.commit_prediction("experience-prediction-2",prediction2,"architecture");
+    experience.commit_experience("experience-commit-2","experience-ledger");
+    const auto committed2=experience.events().back();
+    ana::experience::ExperienceReferenceBundle bundle2;
+    bundle2.bundle_id="bundle-2";bundle2.experience_id="experience-2";
+    bundle2.stream_id="development-stream";bundle2.encounter_sequence=2;
+    bundle2.experience_commit_event_id=committed2.event_id;
+    bundle2.experience_commit_digest_sha256=committed2.digest_sha256;
+    bundle2.producer_id="wp18b-adapter";bundle2.source_revision="source-revision";
+    bundle2.bundle_policy_id="reference-bundle-policy";
+    require(throws([&]{integration.commit_references(bundle2,"references-commit","integration-adapter");}),
+            "duplicate WP-18B event ID was accepted for a distinct bundle");
+    integration.commit_references(bundle2,"references-commit-2","integration-adapter");
+    auto review2=review;
+    review2.review_id="reference-review-2";review2.bundle_id="bundle-2";
+    integration.review_references(review2,"references-review-2","eligibility-reviewer");
+    experience.review_eligibility("experience-eligibility-2",overall,"eligibility-reviewer");
+
     integration.verify_journal();
     ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"references.jsonl");
-    require(integration.events().size()==2,"expected reference commit and review events");
+    require(integration.events().size()==4,"expected two reference commits and two reviews");
+
+    std::ifstream input(root/"references.jsonl",std::ios::binary);
+    const std::string original((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
+    auto altered=original;
+    const auto altered_at=altered.find("context-abstain");
+    require(altered_at!=std::string::npos,"test fixture could not find nested HLG payload");
+    altered.replace(altered_at,std::string("context-abstain").size(),"context-corrupt");
+    {std::ofstream out(root/"altered.jsonl",std::ios::binary);out<<altered;}
+    require(throws([&]{ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"altered.jsonl");}),
+            "read-only WP-18B verifier accepted an altered payload");
+
+    auto broken_chain=original;
+    const auto chain_at=broken_chain.find("\\"previous_event_id\\":\\"references-commit\\"");
+    require(chain_at!=std::string::npos,"test fixture could not find reference event chain");
+    broken_chain.replace(chain_at,std::string("\\"previous_event_id\\":\\"references-commit\\"").size(),
+                         "\\"previous_event_id\\":\\"wrong-event\\"");
+    {std::ofstream out(root/"broken-chain.jsonl",std::ios::binary);out<<broken_chain;}
+    require(throws([&]{ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"broken-chain.jsonl");}),
+            "read-only WP-18B verifier accepted a broken event chain");
+
+    auto duplicate_event=integration.events().back();
+    duplicate_event.event_id=integration.events().front().event_id;
+    duplicate_event.event_sequence=integration.events().size()+1;
+    duplicate_event.previous_event_id=integration.events().back().event_id;
+    duplicate_event.seal();
+    {std::ofstream out(root/"duplicate-event.jsonl",std::ios::binary);
+     out<<original<<duplicate_event.canonical_json()<<'\\n';}
+    require(throws([&]{ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"duplicate-event.jsonl");}),
+            "read-only WP-18B verifier accepted a duplicate event ID");
 
     {
         std::ofstream tamper(root/"references.jsonl",std::ios::binary|std::ios::app);
