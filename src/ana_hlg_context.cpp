@@ -52,17 +52,6 @@ std::string event_signature(const ana::world::EventRecord& event) {
     return out.str();
 }
 
-std::string revision_signature(const ana::world::RevisionRecord& revision) {
-    std::ostringstream out;
-    out << "revision|" << revision.id << '|'
-        << ana::world::revision_target_name(revision.target_kind) << '|'
-        << revision.target_id << '|'
-        << ana::world::revision_operation_name(revision.operation) << '|'
-        << revision.observed_time << '|' << revision.effective_time << '|'
-        << revision.evidence_id << '|';
-    if (revision.replacement_id) out << *revision.replacement_id;
-    return out.str();
-}
 
 } // namespace
 
@@ -84,6 +73,11 @@ EvidenceGraph::EvidenceGraph(
     std::unordered_map<std::string, std::uint64_t> observation_sequences) {
     world.validate();
     identity_ = {world.id(), world.schema_version(), world.fingerprint()};
+    if (trusted_evidence_access_classes.size() != world.evidence().size())
+        throw std::invalid_argument("trusted access-class map must match the world evidence set");
+    const auto expected_sequence_count = world.facts().size() + world.events().size() + world.revisions().size();
+    if (observation_sequences.size() != expected_sequence_count)
+        throw std::invalid_argument("trusted observation-sequence map must match assertions and revisions");
 
     const auto sequence_for = [&observation_sequences](const std::string& id) {
         const auto found = observation_sequences.find(id);
@@ -98,7 +92,7 @@ EvidenceGraph::EvidenceGraph(
             throw std::invalid_argument("trusted access class missing for evidence: " + evidence.id);
         require_text(access->second, "trusted evidence access class");
         SourceEvidenceRef ref{identity_, evidence.id,
-            digest_text(identity_.fingerprint + "|evidence|" + evidence.id + "|" +
+            digest_text("evidence|" + evidence.id + "|"
                         evidence.source_id + "|" + evidence.provenance + "|" +
                         evidence.observed_content + "|" + evidence.availability_policy_id),
             evidence.availability_policy_id, access->second};
@@ -111,7 +105,7 @@ EvidenceGraph::EvidenceGraph(
         if (evidence == evidence_by_id_.end())
             throw std::invalid_argument("fact evidence reference is unresolved: " + fact.id);
         AssertionRef ref{identity_, AssertionKind::Fact, fact.id, evidence->second,
-            digest_text(identity_.fingerprint + "|" + fact_signature(fact)),
+            digest_text(fact_signature(fact)),
             fact.event_time, fact.observed_time, sequence_for(fact.id)};
         assertions_by_id_.emplace(ref.record_id, ref);
         fact_validity_.emplace(fact.id, fact.validity);
@@ -125,7 +119,7 @@ EvidenceGraph::EvidenceGraph(
         if (evidence == evidence_by_id_.end())
             throw std::invalid_argument("event evidence reference is unresolved: " + event.id);
         AssertionRef ref{identity_, AssertionKind::Event, event.id, evidence->second,
-            digest_text(identity_.fingerprint + "|" + event_signature(event)),
+            digest_text(event_signature(event)),
             event.event_time, event.observed_time, sequence_for(event.id)};
         assertions_by_id_.emplace(ref.record_id, ref);
         assertion_refs_.push_back(std::move(ref));
@@ -140,9 +134,16 @@ EvidenceGraph::EvidenceGraph(
         RevisionRef ref{identity_, revision.id,
             revision.target_kind == ana::world::RevisionTargetKind::Fact
                 ? AssertionKind::Fact : AssertionKind::Event,
-            revision.target_id, revision.operation, revision.evidence_id,
+            revision.target_id, revision.operation, evidence->second,
             revision.observed_time, revision.effective_time,
-            revision.replacement_id.value_or(""), sequence_for(revision.id)};
+            revision.replacement_id.value_or(""), digest_text(
+                "revision|" + revision.id + "|" + revision.target_id + "|" +
+                ana::world::revision_target_name(revision.target_kind) + "|" +
+                ana::world::revision_operation_name(revision.operation) + "|" +
+                std::to_string(revision.observed_time) + "|" +
+                std::to_string(revision.effective_time) + "|" + revision.evidence_id + "|" +
+                revision.replacement_id.value_or("")),
+            sequence_for(revision.id)};
         revisions_by_id_.emplace(ref.revision_id, ref);
         revision_refs_.push_back(std::move(ref));
         add_edge({revision.target_id, false}, {revision.id, true});
