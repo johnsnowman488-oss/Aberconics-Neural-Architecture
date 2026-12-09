@@ -15,6 +15,21 @@
 
 namespace {
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
+ana::neural::SemanticAwareResidualMlp make_ana06_semantic_baseline_processor() {
+ ana::neural::SemanticAwareResidualMlpParameters p;
+ p.numeric.input_dim=4;p.numeric.hidden_dim=3;p.numeric.output_dim=2;
+ p.numeric.version="semantic-runtime-fixed-v1";
+ p.numeric.w1.assign(12,0.0);p.numeric.b1.assign(3,0.0);
+ p.numeric.w2={0.7,-0.2,0.3,-0.4,0.8,0.1};p.numeric.b2={0.0,0.0};
+ p.numeric.residual_projection.assign(8,0.0);
+ p.semantic_dim=128;p.semantic_version="runtime-sine-weights-v1";
+ p.semantic_w1.resize(3*p.semantic_dim);
+ for(std::size_t h=0;h<3;++h)
+  for(std::size_t i=0;i<p.semantic_dim;++i)
+   p.semantic_w1[h*p.semantic_dim+i]=std::sin(static_cast<double>((h+1)*(i+1))*0.017);
+ p.semantic_residual_projection.assign(2*p.semantic_dim,0.0);
+ return ana::neural::SemanticAwareResidualMlp(std::move(p));
+}
 ana::neural::ResidualMlpParameters numeric_parameters(){
  ana::neural::ResidualMlpParameters p;p.input_dim=2;p.hidden_dim=2;p.output_dim=2;p.version="wp20-fixed-v1";
  p.w1={0.1,0.2,-0.3,0.4};p.b1={0.01,-0.02};p.w2={0.5,-0.6,0.7,0.8};
@@ -157,15 +172,23 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root,
          "clean-process continuation restore lost exact task scheduler/per-encounter RNG metadata");
  auto processor=ana::runtime::parse_neural_processor_checkpoint_json(
   store.read_payload(manifest,"neural_parameters"));
+ require(processor->parameter_version()=="semantic-runtime-fixed-v1"&&
+         store.read_payload(manifest,"neural_parameters").find("runtime-sine-weights-v1")!=std::string::npos,
+         "checkpoint did not contain the accepted ANA-0.6 semantic-aware fixed-weight processor");
  ana::Config config{1,1,0.01,0.2,ana::Mode::InputDriven};
  ana::Kernel kernel{{2.0},{0.5}};ana::State state{{0.0},{0.0},0.0};
  ana::temporal::SoeTemporalAdapter temporal(config,kernel,state);
- ana::relational::Store relations;
+ ana::relational::RelationSchema schema;schema.inverses["parent_of"]="child_of";
+ ana::relational::Store relations(schema);
+ relations.insert({"f-1","alice","parent_of","bob","ev-1",0.5,0.6,10.0,std::nullopt});
  ana::runtime::LearningDisabledOrchestrator orchestrator(temporal,relations,*processor,1);
+ const auto expected=ana::runtime::parse_checkpoint_json(store.read_payload(manifest,"soe_runtime"));
  store.restore_learning_disabled(manifest,orchestrator,*processor,
-  {"ana-0.7-test","config-sha","full_learning_disabled_ana"});
- require(temporal.state().time==0.0&&orchestrator.checkpoint().last_processing_time==-1.0,
-         "separate process failed to restore runtime checkpoint and model parameters");
+  {manifest.architecture_version,manifest.config_fingerprint,manifest.condition_id});
+ require(temporal.state().time==expected.temporal.state.time&&
+         orchestrator.checkpoint().last_processing_time==expected.last_processing_time&&
+         orchestrator.checkpoint().last_trace.has_value(),
+         "separate process failed to restore accepted ANA-0.6 SOE/runtime continuation and model parameters");
  verify_wp16_history_in_fresh_process(manifest,store,history_index_path,snapshot_root,receipt_path,tail_path);
  verify_wp18_journals_in_fresh_process(manifest,store,root);
 }
@@ -223,8 +246,8 @@ int main(int argc,char**argv){try{
  provenance.source_commit="test-source-sha";provenance.compiler_id="GNU";provenance.compiler_version="15.2.0";
  provenance.cmake_version="4.5.1";provenance.build_type="Release";provenance.platform="linux-x86_64";
  provenance.task_provider_id="f1-generator-v1";provenance.evaluator_id="f1-oracle-v1";
- provenance.config_fingerprint="config-sha";provenance.dataset_fingerprint="wp20-dataset-fp";
- provenance.architecture_version="ana-0.7-test";provenance.parameter_version="runtime-fixed-v1";
+ provenance.config_fingerprint=ana::protocol::sha256_hex("ANA-0.6 semantic-runtime fixed config: dim=1;channels=1;dt=0.01;leak=0.2;mode=InputDriven");provenance.dataset_fingerprint="wp20-dataset-fp";
+ provenance.architecture_version="ana-0.6-semantic-aware-fixed";provenance.parameter_version=runtime_processor.parameter_version();
  const auto experience_path=root/"wp18a-experience.jsonl",integration_path=root/"wp18b-references.jsonl";
  ana::experience::ExperienceLedger experience(experience_path,"wp20-experience-stream");
  experience.begin("wp20-experience","wp20-experience-received",generated.instance,provenance,"wp20-test");
@@ -275,8 +298,8 @@ int main(int argc,char**argv){try{
  continuation.source_revision=provenance.source_commit;continuation.config_fingerprint=provenance.config_fingerprint;
  continuation.condition_id=provenance.condition_id;continuation.global_rng_state_available=false;
  continuation.global_rng_not_applicable_reason="task generators receive an explicit per-encounter seed; no process-global RNG is used by this learning-disabled run";
- continuation.encounter_seeds={{1,"wp20-experience",772}};
- continuation.scheduler_state_payload="{\"next_encounter_sequence\":2,\"last_completed_experience_id\":\"wp20-experience\"}";
+ continuation.encounter_seeds={{1,generated.instance.id,772}};
+ continuation.scheduler_state_payload="{\"next_encounter_sequence\":2,\"last_completed_experience_id\":\"wp20-experience\",\"last_completed_task_id\":\""+generated.instance.id+"\"}";
  continuation.scheduler_state_digest=ana::protocol::sha256_hex(continuation.scheduler_state_payload);
  auto input_sections=payloads();
  input_sections["neural_parameters"].payload=neural_json;
@@ -356,15 +379,18 @@ int main(int argc,char**argv){try{
  require(corruption,"corrupted checkpoint payload passed integrity verification");
 
  // Capture and restore the actual ANA learning-disabled runtime and fixed neural weights.
- ana::neural::ResidualMlpParameters rp;rp.input_dim=4;rp.hidden_dim=2;rp.output_dim=2;rp.version="runtime-fixed-v1";
- rp.w1.assign(8,0.1);rp.b1.assign(2,0.0);rp.w2.assign(4,0.2);rp.b2.assign(2,0.0);
- rp.residual_projection={1,0,0,0,0,1,0,0};
- ana::neural::ResidualMlp runtime_processor(rp);
+ auto runtime_processor=make_ana06_semantic_baseline_processor();
  ana::Config config{1,1,0.01,0.2,ana::Mode::InputDriven};
  ana::Kernel kernel{{2.0},{0.5}};ana::State state{{0.0},{0.0},0.0};
  ana::temporal::SoeTemporalAdapter temporal(config,kernel,state);
- ana::relational::Store relations;
+ ana::relational::RelationSchema baseline_schema;baseline_schema.inverses["parent_of"]="child_of";
+ ana::relational::Store relations(baseline_schema);
+ relations.insert({"f-1","alice","parent_of","bob","ev-1",0.5,0.6,10.0,std::nullopt});
  ana::runtime::LearningDisabledOrchestrator orchestrator(temporal,relations,runtime_processor,1);
+ ana::runtime::ExecutionContext baseline_context{"semantic-cycle",{{0.0},1.0,1.0},"semantic-cfg-v1",13};
+ ana::runtime::Observation baseline_observation{"semantic-observation","semantic-source",{{0.0},1.0,1.0},{0.25}};
+ ana::relational::RetrievalQuery baseline_query;baseline_query.subject="alice";
+ orchestrator.process(baseline_context,baseline_observation,baseline_query);
  std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> auxiliary;
  for(const auto& name:{"soe_tail_manifest","hlg_context_manifest","hlg_trajectory_manifest",
                        "experience_lineage","rng_continuation","run_provenance"})
@@ -377,6 +403,8 @@ int main(int argc,char**argv){try{
  auto captured=ana::runtime::capture_learning_disabled_sections(
   orchestrator.checkpoint(),runtime_processor,auxiliary);
  auto runtime_manifest=manifest("runtime-capture");
+ runtime_manifest.architecture_version="ana-0.6-semantic-aware-fixed";
+ runtime_manifest.config_fingerprint=provenance.config_fingerprint;
  runtime_manifest.parameter_version=runtime_processor.parameter_version();
  runtime_manifest.history_index_digest=history_index_digest;
  runtime_manifest.experience_ledger_digest=experience_digest;
