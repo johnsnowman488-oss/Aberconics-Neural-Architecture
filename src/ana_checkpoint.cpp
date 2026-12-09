@@ -2,6 +2,7 @@
 #include "ana_protocol.hpp"
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <filesystem>
 #include <fstream>
 #include <system_error>
@@ -233,8 +234,9 @@ std::size_t checked_dimension(const CheckpointJson& value) {
  if(n>std::numeric_limits<std::size_t>::max())throw std::invalid_argument("neural checkpoint dimension overflow");
  return static_cast<std::size_t>(n);
 }
-ana::neural::ResidualMlpParameters parse_numeric_parameters(const CheckpointJson& value) {
- exact_keys(value,{"input_dim","hidden_dim","output_dim","version","w1","b1","w2","b2","residual_projection"});
+ana::neural::ResidualMlpParameters parse_numeric_parameters(const CheckpointJson& value,bool with_kind=false) {
+ if(with_kind)exact_keys(value,{"kind","input_dim","hidden_dim","output_dim","version","w1","b1","w2","b2","residual_projection"});
+ else exact_keys(value,{"input_dim","hidden_dim","output_dim","version","w1","b1","w2","b2","residual_projection"});
  ana::neural::ResidualMlpParameters p;
  p.input_dim=checked_dimension(value.at("input_dim"));p.hidden_dim=checked_dimension(value.at("hidden_dim"));
  p.output_dim=checked_dimension(value.at("output_dim"));p.version=value.at("version").string();
@@ -248,7 +250,7 @@ std::unique_ptr<ana::neural::NeuralProcessor> parse_neural_processor_checkpoint_
  const auto kind=root.at("kind").string();
  if(kind=="ResidualMlp") {
   exact_keys(root,{"kind","input_dim","hidden_dim","output_dim","version","w1","b1","w2","b2","residual_projection"});
-  return std::make_unique<ana::neural::ResidualMlp>(parse_numeric_parameters(root));
+  return std::make_unique<ana::neural::ResidualMlp>(parse_numeric_parameters(root,true));
  }
  if(kind=="SemanticAwareResidualMlp") {
   exact_keys(root,{"kind","numeric","semantic_dim","semantic_version","semantic_w1","semantic_residual_projection"});
@@ -336,7 +338,7 @@ std::filesystem::path DevelopmentalCheckpointStore::manifest_path(const std::str
 }
 DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::commit(
  DevelopmentalCheckpointManifest manifest,
- const std::map<std::string,DevelopmentalCheckpointSectionInput>& inputs) {
+ const std::map<std::string,DevelopmentalCheckpointSectionInput>& inputs) const {
  if(inputs.size()!=required_sections().size())throw std::invalid_argument("checkpoint payload set must contain every required section exactly once");
  manifest.sections.clear();
  for(const auto& name:required_sections()) {
@@ -365,7 +367,9 @@ DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::load_manifest(cons
   "parameter_version","config_fingerprint","condition_id","experience_ledger_digest","integration_ledger_digest",
   "history_index_digest","hlg_source_revision","sections","integrity_sha256"});
  DevelopmentalCheckpointManifest m;
- m.schema_version=static_cast<std::uint32_t>(root.at("schema_version").uint());
+ const auto schema=root.at("schema_version").uint();
+ if(schema>std::numeric_limits<std::uint32_t>::max())throw std::invalid_argument("checkpoint manifest schema version overflow");
+ m.schema_version=static_cast<std::uint32_t>(schema);
  m.checkpoint_id=root.at("checkpoint_id").string();
  if(!root.at("parent_checkpoint_id").null())m.parent_checkpoint_id=root.at("parent_checkpoint_id").string();
  m.source_revision=root.at("source_revision").string();m.architecture_version=root.at("architecture_version").string();
@@ -413,7 +417,7 @@ DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::fork(
   inputs.emplace(section.name,DevelopmentalCheckpointSectionInput{section.availability,read_payload(parent,section.name)});
  auto child=parent;child.checkpoint_id=child_id;child.parent_checkpoint_id=parent_id;
  child.source_revision=child_revision;child.integrity_sha256.clear();child.sections.clear();
- return const_cast<DevelopmentalCheckpointStore*>(this)->commit(std::move(child),inputs);
+ return commit(std::move(child),inputs);
 }
 
 }
