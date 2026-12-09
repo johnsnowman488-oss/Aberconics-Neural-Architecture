@@ -495,3 +495,12 @@ The 0.7 engineering sequence does not authorise neural parameter updates, optimi
 - **Disposition:** PROPOSED design/freeze stage. It defines the encounter learning unit, feedback and evaluator-only boundaries, fail-closed eligibility, reproducible batch manifests, candidate evaluation/rejection and dependencies on WP-20 and WP-21.
 - **Not authorised:** WP-19A does not implement a learner, execute training, update neural parameters/optimiser state, activate checkpoints, adopt external datasets or promote scientific claims. ANA-0.6 remains the frozen learning-disabled baseline.
 - **Required order:** WP-19A protocol review → WP-20 checkpoint integrity/restore/fork/rollback → WP-21 curriculum/retention test readiness → separate explicit learning-entry decision → WP-19B bounded batch learner. WP-22 resource governance applies throughout.
+
+
+## ANA-0.7 D-0019 — WP-19A design acceptance and WP-20 continuation — 2026-12-09
+
+- **Decision:** D-0019 accepts ANA-07-WP19A-DESIGN-01 v0.1 as the frozen protocol-design input for WP-20 engineering on PR #17.
+- **Boundary:** this is not approval of ANA-07-EXP-PRES-01 as a whole and does not authorise WP-19B, training, optimiser updates, production checkpoint activation, external datasets or scientific claim promotion. ANA-0.6 remains frozen and learning-disabled.
+- **WP-20 bounded implementation:** immutable SHA-256 manifest/payload store, strict manifest parsing, payload verification, fork lineage, unavailable-section rejection, fixed neural parameter snapshot/factory, runtime capture/restore, explicit active pointer and ancestor rollback.
+- **Exact evidence:** tested commit c3b9fba89cb330f149a9e1582de166d3a83de5ac; CI run 48282484230 SUCCESS; C++17 Release configure/build and complete CTest 34/34 PASS; artifact 16273276764, SHA-256 90ff586760922b92a02eca60215f8f3c750b883167ce89a55d54c59f915e3325.
+- **Disposition:** WP-20 checkpoint store/API sub-scope passes its bounded test suite; WP-20 overall exit is NOT PASSED. Production HLG context/trajectory payloads are in-memory, journal/tail closure and clean-process baseline restore remain open, and activation decision IDs are trusted caller references rather than authenticated governance records. WP-21 does not begin until WP-20 overall exit is accepted. WP-19B remains separately gated.
