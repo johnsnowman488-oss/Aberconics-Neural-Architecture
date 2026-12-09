@@ -96,6 +96,15 @@ int main(int argc,char**argv){try{
  require(store.active_checkpoint_id()=="checkpoint-child","child checkpoint activation failed");
  store.rollback_to("checkpoint-parent","decision-rollback-parent",validation_digest);
  require(store.active_checkpoint_id()=="checkpoint-parent","ancestor rollback did not restore prior active checkpoint");
+
+ auto orphan_child=manifest("orphan-child");orphan_child.parent_checkpoint_id="missing-parent";
+ bool missing_parent=false;try{(void)store.commit(orphan_child,payloads());}
+ catch(const std::runtime_error&){missing_parent=true;}
+ require(missing_parent,"checkpoint with missing parent lineage was committed");
+ auto incomplete_child=manifest("incomplete-child");incomplete_child.parent_checkpoint_id="checkpoint-incomplete";
+ bool incomplete_parent=false;try{(void)store.commit(incomplete_child,payloads());}
+ catch(const std::invalid_argument&){incomplete_parent=true;}
+ require(incomplete_parent,"checkpoint forked from an incomplete parent");
  const auto& section=loaded.sections.front();
  const auto object=root/"objects"/section.digest_sha256.substr(0,2)/section.digest_sha256;
  {std::ofstream out(object,std::ios::binary|std::ios::trunc);out<<"tampered";}
