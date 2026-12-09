@@ -513,3 +513,13 @@ The 0.7 engineering sequence does not authorise neural parameter updates, optimi
 - **CI:** run 48284139185 SUCCESS; C++17 Release build and complete CTest 34/34 PASS.
 - **Artifact:** 16271429780, SHA-256 237121194aac5d16aab5c97a8fe3f9c6300b465f96d842c3945db98bd7fbbbbd.
 - **Limit:** underlying SyntheticWorld/EvidenceGraph and trusted access-class/observation-sequence maps are not included in the codec. Their clean-process reconstruction remains required. WP-20 overall exit remains open; WP-21 remains gated behind it.
+
+
+### WP-20 HLG complete-bundle clean-process validation — 2026-12-09
+
+- HLG checkpoint bundle v2 includes source SyntheticWorld, trusted access-class assignments, observation-sequence map, WP-17 contexts, trajectories and correction invalidations.
+- A separate process reconstructs the source EvidenceGraph and rehydrates a fresh ContextLedger from the persisted bundle.
+- Tested commit: e0d2916b43cbecf0e6f8ab1357b7c6dc79fe6245.
+- CI: run 48407044995 SUCCESS; C++17 Release; complete CTest 34/34 PASS.
+- Artifact: 16336715197, SHA-256 93543897acd8336acc5dec0c7b8b7b54344dc5ce995c269d81d56cdf8bb31fc8.
+- Scope: HLG source-graph serialization/rehydration sub-gate passed for the exercised fixture. WP-20 overall exit remains open.
