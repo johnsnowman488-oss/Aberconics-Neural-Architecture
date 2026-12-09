@@ -592,3 +592,14 @@ No neural parameter update, optimiser execution, production checkpoint activatio
 - **Artifact:** [16336715197](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48407044995/artifacts/16336715197), SHA-256 `93543897acd8336acc5dec0c7b8b7b54344dc5ce995c269d81d56cdf8bb31fc8`.
 - **Bounded result:** HLG bundle v2 serializes SyntheticWorld, trusted evidence access classes, observation-sequence map, contexts, trajectories and correction invalidations. A separate process reconstructs the EvidenceGraph and rehydrates the ContextLedger.
 - **Disposition:** HLG source-graph clean-process sub-gate passes for the exercised fixture. SOE history, experience journal, baseline and governance gates remain open; WP-20 overall is not closed.
+
+
+### WP-20 WP-16/WP-18 restart-lineage validation — 2026-12-09
+
+- **Tested commit:** `949321c18dec6c6e492db4458c1db3ef4b766345`
+- **CI:** [WP-20 checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48408483369), SUCCESS.
+- **Validation:** C++17 Release build; complete CTest **34/34 PASS**.
+- **Artifact:** [16337250919](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48408483369/artifacts/16337250919), SHA-256 `6996739606cf7580319e958f90f766a6e7fb47ae4586036fb5c075e34f1934d8`.
+- **WP-16 result:** exact HistoryIndex digest, retrieval receipt and tail manifest are bound into the checkpoint; a separate process reopened the history index and resolved the selected SOE snapshot from SnapshotStore.
+- **WP-18 result:** exact WP-18A/WP-18B journal bytes and SHA-256 values are bound into the checkpoint; a separate process restored and chain-verified both journals. WP-18B reference commit/review precedes WP-18A overall eligibility review.
+- **Limits:** WP-18 journals are read-only after restore (no non-empty writer resume); cross-journal atomicity is not implemented. Checkpoint-aware SOE retention/GC pinning remains open. WP-20 overall exit remains open.
