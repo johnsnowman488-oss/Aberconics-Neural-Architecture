@@ -3,6 +3,8 @@
 #include "ana_hlg_context.hpp"
 
 #include <cstdint>
+#include <memory>
+#include <unordered_map>
 #include <string>
 #include <vector>
 
@@ -194,5 +196,14 @@ std::pair<std::vector<ContextRecord>, std::vector<DerivedInvalidation>> parse_co
     const std::string& payload);
 std::string serialize_trajectory_checkpoint(const std::vector<TrajectoryRecord>& trajectories);
 std::vector<TrajectoryRecord> parse_trajectory_checkpoint(const std::string& payload);
+struct RestoredEvidenceGraphCheckpoint {
+    std::unique_ptr<ana::world::SyntheticWorld> world;
+    std::unique_ptr<EvidenceGraph> graph;
+};
+std::string serialize_evidence_graph_checkpoint(
+    const ana::world::SyntheticWorld& world,
+    const std::unordered_map<std::string, std::string>& trusted_evidence_access_classes,
+    const std::unordered_map<std::string, std::uint64_t>& observation_sequences);
+RestoredEvidenceGraphCheckpoint parse_evidence_graph_checkpoint(const std::string& payload);
 
 } // namespace ana::hlg
