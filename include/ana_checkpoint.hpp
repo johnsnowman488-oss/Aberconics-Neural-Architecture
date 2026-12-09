@@ -59,6 +59,9 @@ public:
         const std::string& child_checkpoint_id,
         const std::string& child_source_revision) const;
     void verify(const DevelopmentalCheckpointManifest& manifest) const;
+    void restore_learning_disabled(const DevelopmentalCheckpointManifest& manifest,
+                                   LearningDisabledOrchestrator& orchestrator,
+                                   const ana::neural::NeuralProcessor& processor) const;
     const std::filesystem::path& root() const noexcept { return root_; }
     static const std::vector<std::string>& required_sections();
 private:
