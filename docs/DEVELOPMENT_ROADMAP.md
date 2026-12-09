@@ -296,3 +296,6 @@ WP-18B binds WP-16 historical references to exact indexed encounter records and 
 ## WP-19A and WP-20 continuation — 2026-12-09
 
 D-0019 accepts the WP-19A learning-entry design as the engineering input for WP-20 only. WP-20 has a bounded SHA-256 checkpoint store/API implementation with a successful 34/34 CTest run at exact commit c3b9fba89cb330f149a9e1582de166d3a83de5ac (CI run 48282484230, artifact 16273276764). This is not the WP-20 exit: production HLG context/trajectory payloads remain in-memory, and the full WP-16/WP-18 journal closure, clean-process baseline restore and authenticated activation governance remain to be completed. WP-21 remains sequenced after WP-20 acceptance; WP-19B remains separately authorised only.
+
+
+WP-20 continuation update: WP-17 derived-record binary checkpoint codec is implemented and validated at commit 27b484f1b02e1062b0c0cdb90fb99160a7e78964 (CI 48284139185, 34/34 CTest, artifact 16271429780). It rehydrates context/trajectory/invalidation records against the same verified EvidenceGraph. It does not independently persist/reconstruct the underlying SyntheticWorld or trusted host access/sequence maps. WP-20 overall exit remains open; WP-21 is not started until that gate passes.
