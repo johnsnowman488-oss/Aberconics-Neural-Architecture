@@ -44,6 +44,9 @@ struct CheckpointEncounterSeed {
     std::uint64_t encounter_sequence = 0;
     std::string task_id;
     std::uint64_t seed = 0;
+    bool operator==(const CheckpointEncounterSeed& other) const noexcept {
+        return encounter_sequence == other.encounter_sequence && task_id == other.task_id && seed == other.seed;
+    }
 };
 struct CheckpointContinuationMetadata {
     std::uint32_t schema_version = 1;
