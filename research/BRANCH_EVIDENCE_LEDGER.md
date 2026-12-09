@@ -543,3 +543,32 @@ The final run is associated only with tested commit `170d5832128703014626b2a3da2
 - **Learning boundary:** no neural learning, optimiser update, checkpoint activation, external dataset adoption or scientific claim promotion is authorised. ANA-0.6 remains the frozen learning-disabled baseline.
 
 These are accepted engineering limitations, not evidence of failure in the bounded WPs. Any attempt to remove them requires a separately scoped protocol, implementation, tests and exit review; do not silently broaden WP-18B or the D-0018 acceptance claim.
+
+
+---
+
+## 2026-12-09 — ANA-0.7 D-0019 / WP-20 bounded checkpoint store evidence
+
+**Decision:** D-0019 accepts the WP-19A learning-entry protocol design as the engineering input for WP-20 only. It does not approve learning, optimiser updates, production checkpoint activation, external datasets or scientific claim promotion.
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `c3b9fba89cb330f149a9e1582de166d3a83de5ac`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48282484230), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16273276764](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48282484230/artifacts/16273276764), SHA-256 `90ff586760922b92a02eca60215f8f3c750b883167ce89a55d54c59f915e3325`.
+
+### Bounded implementation evidence
+
+- Immutable canonical SHA-256 manifest and content-addressed payload objects; manifest publication is the commit marker.
+- Strict schema/duplicate-key parsing, object size/digest verification and immutable checkpoint IDs.
+- Parent-linked fork; unavailable required sections prevent restore.
+- Exact parameter snapshots and reconstruction for the current fixed ResidualMlp and SemanticAwareResidualMlp processors.
+- Runtime checkpoint capture/restore verifies neural parameter identity before restoring SOE/relational runtime state.
+- Separate active pointer requires explicit decision-record ID and validation receipt digest; incomplete candidates do not replace the active pointer. Rollback is restricted to an ancestor checkpoint and is tested.
+- Optimizer state is explicitly NOT_APPLICABLE in the learning-disabled baseline; no optimizer is fabricated or run.
+
+### Overall WP-20 exit remains open
+
+This sub-scope pass does not establish complete developmental checkpointing. Production WP-17 context/trajectory payloads remain in-memory and are not restart-rehydratable. WP-16 tail closure, WP-18A/WP-18B journal-head reconciliation, clean-process ANA-0.6 baseline restore, complete continuation metadata, and authenticated activation-governance integration remain open. Current test fixture payloads prove store mechanics, not production payload availability. WP-21 remains after WP-20 overall acceptance; WP-19B remains separately authorised only.
+
+No neural parameter update, optimiser execution, production checkpoint activation or scientific claim promotion occurred.
