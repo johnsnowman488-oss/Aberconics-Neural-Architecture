@@ -200,16 +200,17 @@ int main() {
                 restored_hlg_ledger.is_invalidated(trajectory.id, 4),
                 "HLG checkpoint did not rehydrate contexts, trajectories and correction invalidations");
 
-        const auto graph_payload = serialize_evidence_graph_checkpoint(
+        const auto context_bundle_payload = serialize_hlg_context_checkpoint(
             world, {{"ev-1", "development"}, {"ev-2", "development"}, {"ev-3", "audit"}},
-            {{"fact-1", 1}, {"fact-2", 4}, {"event-1", 5}, {"revision-1", 4}});
-        auto restored_graph_checkpoint = parse_evidence_graph_checkpoint(graph_payload);
-        require(restored_graph_checkpoint.world->fingerprint() == world.fingerprint() &&
-                restored_graph_checkpoint.graph->identity().fingerprint == graph.identity().fingerprint,
+            {{"fact-1", 1}, {"fact-2", 4}, {"event-1", 5}, {"revision-1", 4}},
+            ledger.contexts(), ledger.invalidations());
+        auto restored_context_bundle = parse_hlg_context_checkpoint(context_bundle_payload);
+        require(restored_context_bundle.evidence_graph.world->fingerprint() == world.fingerprint() &&
+                restored_context_bundle.evidence_graph.graph->identity().fingerprint == graph.identity().fingerprint,
                 "HLG checkpoint did not reconstruct exact source world and trusted graph maps");
-        ContextLedger clean_graph_ledger(*restored_graph_checkpoint.graph);
-        clean_graph_ledger.restore_checkpoint(decoded_context_payload.first, decoded_trajectories,
-                                              decoded_context_payload.second);
+        ContextLedger clean_graph_ledger(*restored_context_bundle.evidence_graph.graph);
+        clean_graph_ledger.restore_checkpoint(std::move(restored_context_bundle.contexts), decoded_trajectories,
+                                              std::move(restored_context_bundle.invalidations));
         require(clean_graph_ledger.contexts().front().id == context.id &&
                 clean_graph_ledger.trajectories().front().id == trajectory.id &&
                 clean_graph_ledger.is_invalidated(context.id, 4),
