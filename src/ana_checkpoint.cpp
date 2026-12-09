@@ -462,4 +462,70 @@ void DevelopmentalCheckpointStore::restore_learning_disabled(
  orchestrator.restore(runtime);
 }
 
+namespace {
+std::string active_pointer_json(const std::string& checkpoint_id,const std::string& decision_id,
+ const std::string& validation_digest,const std::string& manifest_digest,const std::string& decision,
+ bool include_digest=true) {
+ std::ostringstream out;out<<"{\"schema_version\":1,\"checkpoint_id\":"<<quoted_json(checkpoint_id)
+  <<",\"decision_id\":"<<quoted_json(decision_id)
+  <<",\"validation_receipt_sha256\":"<<quoted_json(validation_digest)
+  <<",\"manifest_sha256\":"<<quoted_json(manifest_digest)
+  <<",\"decision\":"<<quoted_json(decision)<<'}';
+ if(include_digest) {
+  const auto body=out.str();
+  return body.substr(0,body.size()-1)+",\"integrity_sha256\":"+
+   quoted_json(ana::protocol::sha256_hex(body))+"}";
+ }
+ return out.str();
+}
+}
+void DevelopmentalCheckpointStore::activate(const std::string& id,const std::string& approval_id,
+ const std::string& validation_digest) const {
+ if(!checkpoint_safe_id(approval_id)||!checkpoint_digest_shape(validation_digest))
+  throw std::invalid_argument("checkpoint activation requires an approval record ID and validation receipt SHA-256");
+ const auto manifest=load_manifest(id);
+ if(!manifest.restorable())throw std::invalid_argument("incomplete checkpoint cannot become active");
+ verify(manifest);
+ write_checkpoint_atomic(root_/"active.json",
+  active_pointer_json(id,approval_id,validation_digest,manifest.integrity_sha256,"ACTIVATE"));
+}
+void DevelopmentalCheckpointStore::rollback_to(const std::string& id,const std::string& rollback_id,
+ const std::string& validation_digest) const {
+ if(!checkpoint_safe_id(rollback_id)||!checkpoint_digest_shape(validation_digest))
+  throw std::invalid_argument("checkpoint rollback requires a decision record ID and validation receipt SHA-256");
+ const auto current=active_checkpoint_id();
+ if(current.empty()||current==id)throw std::invalid_argument("rollback target must differ from an existing active checkpoint");
+ bool ancestor=false;std::string cursor=current;
+ while(!cursor.empty()) {
+  if(cursor==id){ancestor=true;break;}
+  cursor=load_manifest(cursor).parent_checkpoint_id;
+ }
+ if(!ancestor)throw std::invalid_argument("rollback target is not an ancestor of the active checkpoint");
+ const auto manifest=load_manifest(id);
+ if(!manifest.restorable())throw std::invalid_argument("incomplete rollback target cannot become active");
+ verify(manifest);
+ write_checkpoint_atomic(root_/"active.json",
+  active_pointer_json(id,rollback_id,validation_digest,manifest.integrity_sha256,"ROLLBACK"));
+}
+std::string DevelopmentalCheckpointStore::active_checkpoint_id() const {
+ const auto path=root_/"active.json";
+ if(!std::filesystem::exists(path))return {};
+ const auto root=CheckpointJsonParser(read_checkpoint_file(path,1024u*1024u)).parse();
+ exact_keys(root,{"schema_version","checkpoint_id","decision_id","validation_receipt_sha256",
+                  "manifest_sha256","decision","integrity_sha256"});
+ if(root.at("schema_version").uint()!=1)throw std::invalid_argument("unsupported active checkpoint pointer schema");
+ const auto id=root.at("checkpoint_id").string(),decision_id=root.at("decision_id").string();
+ const auto validation=root.at("validation_receipt_sha256").string(),manifest_digest=root.at("manifest_sha256").string();
+ const auto decision=root.at("decision").string(),integrity=root.at("integrity_sha256").string();
+ if(!checkpoint_safe_id(id)||!checkpoint_safe_id(decision_id)||!checkpoint_digest_shape(validation)||
+    !checkpoint_digest_shape(manifest_digest)||(decision!="ACTIVATE"&&decision!="ROLLBACK"))
+  throw std::invalid_argument("active checkpoint pointer fields are invalid");
+ if(ana::protocol::sha256_hex(active_pointer_json(id,decision_id,validation,manifest_digest,decision,false))!=integrity)
+  throw std::invalid_argument("active checkpoint pointer integrity verification failed");
+ const auto manifest=load_manifest(id);
+ if(manifest.integrity_sha256!=manifest_digest||!manifest.restorable())
+  throw std::invalid_argument("active checkpoint pointer does not resolve to a complete verified manifest");
+ return id;
+}
+
 }
