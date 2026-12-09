@@ -269,6 +269,91 @@ const std::vector<std::string>& DevelopmentalCheckpointStore::required_sections(
   "rng_continuation","run_provenance"};
  return names;
 }
+void CheckpointContinuationMetadata::validate() const {
+ if(schema_version!=1||experiment_id.empty()||stream_id.empty()||next_encounter_sequence==0||
+    task_provider_id.empty()||generator_version.empty()||source_revision.empty()||
+    config_fingerprint.empty()||condition_id.empty())
+  throw std::invalid_argument("checkpoint continuation identity/scheduler metadata is incomplete");
+ if(!checkpoint_digest_shape(dataset_manifest_digest)||!checkpoint_digest_shape(split_manifest_digest)||
+    !checkpoint_digest_shape(scheduler_state_digest)||scheduler_state_payload.empty()||
+    ana::protocol::sha256_hex(scheduler_state_payload)!=scheduler_state_digest)
+  throw std::invalid_argument("checkpoint continuation dataset/split/scheduler digest is invalid");
+ if(global_rng_state_available) {
+  if(global_rng_algorithm.empty()||global_rng_state.empty()||!checkpoint_digest_shape(global_rng_state_digest)||
+     ana::protocol::sha256_hex(global_rng_state)!=global_rng_state_digest||!global_rng_not_applicable_reason.empty())
+   throw std::invalid_argument("checkpoint global RNG state is incomplete or inconsistent");
+ } else if(!global_rng_algorithm.empty()||!global_rng_state.empty()||!global_rng_state_digest.empty()||
+           global_rng_not_applicable_reason.empty()) {
+  throw std::invalid_argument("global RNG NOT_APPLICABLE state requires a reason and no fabricated RNG payload");
+ }
+ std::uint64_t previous_sequence=0;
+ for(const auto& seed:encounter_seeds) {
+  if(seed.encounter_sequence==0||seed.encounter_sequence>=next_encounter_sequence||
+     seed.encounter_sequence<=previous_sequence||seed.task_id.empty())
+   throw std::invalid_argument("checkpoint per-encounter seed lineage is invalid or unordered");
+  previous_sequence=seed.encounter_sequence;
+ }
+ if(next_encounter_sequence>1&&encounter_seeds.empty())
+  throw std::invalid_argument("checkpoint continuation lacks per-encounter seed lineage");
+}
+std::string CheckpointContinuationMetadata::canonical_json() const {
+ validate();std::ostringstream out;out.imbue(std::locale::classic());
+ out<<"{\"schema_version\":"<<schema_version
+    <<",\"experiment_id\":"<<quoted_json(experiment_id)
+    <<",\"stream_id\":"<<quoted_json(stream_id)
+    <<",\"next_encounter_sequence\":"<<next_encounter_sequence
+    <<",\"task_provider_id\":"<<quoted_json(task_provider_id)
+    <<",\"generator_version\":"<<quoted_json(generator_version)
+    <<",\"dataset_manifest_digest\":"<<quoted_json(dataset_manifest_digest)
+    <<",\"split_manifest_digest\":"<<quoted_json(split_manifest_digest)
+    <<",\"source_revision\":"<<quoted_json(source_revision)
+    <<",\"config_fingerprint\":"<<quoted_json(config_fingerprint)
+    <<",\"condition_id\":"<<quoted_json(condition_id)
+    <<",\"global_rng_state_available\":"<<(global_rng_state_available?"true":"false")
+    <<",\"global_rng_algorithm\":"<<quoted_json(global_rng_algorithm)
+    <<",\"global_rng_state\":"<<quoted_json(global_rng_state)
+    <<",\"global_rng_state_digest\":"<<quoted_json(global_rng_state_digest)
+    <<",\"global_rng_not_applicable_reason\":"<<quoted_json(global_rng_not_applicable_reason)
+    <<",\"encounter_seeds\":[";
+ for(std::size_t i=0;i<encounter_seeds.size();++i){if(i)out<<',';
+  const auto& seed=encounter_seeds[i];
+  out<<"{\"encounter_sequence\":"<<seed.encounter_sequence
+     <<",\"task_id\":"<<quoted_json(seed.task_id)<<",\"seed\":"<<seed.seed<<'}';
+ }
+ out<<"],\"scheduler_state_payload\":"<<quoted_json(scheduler_state_payload)
+    <<",\"scheduler_state_digest\":"<<quoted_json(scheduler_state_digest)<<'}';
+ return out.str();
+}
+CheckpointContinuationMetadata parse_checkpoint_continuation_json(const std::string& json) {
+ const auto root=CheckpointJsonParser(json).parse();
+ exact_keys(root,{"schema_version","experiment_id","stream_id","next_encounter_sequence",
+  "task_provider_id","generator_version","dataset_manifest_digest","split_manifest_digest",
+  "source_revision","config_fingerprint","condition_id","global_rng_state_available",
+  "global_rng_algorithm","global_rng_state","global_rng_state_digest","global_rng_not_applicable_reason",
+  "encounter_seeds","scheduler_state_payload","scheduler_state_digest"});
+ CheckpointContinuationMetadata result;
+ const auto schema=root.at("schema_version").uint();
+ if(schema>std::numeric_limits<std::uint32_t>::max())throw std::invalid_argument("checkpoint continuation schema overflow");
+ result.schema_version=static_cast<std::uint32_t>(schema);
+ result.experiment_id=root.at("experiment_id").string();result.stream_id=root.at("stream_id").string();
+ result.next_encounter_sequence=root.at("next_encounter_sequence").uint();
+ result.task_provider_id=root.at("task_provider_id").string();result.generator_version=root.at("generator_version").string();
+ result.dataset_manifest_digest=root.at("dataset_manifest_digest").string();result.split_manifest_digest=root.at("split_manifest_digest").string();
+ result.source_revision=root.at("source_revision").string();result.config_fingerprint=root.at("config_fingerprint").string();
+ result.condition_id=root.at("condition_id").string();result.global_rng_state_available=root.at("global_rng_state_available").boolean();
+ result.global_rng_algorithm=root.at("global_rng_algorithm").string();result.global_rng_state=root.at("global_rng_state").string();
+ result.global_rng_state_digest=root.at("global_rng_state_digest").string();
+ result.global_rng_not_applicable_reason=root.at("global_rng_not_applicable_reason").string();
+ for(const auto& item:root.at("encounter_seeds").array()){
+  exact_keys(item,{"encounter_sequence","task_id","seed"});
+  result.encounter_seeds.push_back({item.at("encounter_sequence").uint(),item.at("task_id").string(),item.at("seed").uint()});
+ }
+ result.scheduler_state_payload=root.at("scheduler_state_payload").string();
+ result.scheduler_state_digest=root.at("scheduler_state_digest").string();
+ result.validate();
+ if(result.canonical_json()!=json)throw std::invalid_argument("checkpoint continuation metadata is not canonical JSON");
+ return result;
+}
 std::string DevelopmentalCheckpointManifest::canonical_json(bool include_digest) const {
  std::ostringstream out;out.imbue(std::locale::classic());
  out<<"{\"schema_version\":"<<schema_version
