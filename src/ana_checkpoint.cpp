@@ -429,6 +429,14 @@ DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::commit(
  DevelopmentalCheckpointManifest manifest,
  const std::map<std::string,DevelopmentalCheckpointSectionInput>& inputs) const {
  if(inputs.size()!=required_sections().size())throw std::invalid_argument("checkpoint payload set must contain every required section exactly once");
+ const auto continuation_input=inputs.find("rng_continuation");
+ if(continuation_input==inputs.end()||continuation_input->second.payload.empty())
+  throw std::invalid_argument("checkpoint continuation metadata is required");
+ const auto continuation=parse_checkpoint_continuation_json(continuation_input->second.payload);
+ if(continuation.source_revision!=manifest.source_revision||
+    continuation.config_fingerprint!=manifest.config_fingerprint||
+    continuation.condition_id!=manifest.condition_id)
+  throw std::invalid_argument("checkpoint continuation metadata does not match manifest source/configuration/condition");
  if(!manifest.parent_checkpoint_id.empty()) {
   const auto parent=load_manifest(manifest.parent_checkpoint_id);
   if(!parent.restorable())throw std::invalid_argument("checkpoint parent is incomplete and cannot be forked");
@@ -511,12 +519,19 @@ std::map<std::string,std::string> DevelopmentalCheckpointStore::restore_payloads
 }
 void DevelopmentalCheckpointStore::verify(const DevelopmentalCheckpointManifest& manifest) const {
  manifest.verify();
+ std::string continuation_payload;
  for(const auto& section:manifest.sections) {
   const auto payload=read_payload(manifest,section.name);
+  if(section.name=="rng_continuation")continuation_payload=payload;
   if(section.availability==CheckpointSectionAvailability::NotApplicable&&
      (section.name!="optimizer_state"||payload.find("NOT_PRESENT")==std::string::npos))
    throw std::invalid_argument("checkpoint NOT_APPLICABLE payload lacks explicit not-present declaration");
  }
+ const auto continuation=parse_checkpoint_continuation_json(continuation_payload);
+ if(continuation.source_revision!=manifest.source_revision||
+    continuation.config_fingerprint!=manifest.config_fingerprint||
+    continuation.condition_id!=manifest.condition_id)
+  throw std::invalid_argument("checkpoint continuation metadata does not match manifest source/configuration/condition");
 }
 DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::fork(
  const std::string& parent_id,const std::string& child_id,const std::string& child_revision) const {
