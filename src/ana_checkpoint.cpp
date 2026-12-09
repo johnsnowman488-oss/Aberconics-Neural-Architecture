@@ -539,6 +539,9 @@ DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::fork(
  std::map<std::string,DevelopmentalCheckpointSectionInput> inputs;
  for(const auto& section:parent.sections)
   inputs.emplace(section.name,DevelopmentalCheckpointSectionInput{section.availability,read_payload(parent,section.name)});
+ auto continuation=parse_checkpoint_continuation_json(inputs.at("rng_continuation").payload);
+ continuation.source_revision=child_revision;
+ inputs.at("rng_continuation").payload=continuation.canonical_json();
  auto child=parent;child.checkpoint_id=child_id;child.parent_checkpoint_id=parent_id;
  child.source_revision=child_revision;child.integrity_sha256.clear();child.sections.clear();
  return commit(std::move(child),inputs);
