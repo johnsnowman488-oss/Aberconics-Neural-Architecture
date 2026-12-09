@@ -301,7 +301,9 @@ void DevelopmentalCheckpointManifest::seal() {
 }
 void DevelopmentalCheckpointManifest::verify() const {
  if(schema_version!=1||!checkpoint_safe_id(checkpoint_id)||source_revision.empty()||
-    architecture_version.empty()||parameter_version.empty()||config_fingerprint.empty()||condition_id.empty())
+    architecture_version.empty()||parameter_version.empty()||config_fingerprint.empty()||condition_id.empty()||
+    !checkpoint_digest_shape(experience_ledger_digest)||!checkpoint_digest_shape(integration_ledger_digest)||
+    !checkpoint_digest_shape(history_index_digest)||hlg_source_revision.empty())
   throw std::invalid_argument("developmental checkpoint manifest identity/provenance is incomplete");
  if(!parent_checkpoint_id.empty()&&(!checkpoint_safe_id(parent_checkpoint_id)||parent_checkpoint_id==checkpoint_id))
   throw std::invalid_argument("developmental checkpoint parent identity is invalid");
@@ -313,6 +315,8 @@ void DevelopmentalCheckpointManifest::verify() const {
      !seen.emplace(section.name,true).second)
    throw std::invalid_argument("developmental checkpoint section identity/digest/size is invalid");
   (void)availability_name(section.availability);
+  if(section.availability==CheckpointSectionAvailability::NotApplicable&&section.name!="optimizer_state")
+   throw std::invalid_argument("NOT_APPLICABLE is reserved for optimizer_state");
  }
  for(const auto& name:DevelopmentalCheckpointStore::required_sections())
   if(!seen.count(name))throw std::invalid_argument("developmental checkpoint required section missing: "+name);
@@ -357,6 +361,9 @@ DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::commit(
   auto it=inputs.find(name);
   if(it==inputs.end()||it->second.payload.empty())throw std::invalid_argument("checkpoint payload missing/empty: "+name);
   const auto& bytes=it->second.payload;
+  if(it->second.availability==CheckpointSectionAvailability::NotApplicable&&
+     (name!="optimizer_state"||bytes.find("NOT_PRESENT")==std::string::npos))
+   throw std::invalid_argument("NOT_APPLICABLE checkpoint payload requires an explicit not-present declaration");
   const auto digest=ana::protocol::sha256_hex(bytes);
   auto path=object_path(digest);
   if(std::filesystem::exists(path)) {
@@ -419,7 +426,12 @@ std::map<std::string,std::string> DevelopmentalCheckpointStore::restore_payloads
 }
 void DevelopmentalCheckpointStore::verify(const DevelopmentalCheckpointManifest& manifest) const {
  manifest.verify();
- for(const auto& section:manifest.sections)(void)read_payload(manifest,section.name);
+ for(const auto& section:manifest.sections) {
+  const auto payload=read_payload(manifest,section.name);
+  if(section.availability==CheckpointSectionAvailability::NotApplicable&&
+     (section.name!="optimizer_state"||payload.find("NOT_PRESENT")==std::string::npos))
+   throw std::invalid_argument("checkpoint NOT_APPLICABLE payload lacks explicit not-present declaration");
+ }
 }
 DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::fork(
  const std::string& parent_id,const std::string& child_id,const std::string& child_revision) const {
@@ -462,7 +474,12 @@ std::map<std::string,DevelopmentalCheckpointSectionInput> capture_learning_disab
 void DevelopmentalCheckpointStore::restore_learning_disabled(
  const DevelopmentalCheckpointManifest& manifest,
  LearningDisabledOrchestrator& orchestrator,
- const ana::neural::NeuralProcessor& processor) const {
+ const ana::neural::NeuralProcessor& processor,
+ const DevelopmentalCheckpointCompatibility& compatibility) const {
+ if(compatibility.architecture_version.empty()||compatibility.config_fingerprint.empty()||compatibility.condition_id.empty()||
+    compatibility.architecture_version!=manifest.architecture_version||
+    compatibility.config_fingerprint!=manifest.config_fingerprint||compatibility.condition_id!=manifest.condition_id)
+  throw std::invalid_argument("checkpoint architecture/configuration/condition compatibility mismatch");
  const auto payloads=restore_payloads(manifest);
  const auto stored_neural=payloads.at("neural_parameters");
  if(processor.checkpoint_payload_json()!=stored_neural||
