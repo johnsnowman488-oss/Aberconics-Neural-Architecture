@@ -177,6 +177,33 @@ int main() {
                 ledger.contexts().size() == 1 && ledger.trajectories().size() == 1,
                 "correction mutated or deleted an immutable derived record");
 
+
+        // WP-20 durable binary checkpoint codec: preserve exact derived records and restore
+        // them into a fresh ContextLedger bound to the same verified world graph.
+        const auto hlg_context_payload = serialize_context_checkpoint(ledger.contexts(), ledger.invalidations());
+        const auto decoded_context_payload = parse_context_checkpoint(hlg_context_payload);
+        const auto hlg_trajectory_payload = serialize_trajectory_checkpoint(ledger.trajectories());
+        const auto decoded_trajectories = parse_trajectory_checkpoint(hlg_trajectory_payload);
+        require(decoded_context_payload.first.size() == ledger.contexts().size() &&
+                decoded_context_payload.second.size() == ledger.invalidations().size() &&
+                decoded_trajectories.size() == ledger.trajectories().size(),
+                "HLG checkpoint codec changed record cardinality");
+        require(decoded_context_payload.first.front().content_digest == ledger.contexts().front().content_digest &&
+                decoded_trajectories.front().content_digest == ledger.trajectories().front().content_digest,
+                "HLG checkpoint codec changed immutable record identity");
+        ContextLedger restored_hlg_ledger(graph);
+        restored_hlg_ledger.restore_checkpoint(decoded_context_payload.first, decoded_trajectories,
+                                               decoded_context_payload.second);
+        require(restored_hlg_ledger.contexts().front().id == context.id &&
+                restored_hlg_ledger.trajectories().front().id == trajectory.id &&
+                restored_hlg_ledger.is_invalidated(context.id, 4) &&
+                restored_hlg_ledger.is_invalidated(trajectory.id, 4),
+                "HLG checkpoint did not rehydrate contexts, trajectories and correction invalidations");
+        bool truncated_hlg_checkpoint = false;
+        try { (void)parse_context_checkpoint(hlg_context_payload.substr(0, hlg_context_payload.size() - 1)); }
+        catch (const std::invalid_argument&) { truncated_hlg_checkpoint = true; }
+        require(truncated_hlg_checkpoint, "truncated HLG checkpoint payload was accepted");
+
         auto novel_request = base_request();
         novel_request.request_id = "ctx-novel";
         novel_request.required_predicates = {"lives_in"};
