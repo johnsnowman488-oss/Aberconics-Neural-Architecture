@@ -15,6 +15,10 @@
 
 namespace {
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
+std::string current_source_revision() {
+ const char* value=std::getenv("ANA_GIT_SHA");
+ return value&&*value?std::string(value):"test-source-sha";
+}
 ana::neural::SemanticAwareResidualMlp make_ana06_semantic_baseline_processor() {
  ana::neural::SemanticAwareResidualMlpParameters p;
  p.numeric.input_dim=4;p.numeric.hidden_dim=3;p.numeric.output_dim=2;
@@ -36,7 +40,7 @@ ana::neural::ResidualMlpParameters numeric_parameters(){
  p.b2={0.03,-0.04};p.residual_projection={1,0,0,1};return p;
 }
 ana::runtime::DevelopmentalCheckpointManifest manifest(const std::string& id){
- ana::runtime::DevelopmentalCheckpointManifest m;m.checkpoint_id=id;m.source_revision="test-source-sha";
+ ana::runtime::DevelopmentalCheckpointManifest m;m.checkpoint_id=id;m.source_revision=current_source_revision();
  m.architecture_version="ana-0.7-test";m.parameter_version="wp20-fixed-v1";
  m.config_fingerprint="config-sha";m.condition_id="full_learning_disabled_ana";
  m.experience_ledger_digest=ana::protocol::sha256_hex("experience-ledger");
@@ -48,7 +52,7 @@ ana::runtime::CheckpointContinuationMetadata continuation_fixture() {
  c.next_encounter_sequence=2;c.task_provider_id="fixture-task-provider";c.generator_version="fixture-generator-v1";
  c.dataset_manifest_digest=ana::protocol::sha256_hex("fixture-dataset");
  c.split_manifest_digest=ana::protocol::sha256_hex("fixture-split");
- c.source_revision="test-source-sha";c.config_fingerprint="config-sha";c.condition_id="full_learning_disabled_ana";
+ c.source_revision=current_source_revision();c.config_fingerprint="config-sha";c.condition_id="full_learning_disabled_ana";
  c.global_rng_state_available=false;c.global_rng_not_applicable_reason="per-encounter deterministic task seeds; no process-global RNG in this baseline";
  c.encounter_seeds={{1,"fixture-task-1",17}};
  c.scheduler_state_payload="{\"next_encounter_sequence\":2,\"last_completed_task_id\":\"fixture-task-1\"}";
@@ -247,7 +251,7 @@ int main(int argc,char**argv){try{
  auto runtime_processor=make_ana06_semantic_baseline_processor();
  ana::experience::ExecutionProvenance provenance;
  provenance.run_id="wp20-run";provenance.condition_id="full_learning_disabled_ana";
- provenance.source_commit="test-source-sha";provenance.compiler_id="GNU";provenance.compiler_version="15.2.0";
+ provenance.source_commit=current_source_revision();provenance.compiler_id="GNU";provenance.compiler_version="15.2.0";
  provenance.cmake_version="4.5.1";provenance.build_type="Release";provenance.platform="linux-x86_64";
  provenance.task_provider_id="ana-task-generators-f1-relational";provenance.evaluator_id="f1-oracle-v1";
  provenance.config_fingerprint=ana::protocol::sha256_hex("ANA-0.6 semantic-runtime fixed config: dim=1;channels=1;dt=0.01;leak=0.2;mode=InputDriven");provenance.dataset_fingerprint=generated.source_world.fingerprint();
@@ -402,7 +406,7 @@ int main(int argc,char**argv){try{
  auxiliary["soe_tail_manifest"].payload=history_tail.canonical_json()+"\n"+history_receipt.canonical_json();
  auxiliary["experience_lineage"].payload=pack_wp18_journals(experience_journal,integration_journal);
  auxiliary["rng_continuation"].payload=continuation.canonical_json();
- auxiliary["run_provenance"].payload="{\"schema_version\":1,\"run_id\":\"wp20-run\",\"source_revision\":\"test-source-sha\",\"baseline_commit\":\"cf6a83fbeac35a4094efe77445f84b1cf422873b\",\"architecture_design_commit\":\"41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d\",\"architecture_version\":\"ana-0.6-semantic-aware-fixed\",\"parameter_version\":\""+runtime_processor.parameter_version()+"\",\"semantic_parameter_version\":\"runtime-sine-weights-v1\",\"config_fingerprint\":\""+provenance.config_fingerprint+"\",\"condition_id\":\"full_learning_disabled_ana\",\"learning_enabled\":false,\"compiler_id\":\"GNU\",\"compiler_version\":\"15.2.0\",\"cmake_version\":\"4.5.1\",\"build_type\":\"Release\",\"platform\":\"linux-x86_64\",\"dataset_manifest_digest\":\""+continuation.dataset_manifest_digest+"\",\"split_manifest_digest\":\""+continuation.split_manifest_digest+"\",\"task_provider_id\":\""+provenance.task_provider_id+"\",\"generator_version\":\""+std::string(ana::task::generators::GeneratorVersion)+"\"}";
+ auxiliary["run_provenance"].payload="{\"schema_version\":1,\"run_id\":\"wp20-run\",\"source_revision\":\""+provenance.source_commit+"\",\"baseline_commit\":\"cf6a83fbeac35a4094efe77445f84b1cf422873b\",\"architecture_design_commit\":\"41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d\",\"architecture_version\":\"ana-0.6-semantic-aware-fixed\",\"parameter_version\":\""+runtime_processor.parameter_version()+"\",\"semantic_parameter_version\":\"runtime-sine-weights-v1\",\"config_fingerprint\":\""+provenance.config_fingerprint+"\",\"condition_id\":\"full_learning_disabled_ana\",\"learning_enabled\":false,\"compiler_id\":\"GNU\",\"compiler_version\":\"15.2.0\",\"cmake_version\":\"4.5.1\",\"build_type\":\"Release\",\"platform\":\"linux-x86_64\",\"dataset_manifest_digest\":\""+continuation.dataset_manifest_digest+"\",\"split_manifest_digest\":\""+continuation.split_manifest_digest+"\",\"task_provider_id\":\""+provenance.task_provider_id+"\",\"generator_version\":\""+std::string(ana::task::generators::GeneratorVersion)+"\"}";
  auto captured=ana::runtime::capture_learning_disabled_sections(
   orchestrator.checkpoint(),runtime_processor,auxiliary);
  auto runtime_manifest=manifest("runtime-capture");
