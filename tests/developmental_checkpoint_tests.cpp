@@ -3,6 +3,7 @@
 #include "ana_temporal.hpp"
 #include "ana_relational.hpp"
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -34,7 +35,23 @@ std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> payloads
  return p;
 }
 }
+void verify_runtime_in_fresh_process(const std::filesystem::path& root) {
+ ana::runtime::DevelopmentalCheckpointStore store(root);
+ const auto manifest=store.load_manifest("runtime-capture");
+ auto processor=ana::runtime::parse_neural_processor_checkpoint_json(
+  store.read_payload(manifest,"neural_parameters"));
+ ana::Config config{1,1,0.01,0.2,ana::Mode::InputDriven};
+ ana::Kernel kernel{{2.0},{0.5}};ana::State state{{0.0},{0.0},0.0};
+ ana::temporal::SoeTemporalAdapter temporal(config,kernel,state);
+ ana::relational::Store relations;
+ ana::runtime::LearningDisabledOrchestrator orchestrator(temporal,relations,*processor,1);
+ store.restore_learning_disabled(manifest,orchestrator,*processor);
+ require(temporal.state().time==0.0&&orchestrator.checkpoint().last_processing_time==-1.0,
+         "separate process failed to restore runtime checkpoint and model parameters");
+}
+}
 int main(int argc,char**argv){try{
+ if(argc==3&&std::string(argv[1])=="--restore"){verify_runtime_in_fresh_process(argv[2]);return 0;}
  if(argc!=2)throw std::runtime_error("test root argument required");
  const auto root=std::filesystem::path(argv[1]);std::filesystem::remove_all(root);
  // Fixed-weight model parameter payloads are exact, canonical and round-trip through the factory.
@@ -132,6 +149,9 @@ int main(int argc,char**argv){try{
  runtime_manifest.parameter_version=runtime_processor.parameter_version();
  auto runtime_saved=store.commit(runtime_manifest,captured);
  require(runtime_saved.restorable(),"complete runtime fixture was not restorable");
+ const auto child_command="\\\""+std::string(argv[0])+"\\\" --restore \\\"" + root.string() + "\\\"";
+ const int child_status=std::system(child_command.c_str());
+ require(child_status==0,"fresh-process checkpoint restore failed");
  orchestrator.process({"runtime-cycle",{{0.0},1.0,1.0},"runtime-config",17},
                        {"runtime-observation","runtime-source",{{0.0},1.0,1.0},{0.25}});
  require(temporal.state().time>0.0,"runtime fixture did not advance before restore");
