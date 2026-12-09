@@ -81,6 +81,13 @@ struct DevelopmentalCheckpointSectionInput {
     CheckpointSectionAvailability availability = CheckpointSectionAvailability::Available;
     std::string payload;
 };
+struct DevelopmentalCheckpointResourceStats {
+    std::uint64_t section_count = 0;
+    std::uint64_t logical_payload_bytes = 0;
+    std::uint64_t unique_payload_object_count = 0;
+    std::uint64_t unique_payload_bytes = 0;
+    std::uint64_t manifest_bytes = 0;
+};
 class DevelopmentalCheckpointStore {
 public:
     explicit DevelopmentalCheckpointStore(std::filesystem::path root);
@@ -97,6 +104,7 @@ public:
         const std::string& child_checkpoint_id,
         const std::string& child_source_revision) const;
     void verify(const DevelopmentalCheckpointManifest& manifest) const;
+    DevelopmentalCheckpointResourceStats resource_stats(const DevelopmentalCheckpointManifest& manifest) const;
     void activate(const std::string& checkpoint_id, const std::string& approval_record_id,
                   const std::string& validation_receipt_sha256) const;
     void rollback_to(const std::string& checkpoint_id, const std::string& rollback_record_id,
