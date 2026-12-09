@@ -910,8 +910,11 @@ RestoredEvidenceGraphCheckpoint parse_evidence_graph_checkpoint(const std::strin
  HlgBinaryReader r(payload);r.magic("ANA-HLG-EVIDENCE-GRAPH-CHECKPOINT-1");
  auto world=std::make_unique<ana::world::SyntheticWorld>(read_world_payload(r));
  std::unordered_map<std::string,std::string> access;const auto access_count=r.count();
- for(std::size_t i=0;i<access_count;++i)if(!access.emplace(r.str(),r.str()).second)
-  throw std::invalid_argument("duplicate HLG trusted access-class key");
+ for(std::size_t i=0;i<access_count;++i) {
+  auto key=r.str();auto value=r.str();
+  if(!access.emplace(std::move(key),std::move(value)).second)
+   throw std::invalid_argument("duplicate HLG trusted access-class key");
+ }
  std::unordered_map<std::string,std::uint64_t> sequences;const auto sequence_count=r.count();
  for(std::size_t i=0;i<sequence_count;++i){auto key=r.str();auto value=r.u64();if(!sequences.emplace(std::move(key),value).second)throw std::invalid_argument("duplicate HLG observation-sequence key");}
  r.finish();
