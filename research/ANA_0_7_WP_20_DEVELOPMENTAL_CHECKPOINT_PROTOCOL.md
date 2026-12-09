@@ -48,7 +48,7 @@ AVAILABLE, NOT_APPLICABLE and UNAVAILABLE are distinct. NOT_APPLICABLE is permit
 - Canonical manifest JSON is itself SHA-256 sealed.
 - Payload objects are written first. The manifest is published last via temporary-file write, flush, file sync where supported, atomic rename and parent-directory sync where supported. The manifest is the commit marker; an orphaned object without a manifest is not a committed checkpoint.
 - The current implementation is a serialized single-writer store. Multi-writer coordination, garbage collection and crash-recovery reconciliation are not claimed.
-- The active-checkpoint pointer is separate from immutable manifests and is not moved by commit, fork or restore.
+- The active-checkpoint pointer is separate from immutable manifests and is not moved by commit, fork or restore. The current API provides explicit activate/ancestor-rollback operations requiring a caller-supplied decision-record ID and validation-receipt SHA-256. These IDs are trusted references, not cryptographically authenticated approvals; no production checkpoint was activated.
 
 ## 5. Capture, restore and fork
 
@@ -71,7 +71,8 @@ Implemented on PR #17:
 - unavailable-section restore rejection;
 - exact fixed neural parameter serialization/reconstruction for the two current MLP processors;
 - helper capture of runtime and neural state;
-- helper restore that checks parameter identity before applying runtime state.
+- helper restore that checks parameter identity before applying runtime state;
+- separate active pointer with verified manifest/payload lookup, explicit decision/validation references, and ancestor-only rollback; failed incomplete activation leaves the prior pointer unchanged.
 
 The current test evidence must be read against its exact tested commit and CI artifact. Synthetic fixture payloads exercise store integrity and fork semantics; they do not prove that the live WP-17 HLG payloads or every production SOE tail are durable and rehydratable.
 
@@ -83,7 +84,7 @@ The following are explicit remaining gates, not assumed capabilities:
 2. **SOE history closure:** prove selected WP-16 tail/snapshot references resolve to retained payloads after process restart and define consistent checkpoint retention/GC behavior.
 3. **Experience journal closure:** bind and verify WP-18A and WP-18B journal heads and resolve partial cross-journal commits without claiming atomicity.
 4. **Continuation completeness:** identify all RNG and runtime continuation state. Existing per-task seeds are not evidence of a global RNG state.
-5. **Activation and rollback:** implement a separate atomic active pointer with explicit approval/validation receipt, and prove failed candidates leave the previous pointer unchanged. No active pointer is moved by the current implementation.
+5. **Activation authority:** the pointer/rollback mechanics and failure-preservation behavior are implemented and tested, but decision IDs are trusted caller inputs rather than authenticated governance records. No production checkpoint has been activated. Connect activation to the approved repository decision/validation ledger before production use.
 6. **Baseline independence:** exercise a full ANA-0.6 fixed-weight checkpoint restore from a clean process and confirm the accepted baseline commit remains unchanged.
 7. **Compatibility and recovery:** freeze architecture/schema compatibility rules, test corrupted/missing payloads and interrupted publication, and define single-writer recovery/GC behavior.
 8. **Resource evidence:** report actual payload bytes and store/restore resource cost without re-labelling WP-16 estimates or process-wide RSS high-water as per-operation peak memory.
@@ -102,6 +103,8 @@ WP-20 cannot be marked IMPLEMENTATION_PASS until:
 - a reviewed exit record documents all remaining bounded limitations.
 
 A passing storage/API unit test is not the WP-20 exit. Checkpoint engineering evidence is not learning-benefit evidence.
+
+The first bounded implementation CI at commit c3b9fba89cb330f149a9e1582de166d3a83de5ac passed the full C++17 Release build and 34/34 CTest tests (run 48282484230; artifact 16273276764; artifact SHA-256 90ff586760922b92a02eca60215f8f3c750b883167ce89a55d54c59f915e3325). This evidence covers the code at that exact commit only; the listed production payload and governance gaps remain.
 
 ## 9. Learning boundary
 
