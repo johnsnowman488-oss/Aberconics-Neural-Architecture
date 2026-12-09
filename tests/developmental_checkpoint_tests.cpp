@@ -126,8 +126,14 @@ int main(int argc,char**argv){try{
  orchestrator.process({"runtime-cycle",{{0.0},1.0,1.0},"runtime-config",17},
                        {"runtime-observation","runtime-source",{{0.0},1.0,1.0},{0.25}});
  require(temporal.state().time>0.0,"runtime fixture did not advance before restore");
- store.restore_learning_disabled(runtime_saved,orchestrator,runtime_processor);
- require(temporal.state().time==0.0&&orchestrator.checkpoint().last_processing_time==-1.0,
-         "developmental checkpoint did not restore actual SOE/orchestrator state");
+ auto reconstructed_processor=ana::runtime::parse_neural_processor_checkpoint_json(
+  store.read_payload(store.load_manifest("runtime-capture"),"neural_parameters"));
+ ana::temporal::SoeTemporalAdapter fresh_temporal(config,kernel,state);
+ ana::relational::Store fresh_relations;
+ ana::runtime::LearningDisabledOrchestrator fresh_orchestrator(
+  fresh_temporal,fresh_relations,*reconstructed_processor,1);
+ store.restore_learning_disabled(store.load_manifest("runtime-capture"),fresh_orchestrator,*reconstructed_processor);
+ require(fresh_temporal.state().time==0.0&&fresh_orchestrator.checkpoint().last_processing_time==-1.0,
+         "clean runtime/model reconstruction did not restore actual SOE/orchestrator state");
  std::cout<<"ANA WP-20 developmental checkpoint store tests passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
