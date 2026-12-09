@@ -34,7 +34,6 @@ std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> payloads
  p["optimizer_state"].payload="{\"status\":\"NOT_PRESENT_LEARNING_DISABLED\"}";
  return p;
 }
-}
 void verify_runtime_in_fresh_process(const std::filesystem::path& root) {
  ana::runtime::DevelopmentalCheckpointStore store(root);
  const auto manifest=store.load_manifest("runtime-capture");
