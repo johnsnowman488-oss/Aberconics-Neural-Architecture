@@ -181,7 +181,6 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root,
  ana::temporal::SoeTemporalAdapter temporal(config,kernel,state);
  ana::relational::RelationSchema schema;schema.inverses["parent_of"]="child_of";
  ana::relational::Store relations(schema);
- relations.insert({"f-1","alice","parent_of","bob","ev-1",0.5,0.6,10.0,std::nullopt});
  ana::runtime::LearningDisabledOrchestrator orchestrator(temporal,relations,*processor,1);
  const auto expected=ana::runtime::parse_checkpoint_json(store.read_payload(manifest,"soe_runtime"));
  store.restore_learning_disabled(manifest,orchestrator,*processor,
@@ -189,7 +188,9 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root,
  require(temporal.state().time==expected.temporal.state.time&&
          orchestrator.checkpoint().last_processing_time==expected.last_processing_time&&
          orchestrator.checkpoint().last_trace.cycle_id==expected.last_trace.cycle_id&&
-         orchestrator.checkpoint().last_trace.semantic_projection==expected.last_trace.semantic_projection,
+         orchestrator.checkpoint().last_trace.semantic_projection==expected.last_trace.semantic_projection&&
+         orchestrator.checkpoint().relational.facts.size()==expected.relational.facts.size()&&
+         relations.Retrieve().size()==1,
          "separate process failed to restore accepted ANA-0.6 SOE/runtime continuation and model parameters");
  verify_wp16_history_in_fresh_process(manifest,store,history_index_path,snapshot_root,receipt_path,tail_path);
  verify_wp18_journals_in_fresh_process(manifest,store,root);
@@ -426,7 +427,6 @@ int main(int argc,char**argv){try{
  ana::temporal::SoeTemporalAdapter fresh_temporal(config,kernel,state);
  ana::relational::RelationSchema fresh_schema;fresh_schema.inverses["parent_of"]="child_of";
  ana::relational::Store fresh_relations(fresh_schema);
- fresh_relations.insert({"f-1","alice","parent_of","bob","ev-1",0.5,0.6,10.0,std::nullopt});
  ana::runtime::LearningDisabledOrchestrator fresh_orchestrator(
   fresh_temporal,fresh_relations,*reconstructed_processor,1);
  const auto runtime_checkpoint_manifest=store.load_manifest("runtime-capture");
@@ -443,7 +443,9 @@ int main(int argc,char**argv){try{
  require(fresh_temporal.state().time==expected_runtime.temporal.state.time&&
          fresh_orchestrator.checkpoint().last_processing_time==expected_runtime.last_processing_time&&
          fresh_orchestrator.checkpoint().last_trace.cycle_id==expected_runtime.last_trace.cycle_id&&
-         fresh_orchestrator.checkpoint().last_trace.semantic_projection==expected_runtime.last_trace.semantic_projection,
+         fresh_orchestrator.checkpoint().last_trace.semantic_projection==expected_runtime.last_trace.semantic_projection&&
+         fresh_orchestrator.checkpoint().relational.facts.size()==expected_runtime.relational.facts.size()&&
+         fresh_relations.Retrieve().size()==1,
          "clean runtime/model reconstruction did not restore actual ANA-0.6 SOE/orchestrator state");
  std::cout<<"ANA WP-20 developmental checkpoint store tests passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
