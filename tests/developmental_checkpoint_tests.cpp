@@ -187,7 +187,7 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root,
   {manifest.architecture_version,manifest.config_fingerprint,manifest.condition_id});
  require(temporal.state().time==expected.temporal.state.time&&
          orchestrator.checkpoint().last_processing_time==expected.last_processing_time&&
-         orchestrator.checkpoint().last_trace.has_value(),
+         orchestrator.checkpoint().last_trace.cycle_id==expected.last_trace.cycle_id&&\n         orchestrator.checkpoint().last_trace.semantic_projection==expected.last_trace.semantic_projection,
          "separate process failed to restore accepted ANA-0.6 SOE/runtime continuation and model parameters");
  verify_wp16_history_in_fresh_process(manifest,store,history_index_path,snapshot_root,receipt_path,tail_path);
  verify_wp18_journals_in_fresh_process(manifest,store,root);
@@ -247,7 +247,7 @@ int main(int argc,char**argv){try{
  provenance.cmake_version="4.5.1";provenance.build_type="Release";provenance.platform="linux-x86_64";
  provenance.task_provider_id="ana-task-generators-f1-relational";provenance.evaluator_id="f1-oracle-v1";
  provenance.config_fingerprint=ana::protocol::sha256_hex("ANA-0.6 semantic-runtime fixed config: dim=1;channels=1;dt=0.01;leak=0.2;mode=InputDriven");provenance.dataset_fingerprint=generated.source_world.fingerprint();
- provenance.architecture_version="ana-0.6-semantic-aware-fixed";provenance.parameter_version=runtime_processor.parameter_version();
+ provenance.architecture_version="ana-0.6-semantic-aware-fixed";provenance.parameter_version="semantic-runtime-fixed-v1";
  const auto experience_path=root/"wp18a-experience.jsonl",integration_path=root/"wp18b-references.jsonl";
  ana::experience::ExperienceLedger experience(experience_path,"wp20-experience-stream");
  experience.begin("wp20-experience","wp20-experience-received",generated.instance,provenance,"wp20-test");
@@ -440,7 +440,7 @@ int main(int argc,char**argv){try{
  const auto expected_runtime=ana::runtime::parse_checkpoint_json(store.read_payload(runtime_checkpoint_manifest,"soe_runtime"));
  require(fresh_temporal.state().time==expected_runtime.temporal.state.time&&
          fresh_orchestrator.checkpoint().last_processing_time==expected_runtime.last_processing_time&&
-         fresh_orchestrator.checkpoint().last_trace.has_value(),
+         fresh_orchestrator.checkpoint().last_trace.cycle_id==expected_runtime.last_trace.cycle_id&&\n         fresh_orchestrator.checkpoint().last_trace.semantic_projection==expected_runtime.last_trace.semantic_projection,
          "clean runtime/model reconstruction did not restore actual ANA-0.6 SOE/orchestrator state");
  std::cout<<"ANA WP-20 developmental checkpoint store tests passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
