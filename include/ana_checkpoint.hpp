@@ -48,7 +48,7 @@ public:
     explicit DevelopmentalCheckpointStore(std::filesystem::path root);
     DevelopmentalCheckpointManifest commit(
         DevelopmentalCheckpointManifest manifest,
-        const std::map<std::string, DevelopmentalCheckpointSectionInput>& sections);
+        const std::map<std::string, DevelopmentalCheckpointSectionInput>& sections) const;
     DevelopmentalCheckpointManifest load_manifest(const std::string& checkpoint_id) const;
     std::string read_payload(const DevelopmentalCheckpointManifest& manifest,
                              const std::string& section_name) const;
