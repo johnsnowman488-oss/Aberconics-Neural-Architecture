@@ -1,4 +1,14 @@
 #include "ana_checkpoint.hpp"
+#include "ana_protocol.hpp"
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include <fstream>
+#include <system_error>
+#if defined(__unix__) || defined(__APPLE__)
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 #include <cstdint>
 #include <iomanip>
 #include <initializer_list>
@@ -155,5 +165,255 @@ LearningDisabledOrchestrator::Checkpoint parse_checkpoint_json(const std::string
  return cp;
 }
 void restore_checkpoint_json(const std::string&json,LearningDisabledOrchestrator&orchestrator){auto cp=parse_checkpoint_json(json);orchestrator.restore(cp);}
+
+
+namespace {
+bool checkpoint_digest_shape(const std::string& value) {
+ return value.size()==64 && std::all_of(value.begin(),value.end(),[](unsigned char c){
+  return (c>='0'&&c<='9')||(c>='a'&&c<='f');
+ });
+}
+bool checkpoint_safe_id(const std::string& value) {
+ return !value.empty() && std::all_of(value.begin(),value.end(),[](unsigned char c){
+  return (c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='-'||c=='_'||c=='.';
+ });
+}
+const char* availability_name(CheckpointSectionAvailability value) {
+ switch(value) {
+ case CheckpointSectionAvailability::Available:return "AVAILABLE";
+ case CheckpointSectionAvailability::NotApplicable:return "NOT_APPLICABLE";
+ case CheckpointSectionAvailability::Unavailable:return "UNAVAILABLE";
+ }
+ throw std::invalid_argument("unknown checkpoint section availability");
+}
+CheckpointSectionAvailability parse_availability(const std::string& value) {
+ if(value=="AVAILABLE")return CheckpointSectionAvailability::Available;
+ if(value=="NOT_APPLICABLE")return CheckpointSectionAvailability::NotApplicable;
+ if(value=="UNAVAILABLE")return CheckpointSectionAvailability::Unavailable;
+ throw std::invalid_argument("invalid checkpoint section availability");
+}
+void sync_checkpoint_path(const std::filesystem::path& path, bool directory) {
+#if defined(__unix__) || defined(__APPLE__)
+ const int flags=directory?O_RDONLY:(O_RDONLY);
+ const int fd=::open(path.c_str(),flags);
+ if(fd<0)throw std::runtime_error("cannot open checkpoint path for sync: "+path.string());
+ const int result=::fsync(fd);const int saved=errno;::close(fd);
+ if(result!=0)throw std::runtime_error("checkpoint fsync failed: "+std::to_string(saved));
+#else
+ (void)path;(void)directory;
+#endif
+}
+void write_checkpoint_atomic(const std::filesystem::path& path,const std::string& bytes) {
+ std::filesystem::create_directories(path.parent_path());
+ auto temp=path;temp += ".tmp";
+ std::error_code ec;std::filesystem::remove(temp,ec);
+ {
+  std::ofstream out(temp,std::ios::binary|std::ios::trunc);
+  if(!out)throw std::runtime_error("cannot create checkpoint temporary file: "+temp.string());
+  out.write(bytes.data(),static_cast<std::streamsize>(bytes.size()));out.flush();
+  if(!out)throw std::runtime_error("checkpoint write/flush failed: "+temp.string());
+ }
+ sync_checkpoint_path(temp,false);
+ std::filesystem::rename(temp,path);
+ sync_checkpoint_path(path.parent_path(),true);
+}
+std::string read_checkpoint_file(const std::filesystem::path& path,std::uint64_t max_bytes) {
+ std::error_code ec;const auto size=std::filesystem::file_size(path,ec);
+ if(ec)throw std::runtime_error("cannot stat checkpoint file: "+path.string());
+ if(size>max_bytes)throw std::invalid_argument("checkpoint file exceeds read limit");
+ std::ifstream in(path,std::ios::binary);
+ if(!in)throw std::runtime_error("cannot open checkpoint file: "+path.string());
+ std::string bytes(static_cast<std::size_t>(size),'\0');
+ if(size && !in.read(&bytes[0],static_cast<std::streamsize>(size)))
+  throw std::runtime_error("checkpoint file read failed: "+path.string());
+ return bytes;
+}
+std::size_t checked_dimension(const CheckpointJson& value) {
+ const auto n=value.uint();
+ if(n>std::numeric_limits<std::size_t>::max())throw std::invalid_argument("neural checkpoint dimension overflow");
+ return static_cast<std::size_t>(n);
+}
+ana::neural::ResidualMlpParameters parse_numeric_parameters(const CheckpointJson& value) {
+ exact_keys(value,{"input_dim","hidden_dim","output_dim","version","w1","b1","w2","b2","residual_projection"});
+ ana::neural::ResidualMlpParameters p;
+ p.input_dim=checked_dimension(value.at("input_dim"));p.hidden_dim=checked_dimension(value.at("hidden_dim"));
+ p.output_dim=checked_dimension(value.at("output_dim"));p.version=value.at("version").string();
+ p.w1=doubles(value.at("w1"));p.b1=doubles(value.at("b1"));p.w2=doubles(value.at("w2"));
+ p.b2=doubles(value.at("b2"));p.residual_projection=doubles(value.at("residual_projection"));
+ return p;
+}
+}
+std::unique_ptr<ana::neural::NeuralProcessor> parse_neural_processor_checkpoint_json(const std::string& json) {
+ const auto root=CheckpointJsonParser(json).parse();
+ const auto kind=root.at("kind").string();
+ if(kind=="ResidualMlp") {
+  exact_keys(root,{"kind","input_dim","hidden_dim","output_dim","version","w1","b1","w2","b2","residual_projection"});
+  return std::make_unique<ana::neural::ResidualMlp>(parse_numeric_parameters(root));
+ }
+ if(kind=="SemanticAwareResidualMlp") {
+  exact_keys(root,{"kind","numeric","semantic_dim","semantic_version","semantic_w1","semantic_residual_projection"});
+  ana::neural::SemanticAwareResidualMlpParameters p;
+  p.numeric=parse_numeric_parameters(root.at("numeric"));p.semantic_dim=checked_dimension(root.at("semantic_dim"));
+  p.semantic_version=root.at("semantic_version").string();p.semantic_w1=doubles(root.at("semantic_w1"));
+  p.semantic_residual_projection=doubles(root.at("semantic_residual_projection"));
+  return std::make_unique<ana::neural::SemanticAwareResidualMlp>(std::move(p));
+ }
+ throw std::invalid_argument("unsupported neural processor checkpoint kind");
+}
+const std::vector<std::string>& DevelopmentalCheckpointStore::required_sections() {
+ static const std::vector<std::string> names={
+  "neural_parameters","optimizer_state","soe_runtime","soe_tail_manifest",
+  "hlg_context_manifest","hlg_trajectory_manifest","experience_lineage",
+  "rng_continuation","run_provenance"};
+ return names;
+}
+std::string DevelopmentalCheckpointManifest::canonical_json(bool include_digest) const {
+ std::ostringstream out;out.imbue(std::locale::classic());
+ out<<"{\"schema_version\":"<<schema_version
+    <<",\"checkpoint_id\":"<<quoted_json(checkpoint_id)
+    <<",\"parent_checkpoint_id\":"<<(parent_checkpoint_id.empty()?"null":quoted_json(parent_checkpoint_id))
+    <<",\"source_revision\":"<<quoted_json(source_revision)
+    <<",\"architecture_version\":"<<quoted_json(architecture_version)
+    <<",\"parameter_version\":"<<quoted_json(parameter_version)
+    <<",\"config_fingerprint\":"<<quoted_json(config_fingerprint)
+    <<",\"condition_id\":"<<quoted_json(condition_id)
+    <<",\"experience_ledger_digest\":"<<quoted_json(experience_ledger_digest)
+    <<",\"integration_ledger_digest\":"<<quoted_json(integration_ledger_digest)
+    <<",\"history_index_digest\":"<<quoted_json(history_index_digest)
+    <<",\"hlg_source_revision\":"<<quoted_json(hlg_source_revision)
+    <<",\"sections\":[";
+ for(std::size_t i=0;i<sections.size();++i) {
+  if(i)out<<',';
+  const auto& section=sections[i];
+  out<<"{\"name\":"<<quoted_json(section.name)
+     <<",\"availability\":"<<quoted_json(availability_name(section.availability))
+     <<",\"digest_sha256\":"<<quoted_json(section.digest_sha256)
+     <<",\"payload_bytes\":"<<section.payload_bytes<<'}';
+ }
+ out<<']';
+ if(include_digest)out<<",\"integrity_sha256\":"<<quoted_json(integrity_sha256);
+ out<<'}';return out.str();
+}
+void DevelopmentalCheckpointManifest::seal() {
+ integrity_sha256=ana::protocol::sha256_hex(canonical_json(false));verify();
+}
+void DevelopmentalCheckpointManifest::verify() const {
+ if(schema_version!=1||!checkpoint_safe_id(checkpoint_id)||source_revision.empty()||
+    architecture_version.empty()||parameter_version.empty()||config_fingerprint.empty()||condition_id.empty())
+  throw std::invalid_argument("developmental checkpoint manifest identity/provenance is incomplete");
+ if(!parent_checkpoint_id.empty()&&(!checkpoint_safe_id(parent_checkpoint_id)||parent_checkpoint_id==checkpoint_id))
+  throw std::invalid_argument("developmental checkpoint parent identity is invalid");
+ if(sections.size()!=DevelopmentalCheckpointStore::required_sections().size())
+  throw std::invalid_argument("developmental checkpoint section set is incomplete");
+ std::map<std::string,bool> seen;
+ for(const auto& section:sections) {
+  if(section.name.empty()||!checkpoint_digest_shape(section.digest_sha256)||!section.payload_bytes||
+     !seen.emplace(section.name,true).second)
+   throw std::invalid_argument("developmental checkpoint section identity/digest/size is invalid");
+  (void)availability_name(section.availability);
+ }
+ for(const auto& name:DevelopmentalCheckpointStore::required_sections())
+  if(!seen.count(name))throw std::invalid_argument("developmental checkpoint required section missing: "+name);
+ if(!checkpoint_digest_shape(integrity_sha256)||
+    ana::protocol::sha256_hex(canonical_json(false))!=integrity_sha256)
+  throw std::invalid_argument("developmental checkpoint manifest SHA-256 verification failed");
+}
+bool DevelopmentalCheckpointManifest::restorable() const noexcept {
+ for(const auto& section:sections)
+  if(section.availability==CheckpointSectionAvailability::Unavailable)return false;
+ return true;
+}
+DevelopmentalCheckpointStore::DevelopmentalCheckpointStore(std::filesystem::path root):root_(std::move(root)) {
+ if(root_.empty())throw std::invalid_argument("developmental checkpoint root is required");
+}
+std::filesystem::path DevelopmentalCheckpointStore::object_path(const std::string& digest) const {
+ if(!checkpoint_digest_shape(digest))throw std::invalid_argument("invalid checkpoint object digest");
+ return root_/"objects"/digest.substr(0,2)/digest;
+}
+std::filesystem::path DevelopmentalCheckpointStore::manifest_path(const std::string& id) const {
+ if(!checkpoint_safe_id(id))throw std::invalid_argument("invalid checkpoint ID");
+ return root_/"manifests"/(id+".json");
+}
+DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::commit(
+ DevelopmentalCheckpointManifest manifest,
+ const std::map<std::string,DevelopmentalCheckpointSectionInput>& inputs) {
+ if(inputs.size()!=required_sections().size())throw std::invalid_argument("checkpoint payload set must contain every required section exactly once");
+ manifest.sections.clear();
+ for(const auto& name:required_sections()) {
+  auto it=inputs.find(name);
+  if(it==inputs.end()||it->second.payload.empty())throw std::invalid_argument("checkpoint payload missing/empty: "+name);
+  const auto& bytes=it->second.payload;
+  const auto digest=ana::protocol::sha256_hex(bytes);
+  auto path=object_path(digest);
+  if(std::filesystem::exists(path)) {
+   const auto existing=read_checkpoint_file(path,512u*1024u*1024u);
+   if(existing.size()!=bytes.size()||ana::protocol::sha256_hex(existing)!=digest)
+    throw std::runtime_error("existing content-addressed checkpoint object failed integrity verification");
+  } else write_checkpoint_atomic(path,bytes);
+  manifest.sections.push_back({name,it->second.availability,digest,static_cast<std::uint64_t>(bytes.size())});
+ }
+ manifest.seal();
+ const auto target=manifest_path(manifest.checkpoint_id);
+ if(std::filesystem::exists(target))throw std::invalid_argument("checkpoint ID already exists; immutable manifests cannot be overwritten");
+ write_checkpoint_atomic(target,manifest.canonical_json());
+ return manifest;
+}
+DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::load_manifest(const std::string& id) const {
+ const auto bytes=read_checkpoint_file(manifest_path(id),16u*1024u*1024u);
+ const auto root=CheckpointJsonParser(bytes).parse();
+ exact_keys(root,{"schema_version","checkpoint_id","parent_checkpoint_id","source_revision","architecture_version",
+  "parameter_version","config_fingerprint","condition_id","experience_ledger_digest","integration_ledger_digest",
+  "history_index_digest","hlg_source_revision","sections","integrity_sha256"});
+ DevelopmentalCheckpointManifest m;
+ m.schema_version=static_cast<std::uint32_t>(root.at("schema_version").uint());
+ m.checkpoint_id=root.at("checkpoint_id").string();
+ if(!root.at("parent_checkpoint_id").null())m.parent_checkpoint_id=root.at("parent_checkpoint_id").string();
+ m.source_revision=root.at("source_revision").string();m.architecture_version=root.at("architecture_version").string();
+ m.parameter_version=root.at("parameter_version").string();m.config_fingerprint=root.at("config_fingerprint").string();
+ m.condition_id=root.at("condition_id").string();m.experience_ledger_digest=root.at("experience_ledger_digest").string();
+ m.integration_ledger_digest=root.at("integration_ledger_digest").string();m.history_index_digest=root.at("history_index_digest").string();
+ m.hlg_source_revision=root.at("hlg_source_revision").string();m.integrity_sha256=root.at("integrity_sha256").string();
+ for(const auto& item:root.at("sections").array()) {
+  exact_keys(item,{"name","availability","digest_sha256","payload_bytes"});
+  const auto bytes_count=item.at("payload_bytes").uint();
+  m.sections.push_back({item.at("name").string(),parse_availability(item.at("availability").string()),
+                        item.at("digest_sha256").string(),bytes_count});
+ }
+ m.verify();
+ if(m.checkpoint_id!=id)throw std::invalid_argument("checkpoint manifest path/identity mismatch");
+ return m;
+}
+std::string DevelopmentalCheckpointStore::read_payload(
+ const DevelopmentalCheckpointManifest& manifest,const std::string& name) const {
+ manifest.verify();
+ auto it=std::find_if(manifest.sections.begin(),manifest.sections.end(),[&](const auto& s){return s.name==name;});
+ if(it==manifest.sections.end())throw std::out_of_range("checkpoint section not found: "+name);
+ const auto bytes=read_checkpoint_file(object_path(it->digest_sha256),512u*1024u*1024u);
+ if(bytes.size()!=it->payload_bytes||ana::protocol::sha256_hex(bytes)!=it->digest_sha256)
+  throw std::invalid_argument("checkpoint payload SHA-256/size verification failed: "+name);
+ return bytes;
+}
+std::map<std::string,std::string> DevelopmentalCheckpointStore::restore_payloads(
+ const DevelopmentalCheckpointManifest& manifest) const {
+ verify(manifest);
+ if(!manifest.restorable())throw std::invalid_argument("checkpoint is incomplete and cannot be restored");
+ std::map<std::string,std::string> result;
+ for(const auto& section:manifest.sections)result.emplace(section.name,read_payload(manifest,section.name));
+ return result;
+}
+void DevelopmentalCheckpointStore::verify(const DevelopmentalCheckpointManifest& manifest) const {
+ manifest.verify();
+ for(const auto& section:manifest.sections)(void)read_payload(manifest,section.name);
+}
+DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::fork(
+ const std::string& parent_id,const std::string& child_id,const std::string& child_revision) const {
+ const auto parent=load_manifest(parent_id);
+ std::map<std::string,DevelopmentalCheckpointSectionInput> inputs;
+ for(const auto& section:parent.sections)
+  inputs.emplace(section.name,DevelopmentalCheckpointSectionInput{section.availability,read_payload(parent,section.name)});
+ auto child=parent;child.checkpoint_id=child_id;child.parent_checkpoint_id=parent_id;
+ child.source_revision=child_revision;child.integrity_sha256.clear();child.sections.clear();
+ return const_cast<DevelopmentalCheckpointStore*>(this)->commit(std::move(child),inputs);
+}
 
 }
