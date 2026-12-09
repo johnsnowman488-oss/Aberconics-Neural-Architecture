@@ -75,19 +75,19 @@ Implemented on PR #17:
 - versioned HLG checkpoint bundle v2 serializes the complete SyntheticWorld, trusted evidence access-class assignments, observation-sequence map, context records, trajectory records and correction invalidations; a fresh process reconstructs the source world/EvidenceGraph and rehydrates a fresh ContextLedger;
 - separate active pointer with verified manifest/payload lookup, explicit decision/validation references, and ancestor-only rollback; failed incomplete activation leaves the prior pointer unchanged.
 
-The current test evidence must be read against its exact tested commit and CI artifact. The HLG bundle now includes the underlying SyntheticWorld and trusted host access/sequence maps and is tested through a separate-process restore. This closes the HLG source-graph reconstruction sub-gate for the tested fixture. It does not establish production HLG capture wiring for every experiment or close SOE-tail and experience-journal recovery. Synthetic checkpoint fixture payloads still do not prove that every production SOE tail and experience journal is durable and rehydratable.
+The current test evidence must be read against its exact tested commit and CI artifact. HLG bundle v2 is restored in a separate process. A real WP-16 HistoryIndex/SnapshotStore fixture is reopened in a separate process and the exact selected SOE snapshot is resolved against its checkpoint-bound receipt, tail manifest and history-index digest. WP-18A and WP-18B journal bytes are included in the checkpoint lineage section, digest-bound, restored in a separate process and chain-verified with the existing journal verifiers. These tests close the corresponding serialization/restart sub-gates for the exercised fixtures. They do not establish checkpoint-aware WP-16 garbage-collection pinning, writable WP-18 journal resume, atomic cross-journal commit or complete production ExperimentRunner wiring.
 
 ## 7. Known blockers to full WP-20 exit
 
 The following are explicit remaining gates, not assumed capabilities:
 
-1. **SOE history closure:** prove selected WP-16 tail/snapshot references resolve to retained payloads after process restart, bind the exact retrieval/tail receipts into the checkpoint, and define consistent checkpoint retention/GC behavior.
-3. **Experience journal closure:** bind and verify WP-18A and WP-18B journal heads and make committed experience/reference projections available after restart. WP-18A/WP-18B writers currently reject non-empty journal resume; partial cross-journal commits remain non-atomic and must fail closed.
-4. **Continuation completeness:** identify all RNG and runtime continuation state. Existing per-task seeds are not evidence of a global RNG state; preserve exact experiment/task scheduler position and any future optimizer state when applicable.
-5. **Activation authority:** the pointer/rollback mechanics and failure-preservation behavior are implemented and tested, but decision IDs are trusted caller inputs rather than authenticated governance records. No production checkpoint has been activated. Connect activation to the approved repository decision/validation ledger before production use.
-6. **Baseline independence:** exercise the actual accepted ANA-0.6 fixed-weight configuration and checkpoint from a clean process, not only a synthetic fixed-weight fixture, and confirm the accepted baseline commit remains unchanged.
-7. **Compatibility and recovery:** freeze architecture/schema compatibility rules, test corrupted/missing payloads and interrupted publication, and define single-writer recovery/GC behavior.
-8. **Resource evidence:** report actual payload bytes and store/restore resource cost without re-labelling WP-16 estimates or process-wide RSS high-water as per-operation peak memory.
+1. **Checkpoint-aware SOE retention:** exact WP-16 retrieval receipt, tail manifest and history-index digest are checkpoint-bound; a clean process reopens the index and resolves the selected SOE snapshot. Still define and test checkpoint reference pinning/tombstone/GC coordination so a retained checkpoint cannot silently lose a referenced payload.
+2. **Experience journal continuation:** WP-18A/WP-18B journal bytes and exact digests are checkpointed and chain-verified after restart. The journals remain read-only after restore: writers reject non-empty journal resume, and partial cross-journal commits remain non-atomic and must fail closed. No append/resume API or materialized mutable projection is claimed.
+3. **Continuation completeness:** identify all RNG and runtime continuation state. Existing per-task seeds are not evidence of a global RNG state; preserve exact experiment/task scheduler position and any future optimizer state when applicable.
+4. **Activation authority:** the pointer/rollback mechanics and failure-preservation behavior are implemented and tested, but decision IDs are trusted caller inputs rather than authenticated governance records. No production checkpoint has been activated. Connect activation to the approved repository decision/validation ledger before production use.
+5. **Baseline independence:** exercise the actual accepted ANA-0.6 fixed-weight configuration and checkpoint from a clean process, not only a synthetic fixed-weight fixture, and confirm the accepted baseline commit remains unchanged.
+6. **Compatibility and recovery:** freeze architecture/schema compatibility rules, test corrupted/missing payloads and interrupted publication, and define single-writer recovery behavior.
+7. **Resource evidence:** report actual payload bytes and store/restore resource cost without re-labelling WP-16 estimates or process-wide RSS high-water as per-operation peak memory.
 
 ## 8. WP-20 exit criteria
 
@@ -127,3 +127,14 @@ The HLG checkpoint bundle is now version 2 and includes the complete source Synt
 Exact validation: commit e0d2916b43cbecf0e6f8ab1357b7c6dc79fe6245; CI run 48407044995 SUCCESS; C++17 Release build and complete CTest 34/34 PASS; artifact 16336715197, SHA-256 93543897acd8336acc5dec0c7b8b7b54344dc5ce995c269d81d56cdf8bb31fc8.
 
 This closes the HLG source-graph serialization/rehydration sub-gate for the exercised fixture. It does not close production capture wiring, SOE history, experience journal recovery, baseline restore or activation governance. WP-20 overall remains IMPLEMENTATION IN PROGRESS.
+
+
+## 12. WP-16 and WP-18 checkpoint lineage clean-process validation — 2026-12-09
+
+The WP-20 checkpoint integration test now uses the actual WP-16 APIs to create a SOE snapshot, append its exact reference to a durable HistoryIndex, generate a bounded RetrievalReceipt and ExactTailManifest, and persist both receipts. The checkpoint binds the exact history-index journal SHA-256 and the canonical tail/receipt payload. A separate process reopens the HistoryIndex and SnapshotStore, verifies the persisted receipt/tail, recomputes the deterministic retrieval, and resolves the exact selected snapshot.
+
+The same checkpoint includes the exact WP-18A lifecycle journal and WP-18B reference-integration journal bytes in a length-delimited lineage bundle. The manifest binds each journal's SHA-256. A separate process restores the journal bytes and verifies both event chains using the existing WP-18A/WP-18B journal verifiers. The test preserves the required WP-18B reference-commit/review-before-WP-18A overall eligibility-review ordering.
+
+Exact validation: tested commit 949321c18dec6c6e492db4458c1db3ef4b766345; CI run 48408483369 SUCCESS; C++17 Release build and complete CTest 34/34 PASS; artifact 16337250919, SHA-256 6996739606cf7580319e958f90f766a6e7fb47ae4586036fb5c075e34f1934d8.
+
+This closes SOE selected-snapshot resolution and WP-18 journal byte-integrity/restart-verification sub-gates for the exercised fixtures. It does not add WP-18 writer resume, make the two journals atomic, or provide checkpoint-aware SOE garbage-collection pinning. WP-20 overall remains IMPLEMENTATION IN PROGRESS.
