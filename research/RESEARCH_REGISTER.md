@@ -487,3 +487,11 @@ The preceding 2026-12-04 disposition bullets are historical and are superseded b
 - WP-18B: `IMPLEMENTATION_PASS`; exit accepted with recorded limitations. Tested commit `170d5832128703014626b2a3da26fe111fd45bda`, CI run [47872409190](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47872409190), CTest 33/33, artifact `16084116529` (SHA-256 `5cb10a6c5d050c152f237ea79037b216306ee2561b1773e7c273255a16a90d2d`). Records: `research/ANA_0_7_WP_18B_IMPLEMENTATION_RECORD.md` and `research/ANA_0_7_WP_18B_EXIT_REVIEW.md`. PR #15 is merged; the WP-18B exit evidence remains tied to the tested commit and recorded CI artifact.
 
 The 0.7 engineering sequence does not authorise neural parameter updates, optimiser training, developmental checkpoint activation, external dataset adoption or scientific claim promotion. The proposed experience-preservation/checkpoint policy remains proposed for learning/checkpoint scope.
+
+
+## ANA-0.7 WP-19A learning-entry protocol design — 2026-12-09
+
+- **Protocol:** [ANA-0.7 WP-19A Learning-Entry Protocol Design](ANA_0_7_WP_19A_LEARNING_ENTRY_PROTOCOL.md), `ANA-07-WP19A-DESIGN-01`, version 0.1.
+- **Disposition:** PROPOSED design/freeze stage. It defines the encounter learning unit, feedback and evaluator-only boundaries, fail-closed eligibility, reproducible batch manifests, candidate evaluation/rejection and dependencies on WP-20 and WP-21.
+- **Not authorised:** WP-19A does not implement a learner, execute training, update neural parameters/optimiser state, activate checkpoints, adopt external datasets or promote scientific claims. ANA-0.6 remains the frozen learning-disabled baseline.
+- **Required order:** WP-19A protocol review → WP-20 checkpoint integrity/restore/fork/rollback → WP-21 curriculum/retention test readiness → separate explicit learning-entry decision → WP-19B bounded batch learner. WP-22 resource governance applies throughout.
