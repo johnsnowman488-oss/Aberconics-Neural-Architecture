@@ -40,6 +40,35 @@ struct DevelopmentalCheckpointManifest {
     void verify() const;
     bool restorable() const noexcept;
 };
+struct CheckpointEncounterSeed {
+    std::uint64_t encounter_sequence = 0;
+    std::string task_id;
+    std::uint64_t seed = 0;
+};
+struct CheckpointContinuationMetadata {
+    std::uint32_t schema_version = 1;
+    std::string experiment_id;
+    std::string stream_id;
+    std::uint64_t next_encounter_sequence = 0;
+    std::string task_provider_id;
+    std::string generator_version;
+    std::string dataset_manifest_digest;
+    std::string split_manifest_digest;
+    std::string source_revision;
+    std::string config_fingerprint;
+    std::string condition_id;
+    bool global_rng_state_available = false;
+    std::string global_rng_algorithm;
+    std::string global_rng_state;
+    std::string global_rng_state_digest;
+    std::string global_rng_not_applicable_reason;
+    std::vector<CheckpointEncounterSeed> encounter_seeds;
+    std::string scheduler_state_payload;
+    std::string scheduler_state_digest;
+    void validate() const;
+    std::string canonical_json() const;
+};
+CheckpointContinuationMetadata parse_checkpoint_continuation_json(const std::string& json);
 struct DevelopmentalCheckpointCompatibility {
     std::string architecture_version;
     std::string config_fingerprint;
