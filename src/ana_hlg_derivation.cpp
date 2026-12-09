@@ -865,8 +865,6 @@ void write_world_payload(HlgBinaryWriter& w,const ana::world::SyntheticWorld& wo
   w.u32(static_cast<std::uint32_t>(x.operation));w.i64(x.observed_time);w.i64(x.effective_time);
   w.str(x.evidence_id);write_optional_string(w,x.replacement_id);
  });
- std::map<std::string,std::string> access(world.evidence().empty()?std::map<std::string,std::string>{}:std::map<std::string,std::string>{});
- (void)access;
 }
 ana::world::SyntheticWorld read_world_payload(HlgBinaryReader& r) {
  const auto id=r.str();const auto seed=r.u64();const auto generator=r.str();const auto schema=r.u32();const auto expected_fingerprint=r.str();
