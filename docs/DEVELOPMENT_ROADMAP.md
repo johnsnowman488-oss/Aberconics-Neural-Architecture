@@ -1,7 +1,7 @@
 # ANA Development Roadmap
 
 **Snapshot:** 2026-12-09  
-**Current stage:** ANA-0.6 remains the frozen learning-disabled baseline. ANA-0.7 WP-18A, WP-16, WP-17A/WP-17B and WP-18B engineering exits are accepted and integrated into `main` by PR #15; PR #16 reconciled the roadmap/evidence ledger. WP-19A protocol design is the next proposed stage. Learning and checkpoint activation remain separately gated.  
+**Current stage:** ANA-0.6 remains the frozen learning-disabled baseline. ANA-0.7 WP-18A, WP-16, WP-17A/WP-17B and WP-18B engineering exits are accepted and integrated into `main` by PR #15; PR #16 reconciled the roadmap/evidence ledger. WP-19A design is accepted as the WP-20 engineering input (D-0019); WP-20 checkpoint implementation is in progress on PR #17. Learning and checkpoint activation remain separately gated.  
 **Mainline baseline:** `0a045bab9a23936d70a2151e33b00a8049ad074d` (PR #16 merge commit; includes PR #15's accepted WP-18A/WP-16/WP-17/WP-18B engineering sequence)
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
@@ -291,3 +291,8 @@ WP-18A, WP-16, WP-17A/WP-17B and WP-18B have accepted engineering records and ex
 WP-18B binds WP-16 historical references to exact indexed encounter records and WP-17 context/trajectory references to exact source records with explicit encounter-to-HLG sequence mappings. It records reference eligibility separately and rejects learning eligibility under the current authorisation. The integration journal is separate from the accepted WP-18A journal; the two journals are not an atomic transaction. WP-17 context/trajectory payloads remain in-memory, so the WP-18B journal preserves reference identity/lineage but does not provide restart-time HLG payload recovery.
 
 **Validation:** C++17 Release configure/build passed and the full CTest suite passed **33/33** on commit `170d5832128703014626b2a3da26fe111fd45bda`, CI run [47872409190](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/47872409190), artifact `16084116529` (SHA-256 `5cb10a6c5d050c152f237ea79037b216306ee2561b1773e7c273255a16a90d2d`). This is engineering acceptance only; the ANA-0.7 learning/checkpoint entry gate remains closed.
+
+
+## WP-19A and WP-20 continuation — 2026-12-09
+
+D-0019 accepts the WP-19A learning-entry design as the engineering input for WP-20 only. WP-20 has a bounded SHA-256 checkpoint store/API implementation with a successful 34/34 CTest run at exact commit c3b9fba89cb330f149a9e1582de166d3a83de5ac (CI run 48282484230, artifact 16273276764). This is not the WP-20 exit: production HLG context/trajectory payloads remain in-memory, and the full WP-16/WP-18 journal closure, clean-process baseline restore and authenticated activation governance remain to be completed. WP-21 remains sequenced after WP-20 acceptance; WP-19B remains separately authorised only.
