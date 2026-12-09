@@ -1,12 +1,16 @@
 # ANA Development Roadmap
 
-**Snapshot:** 2026-12-07  
-**Current stage:** ANA-0.6 remains the frozen learning-disabled baseline. ANA-0.7 WP-18A, WP-16, WP-17A/WP-17B and WP-18B engineering exits are accepted and integrated into `main` by PR #15. Learning and checkpoint activation remain separately gated.  
-**Mainline baseline:** `e8944568649955db612668e74e84fef0dba45955` (PR #15 merge commit; WP-18A/WP-16/WP-17/WP-18B engineering sequence integrated)
+**Snapshot:** 2026-12-09  
+**Current stage:** ANA-0.6 remains the frozen learning-disabled baseline. ANA-0.7 WP-18A, WP-16, WP-17A/WP-17B and WP-18B engineering exits are accepted and integrated into `main` by PR #15; PR #16 reconciled the roadmap/evidence ledger. WP-19A protocol design is the next proposed stage. Learning and checkpoint activation remain separately gated.  
+**Mainline baseline:** `0a045bab9a23936d70a2151e33b00a8049ad074d` (PR #16 merge commit; includes PR #15's accepted WP-18A/WP-16/WP-17/WP-18B engineering sequence)
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
 
-## Post-merge close-out — 2026-12-07
+## Post-merge close-out — 2026-12-09
+
+PR #16 ([docs: reconcile ANA-0.7 roadmap after WP-18B merge](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/16)) was merged to `main` at [`0a045bab9a23936d70a2151e33b00a8049ad074d`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/0a045bab9a23936d70a2151e33b00a8049ad074d). It reconciled the roadmap and branch evidence ledger after PR #15. This follow-up updates remaining stale PR #15 review-status statements and establishes the WP-19A protocol-design stage; it does not alter runtime code or authorise learning.
+
+## Historical WP-18B integration — 2026-12-07
 
 PR #15 (`ANA-0.7: integrate WP-16/WP-17 references into experience lifecycle (WP-18B)`) was merged to `main` at [`e8944568649955db612668e74e84fef0dba45955`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/e8944568649955db612668e74e84fef0dba45955). The merge commit has the reviewed PR head `1f9c161da6dd3f084e90c5916da6e3b3abdf25da` as its second parent. All 11 PR-head GitHub Actions check runs passed before merge. The WP-18B exit evidence remains tied to tested commit `170d5832128703014626b2a3da26fe111fd45bda` (33/33 CTest); merge does not change that evidence identity. See the WP-18B exit review, implementation record and branch evidence ledger for accepted limitations and exact evidence.
 
@@ -127,7 +131,7 @@ Exit means the experiment infrastructure is ready. It does not automatically aut
 
 **Invariant:** first establish the strongest valid learning-disabled result for each task. SOE/HLG structured execution remains an independently testable capability. Neural learning is introduced only where it demonstrates additional capability, transfer, robustness or efficiency. No separate general-purpose Experience Vault is introduced.
 
-**Experience preservation policy:** [ANA-0.7 Experience Preservation and Checkpoint Policy](../research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md) defines the proposed encounter lifecycle, immutable experience records, feedback eligibility, bounded SOE-tail/HLG evidence retention, batch-update default, immutable developmental checkpoints, restore/fork/rollback and activation rules. It remains a proposed policy for learning/checkpoint scope. D-0018 authorises the bounded engineering sequence only. WP-18A and WP-16/WP-17 were completed on merged PRs #13/#14; WP-18B completed on PR #15 because those earlier PRs are closed; PR #15 is ready for review. Learning-enabled execution and developmental checkpoint activation still require their own explicit protocol approval.
+**Experience preservation policy:** [ANA-0.7 Experience Preservation and Checkpoint Policy](../research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md) defines the proposed encounter lifecycle, immutable experience records, feedback eligibility, bounded SOE-tail/HLG evidence retention, batch-update default, immutable developmental checkpoints, restore/fork/rollback and activation rules. It remains a proposed policy for learning/checkpoint scope. D-0018 authorises the bounded engineering sequence only. WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits are integrated on `main` through PR #15 (runtime integration) and PR #16 (documentation reconciliation). PR #15 is merged, not awaiting review. Learning-enabled execution and developmental checkpoint activation still require their own explicit protocol approval.
 
 **WP-18A accepted engineering contract:** [Core Experience Record Contract](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md) defines encounter/task identity, learner-vs-audit data boundaries, prediction-before-feedback ordering, append-only lifecycle events, provenance and independent eligibility axes. It reserves SOE and HLG references without defining their payload formats. The contract was implemented and accepted under D-0018 and frozen protocol ANA-07-WP18A-ENG-01; it does not authorise neural learning or checkpoint activation.
 
@@ -149,10 +153,21 @@ Contracts: [WP-18A](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.m
 | WP-17 | HLG evidence/context/trajectory integration | Context and trajectory references retain source evidence/revision lineage; validate selection, ambiguity, novelty, correction and retrieval lifecycle |
 | WP-18A | Core experience record contract | Encounter/task identity, prediction-before-feedback barrier, learner/audit separation, provenance and immutable lifecycle events; no SOE/HLG payload formats |
 | WP-18B | Experience lifecycle integration | Append-only experience commit and eligibility review integrating WP-16/WP-17 references; no neural learning |
-| WP-19 | Selective online learning | Trainable semantic-aware processor; explicit eligible experience batches and update triggers; batch updates as initial default; learning-disabled/fixed-weight controls retained |
+| WP-19A | Learning-entry protocol design | Freeze the learning unit, eligibility/feedback boundary, batch manifest, update/evaluation rules, reproducibility and candidate rejection criteria; design only, no parameter updates |
+| WP-19B | Selective online learning | Implement one bounded batch-learning mechanism only after WP-20 checkpoint acceptance and WP-21 curriculum/retention test readiness; retain learning-disabled/fixed-weight controls |
 | WP-20 | Developmental checkpointing | Immutable, content-verified checkpoints for weights, optimiser, SOE/tails, HLG contexts/trajectories, evidence/revisions, experience lineage and continuation metadata; restore/fork/rollback and gated activation |
-| WP-21 | Synthetic developmental curriculum | Sequential acquisition, delayed retrieval, retention, correction, composition, transfer and forgetting tests across encounters |
+| WP-21 | Synthetic developmental curriculum | Establish sequential acquisition, delayed retrieval, retention, correction, composition, transfer and forgetting test protocols/fixtures before WP-19B; execute learning comparisons only after a learner is separately authorised |
 | WP-22 | Resource and retention governance | Measure cumulative record storage, selected-tail retention, retrieval, update, training and inference cost; deterministic bounded retention/eviction with auditable metadata |
+
+**Next ANA-0.7 sequence (design and engineering dependencies):**
+
+1. **WP-19A — Learning-entry protocol design:** freeze the learning-entry contract and acceptance criteria without executing updates.
+2. **WP-20 — Developmental checkpointing:** implement and validate immutable manifests, payload integrity, restore, fork and rollback before any trainable candidate can be created or activated.
+3. **WP-21 — Curriculum/retention test readiness:** freeze sequential task order, split boundaries, delayed retrieval, retention/forgetting measures and baseline fixtures. Learning-enabled comparisons remain disabled at this stage.
+4. **WP-19B — Selective learner implementation:** only after WP-20 and WP-21 readiness gates pass and a separate explicit learning authorisation is recorded; begin with reproducible bounded batch updates.
+5. **WP-22 — Resource governance:** measure and govern cumulative storage, retrieval, update/training and inference costs throughout; no unmeasured retention quotas are assumed.
+
+This stages the WP-19 protocol before checkpoint design while preserving the policy dependency that checkpoint integrity and curriculum/retention controls precede the first learner implementation.
 
 **ANA-0.7 entry gate:**
 1. ANA-0.6 exit gate is satisfied at one identifiable commit, including WP-09–WP-15, CI-10–CI-16, validated F1–F4 generator/oracle contracts, evaluator isolation, portable artifacts/replay and resource evidence.
@@ -164,7 +179,7 @@ Contracts: [WP-18A](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.m
 7. Resource budgets and CI-safe versus scheduled/manual campaign boundaries are declared before training begins.
 8. The experience-preservation/checkpoint policy is explicitly approved and reconciled with a frozen ANA-0.7 experiment protocol, including encounter commit semantics, learner-visible feedback, record eligibility, batch/update policy, immutable checkpoint schema, restore guarantees and activation/rollback criteria.
 
-D-0018 authorises the bounded WP-18A → WP-16 → WP-17 → WP-18B engineering sequence. PR #13 (WP-18A) and PR #14 (WP-16/WP-17 continuation) are merged; WP-18B proceeds on PR #15. The broader learning/checkpoint entry gate below remains applicable to learning-enabled work and activation. Passing that gate authorises only the approved 0.7 scope; it does not assert learning benefit. CI success remains engineering evidence, while cumulative learning claims require task-level evaluation. The experience-preservation policy is not considered approved merely because it is present in the repository; its approval must be recorded explicitly.
+D-0018 authorised the bounded WP-18A → WP-16 → WP-17 → WP-18B engineering sequence. PR #15 integrated that sequence into `main`; PR #16 subsequently reconciled the roadmap and evidence ledger. The broader learning/checkpoint entry gate below remains applicable to learning-enabled work and activation. Passing that gate authorises only the approved 0.7 scope; it does not assert learning benefit. CI success remains engineering evidence, while cumulative learning claims require task-level evaluation. The experience-preservation policy is not considered approved merely because it is present in the repository; its approval must be recorded explicitly.
 
 ## ANA-0.8 — External Data, Transfer and Generalisation (planned; entry gated)
 
@@ -271,7 +286,7 @@ PR #10 is merged at main commit 670da3054e1fd82b5ab041a7953293a48b3aeb56. The co
 
 ## ANA-0.7 staged engineering checkpoint — 2026-12-07
 
-WP-18A, WP-16, WP-17A/WP-17B and WP-18B have accepted engineering records and exact CI evidence in the [branch evidence ledger](../research/BRANCH_EVIDENCE_LEDGER.md). WP-18B implementation/exit records: [implementation](../research/ANA_0_7_WP_18B_IMPLEMENTATION_RECORD.md) and [exit review](../research/ANA_0_7_WP_18B_EXIT_REVIEW.md). PR #15 is ready for review.
+WP-18A, WP-16, WP-17A/WP-17B and WP-18B have accepted engineering records and exact CI evidence in the [branch evidence ledger](../research/BRANCH_EVIDENCE_LEDGER.md). WP-18B implementation/exit records: [implementation](../research/ANA_0_7_WP_18B_IMPLEMENTATION_RECORD.md) and [exit review](../research/ANA_0_7_WP_18B_EXIT_REVIEW.md). PR #15 is merged; WP-18B engineering acceptance and limitations remain as recorded in its exit review.
 
 WP-18B binds WP-16 historical references to exact indexed encounter records and WP-17 context/trajectory references to exact source records with explicit encounter-to-HLG sequence mappings. It records reference eligibility separately and rejects learning eligibility under the current authorisation. The integration journal is separate from the accepted WP-18A journal; the two journals are not an atomic transaction. WP-17 context/trajectory payloads remain in-memory, so the WP-18B journal preserves reference identity/lineage but does not provide restart-time HLG payload recovery.
 
