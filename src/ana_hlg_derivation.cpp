@@ -834,4 +834,91 @@ void ContextLedger::restore_checkpoint(std::vector<ContextRecord> contexts,
  contexts_=std::move(contexts);trajectories_=std::move(trajectories);invalidations_=std::move(invalidations);
 }
 
+namespace {
+void write_optional_string(HlgBinaryWriter& w,const std::optional<std::string>& value){w.u8(value?1:0);if(value)w.str(*value);}
+std::optional<std::string> read_optional_string(HlgBinaryReader& r){const auto present=r.u8();if(present>1)throw std::invalid_argument("invalid HLG optional-string flag");if(!present)return std::nullopt;return r.str();}
+void write_object(HlgBinaryWriter& w,const ana::world::ObjectValue& value){
+ if(const auto* entity=std::get_if<ana::world::EntityReference>(&value)){w.u8(0);w.str(entity->entity_id);}
+ else {const auto& literal=std::get<ana::world::TypedLiteral>(value);w.u8(1);w.str(literal.datatype);w.str(literal.lexical_value);}
+}
+ana::world::ObjectValue read_object(HlgBinaryReader& r){
+ const auto tag=r.u8();if(tag==0)return ana::world::EntityReference{r.str()};
+ if(tag==1)return ana::world::TypedLiteral{r.str(),r.str()};
+ throw std::invalid_argument("invalid HLG world object tag");
+}
+void write_world_payload(HlgBinaryWriter& w,const ana::world::SyntheticWorld& world){
+ w.str(world.id());w.u64(world.root_seed());w.str(world.generator_version());w.u32(world.schema_version());w.str(world.fingerprint());
+ w.vec<ana::world::EntityRecord>(world.entities(),[&](const auto& x){w.str(x.id);w.str(x.type);write_optional_string(w,x.display_label);});
+ w.vec<ana::world::EvidenceRecord>(world.evidence(),[&](const auto& x){w.str(x.id);w.str(x.source_id);w.str(x.provenance);w.str(x.observed_content);w.str(x.availability_policy_id);});
+ w.vec<ana::world::FactRecord>(world.facts(),[&](const auto& x){
+  w.str(x.id);w.str(x.subject_id);w.str(x.predicate);write_object(w,x.object);w.str(x.evidence_id);
+  w.i64(x.event_time);w.i64(x.observed_time);w.u8(x.validity?1:0);
+  if(x.validity){w.i64(x.validity->valid_from);w.u8(x.validity->valid_until?1:0);if(x.validity->valid_until)w.i64(*x.validity->valid_until);}
+  write_optional_string(w,x.supersedes);
+ });
+ w.vec<ana::world::EventRecord>(world.events(),[&](const auto& x){
+  w.str(x.id);w.str(x.event_type);w.vec<ana::world::EventAttribute>(x.attributes,[&](const auto& a){w.str(a.name);write_object(w,a.value);});
+  w.i64(x.event_time);w.i64(x.observed_time);w.str(x.evidence_id);write_optional_string(w,x.supersedes);
+ });
+ w.vec<ana::world::RevisionRecord>(world.revisions(),[&](const auto& x){
+  w.str(x.id);w.u32(static_cast<std::uint32_t>(x.target_kind));w.str(x.target_id);
+  w.u32(static_cast<std::uint32_t>(x.operation));w.i64(x.observed_time);w.i64(x.effective_time);
+  w.str(x.evidence_id);write_optional_string(w,x.replacement_id);
+ });
+ std::map<std::string,std::string> access(world.evidence().empty()?std::map<std::string,std::string>{}:std::map<std::string,std::string>{});
+ (void)access;
+}
+ana::world::SyntheticWorld read_world_payload(HlgBinaryReader& r) {
+ const auto id=r.str();const auto seed=r.u64();const auto generator=r.str();const auto schema=r.u32();const auto expected_fingerprint=r.str();
+ ana::world::SyntheticWorld world(id,seed,generator,schema);
+ const auto entities=r.count();for(std::size_t i=0;i<entities;++i)world.add_entity({r.str(),r.str(),read_optional_string(r)});
+ const auto evidence=r.count();for(std::size_t i=0;i<evidence;++i)world.add_evidence({r.str(),r.str(),r.str(),r.str(),r.str()});
+ const auto facts=r.count();for(std::size_t i=0;i<facts;++i){
+  ana::world::FactRecord x;x.id=r.str();x.subject_id=r.str();x.predicate=r.str();x.object=read_object(r);x.evidence_id=r.str();
+  x.event_time=r.i64();x.observed_time=r.i64();const auto has_validity=r.u8();if(has_validity>1)throw std::invalid_argument("invalid HLG validity flag");
+  if(has_validity){ana::world::ValidityInterval v;v.valid_from=r.i64();const auto has_end=r.u8();if(has_end>1)throw std::invalid_argument("invalid HLG validity-end flag");if(has_end)v.valid_until=r.i64();x.validity=v;}
+  x.supersedes=read_optional_string(r);world.add_fact(x);
+ }
+ const auto events=r.count();for(std::size_t i=0;i<events;++i){
+  ana::world::EventRecord x;x.id=r.str();x.event_type=r.str();const auto attrs=r.count();x.attributes.reserve(attrs);
+  for(std::size_t j=0;j<attrs;++j)x.attributes.push_back({r.str(),read_object(r)});
+  x.event_time=r.i64();x.observed_time=r.i64();x.evidence_id=r.str();x.supersedes=read_optional_string(r);world.add_event(x);
+ }
+ const auto revisions=r.count();for(std::size_t i=0;i<revisions;++i){
+  ana::world::RevisionRecord x;x.id=r.str();const auto target=r.u32();if(target>1)throw std::invalid_argument("invalid HLG revision target");
+  x.target_kind=static_cast<ana::world::RevisionTargetKind>(target);x.target_id=r.str();const auto op=r.u32();if(op>3)throw std::invalid_argument("invalid HLG revision operation");
+  x.operation=static_cast<ana::world::RevisionOperation>(op);x.observed_time=r.i64();x.effective_time=r.i64();x.evidence_id=r.str();x.replacement_id=read_optional_string(r);world.add_revision(x);
+ }
+ world.validate();if(world.fingerprint()!=expected_fingerprint)throw std::invalid_argument("HLG source-world fingerprint changed during checkpoint restore");
+ return world;
+}
+}
+std::string serialize_evidence_graph_checkpoint(
+ const ana::world::SyntheticWorld& world,
+ const std::unordered_map<std::string,std::string>& access_classes,
+ const std::unordered_map<std::string,std::uint64_t>& observation_sequences) {
+ world.validate();
+ if(access_classes.size()!=world.evidence().size()||
+    observation_sequences.size()!=world.facts().size()+world.events().size()+world.revisions().size())
+  throw std::invalid_argument("HLG checkpoint trusted maps do not match the source world");
+ HlgBinaryWriter w;w.str("ANA-HLG-EVIDENCE-GRAPH-CHECKPOINT-1");write_world_payload(w,world);
+ std::map<std::string,std::string> ordered_access(access_classes.begin(),access_classes.end());
+ w.u64(ordered_access.size());for(const auto& item:ordered_access){w.str(item.first);w.str(item.second);}
+ std::map<std::string,std::uint64_t> ordered_sequences(observation_sequences.begin(),observation_sequences.end());
+ w.u64(ordered_sequences.size());for(const auto& item:ordered_sequences){w.str(item.first);w.u64(item.second);}
+ return std::move(w).take();
+}
+RestoredEvidenceGraphCheckpoint parse_evidence_graph_checkpoint(const std::string& payload) {
+ HlgBinaryReader r(payload);r.magic("ANA-HLG-EVIDENCE-GRAPH-CHECKPOINT-1");
+ auto world=std::make_unique<ana::world::SyntheticWorld>(read_world_payload(r));
+ std::unordered_map<std::string,std::string> access;const auto access_count=r.count();
+ for(std::size_t i=0;i<access_count;++i)if(!access.emplace(r.str(),r.str()).second)
+  throw std::invalid_argument("duplicate HLG trusted access-class key");
+ std::unordered_map<std::string,std::uint64_t> sequences;const auto sequence_count=r.count();
+ for(std::size_t i=0;i<sequence_count;++i){auto key=r.str();auto value=r.u64();if(!sequences.emplace(std::move(key),value).second)throw std::invalid_argument("duplicate HLG observation-sequence key");}
+ r.finish();
+ auto graph=std::make_unique<EvidenceGraph>(*world,std::move(access),std::move(sequences));
+ return {std::move(world),std::move(graph)};
+}
+
 } // namespace ana::hlg
