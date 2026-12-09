@@ -28,6 +28,17 @@ ana::runtime::DevelopmentalCheckpointManifest manifest(const std::string& id){
  m.integration_ledger_digest=ana::protocol::sha256_hex("integration-ledger");
  m.history_index_digest=ana::protocol::sha256_hex("history-index");m.hlg_source_revision="hlg-source-pin";return m;
 }
+ana::runtime::CheckpointContinuationMetadata continuation_fixture() {
+ ana::runtime::CheckpointContinuationMetadata c;c.experiment_id="fixture-experiment";c.stream_id="fixture-stream";
+ c.next_encounter_sequence=2;c.task_provider_id="fixture-task-provider";c.generator_version="fixture-generator-v1";
+ c.dataset_manifest_digest=ana::protocol::sha256_hex("fixture-dataset");
+ c.split_manifest_digest=ana::protocol::sha256_hex("fixture-split");
+ c.source_revision="test-source-sha";c.config_fingerprint="config-sha";c.condition_id="full_learning_disabled_ana";
+ c.global_rng_state_available=false;c.global_rng_not_applicable_reason="per-encounter deterministic task seeds; no process-global RNG in this baseline";
+ c.encounter_seeds={{1,"fixture-task-1",17}};
+ c.scheduler_state_payload="{\"next_encounter_sequence\":2,\"last_completed_task_id\":\"fixture-task-1\"}";
+ c.scheduler_state_digest=ana::protocol::sha256_hex(c.scheduler_state_payload);return c;
+}
 std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> payloads(bool incomplete=false){
  using A=ana::runtime::CheckpointSectionAvailability;
  std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> p;
@@ -35,6 +46,7 @@ std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> payloads
   const auto availability=(incomplete&&name=="hlg_context_manifest")?A::Unavailable:A::Available;
   p.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{availability,"payload:"+name+":v1"});
  }
+ p["rng_continuation"].payload=continuation_fixture().canonical_json();
  p["optimizer_state"].availability=A::NotApplicable;
  p["optimizer_state"].payload="{\"status\":\"NOT_PRESENT_LEARNING_DISABLED\"}";
  return p;
@@ -201,10 +213,10 @@ int main(int argc,char**argv){try{
  const auto generated=ana::task::generators::make_f1_relational(772,"wp20-experience");
  ana::experience::ExecutionProvenance provenance;
  provenance.run_id="wp20-run";provenance.condition_id="full_learning_disabled_ana";
- provenance.source_commit="wp20-test-source";provenance.compiler_id="GNU";provenance.compiler_version="15.2.0";
+ provenance.source_commit="test-source-sha";provenance.compiler_id="GNU";provenance.compiler_version="15.2.0";
  provenance.cmake_version="4.5.1";provenance.build_type="Release";provenance.platform="linux-x86_64";
  provenance.task_provider_id="f1-generator-v1";provenance.evaluator_id="f1-oracle-v1";
- provenance.config_fingerprint="wp20-config-fp";provenance.dataset_fingerprint="wp20-dataset-fp";
+ provenance.config_fingerprint="config-sha";provenance.dataset_fingerprint="wp20-dataset-fp";
  provenance.architecture_version="ana-0.7-test";provenance.parameter_version="runtime-fixed-v1";
  const auto experience_path=root/"wp18a-experience.jsonl",integration_path=root/"wp18b-references.jsonl";
  ana::experience::ExperienceLedger experience(experience_path,"wp20-experience-stream");
@@ -247,6 +259,18 @@ int main(int argc,char**argv){try{
  const auto experience_journal=read_binary_file(experience_path),integration_journal=read_binary_file(integration_path);
  const auto experience_digest=ana::protocol::sha256_hex(experience_journal);
  const auto integration_digest=ana::protocol::sha256_hex(integration_journal);
+ ana::runtime::CheckpointContinuationMetadata continuation;
+ continuation.experiment_id="wp20-run";continuation.stream_id="wp20-experience-stream";
+ continuation.next_encounter_sequence=2;continuation.task_provider_id=provenance.task_provider_id;
+ continuation.generator_version=ana::task::generators::GeneratorVersion;
+ continuation.dataset_manifest_digest=ana::protocol::sha256_hex(provenance.dataset_fingerprint);
+ continuation.split_manifest_digest=ana::protocol::sha256_hex("wp20-development-split-v1");
+ continuation.source_revision=provenance.source_commit;continuation.config_fingerprint=provenance.config_fingerprint;
+ continuation.condition_id=provenance.condition_id;continuation.global_rng_state_available=false;
+ continuation.global_rng_not_applicable_reason="task generators receive an explicit per-encounter seed; no process-global RNG is used by this learning-disabled run";
+ continuation.encounter_seeds={{1,"wp20-experience",772}};
+ continuation.scheduler_state_payload="{\"next_encounter_sequence\":2,\"last_completed_experience_id\":\"wp20-experience\"}";
+ continuation.scheduler_state_digest=ana::protocol::sha256_hex(continuation.scheduler_state_payload);
  auto input_sections=payloads();
  input_sections["neural_parameters"].payload=neural_json;
  auto committed=store.commit(manifest("checkpoint-parent"),input_sections);
@@ -318,6 +342,8 @@ int main(int argc,char**argv){try{
    ana::runtime::CheckpointSectionAvailability::Available,std::string("{\"fixture\":\"")+name+"\"}"});
  auxiliary["soe_tail_manifest"].payload=history_tail.canonical_json()+"\n"+history_receipt.canonical_json();
  auxiliary["experience_lineage"].payload=pack_wp18_journals(experience_journal,integration_journal);
+ auxiliary["rng_continuation"].payload=continuation.canonical_json();
+ auxiliary["run_provenance"].payload="{\"schema_version\":1,\"run_id\":\"wp20-run\",\"source_revision\":\"test-source-sha\",\"architecture_version\":\"ana-0.7-test\",\"parameter_version\":\"runtime-fixed-v1\",\"config_fingerprint\":\"config-sha\",\"condition_id\":\"full_learning_disabled_ana\",\"compiler_id\":\"GNU\",\"compiler_version\":\"15.2.0\",\"cmake_version\":\"4.5.1\",\"build_type\":\"Release\",\"platform\":\"linux-x86_64\",\"dataset_manifest_digest\":\""+continuation.dataset_manifest_digest+"\",\"split_manifest_digest\":\""+continuation.split_manifest_digest+"\",\"task_provider_id\":\"f1-generator-v1\",\"generator_version\":\""+std::string(ana::task::generators::GeneratorVersion)+"\"}";
  auto captured=ana::runtime::capture_learning_disabled_sections(
   orchestrator.checkpoint(),runtime_processor,auxiliary);
  auto runtime_manifest=manifest("runtime-capture");
