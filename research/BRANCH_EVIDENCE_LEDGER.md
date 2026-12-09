@@ -582,3 +582,13 @@ No neural parameter update, optimiser execution, production checkpoint activatio
 - **Artifact:** [16271429780](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48284139185/artifacts/16271429780), SHA-256 `237121194aac5d16aab5c97a8fe3f9c6300b465f96d842c3945db98bd7fbbbbd`.
 - **Bounded result:** HLG contexts, trajectories and correction invalidations serialize to versioned binary payloads and rehydrate into a fresh ContextLedger when supplied the same verified EvidenceGraph.
 - **Remaining boundary:** the underlying SyntheticWorld/EvidenceGraph and trusted host access-class/observation-sequence maps are not independently serialized by this codec. Clean-process reconstruction and the remaining WP-20 exit items in the protocol remain open. This does not close WP-20 overall.
+
+
+### WP-20 HLG source graph and complete derived bundle — 2026-12-09
+
+- **Tested commit:** `e0d2916b43cbecf0e6f8ab1357b7c6dc79fe6245`
+- **CI:** [WP-20 checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48407044995), SUCCESS.
+- **Validation:** C++17 Release build; complete CTest **34/34 PASS**.
+- **Artifact:** [16336715197](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48407044995/artifacts/16336715197), SHA-256 `93543897acd8336acc5dec0c7b8b7b54344dc5ce995c269d81d56cdf8bb31fc8`.
+- **Bounded result:** HLG bundle v2 serializes SyntheticWorld, trusted evidence access classes, observation-sequence map, contexts, trajectories and correction invalidations. A separate process reconstructs the EvidenceGraph and rehydrates the ContextLedger.
+- **Disposition:** HLG source-graph clean-process sub-gate passes for the exercised fixture. SOE history, experience journal, baseline and governance gates remain open; WP-20 overall is not closed.
