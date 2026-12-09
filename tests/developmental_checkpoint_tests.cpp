@@ -172,7 +172,8 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root,
          "clean-process continuation restore lost exact task scheduler/per-encounter RNG metadata");
  auto processor=ana::runtime::parse_neural_processor_checkpoint_json(
   store.read_payload(manifest,"neural_parameters"));
- require(processor->parameter_version()=="semantic-runtime-fixed-v1"&&
+ require(processor->parameter_version().find("semantic-runtime-fixed-v1/semantic-aware-fixed-projection-v1")==0&&
+         processor->parameter_version().find("runtime-sine-weights-v1")!=std::string::npos&&
          store.read_payload(manifest,"neural_parameters").find("runtime-sine-weights-v1")!=std::string::npos,
          "checkpoint did not contain the accepted ANA-0.6 semantic-aware fixed-weight processor");
  ana::Config config{1,1,0.01,0.2,ana::Mode::InputDriven};
@@ -242,13 +243,14 @@ int main(int argc,char**argv){try{
  const auto history_index_digest=ana::protocol::sha256_hex(read_binary_file(history_index_path));
 
  const auto generated=ana::task::generators::make_f1_relational(772,"wp20-experience");
+ auto runtime_processor=make_ana06_semantic_baseline_processor();
  ana::experience::ExecutionProvenance provenance;
  provenance.run_id="wp20-run";provenance.condition_id="full_learning_disabled_ana";
  provenance.source_commit="test-source-sha";provenance.compiler_id="GNU";provenance.compiler_version="15.2.0";
  provenance.cmake_version="4.5.1";provenance.build_type="Release";provenance.platform="linux-x86_64";
  provenance.task_provider_id="ana-task-generators-f1-relational";provenance.evaluator_id="f1-oracle-v1";
  provenance.config_fingerprint=ana::protocol::sha256_hex("ANA-0.6 semantic-runtime fixed config: dim=1;channels=1;dt=0.01;leak=0.2;mode=InputDriven");provenance.dataset_fingerprint=generated.source_world.fingerprint();
- provenance.architecture_version="ana-0.6-semantic-aware-fixed";provenance.parameter_version="semantic-runtime-fixed-v1";
+ provenance.architecture_version="ana-0.6-semantic-aware-fixed";provenance.parameter_version=runtime_processor.parameter_version();
  const auto experience_path=root/"wp18a-experience.jsonl",integration_path=root/"wp18b-references.jsonl";
  ana::experience::ExperienceLedger experience(experience_path,"wp20-experience-stream");
  experience.begin("wp20-experience","wp20-experience-received",generated.instance,provenance,"wp20-test");
@@ -380,7 +382,6 @@ int main(int argc,char**argv){try{
  require(corruption,"corrupted checkpoint payload passed integrity verification");
 
  // Capture and restore the actual ANA learning-disabled runtime and fixed neural weights.
- auto runtime_processor=make_ana06_semantic_baseline_processor();
  ana::Config config{1,1,0.01,0.2,ana::Mode::InputDriven};
  ana::Kernel kernel{{2.0},{0.5}};ana::State state{{0.0},{0.0},0.0};
  ana::temporal::SoeTemporalAdapter temporal(config,kernel,state);
