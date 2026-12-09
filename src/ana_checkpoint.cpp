@@ -340,6 +340,18 @@ DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::commit(
  DevelopmentalCheckpointManifest manifest,
  const std::map<std::string,DevelopmentalCheckpointSectionInput>& inputs) const {
  if(inputs.size()!=required_sections().size())throw std::invalid_argument("checkpoint payload set must contain every required section exactly once");
+ if(!manifest.parent_checkpoint_id.empty()) {
+  const auto parent=load_manifest(manifest.parent_checkpoint_id);
+  if(!parent.restorable())throw std::invalid_argument("checkpoint parent is incomplete and cannot be forked");
+  verify(parent);
+  std::set<std::string> ancestry;
+  auto cursor=parent.checkpoint_id;
+  while(!cursor.empty()) {
+   if(cursor==manifest.checkpoint_id||!ancestry.insert(cursor).second)
+    throw std::invalid_argument("checkpoint parent lineage contains a cycle");
+   cursor=load_manifest(cursor).parent_checkpoint_id;
+  }
+ }
  manifest.sections.clear();
  for(const auto& name:required_sections()) {
   auto it=inputs.find(name);
