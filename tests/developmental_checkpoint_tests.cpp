@@ -60,6 +60,14 @@ void verify_wp16_history_in_fresh_process(const ana::runtime::DevelopmentalCheck
          "checkpoint did not bind the exact WP-16 history-index journal digest");
  ana::history::HistoryIndex index(history_index_path);index.verify_journal();
  ana::history::SnapshotStore snapshots(snapshot_root);
+ require(index.is_checkpoint_pinned(manifest.checkpoint_id,"wp20-snapshot")&&
+         index.is_payload_live(manifest.sections.empty()?std::string{}:std::string("invalid-digest"))==false,
+         "checkpoint did not retain its exact WP-16 snapshot pin after restart");
+ bool tombstone_blocked=false;
+ try{index.tombstone("wp20-snapshot","retention expired","wp20-retention-policy",1);}
+ catch(const std::invalid_argument&){tombstone_blocked=true;}
+ require(tombstone_blocked&&snapshots.collect_garbage(index)==0,
+         "checkpoint-pinned WP-16 snapshot was tombstoned or garbage-collected");
  const auto request=wp20_history_request();
  const auto policies=ana::history::HistoryAccessPolicyRegistry::ana07_defaults();
  const auto receipt=index.retrieve(request,policies);
@@ -178,6 +186,8 @@ int main(int argc,char**argv){try{
  const auto snapshot_ref=snapshot_store.put(snapshot_identity,history_snapshot);
  ana::history::HistoryIndex history_index(history_index_path);
  history_index.add(ana::history::reference_for_snapshot(snapshot_ref));
+ // Pin before publishing the checkpoint manifest; a crash can leak retention but cannot lose data.
+ history_index.pin_checkpoint("runtime-capture",{"wp20-snapshot"});
  const auto history_request=wp20_history_request();
  const auto history_policies=ana::history::HistoryAccessPolicyRegistry::ana07_defaults();
  const auto history_receipt=history_index.retrieve(history_request,history_policies);
