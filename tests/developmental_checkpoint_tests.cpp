@@ -61,17 +61,19 @@ void verify_wp16_history_in_fresh_process(const ana::runtime::DevelopmentalCheck
  ana::history::HistoryIndex index(history_index_path);index.verify_journal();
  ana::history::SnapshotStore snapshots(snapshot_root);
  require(index.is_checkpoint_pinned(manifest.checkpoint_id,"wp20-snapshot")&&
-         index.is_payload_live(manifest.sections.empty()?std::string{}:std::string("invalid-digest"))==false,
+         index.resource_stats().checkpoint_pin_count==1,
          "checkpoint did not retain its exact WP-16 snapshot pin after restart");
+ const auto request=wp20_history_request();
+ const auto policies=ana::history::HistoryAccessPolicyRegistry::ana07_defaults();
+ const auto receipt=index.retrieve(request,policies);
+ const auto tail=index.make_tail_manifest("wp20-exact-tail",request,receipt);
+ require(tail.members.size()==1&&index.is_payload_live(tail.members.front().digest_sha256),
+         "checkpoint-pinned SOE payload was not retained in the reopened history index");
  bool tombstone_blocked=false;
  try{index.tombstone("wp20-snapshot","retention expired","wp20-retention-policy",1);}
  catch(const std::invalid_argument&){tombstone_blocked=true;}
  require(tombstone_blocked&&snapshots.collect_garbage(index)==0,
          "checkpoint-pinned WP-16 snapshot was tombstoned or garbage-collected");
- const auto request=wp20_history_request();
- const auto policies=ana::history::HistoryAccessPolicyRegistry::ana07_defaults();
- const auto receipt=index.retrieve(request,policies);
- const auto tail=index.make_tail_manifest("wp20-exact-tail",request,receipt);
  receipt.verify_persisted(receipt_path);tail.verify_persisted(tail_path);
  const auto checkpoint_tail=checkpoint_store.read_payload(manifest,"soe_tail_manifest");
  const auto separator=checkpoint_tail.find('\n');
