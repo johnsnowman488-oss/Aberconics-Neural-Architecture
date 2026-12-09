@@ -148,6 +148,13 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root,
  const std::filesystem::path& receipt_path,const std::filesystem::path& tail_path) {
  ana::runtime::DevelopmentalCheckpointStore store(root);
  const auto manifest=store.load_manifest("runtime-capture");
+ const auto continuation=ana::runtime::parse_checkpoint_continuation_json(store.read_payload(manifest,"rng_continuation"));
+ require(continuation.next_encounter_sequence==2&&continuation.encounter_seeds.size()==1&&
+         continuation.encounter_seeds.front().encounter_sequence==1&&
+         continuation.encounter_seeds.front().task_id=="wp20-experience"&&
+         continuation.encounter_seeds.front().seed==772&&!continuation.global_rng_state_available&&
+         !continuation.global_rng_not_applicable_reason.empty(),
+         "clean-process continuation restore lost exact task scheduler/per-encounter RNG metadata");
  auto processor=ana::runtime::parse_neural_processor_checkpoint_json(
   store.read_payload(manifest,"neural_parameters"));
  ana::Config config{1,1,0.01,0.2,ana::Mode::InputDriven};
@@ -237,7 +244,7 @@ int main(int argc,char**argv){try{
  bundle.experience_id="wp20-experience";bundle.stream_id="wp20-experience-stream";bundle.encounter_sequence=1;
  bundle.experience_commit_event_id=experience_commit.event_id;
  bundle.experience_commit_digest_sha256=experience_commit.digest_sha256;
- bundle.producer_id="wp20-integration-adapter";bundle.source_revision="wp20-test-source";
+ bundle.producer_id="wp20-integration-adapter";bundle.source_revision=provenance.source_commit;
  bundle.bundle_policy_id="wp20-reference-policy";bundle.bundle_policy_version=1;
  bundle.soe_references.push_back(ana::history::reference_for_snapshot(snapshot_ref));
  bundle.validate(experience_commit);
@@ -282,6 +289,24 @@ int main(int argc,char**argv){try{
  require(restored_payloads.at("neural_parameters")==neural_json,"neural parameter payload changed");
  require(restored_payloads.at("optimizer_state").find("NOT_PRESENT_LEARNING_DISABLED")!=std::string::npos,
          "learning-disabled optimizer absence was not explicit");
+ auto invalid_continuation_sections=payloads();
+ auto invalid_continuation_json=invalid_continuation_sections.at("rng_continuation").payload;
+ const std::string rng_reason="\"global_rng_not_applicable_reason\":\"per-encounter deterministic task seeds; no process-global RNG in this baseline\"";
+ const auto rng_reason_pos=invalid_continuation_json.find(rng_reason);
+ require(rng_reason_pos!=std::string::npos,"continuation fixture reason field missing");
+ invalid_continuation_json.replace(rng_reason_pos,rng_reason.size(),
+  "\"global_rng_not_applicable_reason\":\"\"");
+ invalid_continuation_sections["rng_continuation"].payload=invalid_continuation_json;
+ bool invalid_continuation_rejected=false;
+ try{(void)store.commit(manifest("invalid-continuation"),invalid_continuation_sections);}
+ catch(const std::invalid_argument&){invalid_continuation_rejected=true;}
+ require(invalid_continuation_rejected,"checkpoint accepted a fabricated/missing global RNG NOT_APPLICABLE reason");
+ auto mismatched_continuation_manifest=manifest("mismatched-continuation");
+ mismatched_continuation_manifest.source_revision="different-source-sha";
+ bool mismatched_continuation_rejected=false;
+ try{(void)store.commit(mismatched_continuation_manifest,payloads());}
+ catch(const std::invalid_argument&){mismatched_continuation_rejected=true;}
+ require(mismatched_continuation_rejected,"checkpoint accepted continuation metadata for a different source revision");
  const auto child=store.fork("checkpoint-parent","checkpoint-child","child-source-sha");
  require(child.parent_checkpoint_id=="checkpoint-parent","fork did not preserve exact parent lineage");
  require(store.restore_payloads(child).at("neural_parameters")==neural_json,"fork changed checkpoint payload");
