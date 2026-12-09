@@ -60,6 +60,11 @@ public:
         const std::string& child_checkpoint_id,
         const std::string& child_source_revision) const;
     void verify(const DevelopmentalCheckpointManifest& manifest) const;
+    void activate(const std::string& checkpoint_id, const std::string& approval_record_id,
+                  const std::string& validation_receipt_sha256) const;
+    void rollback_to(const std::string& checkpoint_id, const std::string& rollback_record_id,
+                     const std::string& validation_receipt_sha256) const;
+    std::string active_checkpoint_id() const;
     void restore_learning_disabled(const DevelopmentalCheckpointManifest& manifest,
                                    LearningDisabledOrchestrator& orchestrator,
                                    const ana::neural::NeuralProcessor& processor) const;
