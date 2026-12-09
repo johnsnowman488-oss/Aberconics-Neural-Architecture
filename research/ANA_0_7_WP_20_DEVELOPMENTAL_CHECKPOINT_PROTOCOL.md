@@ -72,17 +72,16 @@ Implemented on PR #17:
 - exact fixed neural parameter serialization/reconstruction for the two current MLP processors;
 - helper capture of runtime and neural state;
 - helper restore that checks parameter identity before applying runtime state;
-- versioned binary serialization/parsing of WP-17 context records, trajectory records and correction invalidations, with restore into a fresh ContextLedger bound to the exact same verified world graph;
+- versioned HLG checkpoint bundle v2 serializes the complete SyntheticWorld, trusted evidence access-class assignments, observation-sequence map, context records, trajectory records and correction invalidations; a fresh process reconstructs the source world/EvidenceGraph and rehydrates a fresh ContextLedger;
 - separate active pointer with verified manifest/payload lookup, explicit decision/validation references, and ancestor-only rollback; failed incomplete activation leaves the prior pointer unchanged.
 
-The current test evidence must be read against its exact tested commit and CI artifact. The HLG codec round-trips derived records and invalidations and rehydrates them against the same in-memory verified graph in tests; it does not independently persist/reconstruct the underlying world graph or trusted host access/sequence maps. Synthetic checkpoint fixture payloads exercise store integrity and fork semantics; they do not prove that every production SOE tail and experience journal is durable and rehydratable.
+The current test evidence must be read against its exact tested commit and CI artifact. The HLG bundle now includes the underlying SyntheticWorld and trusted host access/sequence maps and is tested through a separate-process restore. This closes the HLG source-graph reconstruction sub-gate for the tested fixture. It does not establish production HLG capture wiring for every experiment or close SOE-tail and experience-journal recovery. Synthetic checkpoint fixture payloads still do not prove that every production SOE tail and experience journal is durable and rehydratable.
 
 ## 7. Known blockers to full WP-20 exit
 
 The following are explicit remaining gates, not assumed capabilities:
 
-1. **HLG source-graph closure:** WP-17 context/trajectory records and correction invalidations now have a versioned binary checkpoint codec and can be rehydrated into a fresh ContextLedger when supplied the exact same verified EvidenceGraph. The underlying SyntheticWorld, trusted evidence access-class assignments and observation-sequence map are not captured by this codec; their deterministic reconstruction/pinning must be made explicit and tested across a clean process.
-2. **SOE history closure:** prove selected WP-16 tail/snapshot references resolve to retained payloads after process restart, bind the exact retrieval/tail receipts into the checkpoint, and define consistent checkpoint retention/GC behavior.
+1. **SOE history closure:** prove selected WP-16 tail/snapshot references resolve to retained payloads after process restart, bind the exact retrieval/tail receipts into the checkpoint, and define consistent checkpoint retention/GC behavior.
 3. **Experience journal closure:** bind and verify WP-18A and WP-18B journal heads and make committed experience/reference projections available after restart. WP-18A/WP-18B writers currently reject non-empty journal resume; partial cross-journal commits remain non-atomic and must fail closed.
 4. **Continuation completeness:** identify all RNG and runtime continuation state. Existing per-task seeds are not evidence of a global RNG state; preserve exact experiment/task scheduler position and any future optimizer state when applicable.
 5. **Activation authority:** the pointer/rollback mechanics and failure-preservation behavior are implemented and tested, but decision IDs are trusted caller inputs rather than authenticated governance records. No production checkpoint has been activated. Connect activation to the approved repository decision/validation ledger before production use.
@@ -118,4 +117,13 @@ WP-17 derived context records, trajectory records and correction invalidations n
 
 Exact validation: commit 27b484f1b02e1062b0c0cdb90fb99160a7e78964; CI run 48284139185 SUCCESS; C++17 Release build and complete CTest 34/34 PASS; artifact 16271429780, SHA-256 237121194aac5d16aab5c97a8fe3f9c6300b465f96d842c3945db98bd7fbbbbd.
 
-The codec does not serialize the underlying SyntheticWorld/EvidenceGraph or trusted host access-class and observation-sequence maps. Clean-process reconstruction of those exact inputs remains an exit requirement.
+The v2 bundle serializes the underlying SyntheticWorld and the exact trusted access-class/observation-sequence maps alongside context records, trajectory records and correction invalidations. The tested child process reconstructs a fresh SyntheticWorld/EvidenceGraph and restores the complete ContextLedger; it does not rely on the parent process's in-memory graph.
+
+
+## 11. HLG complete-bundle clean-process validation — 2026-12-09
+
+The HLG checkpoint bundle is now version 2 and includes the complete source SyntheticWorld, trusted evidence access-class assignments, observation-sequence map, WP-17 contexts, trajectories and correction invalidations. A separate process reads the persisted bundle, reconstructs a fresh EvidenceGraph and rehydrates a fresh ContextLedger, including invalidation state.
+
+Exact validation: commit e0d2916b43cbecf0e6f8ab1357b7c6dc79fe6245; CI run 48407044995 SUCCESS; C++17 Release build and complete CTest 34/34 PASS; artifact 16336715197, SHA-256 93543897acd8336acc5dec0c7b8b7b54344dc5ce995c269d81d56cdf8bb31fc8.
+
+This closes the HLG source-graph serialization/rehydration sub-gate for the exercised fixture. It does not close production capture wiring, SOE history, experience journal recovery, baseline restore or activation governance. WP-20 overall remains IMPLEMENTATION IN PROGRESS.
