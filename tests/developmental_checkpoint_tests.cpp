@@ -309,6 +309,11 @@ int main(int argc,char**argv){try{
  require(mismatched_continuation_rejected,"checkpoint accepted continuation metadata for a different source revision");
  const auto child=store.fork("checkpoint-parent","checkpoint-child","child-source-sha");
  require(child.parent_checkpoint_id=="checkpoint-parent","fork did not preserve exact parent lineage");
+ const auto child_continuation=ana::runtime::parse_checkpoint_continuation_json(
+  store.read_payload(child,"rng_continuation"));
+ require(child_continuation.source_revision=="child-source-sha"&&
+         child_continuation.encounter_seeds==continuation_fixture().encounter_seeds,
+         "checkpoint fork did not rebind source revision while preserving exact task continuation");
  require(store.restore_payloads(child).at("neural_parameters")==neural_json,"fork changed checkpoint payload");
 
  bool duplicate_id=false;try{(void)store.commit(manifest("checkpoint-parent"),input_sections);}
