@@ -149,7 +149,7 @@ int main(int argc,char**argv){try{
  runtime_manifest.parameter_version=runtime_processor.parameter_version();
  auto runtime_saved=store.commit(runtime_manifest,captured);
  require(runtime_saved.restorable(),"complete runtime fixture was not restorable");
- const auto child_command="\\\""+std::string(argv[0])+"\\\" --restore \\\"" + root.string() + "\\\"";
+ const auto child_command="\""+std::string(argv[0])+"\" --restore \"" + root.string() + "\"";
  const int child_status=std::system(child_command.c_str());
  require(child_status==0,"fresh-process checkpoint restore failed");
  orchestrator.process({"runtime-cycle",{{0.0},1.0,1.0},"runtime-config",17},
