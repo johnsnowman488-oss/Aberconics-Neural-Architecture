@@ -572,3 +572,13 @@ These are accepted engineering limitations, not evidence of failure in the bound
 This sub-scope pass does not establish complete developmental checkpointing. Production WP-17 context/trajectory payloads remain in-memory and are not restart-rehydratable. WP-16 tail closure, WP-18A/WP-18B journal-head reconciliation, clean-process ANA-0.6 baseline restore, complete continuation metadata, and authenticated activation-governance integration remain open. Current test fixture payloads prove store mechanics, not production payload availability. WP-21 remains after WP-20 overall acceptance; WP-19B remains separately authorised only.
 
 No neural parameter update, optimiser execution, production checkpoint activation or scientific claim promotion occurred.
+
+
+### WP-20 HLG checkpoint codec validation — 2026-12-09
+
+- **Tested commit:** `27b484f1b02e1062b0c0cdb90fb99160a7e78964`
+- **CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48284139185), SUCCESS.
+- **Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**, including WP-20 store/restore and WP-17 HLG context derivation codec round-trip/rehydration.
+- **Artifact:** [16271429780](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48284139185/artifacts/16271429780), SHA-256 `237121194aac5d16aab5c97a8fe3f9c6300b465f96d842c3945db98bd7fbbbbd`.
+- **Bounded result:** HLG contexts, trajectories and correction invalidations serialize to versioned binary payloads and rehydrate into a fresh ContextLedger when supplied the same verified EvidenceGraph.
+- **Remaining boundary:** the underlying SyntheticWorld/EvidenceGraph and trusted host access-class/observation-sequence maps are not independently serialized by this codec. Clean-process reconstruction and the remaining WP-20 exit items in the protocol remain open. This does not close WP-20 overall.
