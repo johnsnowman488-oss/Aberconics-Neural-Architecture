@@ -209,8 +209,6 @@ int main(int argc,char**argv){try{
  eligibility.learning=ana::experience::AccessEligibility::Deferred;
  eligibility.reason="checkpoint persistence fixture; learning disabled";
  eligibility.policy_id="wp20-experience-eligibility-v1";
- experience.review_eligibility("wp20-experience-review",eligibility,"wp20-reviewer");
- experience.verify_journal();ana::experience::ExperienceLedger::verify_journal_file(experience_path);
  ana::experience::ExperienceReferenceBundle bundle;bundle.bundle_id="wp20-reference-bundle";
  bundle.experience_id="wp20-experience";bundle.stream_id="wp20-experience-stream";bundle.encounter_sequence=1;
  bundle.experience_commit_event_id=experience_commit.event_id;
@@ -230,6 +228,9 @@ int main(int argc,char**argv){try{
  reference_review.reason="WP-16 reference verified; learning remains disabled";
  reference_review.policy_id="wp20-reference-review-policy";
  integration.review_references(reference_review,"wp20-reference-review-event","wp20-reviewer");
+ // Preserve the accepted WP-18B-before-WP-18A overall eligibility ordering.
+ experience.review_eligibility("wp20-experience-review",eligibility,"wp20-reviewer");
+ experience.verify_journal();ana::experience::ExperienceLedger::verify_journal_file(experience_path);
  integration.verify_journal();ana::experience::ExperienceIntegrationLedger::verify_journal_file(integration_path);
  const auto experience_journal=read_binary_file(experience_path),integration_journal=read_binary_file(integration_path);
  const auto experience_digest=ana::protocol::sha256_hex(experience_journal);
