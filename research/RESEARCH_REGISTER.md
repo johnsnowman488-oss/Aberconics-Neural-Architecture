@@ -523,3 +523,13 @@ The 0.7 engineering sequence does not authorise neural parameter updates, optimi
 - CI: run 48407044995 SUCCESS; C++17 Release; complete CTest 34/34 PASS.
 - Artifact: 16336715197, SHA-256 93543897acd8336acc5dec0c7b8b7b54344dc5ce995c269d81d56cdf8bb31fc8.
 - Scope: HLG source-graph serialization/rehydration sub-gate passed for the exercised fixture. WP-20 overall exit remains open.
+
+
+### WP-20 WP-16/WP-18 checkpoint lineage validation — 2026-12-09
+
+- **Tested commit:** 949321c18dec6c6e492db4458c1db3ef4b766345.
+- **CI:** run 48408483369 SUCCESS; C++17 Release build; complete CTest 34/34 PASS.
+- **Artifact:** 16337250919; SHA-256 6996739606cf7580319e958f90f766a6e7fb47ae4586036fb5c075e34f1934d8.
+- **WP-16:** exact retrieval receipt, tail manifest and history-index journal digest bound into checkpoint; clean process reopened HistoryIndex/SnapshotStore and resolved selected SOE snapshot.
+- **WP-18:** exact WP-18A/WP-18B journal bytes and SHA-256 values bound into checkpoint; clean process restored and chain-verified both journals. Test follows WP-18B commit/review before WP-18A overall eligibility review.
+- **Remaining:** checkpoint-aware SOE retention/GC pinning; WP-18 writable resume and cross-journal atomicity; continuation completeness; actual ANA-0.6 baseline restore; authenticated activation governance; resource evidence. WP-20 overall exit remains open.
