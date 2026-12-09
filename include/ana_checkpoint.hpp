@@ -40,6 +40,11 @@ struct DevelopmentalCheckpointManifest {
     void verify() const;
     bool restorable() const noexcept;
 };
+struct DevelopmentalCheckpointCompatibility {
+    std::string architecture_version;
+    std::string config_fingerprint;
+    std::string condition_id;
+};
 struct DevelopmentalCheckpointSectionInput {
     CheckpointSectionAvailability availability = CheckpointSectionAvailability::Available;
     std::string payload;
@@ -67,7 +72,8 @@ public:
     std::string active_checkpoint_id() const;
     void restore_learning_disabled(const DevelopmentalCheckpointManifest& manifest,
                                    LearningDisabledOrchestrator& orchestrator,
-                                   const ana::neural::NeuralProcessor& processor) const;
+                                   const ana::neural::NeuralProcessor& processor,
+                                   const DevelopmentalCheckpointCompatibility& compatibility) const;
     const std::filesystem::path& root() const noexcept { return root_; }
     static const std::vector<std::string>& required_sections();
 private:
