@@ -162,7 +162,7 @@ WP-19A may exit as **PROTOCOL_DESIGN_PASS** only when repository records contain
 8. Resource metrics and the known measurement/durability limitations.
 9. A repository decision identifying the protocol version and whether it is approved for the next engineering stage.
 
-Passing WP-19A is protocol-design evidence only. It does not authorise WP-20 activation, WP-19B training, optimiser updates, external data adoption or scientific claim promotion.
+Passing WP-19A is protocol-design evidence only. It does not authorise checkpoint activation, WP-19B training, optimiser updates, external data adoption or scientific claim promotion.
 
 ## 12. Required sequence
 
