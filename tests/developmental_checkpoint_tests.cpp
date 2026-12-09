@@ -82,6 +82,20 @@ int main(int argc,char**argv){try{
  catch(const std::invalid_argument&){partial_restore=true;}
  require(partial_restore,"incomplete checkpoint restore was not rejected");
 
+
+ // Active state is a separate atomic pointer; incomplete candidates cannot displace it.
+ const auto validation_digest=ana::protocol::sha256_hex("fixture-validation-pass");
+ store.activate("checkpoint-parent","decision-activate-parent",validation_digest);
+ require(store.active_checkpoint_id()=="checkpoint-parent","approved checkpoint activation pointer was not published");
+ bool incomplete_activation=false;
+ try{store.activate("checkpoint-incomplete","decision-invalid-candidate",validation_digest);}
+ catch(const std::invalid_argument&){incomplete_activation=true;}
+ require(incomplete_activation&&store.active_checkpoint_id()=="checkpoint-parent",
+         "incomplete candidate changed the previously active checkpoint");
+ store.activate("checkpoint-child","decision-activate-child",validation_digest);
+ require(store.active_checkpoint_id()=="checkpoint-child","child checkpoint activation failed");
+ store.rollback_to("checkpoint-parent","decision-rollback-parent",validation_digest);
+ require(store.active_checkpoint_id()=="checkpoint-parent","ancestor rollback did not restore prior active checkpoint");
  const auto& section=loaded.sections.front();
  const auto object=root/"objects"/section.digest_sha256.substr(0,2)/section.digest_sha256;
  {std::ofstream out(object,std::ios::binary|std::ios::trunc);out<<"tampered";}
