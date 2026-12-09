@@ -247,7 +247,7 @@ target_link_libraries(ana_checkpoint PUBLIC ana_protocol)
 
 # ANA-0.7 WP-20: immutable SHA-256 developmental checkpoint manifests and payload store.
 add_executable(ana_developmental_checkpoint_tests tests/developmental_checkpoint_tests.cpp)
-target_link_libraries(ana_developmental_checkpoint_tests PRIVATE ana_checkpoint ana_protocol ana_history)
+target_link_libraries(ana_developmental_checkpoint_tests PRIVATE ana_checkpoint ana_protocol ana_history ana_experience_integration ana_task_generators)
 add_test(NAME ANA_WP20_Developmental_Checkpoint_Store COMMAND ana_developmental_checkpoint_tests ${CMAKE_BINARY_DIR}/wp20-checkpoint-test)
 target_compile_options(ana_protocol PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(ana_protocol_layer_tests tests/protocol_layer_tests.cpp)
