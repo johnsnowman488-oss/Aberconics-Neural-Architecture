@@ -6,6 +6,7 @@
 #include "ana_experience_integration.hpp"
 #include "ana_task_generators.hpp"
 #include <cmath>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -416,8 +417,28 @@ int main(int argc,char**argv){try{
  runtime_manifest.history_index_digest=history_index_digest;
  runtime_manifest.experience_ledger_digest=experience_digest;
  runtime_manifest.integration_ledger_digest=integration_digest;
+ const auto store_start=std::chrono::steady_clock::now();
  auto runtime_saved=store.commit(runtime_manifest,captured);
+ const auto store_elapsed_us=std::chrono::duration_cast<std::chrono::microseconds>(
+  std::chrono::steady_clock::now()-store_start).count();
  require(runtime_saved.restorable(),"complete runtime fixture was not restorable");
+ const auto restore_start=std::chrono::steady_clock::now();
+ const auto restored_runtime_payloads=store.restore_payloads(runtime_saved);
+ const auto restore_elapsed_us=std::chrono::duration_cast<std::chrono::microseconds>(
+  std::chrono::steady_clock::now()-restore_start).count();
+ require(restored_runtime_payloads.size()==ana::runtime::DevelopmentalCheckpointStore::required_sections().size(),
+         "resource measurement restore did not return every checkpoint section");
+ const auto checkpoint_resources=store.resource_stats(runtime_saved);
+ require(checkpoint_resources.section_count==ana::runtime::DevelopmentalCheckpointStore::required_sections().size()&&
+         checkpoint_resources.unique_payload_object_count<=checkpoint_resources.section_count&&
+         checkpoint_resources.unique_payload_bytes<=checkpoint_resources.logical_payload_bytes&&
+         checkpoint_resources.manifest_bytes>0,
+         "checkpoint resource byte accounting is inconsistent");
+ std::cout<<"WP20_RESOURCE_METRICS logical_payload_bytes="<<checkpoint_resources.logical_payload_bytes
+          <<" unique_payload_bytes="<<checkpoint_resources.unique_payload_bytes
+          <<" unique_objects="<<checkpoint_resources.unique_payload_object_count
+          <<" manifest_bytes="<<checkpoint_resources.manifest_bytes
+          <<" store_us="<<store_elapsed_us<<" restore_us="<<restore_elapsed_us<<"\\n";
  const auto child_command="\""+std::string(argv[0])+"\" --restore \"" + root.string() + "\" \"" +
   history_index_path.string()+"\" \""+snapshot_root.string()+"\" \""+receipt_path.string()+
   "\" \""+tail_path.string()+"\"";
