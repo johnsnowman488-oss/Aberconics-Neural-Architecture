@@ -166,7 +166,7 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root,
  const auto continuation=ana::runtime::parse_checkpoint_continuation_json(store.read_payload(manifest,"rng_continuation"));
  require(continuation.next_encounter_sequence==2&&continuation.encounter_seeds.size()==1&&
          continuation.encounter_seeds.front().encounter_sequence==1&&
-         continuation.encounter_seeds.front().task_id=="wp20-experience"&&
+         continuation.encounter_seeds.front().task_id==ana::task::generators::make_f1_relational(772,"wp20-experience").instance.id&&
          continuation.encounter_seeds.front().seed==772&&!continuation.global_rng_state_available&&
          !continuation.global_rng_not_applicable_reason.empty(),
          "clean-process continuation restore lost exact task scheduler/per-encounter RNG metadata");
@@ -399,7 +399,7 @@ int main(int argc,char**argv){try{
  auxiliary["soe_tail_manifest"].payload=history_tail.canonical_json()+"\n"+history_receipt.canonical_json();
  auxiliary["experience_lineage"].payload=pack_wp18_journals(experience_journal,integration_journal);
  auxiliary["rng_continuation"].payload=continuation.canonical_json();
- auxiliary["run_provenance"].payload="{\"schema_version\":1,\"run_id\":\"wp20-run\",\"source_revision\":\"test-source-sha\",\"architecture_version\":\"ana-0.7-test\",\"parameter_version\":\"runtime-fixed-v1\",\"config_fingerprint\":\"config-sha\",\"condition_id\":\"full_learning_disabled_ana\",\"compiler_id\":\"GNU\",\"compiler_version\":\"15.2.0\",\"cmake_version\":\"4.5.1\",\"build_type\":\"Release\",\"platform\":\"linux-x86_64\",\"dataset_manifest_digest\":\""+continuation.dataset_manifest_digest+"\",\"split_manifest_digest\":\""+continuation.split_manifest_digest+"\",\"task_provider_id\":\"f1-generator-v1\",\"generator_version\":\""+std::string(ana::task::generators::GeneratorVersion)+"\"}";
+ auxiliary["run_provenance"].payload="{\"schema_version\":1,\"run_id\":\"wp20-run\",\"source_revision\":\"test-source-sha\",\"baseline_commit\":\"cf6a83fbeac35a4094efe77445f84b1cf422873b\",\"architecture_design_commit\":\"41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d\",\"architecture_version\":\"ana-0.6-semantic-aware-fixed\",\"parameter_version\":\""+runtime_processor.parameter_version()+"\",\"semantic_parameter_version\":\"runtime-sine-weights-v1\",\"config_fingerprint\":\""+provenance.config_fingerprint+"\",\"condition_id\":\"full_learning_disabled_ana\",\"learning_enabled\":false,\"compiler_id\":\"GNU\",\"compiler_version\":\"15.2.0\",\"cmake_version\":\"4.5.1\",\"build_type\":\"Release\",\"platform\":\"linux-x86_64\",\"dataset_manifest_digest\":\""+continuation.dataset_manifest_digest+"\",\"split_manifest_digest\":\""+continuation.split_manifest_digest+"\",\"task_provider_id\":\"f1-generator-v1\",\"generator_version\":\""+std::string(ana::task::generators::GeneratorVersion)+"\"}";
  auto captured=ana::runtime::capture_learning_disabled_sections(
   orchestrator.checkpoint(),runtime_processor,auxiliary);
  auto runtime_manifest=manifest("runtime-capture");
@@ -422,18 +422,25 @@ int main(int argc,char**argv){try{
  auto reconstructed_processor=ana::runtime::parse_neural_processor_checkpoint_json(
   store.read_payload(store.load_manifest("runtime-capture"),"neural_parameters"));
  ana::temporal::SoeTemporalAdapter fresh_temporal(config,kernel,state);
- ana::relational::Store fresh_relations;
+ ana::relational::RelationSchema fresh_schema;fresh_schema.inverses["parent_of"]="child_of";
+ ana::relational::Store fresh_relations(fresh_schema);
+ fresh_relations.insert({"f-1","alice","parent_of","bob","ev-1",0.5,0.6,10.0,std::nullopt});
  ana::runtime::LearningDisabledOrchestrator fresh_orchestrator(
   fresh_temporal,fresh_relations,*reconstructed_processor,1);
+ const auto runtime_checkpoint_manifest=store.load_manifest("runtime-capture");
  bool incompatible_restore=false;
- try{store.restore_learning_disabled(store.load_manifest("runtime-capture"),fresh_orchestrator,*reconstructed_processor,
-  {"wrong-architecture","config-sha","full_learning_disabled_ana"});}
+ try{store.restore_learning_disabled(runtime_checkpoint_manifest,fresh_orchestrator,*reconstructed_processor,
+  {"wrong-architecture",runtime_checkpoint_manifest.config_fingerprint,runtime_checkpoint_manifest.condition_id});}
  catch(const std::invalid_argument&){incompatible_restore=true;}
  require(incompatible_restore&&fresh_temporal.state().time==0.0,
          "incompatible checkpoint was applied before compatibility rejection");
- store.restore_learning_disabled(store.load_manifest("runtime-capture"),fresh_orchestrator,*reconstructed_processor,
-  {"ana-0.7-test","config-sha","full_learning_disabled_ana"});
- require(fresh_temporal.state().time==0.0&&fresh_orchestrator.checkpoint().last_processing_time==-1.0,
-         "clean runtime/model reconstruction did not restore actual SOE/orchestrator state");
+ store.restore_learning_disabled(runtime_checkpoint_manifest,fresh_orchestrator,*reconstructed_processor,
+  {runtime_checkpoint_manifest.architecture_version,runtime_checkpoint_manifest.config_fingerprint,
+   runtime_checkpoint_manifest.condition_id});
+ const auto expected_runtime=ana::runtime::parse_checkpoint_json(store.read_payload(runtime_checkpoint_manifest,"soe_runtime"));
+ require(fresh_temporal.state().time==expected_runtime.temporal.state.time&&
+         fresh_orchestrator.checkpoint().last_processing_time==expected_runtime.last_processing_time&&
+         fresh_orchestrator.checkpoint().last_trace.has_value(),
+         "clean runtime/model reconstruction did not restore actual ANA-0.6 SOE/orchestrator state");
  std::cout<<"ANA WP-20 developmental checkpoint store tests passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
