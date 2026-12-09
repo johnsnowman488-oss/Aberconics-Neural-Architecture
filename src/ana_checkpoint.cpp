@@ -420,4 +420,46 @@ DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::fork(
  return commit(std::move(child),inputs);
 }
 
+std::map<std::string,DevelopmentalCheckpointSectionInput> capture_learning_disabled_sections(
+ const LearningDisabledOrchestrator::Checkpoint& runtime_checkpoint,
+ const ana::neural::NeuralProcessor& processor,
+ const std::map<std::string,DevelopmentalCheckpointSectionInput>& auxiliary_sections) {
+ if(processor.parameter_version().empty()||runtime_checkpoint.neural_parameter_version!=processor.parameter_version())
+  throw std::invalid_argument("runtime checkpoint and neural processor parameter versions do not match");
+ const auto neural_payload=processor.checkpoint_payload_json();
+ if(neural_payload.empty())throw std::invalid_argument("neural processor does not expose a checkpointable parameter snapshot");
+ (void)parse_neural_processor_checkpoint_json(neural_payload);
+ const std::vector<std::string> auxiliary={
+  "soe_tail_manifest","hlg_context_manifest","hlg_trajectory_manifest",
+  "experience_lineage","rng_continuation","run_provenance"};
+ if(auxiliary_sections.size()!=auxiliary.size())throw std::invalid_argument("checkpoint auxiliary section set is incomplete");
+ std::map<std::string,DevelopmentalCheckpointSectionInput> result;
+ result.emplace("neural_parameters",DevelopmentalCheckpointSectionInput{CheckpointSectionAvailability::Available,neural_payload});
+ result.emplace("optimizer_state",DevelopmentalCheckpointSectionInput{
+  CheckpointSectionAvailability::NotApplicable,"{\"status\":\"NOT_PRESENT_LEARNING_DISABLED\"}"});
+ result.emplace("soe_runtime",DevelopmentalCheckpointSectionInput{
+  CheckpointSectionAvailability::Available,canonical_checkpoint(runtime_checkpoint)});
+ for(const auto& name:auxiliary) {
+  auto it=auxiliary_sections.find(name);
+  if(it==auxiliary_sections.end()||it->second.payload.empty())
+   throw std::invalid_argument("checkpoint auxiliary payload missing/empty: "+name);
+  result.emplace(name,it->second);
+ }
+ return result;
+}
+void DevelopmentalCheckpointStore::restore_learning_disabled(
+ const DevelopmentalCheckpointManifest& manifest,
+ LearningDisabledOrchestrator& orchestrator,
+ const ana::neural::NeuralProcessor& processor) const {
+ const auto payloads=restore_payloads(manifest);
+ const auto stored_neural=payloads.at("neural_parameters");
+ if(processor.checkpoint_payload_json()!=stored_neural||
+    processor.parameter_version()!=manifest.parameter_version)
+  throw std::invalid_argument("constructed neural processor does not match checkpoint parameter payload/version");
+ const auto runtime=parse_checkpoint_json(payloads.at("soe_runtime"));
+ if(runtime.neural_parameter_version!=processor.parameter_version())
+  throw std::invalid_argument("runtime checkpoint neural parameter version mismatch");
+ orchestrator.restore(runtime);
+}
+
 }
