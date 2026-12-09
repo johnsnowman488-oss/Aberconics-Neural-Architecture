@@ -533,6 +533,28 @@ void DevelopmentalCheckpointStore::verify(const DevelopmentalCheckpointManifest&
     continuation.condition_id!=manifest.condition_id)
   throw std::invalid_argument("checkpoint continuation metadata does not match manifest source/configuration/condition");
 }
+DevelopmentalCheckpointResourceStats DevelopmentalCheckpointStore::resource_stats(
+ const DevelopmentalCheckpointManifest& manifest) const {
+ verify(manifest);
+ DevelopmentalCheckpointResourceStats stats;
+ stats.section_count=static_cast<std::uint64_t>(manifest.sections.size());
+ stats.manifest_bytes=static_cast<std::uint64_t>(manifest.canonical_json().size());
+ std::set<std::string> unique_objects;
+ for(const auto& section:manifest.sections) {
+  const auto payload=read_payload(manifest,section.name);
+  const auto bytes=static_cast<std::uint64_t>(payload.size());
+  if(bytes!=section.payload_bytes)throw std::invalid_argument("checkpoint payload byte accounting mismatch");
+  if(bytes>std::numeric_limits<std::uint64_t>::max()-stats.logical_payload_bytes)
+   throw std::overflow_error("checkpoint logical payload byte counter overflow");
+  stats.logical_payload_bytes+=bytes;
+  if(unique_objects.insert(section.digest_sha256).second) {
+   if(bytes>std::numeric_limits<std::uint64_t>::max()-stats.unique_payload_bytes)
+    throw std::overflow_error("checkpoint unique payload byte counter overflow");
+   stats.unique_payload_bytes+=bytes;++stats.unique_payload_object_count;
+  }
+ }
+ return stats;
+}
 DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::fork(
  const std::string& parent_id,const std::string& child_id,const std::string& child_revision) const {
  const auto parent=load_manifest(parent_id);
