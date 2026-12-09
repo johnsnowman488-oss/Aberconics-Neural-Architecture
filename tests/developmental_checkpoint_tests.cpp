@@ -438,7 +438,7 @@ int main(int argc,char**argv){try{
           <<" unique_payload_bytes="<<checkpoint_resources.unique_payload_bytes
           <<" unique_objects="<<checkpoint_resources.unique_payload_object_count
           <<" manifest_bytes="<<checkpoint_resources.manifest_bytes
-          <<" store_us="<<store_elapsed_us<<" restore_us="<<restore_elapsed_us<<"\\n";
+          <<" store_us="<<store_elapsed_us<<" restore_us="<<restore_elapsed_us<<"\n";
  const auto child_command="\""+std::string(argv[0])+"\" --restore \"" + root.string() + "\" \"" +
   history_index_path.string()+"\" \""+snapshot_root.string()+"\" \""+receipt_path.string()+
   "\" \""+tail_path.string()+"\"";
