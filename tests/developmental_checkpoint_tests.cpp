@@ -162,6 +162,12 @@ int main(int argc,char**argv){try{
  ana::relational::Store fresh_relations;
  ana::runtime::LearningDisabledOrchestrator fresh_orchestrator(
   fresh_temporal,fresh_relations,*reconstructed_processor,1);
+ bool incompatible_restore=false;
+ try{store.restore_learning_disabled(store.load_manifest("runtime-capture"),fresh_orchestrator,*reconstructed_processor,
+  {"wrong-architecture","config-sha","full_learning_disabled_ana"});}
+ catch(const std::invalid_argument&){incompatible_restore=true;}
+ require(incompatible_restore&&fresh_temporal.state().time==0.0,
+         "incompatible checkpoint was applied before compatibility rejection");
  store.restore_learning_disabled(store.load_manifest("runtime-capture"),fresh_orchestrator,*reconstructed_processor,
   {"ana-0.7-test","config-sha","full_learning_disabled_ana"});
  require(fresh_temporal.state().time==0.0&&fresh_orchestrator.checkpoint().last_processing_time==-1.0,
