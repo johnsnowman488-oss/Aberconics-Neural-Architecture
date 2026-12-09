@@ -208,6 +208,7 @@ RestoredEvidenceGraphCheckpoint parse_evidence_graph_checkpoint(const std::strin
 struct RestoredHlgContextCheckpoint {
     RestoredEvidenceGraphCheckpoint evidence_graph;
     std::vector<ContextRecord> contexts;
+    std::vector<TrajectoryRecord> trajectories;
     std::vector<DerivedInvalidation> invalidations;
 };
 std::string serialize_hlg_context_checkpoint(
@@ -215,6 +216,7 @@ std::string serialize_hlg_context_checkpoint(
     const std::unordered_map<std::string, std::string>& trusted_evidence_access_classes,
     const std::unordered_map<std::string, std::uint64_t>& observation_sequences,
     const std::vector<ContextRecord>& contexts,
+    const std::vector<TrajectoryRecord>& trajectories,
     const std::vector<DerivedInvalidation>& invalidations);
 RestoredHlgContextCheckpoint parse_hlg_context_checkpoint(const std::string& payload);
 
