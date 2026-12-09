@@ -2,10 +2,12 @@
 #include "ana_protocol.hpp"
 #include "ana_temporal.hpp"
 #include "ana_relational.hpp"
+#include "ana_history.hpp"
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <iostream>
 #include <stdexcept>
 
@@ -35,7 +37,53 @@ std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> payloads
  p["optimizer_state"].payload="{\"status\":\"NOT_PRESENT_LEARNING_DISABLED\"}";
  return p;
 }
-void verify_runtime_in_fresh_process(const std::filesystem::path& root) {
+std::string read_binary_file(const std::filesystem::path& path) {
+ std::ifstream in(path,std::ios::binary);
+ if(!in)throw std::runtime_error("cannot read checkpoint test file");
+ return std::string(std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>());
+}
+ana::history::RetrievalRequest wp20_history_request() {
+ ana::history::RetrievalRequest r;r.request_id="wp20-history-request";r.stream_id="wp20-stream";
+ r.current_experience_id="wp20-current";r.current_sequence=8;r.first_sequence=7;r.last_sequence=7;
+ r.query_identity="wp20-exact-history-query";r.allowed_kinds={ana::history::RecordKind::SoeStateSnapshot};
+ r.access_policy_id="ANA_WP16_DEFAULT";r.retrieval_policy_id="wp20-checkpoint-tail-v1";
+ r.max_candidates=16;r.max_reference_bytes=100000;r.max_work_units=1000;return r;
+}
+void verify_wp16_history_in_fresh_process(const ana::runtime::DevelopmentalCheckpointManifest& manifest,
+ const ana::runtime::DevelopmentalCheckpointStore& checkpoint_store,
+ const std::filesystem::path& history_index_path,const std::filesystem::path& snapshot_root,
+ const std::filesystem::path& receipt_path,const std::filesystem::path& tail_path) {
+ const auto history_bytes=read_binary_file(history_index_path);
+ require(ana::protocol::sha256_hex(history_bytes)==manifest.history_index_digest,
+         "checkpoint did not bind the exact WP-16 history-index journal digest");
+ ana::history::HistoryIndex index(history_index_path);index.verify_journal();
+ ana::history::SnapshotStore snapshots(snapshot_root);
+ const auto request=wp20_history_request();
+ const auto policies=ana::history::HistoryAccessPolicyRegistry::ana07_defaults();
+ const auto receipt=index.retrieve(request,policies);
+ const auto tail=index.make_tail_manifest("wp20-exact-tail",request,receipt);
+ receipt.verify_persisted(receipt_path);tail.verify_persisted(tail_path);
+ const auto checkpoint_tail=checkpoint_store.read_payload(manifest,"soe_tail_manifest");
+ const auto separator=checkpoint_tail.find('\n');
+ require(separator!=std::string::npos&&checkpoint_tail.substr(0,separator)==tail.canonical_json()&&
+         checkpoint_tail.substr(separator+1)==receipt.canonical_json(),
+         "checkpoint SOE section does not bind the exact retrieval receipt and tail manifest");
+ require(tail.members.size()==1&&tail.members.front().kind==ana::history::RecordKind::SoeStateSnapshot,
+         "WP-16 exact tail did not retain its selected SOE snapshot reference");
+ const auto& member=tail.members.front();
+ ana::history::SnapshotReference ref;ref.snapshot_id=member.record_id;ref.stream_id=member.stream_id;
+ ref.experience_id=member.experience_id;ref.encounter_sequence=member.encounter_sequence;
+ ref.cycle_id=member.cycle_id;ref.capture_point=member.capture_point=="BEFORE_CYCLE"?
+  ana::history::CapturePoint::BeforeCycle:ana::history::CapturePoint::AfterCycle;
+ ref.source_commit=member.source_commit;ref.config_fingerprint=member.config_fingerprint;
+ ref.access_policy_id=member.access_policy_id;ref.digest_sha256=member.digest_sha256;ref.payload_bytes=member.payload_bytes;
+ const auto restored=index.read_snapshot(ref,snapshots,"ANA_WP16_DEFAULT",policies);
+ require(restored.state.time==12.5&&restored.state.u==std::vector<double>{0.2},
+         "clean-process WP-16 exact SOE snapshot payload did not resolve");
+}
+void verify_runtime_in_fresh_process(const std::filesystem::path& root,
+ const std::filesystem::path& history_index_path,const std::filesystem::path& snapshot_root,
+ const std::filesystem::path& receipt_path,const std::filesystem::path& tail_path) {
  ana::runtime::DevelopmentalCheckpointStore store(root);
  const auto manifest=store.load_manifest("runtime-capture");
  auto processor=ana::runtime::parse_neural_processor_checkpoint_json(
@@ -49,10 +97,12 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root) {
   {"ana-0.7-test","config-sha","full_learning_disabled_ana"});
  require(temporal.state().time==0.0&&orchestrator.checkpoint().last_processing_time==-1.0,
          "separate process failed to restore runtime checkpoint and model parameters");
+ verify_wp16_history_in_fresh_process(manifest,store,history_index_path,snapshot_root,receipt_path,tail_path);
 }
 }
 int main(int argc,char**argv){try{
- if(argc==3&&std::string(argv[1])=="--restore"){verify_runtime_in_fresh_process(argv[2]);return 0;}
+ if(argc==7&&std::string(argv[1])=="--restore"){
+  verify_runtime_in_fresh_process(argv[2],argv[3],argv[4],argv[5],argv[6]);return 0;}
  if(argc!=2)throw std::runtime_error("test root argument required");
  const auto root=std::filesystem::path(argv[1]);std::filesystem::remove_all(root);
  // Fixed-weight model parameter payloads are exact, canonical and round-trip through the factory.
@@ -75,6 +125,25 @@ int main(int argc,char**argv){try{
          "semantic-aware fixed parameters did not round-trip exactly");
 
  ana::runtime::DevelopmentalCheckpointStore store(root);
+ const auto history_index_path=root/"wp16-history-index.bin";
+ const auto snapshot_root=root/"wp16-snapshots";
+ ana::history::SnapshotStore snapshot_store(snapshot_root);
+ ana::Config history_config{1,1,0.01,0.2,ana::Mode::InputDriven};
+ ana::Kernel history_kernel{{2.0},{0.5}};
+ ana::State history_state{{0.2},{0.01},12.5};
+ ana::temporal::Snapshot history_snapshot{history_config,history_kernel,history_state};
+ ana::history::SnapshotIdentity snapshot_identity{"wp20-snapshot","wp20-stream","wp20-experience",
+  7,"wp20-cycle-7",ana::history::CapturePoint::AfterCycle,"ana-mainline-baseline","wp20-history-config"};
+ const auto snapshot_ref=snapshot_store.put(snapshot_identity,history_snapshot);
+ ana::history::HistoryIndex history_index(history_index_path);
+ history_index.add(ana::history::reference_for_snapshot(snapshot_ref));
+ const auto history_request=wp20_history_request();
+ const auto history_policies=ana::history::HistoryAccessPolicyRegistry::ana07_defaults();
+ const auto history_receipt=history_index.retrieve(history_request,history_policies);
+ const auto history_tail=history_index.make_tail_manifest("wp20-exact-tail",history_request,history_receipt);
+ const auto receipt_path=root/"wp16-receipt.json",tail_path=root/"wp16-tail.json";
+ history_receipt.persist(receipt_path);history_tail.persist(tail_path);
+ const auto history_index_digest=ana::protocol::sha256_hex(read_binary_file(history_index_path));
  auto input_sections=payloads();
  input_sections["neural_parameters"].payload=neural_json;
  auto committed=store.commit(manifest("checkpoint-parent"),input_sections);
@@ -144,13 +213,17 @@ int main(int argc,char**argv){try{
                        "experience_lineage","rng_continuation","run_provenance"})
   auxiliary.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{
    ana::runtime::CheckpointSectionAvailability::Available,std::string("{\"fixture\":\"")+name+"\"}"});
+ auxiliary["soe_tail_manifest"].payload=history_tail.canonical_json()+"\n"+history_receipt.canonical_json();
  auto captured=ana::runtime::capture_learning_disabled_sections(
   orchestrator.checkpoint(),runtime_processor,auxiliary);
  auto runtime_manifest=manifest("runtime-capture");
  runtime_manifest.parameter_version=runtime_processor.parameter_version();
+ runtime_manifest.history_index_digest=history_index_digest;
  auto runtime_saved=store.commit(runtime_manifest,captured);
  require(runtime_saved.restorable(),"complete runtime fixture was not restorable");
- const auto child_command="\""+std::string(argv[0])+"\" --restore \"" + root.string() + "\"";
+ const auto child_command="\""+std::string(argv[0])+"\" --restore \"" + root.string() + "\" \"" +
+  history_index_path.string()+"\" \""+snapshot_root.string()+"\" \""+receipt_path.string()+
+  "\" \""+tail_path.string()+"\"";
  const int child_status=std::system(child_command.c_str());
  require(child_status==0,"fresh-process checkpoint restore failed");
  orchestrator.process({"runtime-cycle",{{0.0},1.0,1.0},"runtime-config",17},
