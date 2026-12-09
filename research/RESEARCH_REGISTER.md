@@ -504,3 +504,12 @@ The 0.7 engineering sequence does not authorise neural parameter updates, optimi
 - **WP-20 bounded implementation:** immutable SHA-256 manifest/payload store, strict manifest parsing, payload verification, fork lineage, unavailable-section rejection, fixed neural parameter snapshot/factory, runtime capture/restore, explicit active pointer and ancestor rollback.
 - **Exact evidence:** tested commit c3b9fba89cb330f149a9e1582de166d3a83de5ac; CI run 48282484230 SUCCESS; C++17 Release configure/build and complete CTest 34/34 PASS; artifact 16273276764, SHA-256 90ff586760922b92a02eca60215f8f3c750b883167ce89a55d54c59f915e3325.
 - **Disposition:** WP-20 checkpoint store/API sub-scope passes its bounded test suite; WP-20 overall exit is NOT PASSED. Production HLG context/trajectory payloads are in-memory, journal/tail closure and clean-process baseline restore remain open, and activation decision IDs are trusted caller references rather than authenticated governance records. WP-21 does not begin until WP-20 overall exit is accepted. WP-19B remains separately gated.
+
+
+## ANA-0.7 WP-20 continuation — HLG derived-record codec — 2026-12-09
+
+- **Added:** versioned binary serialization/parser for WP-17 context records, trajectory records and correction invalidations; restore into a fresh ContextLedger validates the same world identity and lineage.
+- **Exact tested commit:** 27b484f1b02e1062b0c0cdb90fb99160a7e78964.
+- **CI:** run 48284139185 SUCCESS; C++17 Release build and complete CTest 34/34 PASS.
+- **Artifact:** 16271429780, SHA-256 237121194aac5d16aab5c97a8fe3f9c6300b465f96d842c3945db98bd7fbbbbd.
+- **Limit:** underlying SyntheticWorld/EvidenceGraph and trusted access-class/observation-sequence maps are not included in the codec. Their clean-process reconstruction remains required. WP-20 overall exit remains open; WP-21 remains gated behind it.
