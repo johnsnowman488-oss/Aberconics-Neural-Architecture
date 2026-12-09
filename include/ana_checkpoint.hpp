@@ -1,6 +1,7 @@
 #pragma once
 #include "ana_orchestrator.hpp"
 #include <string>
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -69,4 +70,8 @@ private:
     std::filesystem::path manifest_path(const std::string& checkpoint_id) const;
     std::filesystem::path root_;
 };
+std::map<std::string, DevelopmentalCheckpointSectionInput> capture_learning_disabled_sections(
+    const LearningDisabledOrchestrator::Checkpoint& runtime_checkpoint,
+    const ana::neural::NeuralProcessor& processor,
+    const std::map<std::string, DevelopmentalCheckpointSectionInput>& auxiliary_sections);
 }
