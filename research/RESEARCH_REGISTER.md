@@ -533,3 +533,13 @@ The 0.7 engineering sequence does not authorise neural parameter updates, optimi
 - **WP-16:** exact retrieval receipt, tail manifest and history-index journal digest bound into checkpoint; clean process reopened HistoryIndex/SnapshotStore and resolved selected SOE snapshot.
 - **WP-18:** exact WP-18A/WP-18B journal bytes and SHA-256 values bound into checkpoint; clean process restored and chain-verified both journals. Test follows WP-18B commit/review before WP-18A overall eligibility review.
 - **Remaining:** checkpoint-aware SOE retention/GC pinning; WP-18 writable resume and cross-journal atomicity; continuation completeness; actual ANA-0.6 baseline restore; authenticated activation governance; resource evidence. WP-20 overall exit remains open.
+
+
+### WP-20 checkpoint-aware WP-16 retention — 2026-12-09
+
+- Tested commit: afc50ac0d1aa3bb59e601ba766f1b39d88fcf1ea.
+- CI: run 48409272270 SUCCESS; C++17 Release; complete CTest 34/34 PASS.
+- Artifact: 16338081434; SHA-256 5b171aa8fec0f02af04599d339bc32be1502d4e3eab09408d925738bb5908fd2.
+- Implementation: WP-16 HistoryIndex journals checkpoint pins/releases; pinned records reject tombstones and keep payload digests live for SnapshotStore/HistoryPayloadStore GC. Resource stats report pin count and pinned bytes.
+- Validation: pin survives restart; tombstone is rejected; GC preserves payload; explicit retirement decision releases the pin.
+- Remaining: WP-16 pin and WP-20 manifest commits are separate journals. Crash-safe ordering is pin-before-manifest; orphan-pin reconciliation remains required. WP-20 overall exit remains open.
