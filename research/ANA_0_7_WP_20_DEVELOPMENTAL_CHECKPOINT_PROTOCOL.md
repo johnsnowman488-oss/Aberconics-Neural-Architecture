@@ -47,7 +47,7 @@ AVAILABLE, NOT_APPLICABLE and UNAVAILABLE are distinct. NOT_APPLICABLE is permit
 - Every payload is re-read and digest/size checked before it can be returned.
 - Canonical manifest JSON is itself SHA-256 sealed.
 - Payload objects are written first. The manifest is published last via temporary-file write, flush, file sync where supported, atomic rename and parent-directory sync where supported. The manifest is the commit marker; an orphaned object without a manifest is not a committed checkpoint.
-- The current implementation is a serialized single-writer store. Multi-writer coordination, garbage collection and crash-recovery reconciliation are not claimed.
+- The checkpoint store is a serialized single-writer store; checkpoint-object garbage collection and crash-recovery reconciliation are not claimed. The WP-16 HistoryIndex now supports durable checkpoint pins: pin exact record IDs before publishing the checkpoint manifest; tombstoning a pinned record is rejected and payload liveness includes pinned references. Explicit retirement releases a pin with a decision-record ID and versioned retention policy. Pin/index and checkpoint-manifest publication are not one atomic transaction; a crash after pinning but before manifest publication can leave a safe orphan pin that requires reconciliation.
 - The active-checkpoint pointer is separate from immutable manifests and is not moved by commit, fork or restore. The current API provides explicit activate/ancestor-rollback operations requiring a caller-supplied decision-record ID and validation-receipt SHA-256. These IDs are trusted references, not cryptographically authenticated approvals; no production checkpoint was activated.
 
 ## 5. Capture, restore and fork
@@ -81,7 +81,7 @@ The current test evidence must be read against its exact tested commit and CI ar
 
 The following are explicit remaining gates, not assumed capabilities:
 
-1. **Checkpoint-aware SOE retention:** exact WP-16 retrieval receipt, tail manifest and history-index digest are checkpoint-bound; a clean process reopens the index and resolves the selected SOE snapshot. Still define and test checkpoint reference pinning/tombstone/GC coordination so a retained checkpoint cannot silently lose a referenced payload.
+1. **Pin/manifest crash reconciliation:** durable WP-16 pins now protect exact checkpoint-referenced records from tombstone and GC, including after restart. The caller must pin before publishing the checkpoint manifest. Because the WP-16 index and WP-20 manifest are separate journals, a crash between those commits can leave a safe orphan pin; define and test reconciliation/cleanup of orphan pins and require explicit retirement before release.
 2. **Experience journal continuation:** WP-18A/WP-18B journal bytes and exact digests are checkpointed and chain-verified after restart. The journals remain read-only after restore: writers reject non-empty journal resume, and partial cross-journal commits remain non-atomic and must fail closed. No append/resume API or materialized mutable projection is claimed.
 3. **Continuation completeness:** identify all RNG and runtime continuation state. Existing per-task seeds are not evidence of a global RNG state; preserve exact experiment/task scheduler position and any future optimizer state when applicable.
 4. **Activation authority:** the pointer/rollback mechanics and failure-preservation behavior are implemented and tested, but decision IDs are trusted caller inputs rather than authenticated governance records. No production checkpoint has been activated. Connect activation to the approved repository decision/validation ledger before production use.
@@ -138,3 +138,14 @@ The same checkpoint includes the exact WP-18A lifecycle journal and WP-18B refer
 Exact validation: tested commit 949321c18dec6c6e492db4458c1db3ef4b766345; CI run 48408483369 SUCCESS; C++17 Release build and complete CTest 34/34 PASS; artifact 16337250919, SHA-256 6996739606cf7580319e958f90f766a6e7fb47ae4586036fb5c075e34f1934d8.
 
 This closes SOE selected-snapshot resolution and WP-18 journal byte-integrity/restart-verification sub-gates for the exercised fixtures. It does not add WP-18 writer resume, make the two journals atomic, or provide checkpoint-aware SOE garbage-collection pinning. WP-20 overall remains IMPLEMENTATION IN PROGRESS.
+
+
+## 13. WP-16 checkpoint retention pins — 2026-12-09
+
+The WP-16 HistoryIndex now journals checkpoint pin and release events. A checkpoint pins an explicit set of exact historical record IDs. Pinned records cannot be tombstoned; payload liveness includes pinned digest counts so SnapshotStore and HistoryPayloadStore garbage collection preserve the underlying payload. Resource statistics report checkpoint pin count and pinned payload bytes. Pin release requires a caller-supplied retirement decision record ID and versioned retention policy.
+
+The required ordering is pin first, then publish the WP-20 checkpoint manifest. This intentionally prefers safe over-retention: a crash between the two journals can leave an orphan pin, but cannot make a committed checkpoint lose a referenced SOE payload. Automatic cross-journal transaction/reconciliation is not implemented; orphan-pin recovery remains an exit item.
+
+Exact validation: tested commit afc50ac0d1aa3bb59e601ba766f1b39d88fcf1ea; CI run 48409272270 SUCCESS; C++17 Release build and complete CTest 34/34 PASS; artifact 16338081434, SHA-256 5b171aa8fec0f02af04599d339bc32be1502d4e3eab09408d925738bb5908fd2.
+
+The tests verify pin persistence after process restart, tombstone rejection, garbage-collection protection and explicit pin release. WP-20 overall remains IMPLEMENTATION IN PROGRESS.
