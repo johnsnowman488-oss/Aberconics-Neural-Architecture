@@ -3,6 +3,8 @@
 #include "ana_temporal.hpp"
 #include "ana_relational.hpp"
 #include "ana_history.hpp"
+#include "ana_experience_integration.hpp"
+#include "ana_task_generators.hpp"
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -43,8 +45,8 @@ std::string read_binary_file(const std::filesystem::path& path) {
  return std::string(std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>());
 }
 ana::history::RetrievalRequest wp20_history_request() {
- ana::history::RetrievalRequest r;r.request_id="wp20-history-request";r.stream_id="wp20-stream";
- r.current_experience_id="wp20-current";r.current_sequence=8;r.first_sequence=7;r.last_sequence=7;
+ ana::history::RetrievalRequest r;r.request_id="wp20-history-request";r.stream_id="wp20-experience-stream";
+ r.current_experience_id="wp20-current";r.current_sequence=2;r.first_sequence=1;r.last_sequence=1;
  r.query_identity="wp20-exact-history-query";r.allowed_kinds={ana::history::RecordKind::SoeStateSnapshot};
  r.access_policy_id="ANA_WP16_DEFAULT";r.retrieval_policy_id="wp20-checkpoint-tail-v1";
  r.max_candidates=16;r.max_reference_bytes=100000;r.max_work_units=1000;return r;
@@ -81,6 +83,44 @@ void verify_wp16_history_in_fresh_process(const ana::runtime::DevelopmentalCheck
  require(restored.state.time==12.5&&restored.state.u==std::vector<double>{0.2},
          "clean-process WP-16 exact SOE snapshot payload did not resolve");
 }
+std::string pack_wp18_journals(const std::string& experience,const std::string& integration) {
+ std::string out="ANA-WP18-JOURNAL-BUNDLE-1";
+ const auto append_length=[&](std::uint64_t n){for(unsigned i=0;i<8;++i)out.push_back(static_cast<char>((n>>(i*8))&0xff));};
+ append_length(experience.size());out+=experience;append_length(integration.size());out+=integration;return out;
+}
+std::pair<std::string,std::string> unpack_wp18_journals(const std::string& payload) {
+ const std::string magic="ANA-WP18-JOURNAL-BUNDLE-1";
+ if(payload.compare(0,magic.size(),magic)!=0)throw std::invalid_argument("WP-18 journal bundle magic mismatch");
+ std::size_t p=magic.size();
+ const auto read_length=[&](){if(payload.size()-p<8)throw std::invalid_argument("truncated WP-18 journal length");
+  std::uint64_t n=0;for(unsigned i=0;i<8;++i)n|=static_cast<std::uint64_t>(static_cast<unsigned char>(payload[p++]))<<(i*8);return n;};
+ const auto read_string=[&](){const auto n=read_length();if(n>payload.size()-p)throw std::invalid_argument("truncated WP-18 journal bytes");
+  const auto value=payload.substr(p,static_cast<std::size_t>(n));p+=static_cast<std::size_t>(n);return value;};
+ auto experience=read_string(),integration=read_string();
+ if(p!=payload.size())throw std::invalid_argument("trailing WP-18 journal bundle bytes");
+ return {std::move(experience),std::move(integration)};
+}
+void write_binary_file(const std::filesystem::path& path,const std::string& bytes) {
+ std::ofstream out(path,std::ios::binary|std::ios::trunc);
+ if(!out)throw std::runtime_error("cannot create restored journal file");
+ out.write(bytes.data(),static_cast<std::streamsize>(bytes.size()));
+ if(!out)throw std::runtime_error("cannot write restored journal file");
+}
+void verify_wp18_journals_in_fresh_process(const ana::runtime::DevelopmentalCheckpointManifest& manifest,
+ const ana::runtime::DevelopmentalCheckpointStore& checkpoint_store,const std::filesystem::path& root) {
+ const auto journals=unpack_wp18_journals(checkpoint_store.read_payload(manifest,"experience_lineage"));
+ const auto experience_path=root/"restored-wp18a.jsonl",integration_path=root/"restored-wp18b.jsonl";
+ write_binary_file(experience_path,journals.first);write_binary_file(integration_path,journals.second);
+ ana::experience::ExperienceLedger::verify_journal_file(experience_path);
+ ana::experience::ExperienceIntegrationLedger::verify_journal_file(integration_path);
+ require(ana::protocol::sha256_hex(journals.first)==manifest.experience_ledger_digest&&
+         ana::protocol::sha256_hex(journals.second)==manifest.integration_ledger_digest,
+         "checkpoint WP-18 journal heads did not match their exact byte digests");
+ require(journals.first.find("wp20-experience-commit")!=std::string::npos&&
+         journals.first.find("wp20-prediction")!=std::string::npos&&
+         journals.second.find("wp20-reference-bundle")!=std::string::npos,
+         "clean-process WP-18 journal recovery lost committed experience/reference projections");
+}
 void verify_runtime_in_fresh_process(const std::filesystem::path& root,
  const std::filesystem::path& history_index_path,const std::filesystem::path& snapshot_root,
  const std::filesystem::path& receipt_path,const std::filesystem::path& tail_path) {
@@ -98,6 +138,7 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root,
  require(temporal.state().time==0.0&&orchestrator.checkpoint().last_processing_time==-1.0,
          "separate process failed to restore runtime checkpoint and model parameters");
  verify_wp16_history_in_fresh_process(manifest,store,history_index_path,snapshot_root,receipt_path,tail_path);
+ verify_wp18_journals_in_fresh_process(manifest,store,root);
 }
 }
 int main(int argc,char**argv){try{
@@ -132,8 +173,8 @@ int main(int argc,char**argv){try{
  ana::Kernel history_kernel{{2.0},{0.5}};
  ana::State history_state{{0.2},{0.01},12.5};
  ana::temporal::Snapshot history_snapshot{history_config,history_kernel,history_state};
- ana::history::SnapshotIdentity snapshot_identity{"wp20-snapshot","wp20-stream","wp20-experience",
-  7,"wp20-cycle-7",ana::history::CapturePoint::AfterCycle,"ana-mainline-baseline","wp20-history-config"};
+ ana::history::SnapshotIdentity snapshot_identity{"wp20-snapshot","wp20-experience-stream","wp20-experience",
+  1,"wp20-cycle-1",ana::history::CapturePoint::AfterCycle,"ana-mainline-baseline","wp20-history-config"};
  const auto snapshot_ref=snapshot_store.put(snapshot_identity,history_snapshot);
  ana::history::HistoryIndex history_index(history_index_path);
  history_index.add(ana::history::reference_for_snapshot(snapshot_ref));
@@ -144,6 +185,55 @@ int main(int argc,char**argv){try{
  const auto receipt_path=root/"wp16-receipt.json",tail_path=root/"wp16-tail.json";
  history_receipt.persist(receipt_path);history_tail.persist(tail_path);
  const auto history_index_digest=ana::protocol::sha256_hex(read_binary_file(history_index_path));
+
+ const auto generated=ana::task::generators::make_f1_relational(772,"wp20-experience");
+ ana::experience::ExecutionProvenance provenance;
+ provenance.run_id="wp20-run";provenance.condition_id="full_learning_disabled_ana";
+ provenance.source_commit="wp20-test-source";provenance.compiler_id="GNU";provenance.compiler_version="15.2.0";
+ provenance.cmake_version="4.5.1";provenance.build_type="Release";provenance.platform="linux-x86_64";
+ provenance.task_provider_id="f1-generator-v1";provenance.evaluator_id="f1-oracle-v1";
+ provenance.config_fingerprint="wp20-config-fp";provenance.dataset_fingerprint="wp20-dataset-fp";
+ provenance.architecture_version="ana-0.7-test";provenance.parameter_version="runtime-fixed-v1";
+ const auto experience_path=root/"wp18a-experience.jsonl",integration_path=root/"wp18b-references.jsonl";
+ ana::experience::ExperienceLedger experience(experience_path,"wp20-experience-stream");
+ experience.begin("wp20-experience","wp20-experience-received",generated.instance,provenance,"wp20-test");
+ experience.seal_evidence("wp20-experience-evidence","wp20-test");
+ ana::experience::PredictionData prediction;prediction.prediction_id="wp20-prediction";
+ prediction.answer_status=ana::task::AnswerStatus::Resolved;
+ prediction.answers={{"answer_entity","entity-1"}};prediction.cited_witness_ids={"evidence-1"};
+ experience.commit_prediction("wp20-experience-prediction",prediction,"wp20-architecture");
+ experience.commit_experience("wp20-experience-commit","wp20-ledger");
+ const auto experience_commit=experience.events().back();
+ ana::experience::EligibilityDecision eligibility;eligibility.integrity=ana::experience::IntegrityEligibility::Valid;
+ eligibility.retrieval=ana::experience::AccessEligibility::Eligible;
+ eligibility.learning=ana::experience::AccessEligibility::Deferred;
+ eligibility.reason="checkpoint persistence fixture; learning disabled";
+ eligibility.policy_id="wp20-experience-eligibility-v1";
+ experience.review_eligibility("wp20-experience-review",eligibility,"wp20-reviewer");
+ experience.verify_journal();ana::experience::ExperienceLedger::verify_journal_file(experience_path);
+ ana::experience::ExperienceReferenceBundle bundle;bundle.bundle_id="wp20-reference-bundle";
+ bundle.experience_id="wp20-experience";bundle.stream_id="wp20-experience-stream";bundle.encounter_sequence=1;
+ bundle.experience_commit_event_id=experience_commit.event_id;
+ bundle.experience_commit_digest_sha256=experience_commit.digest_sha256;
+ bundle.producer_id="wp20-integration-adapter";bundle.source_revision="wp20-test-source";
+ bundle.bundle_policy_id="wp20-reference-policy";bundle.bundle_policy_version=1;
+ bundle.soe_references.push_back(ana::history::reference_for_snapshot(snapshot_ref));
+ bundle.validate(experience_commit);
+ const std::vector<ana::hlg::ContextRecord> no_contexts;
+ const std::vector<ana::hlg::TrajectoryRecord> no_trajectories;
+ ana::experience::ExperienceIntegrationLedger integration(integration_path,experience,history_index,no_contexts,no_trajectories);
+ integration.commit_references(bundle,"wp20-reference-commit","wp20-integration");
+ ana::experience::ReferenceEligibilityReview reference_review;reference_review.review_id="wp20-reference-review";
+ reference_review.bundle_id=bundle.bundle_id;reference_review.integrity=ana::experience::ReferenceIntegrity::Valid;
+ reference_review.retrieval=ana::experience::AccessEligibility::Eligible;
+ reference_review.learning=ana::experience::AccessEligibility::Deferred;
+ reference_review.reason="WP-16 reference verified; learning remains disabled";
+ reference_review.policy_id="wp20-reference-review-policy";
+ integration.review_references(reference_review,"wp20-reference-review-event","wp20-reviewer");
+ integration.verify_journal();ana::experience::ExperienceIntegrationLedger::verify_journal_file(integration_path);
+ const auto experience_journal=read_binary_file(experience_path),integration_journal=read_binary_file(integration_path);
+ const auto experience_digest=ana::protocol::sha256_hex(experience_journal);
+ const auto integration_digest=ana::protocol::sha256_hex(integration_journal);
  auto input_sections=payloads();
  input_sections["neural_parameters"].payload=neural_json;
  auto committed=store.commit(manifest("checkpoint-parent"),input_sections);
@@ -214,11 +304,14 @@ int main(int argc,char**argv){try{
   auxiliary.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{
    ana::runtime::CheckpointSectionAvailability::Available,std::string("{\"fixture\":\"")+name+"\"}"});
  auxiliary["soe_tail_manifest"].payload=history_tail.canonical_json()+"\n"+history_receipt.canonical_json();
+ auxiliary["experience_lineage"].payload=pack_wp18_journals(experience_journal,integration_journal);
  auto captured=ana::runtime::capture_learning_disabled_sections(
   orchestrator.checkpoint(),runtime_processor,auxiliary);
  auto runtime_manifest=manifest("runtime-capture");
  runtime_manifest.parameter_version=runtime_processor.parameter_version();
  runtime_manifest.history_index_digest=history_index_digest;
+ runtime_manifest.experience_ledger_digest=experience_digest;
+ runtime_manifest.integration_ledger_digest=integration_digest;
  auto runtime_saved=store.commit(runtime_manifest,captured);
  require(runtime_saved.restorable(),"complete runtime fixture was not restorable");
  const auto child_command="\""+std::string(argv[0])+"\" --restore \"" + root.string() + "\" \"" +
