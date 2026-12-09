@@ -525,6 +525,7 @@ std::string DevelopmentalCheckpointStore::active_checkpoint_id() const {
  const auto manifest=load_manifest(id);
  if(manifest.integrity_sha256!=manifest_digest||!manifest.restorable())
   throw std::invalid_argument("active checkpoint pointer does not resolve to a complete verified manifest");
+ verify(manifest);
  return id;
 }
 
