@@ -299,3 +299,6 @@ D-0019 accepts the WP-19A learning-entry design as the engineering input for WP-
 
 
 WP-20 continuation update: WP-17 derived-record binary checkpoint codec is implemented and validated at commit 27b484f1b02e1062b0c0cdb90fb99160a7e78964 (CI 48284139185, 34/34 CTest, artifact 16271429780). It rehydrates context/trajectory/invalidation records against the same verified EvidenceGraph. It does not independently persist/reconstruct the underlying SyntheticWorld or trusted host access/sequence maps. WP-20 overall exit remains open; WP-21 is not started until that gate passes.
+
+
+WP-20 HLG source-graph closure update: checkpoint bundle v2 now serializes the source SyntheticWorld, trusted evidence access-class assignments, observation-sequence map, contexts, trajectories and correction invalidations. A child process reconstructs a fresh EvidenceGraph and ContextLedger from the persisted bundle. Validated at commit e0d2916b43cbecf0e6f8ab1357b7c6dc79fe6245, CI run 48407044995, C++17 Release and 34/34 CTest; artifact 16336715197 (SHA-256 93543897acd8336acc5dec0c7b8b7b54344dc5ce995c269d81d56cdf8bb31fc8). This closes the HLG serialization/rehydration sub-gate for the fixture; WP-20 overall remains open on SOE, experience-journal, baseline and governance closure.
