@@ -1,9 +1,69 @@
 #pragma once
 #include "ana_orchestrator.hpp"
 #include <string>
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <vector>
 namespace ana::runtime {
 std::string canonical_checkpoint(const LearningDisabledOrchestrator::Checkpoint& checkpoint);
 std::string checkpoint_hash(const LearningDisabledOrchestrator::Checkpoint& checkpoint);
 LearningDisabledOrchestrator::Checkpoint parse_checkpoint_json(const std::string& json);
 void restore_checkpoint_json(const std::string& json, LearningDisabledOrchestrator& orchestrator);
+std::unique_ptr<ana::neural::NeuralProcessor> parse_neural_processor_checkpoint_json(const std::string& json);
+
+enum class CheckpointSectionAvailability { Available, NotApplicable, Unavailable };
+struct DevelopmentalCheckpointSection {
+    std::string name;
+    CheckpointSectionAvailability availability = CheckpointSectionAvailability::Available;
+    std::string digest_sha256;
+    std::uint64_t payload_bytes = 0;
+};
+struct DevelopmentalCheckpointManifest {
+    std::uint32_t schema_version = 1;
+    std::string checkpoint_id;
+    std::string parent_checkpoint_id;
+    std::string source_revision;
+    std::string architecture_version;
+    std::string parameter_version;
+    std::string config_fingerprint;
+    std::string condition_id;
+    std::string experience_ledger_digest;
+    std::string integration_ledger_digest;
+    std::string history_index_digest;
+    std::string hlg_source_revision;
+    std::vector<DevelopmentalCheckpointSection> sections;
+    std::string integrity_sha256;
+    std::string canonical_json(bool include_digest = true) const;
+    void seal();
+    void verify() const;
+    bool restorable() const noexcept;
+};
+struct DevelopmentalCheckpointSectionInput {
+    CheckpointSectionAvailability availability = CheckpointSectionAvailability::Available;
+    std::string payload;
+};
+class DevelopmentalCheckpointStore {
+public:
+    explicit DevelopmentalCheckpointStore(std::filesystem::path root);
+    DevelopmentalCheckpointManifest commit(
+        DevelopmentalCheckpointManifest manifest,
+        const std::map<std::string, DevelopmentalCheckpointSectionInput>& sections);
+    DevelopmentalCheckpointManifest load_manifest(const std::string& checkpoint_id) const;
+    std::string read_payload(const DevelopmentalCheckpointManifest& manifest,
+                             const std::string& section_name) const;
+    std::map<std::string, std::string> restore_payloads(
+        const DevelopmentalCheckpointManifest& manifest) const;
+    DevelopmentalCheckpointManifest fork(
+        const std::string& parent_checkpoint_id,
+        const std::string& child_checkpoint_id,
+        const std::string& child_source_revision) const;
+    void verify(const DevelopmentalCheckpointManifest& manifest) const;
+    const std::filesystem::path& root() const noexcept { return root_; }
+    static const std::vector<std::string>& required_sections();
+private:
+    std::filesystem::path object_path(const std::string& digest) const;
+    std::filesystem::path manifest_path(const std::string& checkpoint_id) const;
+    std::filesystem::path root_;
+};
 }
