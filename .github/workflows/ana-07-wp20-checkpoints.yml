@@ -9,6 +9,9 @@ on:
       - 'include/ana_neural.hpp'
       - 'src/ana_checkpoint.cpp'
       - 'src/ana_neural.cpp'
+      - 'include/ana_hlg_derivation.hpp'
+      - 'src/ana_hlg_derivation.cpp'
+      - 'tests/hlg_context_derivation_tests.cpp'
       - 'tests/developmental_checkpoint_tests.cpp'
       - '.github/workflows/ana-07-wp20-checkpoints.yml'
   pull_request:
