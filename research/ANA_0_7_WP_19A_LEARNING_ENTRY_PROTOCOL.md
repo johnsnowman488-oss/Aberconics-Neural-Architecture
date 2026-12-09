@@ -2,7 +2,7 @@
 
 **Protocol ID:** ANA-07-WP19A-DESIGN-01  
 **Version:** 0.1  
-**Status:** PROPOSED — design/freeze work only; requires repository review and explicit approval before any learning-enabled execution  
+**Status:** DESIGN BASELINE ACCEPTED FOR WP-20 ENGINEERING DEPENDENCY — does not approve learning, optimiser updates or checkpoint activation  
 **Scope:** protocol contract and acceptance criteria; no learner implementation, neural parameter update, optimiser execution or checkpoint activation
 
 ## 1. Purpose and boundary
@@ -174,3 +174,12 @@ Passing WP-19A is protocol-design evidence only. It does not authorise checkpoin
 6. WP-22 resource governance throughout, with cumulative evidence retained.
 
 ANA-0.6 remains frozen and independently runnable throughout.
+
+
+## 13. Design decision — 2026-12-09
+
+**Decision:** D-0019 accepts ANA-07-WP19A-DESIGN-01 v0.1 as the frozen learning-entry protocol design input for the subsequent WP-20 checkpoint engineering stage.
+
+**Authority and boundary:** the user explicitly approved proceeding with the proposed sequence on PR #17. This acceptance is limited to protocol design and engineering dependency. It does not approve the broader ANA-07-EXP-PRES-01 policy, does not authorise WP-19B, neural parameter updates, optimiser execution, active checkpoint movement, external dataset adoption or scientific claim promotion. The WP-20 checkpoint policy remains subject to its own exit gate. ANA-0.6 remains the frozen learning-disabled baseline.
+
+**Change control:** any material change to the learning unit, feedback boundary, eligibility semantics, batch manifest or evaluation/rejection rules requires a versioned WP-19A protocol revision and a new recorded decision.
