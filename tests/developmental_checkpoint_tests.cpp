@@ -245,8 +245,8 @@ int main(int argc,char**argv){try{
  provenance.run_id="wp20-run";provenance.condition_id="full_learning_disabled_ana";
  provenance.source_commit="test-source-sha";provenance.compiler_id="GNU";provenance.compiler_version="15.2.0";
  provenance.cmake_version="4.5.1";provenance.build_type="Release";provenance.platform="linux-x86_64";
- provenance.task_provider_id="f1-generator-v1";provenance.evaluator_id="f1-oracle-v1";
- provenance.config_fingerprint=ana::protocol::sha256_hex("ANA-0.6 semantic-runtime fixed config: dim=1;channels=1;dt=0.01;leak=0.2;mode=InputDriven");provenance.dataset_fingerprint="wp20-dataset-fp";
+ provenance.task_provider_id="ana-task-generators-f1-relational";provenance.evaluator_id="f1-oracle-v1";
+ provenance.config_fingerprint=ana::protocol::sha256_hex("ANA-0.6 semantic-runtime fixed config: dim=1;channels=1;dt=0.01;leak=0.2;mode=InputDriven");provenance.dataset_fingerprint=generated.source_world.fingerprint();
  provenance.architecture_version="ana-0.6-semantic-aware-fixed";provenance.parameter_version=runtime_processor.parameter_version();
  const auto experience_path=root/"wp18a-experience.jsonl",integration_path=root/"wp18b-references.jsonl";
  ana::experience::ExperienceLedger experience(experience_path,"wp20-experience-stream");
@@ -294,7 +294,7 @@ int main(int argc,char**argv){try{
  continuation.next_encounter_sequence=2;continuation.task_provider_id=provenance.task_provider_id;
  continuation.generator_version=ana::task::generators::GeneratorVersion;
  continuation.dataset_manifest_digest=ana::protocol::sha256_hex(provenance.dataset_fingerprint);
- continuation.split_manifest_digest=ana::protocol::sha256_hex("wp20-development-split-v1");
+ continuation.split_manifest_digest=ana::protocol::sha256_hex("development:wp20-experience:"+provenance.dataset_fingerprint);
  continuation.source_revision=provenance.source_commit;continuation.config_fingerprint=provenance.config_fingerprint;
  continuation.condition_id=provenance.condition_id;continuation.global_rng_state_available=false;
  continuation.global_rng_not_applicable_reason="task generators receive an explicit per-encounter seed; no process-global RNG is used by this learning-disabled run";
@@ -399,7 +399,7 @@ int main(int argc,char**argv){try{
  auxiliary["soe_tail_manifest"].payload=history_tail.canonical_json()+"\n"+history_receipt.canonical_json();
  auxiliary["experience_lineage"].payload=pack_wp18_journals(experience_journal,integration_journal);
  auxiliary["rng_continuation"].payload=continuation.canonical_json();
- auxiliary["run_provenance"].payload="{\"schema_version\":1,\"run_id\":\"wp20-run\",\"source_revision\":\"test-source-sha\",\"baseline_commit\":\"cf6a83fbeac35a4094efe77445f84b1cf422873b\",\"architecture_design_commit\":\"41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d\",\"architecture_version\":\"ana-0.6-semantic-aware-fixed\",\"parameter_version\":\""+runtime_processor.parameter_version()+"\",\"semantic_parameter_version\":\"runtime-sine-weights-v1\",\"config_fingerprint\":\""+provenance.config_fingerprint+"\",\"condition_id\":\"full_learning_disabled_ana\",\"learning_enabled\":false,\"compiler_id\":\"GNU\",\"compiler_version\":\"15.2.0\",\"cmake_version\":\"4.5.1\",\"build_type\":\"Release\",\"platform\":\"linux-x86_64\",\"dataset_manifest_digest\":\""+continuation.dataset_manifest_digest+"\",\"split_manifest_digest\":\""+continuation.split_manifest_digest+"\",\"task_provider_id\":\"f1-generator-v1\",\"generator_version\":\""+std::string(ana::task::generators::GeneratorVersion)+"\"}";
+ auxiliary["run_provenance"].payload="{\"schema_version\":1,\"run_id\":\"wp20-run\",\"source_revision\":\"test-source-sha\",\"baseline_commit\":\"cf6a83fbeac35a4094efe77445f84b1cf422873b\",\"architecture_design_commit\":\"41c77fd3922aaf107fb2ce2f4fc8f6809c7f7a8d\",\"architecture_version\":\"ana-0.6-semantic-aware-fixed\",\"parameter_version\":\""+runtime_processor.parameter_version()+"\",\"semantic_parameter_version\":\"runtime-sine-weights-v1\",\"config_fingerprint\":\""+provenance.config_fingerprint+"\",\"condition_id\":\"full_learning_disabled_ana\",\"learning_enabled\":false,\"compiler_id\":\"GNU\",\"compiler_version\":\"15.2.0\",\"cmake_version\":\"4.5.1\",\"build_type\":\"Release\",\"platform\":\"linux-x86_64\",\"dataset_manifest_digest\":\""+continuation.dataset_manifest_digest+"\",\"split_manifest_digest\":\""+continuation.split_manifest_digest+"\",\"task_provider_id\":\""+provenance.task_provider_id+"\",\"generator_version\":\""+std::string(ana::task::generators::GeneratorVersion)+"\"}";
  auto captured=ana::runtime::capture_learning_disabled_sections(
   orchestrator.checkpoint(),runtime_processor,auxiliary);
  auto runtime_manifest=manifest("runtime-capture");
