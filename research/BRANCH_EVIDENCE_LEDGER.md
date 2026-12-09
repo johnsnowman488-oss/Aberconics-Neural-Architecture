@@ -603,3 +603,13 @@ No neural parameter update, optimiser execution, production checkpoint activatio
 - **WP-16 result:** exact HistoryIndex digest, retrieval receipt and tail manifest are bound into the checkpoint; a separate process reopened the history index and resolved the selected SOE snapshot from SnapshotStore.
 - **WP-18 result:** exact WP-18A/WP-18B journal bytes and SHA-256 values are bound into the checkpoint; a separate process restored and chain-verified both journals. WP-18B reference commit/review precedes WP-18A overall eligibility review.
 - **Limits:** WP-18 journals are read-only after restore (no non-empty writer resume); cross-journal atomicity is not implemented. Checkpoint-aware SOE retention/GC pinning remains open. WP-20 overall exit remains open.
+
+
+### WP-20 checkpoint-aware WP-16 retention validation — 2026-12-09
+
+- **Tested commit:** `afc50ac0d1aa3bb59e601ba766f1b39d88fcf1ea`
+- **CI:** [WP-20 checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48409272270), SUCCESS.
+- **Validation:** C++17 Release build; complete CTest **34/34 PASS**.
+- **Artifact:** [16338081434](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48409272270/artifacts/16338081434), SHA-256 `5b171aa8fec0f02af04599d339bc32be1502d4e3eab09408d925738bb5908fd2`.
+- **Result:** durable HistoryIndex checkpoint pins survive restart, reject tombstones, protect payloads from garbage collection and release only through a decision-record/policy reference. Pin count and pinned payload bytes are included in resource statistics.
+- **Boundary:** WP-16 pin and WP-20 manifest publication are separate journals. Pin-before-manifest is safe but can leave orphan pins after a crash; reconciliation remains open. WP-20 overall exit remains open.
