@@ -1,5 +1,7 @@
 #include "ana_checkpoint.hpp"
 #include "ana_protocol.hpp"
+#include "ana_temporal.hpp"
+#include "ana_relational.hpp"
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -85,5 +87,33 @@ int main(int argc,char**argv){try{
  {std::ofstream out(object,std::ios::binary|std::ios::trunc);out<<"tampered";}
  bool corruption=false;try{store.verify(loaded);}catch(const std::invalid_argument&){corruption=true;}
  require(corruption,"corrupted checkpoint payload passed integrity verification");
+
+ // Capture and restore the actual ANA learning-disabled runtime and fixed neural weights.
+ ana::neural::ResidualMlpParameters rp;rp.input_dim=4;rp.hidden_dim=2;rp.output_dim=2;rp.version="runtime-fixed-v1";
+ rp.w1.assign(8,0.1);rp.b1.assign(2,0.0);rp.w2.assign(4,0.2);rp.b2.assign(2,0.0);
+ rp.residual_projection={1,0,0,0,0,1,0,0};
+ ana::neural::ResidualMlp runtime_processor(rp);
+ ana::Config config{1,1,0.01,0.2,ana::Mode::InputDriven};
+ ana::Kernel kernel{{2.0},{0.5}};ana::State state{{0.0},{0.0},0.0};
+ ana::temporal::SoeTemporalAdapter temporal(config,kernel,state);
+ ana::relational::Store relations;
+ ana::runtime::LearningDisabledOrchestrator orchestrator(temporal,relations,runtime_processor,1);
+ std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> auxiliary;
+ for(const auto& name:{"soe_tail_manifest","hlg_context_manifest","hlg_trajectory_manifest",
+                       "experience_lineage","rng_continuation","run_provenance"})
+  auxiliary.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{
+   ana::runtime::CheckpointSectionAvailability::Available,std::string("{\"fixture\":\"")+name+"\"}"});
+ auto captured=ana::runtime::capture_learning_disabled_sections(
+  orchestrator.checkpoint(),runtime_processor,auxiliary);
+ auto runtime_manifest=manifest("runtime-capture");
+ runtime_manifest.parameter_version=runtime_processor.parameter_version();
+ auto runtime_saved=store.commit(runtime_manifest,captured);
+ require(runtime_saved.restorable(),"complete runtime fixture was not restorable");
+ orchestrator.process({"runtime-cycle",{{0.0},1.0,1.0},"runtime-config",17},
+                       {"runtime-observation","runtime-source",{{0.0},1.0,1.0},{0.25}});
+ require(temporal.state().time>0.0,"runtime fixture did not advance before restore");
+ store.restore_learning_disabled(runtime_saved,orchestrator,runtime_processor);
+ require(temporal.state().time==0.0&&orchestrator.checkpoint().last_processing_time==-1.0,
+         "developmental checkpoint did not restore actual SOE/orchestrator state");
  std::cout<<"ANA WP-20 developmental checkpoint store tests passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
