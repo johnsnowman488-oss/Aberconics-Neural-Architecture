@@ -20,8 +20,9 @@ ana::runtime::DevelopmentalCheckpointManifest manifest(const std::string& id){
  ana::runtime::DevelopmentalCheckpointManifest m;m.checkpoint_id=id;m.source_revision="test-source-sha";
  m.architecture_version="ana-0.7-test";m.parameter_version="wp20-fixed-v1";
  m.config_fingerprint="config-sha";m.condition_id="full_learning_disabled_ana";
- m.experience_ledger_digest="experience-ledger-sha";m.integration_ledger_digest="integration-ledger-sha";
- m.history_index_digest="history-index-sha";m.hlg_source_revision="hlg-source-pin";return m;
+ m.experience_ledger_digest=ana::protocol::sha256_hex("experience-ledger");
+ m.integration_ledger_digest=ana::protocol::sha256_hex("integration-ledger");
+ m.history_index_digest=ana::protocol::sha256_hex("history-index");m.hlg_source_revision="hlg-source-pin";return m;
 }
 std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> payloads(bool incomplete=false){
  using A=ana::runtime::CheckpointSectionAvailability;
@@ -44,7 +45,8 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root) {
  ana::temporal::SoeTemporalAdapter temporal(config,kernel,state);
  ana::relational::Store relations;
  ana::runtime::LearningDisabledOrchestrator orchestrator(temporal,relations,*processor,1);
- store.restore_learning_disabled(manifest,orchestrator,*processor);
+ store.restore_learning_disabled(manifest,orchestrator,*processor,
+  {"ana-0.7-test","config-sha","full_learning_disabled_ana"});
  require(temporal.state().time==0.0&&orchestrator.checkpoint().last_processing_time==-1.0,
          "separate process failed to restore runtime checkpoint and model parameters");
 }
@@ -160,7 +162,8 @@ int main(int argc,char**argv){try{
  ana::relational::Store fresh_relations;
  ana::runtime::LearningDisabledOrchestrator fresh_orchestrator(
   fresh_temporal,fresh_relations,*reconstructed_processor,1);
- store.restore_learning_disabled(store.load_manifest("runtime-capture"),fresh_orchestrator,*reconstructed_processor);
+ store.restore_learning_disabled(store.load_manifest("runtime-capture"),fresh_orchestrator,*reconstructed_processor,
+  {"ana-0.7-test","config-sha","full_learning_disabled_ana"});
  require(fresh_temporal.state().time==0.0&&fresh_orchestrator.checkpoint().last_processing_time==-1.0,
          "clean runtime/model reconstruction did not restore actual SOE/orchestrator state");
  std::cout<<"ANA WP-20 developmental checkpoint store tests passed\n";return 0;
