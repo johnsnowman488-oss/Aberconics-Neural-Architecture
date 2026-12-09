@@ -172,6 +172,10 @@ public:
     const std::vector<ContextRecord>& contexts() const noexcept { return contexts_; }
     const std::vector<TrajectoryRecord>& trajectories() const noexcept { return trajectories_; }
     const std::vector<DerivedInvalidation>& invalidations() const noexcept { return invalidations_; }
+    // Rehydrate immutable derived records into a fresh ledger bound to the same verified world graph.
+    void restore_checkpoint(std::vector<ContextRecord> contexts,
+                            std::vector<TrajectoryRecord> trajectories,
+                            std::vector<DerivedInvalidation> invalidations);
 
 private:
     static std::string digest_text(const std::string& value);
@@ -183,5 +187,12 @@ private:
     std::vector<TrajectoryRecord> trajectories_;
     std::vector<DerivedInvalidation> invalidations_;
 };
+
+std::string serialize_context_checkpoint(const std::vector<ContextRecord>& contexts,
+                                         const std::vector<DerivedInvalidation>& invalidations);
+std::pair<std::vector<ContextRecord>, std::vector<DerivedInvalidation>> parse_context_checkpoint(
+    const std::string& payload);
+std::string serialize_trajectory_checkpoint(const std::vector<TrajectoryRecord>& trajectories);
+std::vector<TrajectoryRecord> parse_trajectory_checkpoint(const std::string& payload);
 
 } // namespace ana::hlg
