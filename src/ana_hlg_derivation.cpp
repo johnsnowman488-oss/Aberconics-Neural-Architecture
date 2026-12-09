@@ -919,4 +919,22 @@ RestoredEvidenceGraphCheckpoint parse_evidence_graph_checkpoint(const std::strin
  return {std::move(world),std::move(graph)};
 }
 
+std::string serialize_hlg_context_checkpoint(
+ const ana::world::SyntheticWorld& world,
+ const std::unordered_map<std::string,std::string>& access_classes,
+ const std::unordered_map<std::string,std::uint64_t>& observation_sequences,
+ const std::vector<ContextRecord>& contexts,
+ const std::vector<DerivedInvalidation>& invalidations) {
+ HlgBinaryWriter w;w.str("ANA-HLG-CONTEXT-BUNDLE-1");
+ w.str(serialize_evidence_graph_checkpoint(world,access_classes,observation_sequences));
+ w.str(serialize_context_checkpoint(contexts,invalidations));
+ return std::move(w).take();
+}
+RestoredHlgContextCheckpoint parse_hlg_context_checkpoint(const std::string& payload) {
+ HlgBinaryReader r(payload);r.magic("ANA-HLG-CONTEXT-BUNDLE-1");
+ auto graph=parse_evidence_graph_checkpoint(r.str());
+ auto derived=parse_context_checkpoint(r.str());r.finish();
+ return {std::move(graph),std::move(derived.first),std::move(derived.second)};
+}
+
 } // namespace ana::hlg
