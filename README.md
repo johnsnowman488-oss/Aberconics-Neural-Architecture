@@ -21,12 +21,12 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 
 1. Preserve the merged ANA-0.6 implementation and complete resource evidence as the frozen learning-disabled baseline.
 2. Keep capability, prediction, learning, generalisation and efficiency claims separate from engineering/measurement results.
-3. WP-20 bounded developmental implementation exit is accepted on PR #17. WP-21 curriculum/retention readiness is active; WP-19A must be cross-checked against its fixtures before WP-19B. No learning implementation is authorised.
+3. WP-20 bounded developmental implementation exit is accepted on PR #17. WP-21 curriculum/retention readiness is active on draft PR #18. WP-19A v0.2 is a proposed cross-check amendment (D-0020); v0.1 remains accepted under D-0019 for WP-20 engineering only. No learning implementation is authorised.
 4. Keep ANA-E1, hierarchy, adaptive depth, pruning/growth and ANA-0.8 external datasets separately gated.
 
 ## ANA-0.7 current sequence
 
-WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits, WP-19A design acceptance and the bounded WP-20 checkpoint exit are recorded. WP-21 now supplies the sequential curriculum, world-level split controls, delayed-retrieval/retention/correction/composition fixtures and baseline-readiness evidence required before WP-19B. The active WP-21 protocol and implementation are on branch `ana-0.7/wp-21-curriculum-readiness`; readiness is not a learning authorisation.
+WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits and the bounded WP-20 checkpoint exit are accepted. WP-19A v0.1 was accepted under D-0019 for WP-20 engineering; v0.2 is proposed as D-0020 after cross-checking actual WP-18 source axes and WP-21 schemas. WP-21 v0.2 adds canonical dataset/split binding, a distinct four-hop structural fixture, and a manifest-driven fixed-weight runtime diagnostic. Draft PR #18 remains open; WP-21 is not at READINESS_PASS. No learning authorisation follows.
 
 ## Research principles
 
@@ -51,7 +51,8 @@ WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits, WP-19A design acceptance an
 - [ANA-0.6 development plan and acceptance ledger](research/ANA_0_6_DEVELOPMENT_PLAN.md)
 - [ANA-0.6 synthetic task specification](research/ANA_0_6_SYNTHETIC_TASK_SPEC.md)
 - [ANA-0.7 experience preservation and checkpoint policy (proposed)](research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md)
-- [ANA-0.7 WP-19A learning-entry protocol (design baseline accepted)](research/ANA_0_7_WP_19A_LEARNING_ENTRY_PROTOCOL.md)
+- [ANA-0.7 WP-19A learning-entry protocol (v0.1 accepted for WP-20; v0.2 proposed cross-check)](research/ANA_0_7_WP_19A_LEARNING_ENTRY_PROTOCOL.md)
+- [ANA-0.7 WP-21 synthetic developmental curriculum (v0.2 draft)](research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md)
 - [ANA-0.7 WP-20 developmental checkpoint protocol (bounded implementation exit accepted)](research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md)
 - [ANA-0.7 WP-20 checkpoint store and runtime API](include/ana_checkpoint.hpp)
 - [ANA-0.7 WP-18A core experience record contract (accepted engineering baseline)](research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md)
@@ -80,7 +81,7 @@ WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits, WP-19A design acceptance an
 | ANA-0.1–0.4 | Completed/reconciled | Research foundation, upstream audit, architecture specification and bounded numerical investigation; open mathematical questions remain recorded |
 | ANA-0.5 | **Complete and merged** | Bounded flat SOE + relational + frozen neural runtime; CI-01–CI-09 passed |
 | ANA-0.6 | **Complete and merged** | WP-09–WP-15 accepted within bounded scope; PR #11 merged; no capability or learning claim follows |
-| ANA-0.7 | WP-18A/WP-16/WP-17/WP-18B engineering exits merged via PR #15/#16; WP-19A accepted; WP-20 bounded developmental exit passed on PR #17 | WP-18A explicit schema-v2 Resume reconstructs lifecycle projections at reviewed boundaries and rejects incomplete encounters; WP-18B Resume reconstructs bundle/review projections and recovers a bundle committed before review; the production ExperimentRunner consumes and restores the generated-task cursor in a clean child process with deterministic next-task equivalence. WP-20 full C++17 Release build and 35/35 CTest passed at the tested code head. Remaining limits include non-atomic cross-journal commits, manual orphan/temp cleanup, read-only legacy schema-v1 resume, fresh output directory for resumed scheduler segments, unauthenticated activation decision IDs, no cross-version migration and no production-scale/per-operation peak-memory evidence. ANA-0.6 remains frozen and learning-disabled; no training, optimizer update or production checkpoint activation is authorised |
+| ANA-0.7 | WP-18A/WP-16/WP-17/WP-18B exits accepted; WP-19A v0.1 accepted for WP-20 only, v0.2 proposed; WP-20 bounded exit passed; WP-21 active on draft PR #18 | WP-18A explicit schema-v2 Resume reconstructs lifecycle projections at reviewed boundaries and rejects incomplete encounters; WP-18B Resume reconstructs bundle/review projections and recovers a bundle committed before review; the production ExperimentRunner consumes and restores the generated-task cursor in a clean child process with deterministic next-task equivalence. WP-20 full C++17 Release build and 35/35 CTest passed at the tested code head. Remaining limits include non-atomic cross-journal commits, manual orphan/temp cleanup, read-only legacy schema-v1 resume, fresh output directory for resumed scheduler segments, unauthenticated activation decision IDs, no cross-version migration and no production-scale/per-operation peak-memory evidence. ANA-0.6 remains frozen and learning-disabled; no training, optimizer update or production checkpoint activation is authorised |
 | ANA-E1 | Not authorised | Requires a separately frozen experiment protocol and explicit approval |
 | Hierarchical vector SOE | Deferred | No hierarchy implementation is part of current baseline |
 
@@ -94,6 +95,6 @@ HLG-derived relation semantics are reused within the GPL-3.0 scope and attributi
 
 ## Planned progression after ANA-0.6
 
-- **ANA-0.7 — Developmental Experience and Selective Learning (engineering exits accepted; learning remains gated):** WP-18A, WP-16, WP-17A/WP-17B and WP-18B have accepted engineering records; WP-19A defines the learning-entry contract; WP-20 has passed its bounded developmental checkpoint exit on PR #17. WP-19B learning batches remain gated behind WP-21 curriculum/retention readiness and separate explicit authorisation. No parameter update or scientific capability claim follows from this engineering sequence.
+- **ANA-0.7 — Developmental Experience and Selective Learning (engineering exits accepted; learning remains gated):** WP-18A, WP-16, WP-17A/WP-17B and WP-18B have accepted engineering records; WP-19A v0.1 was accepted as the WP-20 engineering input, while v0.2 is proposed to resolve selector/validation semantics and the missing historical projection API. WP-20 passed its bounded developmental checkpoint exit on PR #17. WP-21 v0.2 remains active on draft PR #18; WP-19B remains gated behind WP-21 READINESS_PASS, WP-19A v0.2 acceptance and separate explicit learning-entry authorisation. No parameter update or scientific capability claim follows from this engineering sequence.
 - **ANA-0.8 — External Data, Transfer and Generalisation:** after cumulative synthetic retention is reproducible, introduce reviewed external datasets and test transfer, generalisation, forgetting and resource cost. Each dataset requires licence, provenance, split, contamination and baseline review.
 - These are planned, entry-gated stages, not part of ANA-0.6. The 0.6 flat-SOE and learning-disabled freeze is unchanged. No separate general-purpose Experience Vault is planned.
