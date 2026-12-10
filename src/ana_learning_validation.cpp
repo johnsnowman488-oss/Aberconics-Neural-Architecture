@@ -225,6 +225,17 @@ ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
        batch.base_parameter_version!=readout.parameters().base_parameter_version||
        batch.selected_experience_ids!=update.experience_ids)
         throw std::invalid_argument("WP-19B Validation requires the exact one-step candidate and verified Development batch");
+    const auto parent=store.load_manifest(parent_id);store.verify(parent);
+    if(parent.integrity_sha256!=parent_digest)
+        throw std::invalid_argument("WP-19B Validation parent manifest digest does not match the verified checkpoint");
+    for(const auto& existing_id:store.checkpoint_ids()) {
+        if(existing_id==candidate_id)
+            throw std::invalid_argument("WP-19B candidate already exists; a second Validation pass is forbidden");
+        if(existing_id==parent_id)continue;
+        const auto existing=store.load_manifest(existing_id);
+        if(existing.parent_checkpoint_id==parent_id&&existing.condition_id=="ana-0.7-wp19b-readout-candidate")
+            throw std::invalid_argument("WP-19B parent already has its single validated candidate; another Validation pass is forbidden");
+    }
     if(batch.examples.size()!=update.experience_ids.size()||
        batch.examples.size()!=update.feedback_event_ids.size()||
        batch.examples.size()!=update.feedback_event_digests_sha256.size())
