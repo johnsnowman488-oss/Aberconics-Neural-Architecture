@@ -543,3 +543,12 @@ The 0.7 engineering sequence does not authorise neural parameter updates, optimi
 - Implementation: WP-16 HistoryIndex journals checkpoint pins/releases; pinned records reject tombstones and keep payload digests live for SnapshotStore/HistoryPayloadStore GC. Resource stats report pin count and pinned bytes.
 - Validation: pin survives restart; tombstone is rejected; GC preserves payload; explicit retirement decision releases the pin.
 - Remaining: WP-16 pin and WP-20 manifest commits are separate journals. Crash-safe ordering is pin-before-manifest; orphan-pin reconciliation remains required. WP-20 overall exit remains open.
+
+
+## WP-20 baseline restore sub-gate — 2026-12-10
+
+The accepted ANA-0.6 semantic-aware fixed-weight processor and learning-disabled runtime are now exercised by the WP-20 clean-process capture/restore test. The child process reconstructs the processor/runtime, reopens the WP-16 HistoryIndex, verifies parameter identity and restored SOE/orchestrator state, and confirms incompatible restore fails before runtime mutation.
+
+Validation: tested commit `2a102e860457ab528a94befea6db24a48b58d146`; WP-20 CI [48449704246](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246) SUCCESS; C++17 Release; complete CTest **34/34 PASS**; artifact [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7fbd8b6f1fa33a34c27273667b56c0f704eeadb637`.
+
+Disposition: close the bounded ANA-0.6 clean-process baseline-restore sub-gate. Do not claim cross-version migration or production-wide configuration coverage. WP-20 overall remains open on writable WP-18 journal continuation, production scheduler continuation, compatibility/recovery hardening and bounded resource/governance limitations.
