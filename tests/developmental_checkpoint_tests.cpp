@@ -326,6 +326,14 @@ int main(int argc,char**argv){try{
  input_sections["neural_parameters"].payload=neural_json;
  auto committed=store.commit(manifest("checkpoint-parent"),input_sections);
  require(committed.restorable(),"complete checkpoint incorrectly marked non-restorable");
+ const std::string interrupted_payload="orphan object from interrupted manifest-last publication";
+ const auto interrupted_digest=ana::protocol::sha256_hex(interrupted_payload);
+ const auto interrupted_path=root/"objects"/interrupted_digest.substr(0,2)/interrupted_digest;
+ std::filesystem::create_directories(interrupted_path.parent_path());
+ write_binary_file(interrupted_path,interrupted_payload);
+ const auto orphan_objects=store.orphan_payload_object_digests();
+ require(orphan_objects==std::vector<std::string>{interrupted_digest},
+         "checkpoint storage inventory did not isolate an unreferenced content-verified payload object");
  store.verify(committed);
  const auto loaded=store.load_manifest("checkpoint-parent");
  require(loaded.integrity_sha256==committed.integrity_sha256,"manifest did not survive disk round-trip");
