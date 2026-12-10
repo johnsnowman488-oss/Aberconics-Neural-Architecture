@@ -599,7 +599,7 @@ std::vector<std::string> checkpoint_soe_tail_member_ids(
  const auto tail_digest=tail.at("digest_sha256").string();
  const auto receipt_digest=receipt.at("digest_sha256").string();
  const auto verify_digest_suffix=[](const std::string& json,const std::string& digest,const char* label) {
-  const auto key=json.rfind(",\\"digest_sha256\\":");
+  const auto key=json.rfind(",\"digest_sha256\":");
   if(key==std::string::npos||json.empty()||json.back()!='}'||
      ana::protocol::sha256_hex(json.substr(0,key)+"}")!=digest)
    throw std::invalid_argument(std::string("checkpoint SOE ")+label+" canonical digest mismatch");
