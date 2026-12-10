@@ -414,13 +414,21 @@ int main(int argc,char** argv) {
                 candidate_receipt.validation_receipt_digest==validation_receipt.digest(),
                 "candidate checkpoint did not preserve the exact frozen Validation receipt");
         require(restored.parameter_digest()==trainable_readout.parameter_digest()&&
-                restored.update_steps_applied()==1,
+                restored.update_steps_applied()==1&&restored.validation_passes_applied()==1,
                 "live Development batch candidate did not restore with exact readout digest and exhausted update budget");
         bool restored_update_rejected=false;
         try { (void)ana::learning::DevelopmentBatchSelector::train_once(restored,batch); }
         catch(const std::invalid_argument&) { restored_update_rejected=true; }
         require(restored_update_rejected,
                 "restored candidate accepted an unbounded second parameter update");
+        bool second_validation_rejected=false;
+        try {
+            (void)ana::learning::ReadoutValidationEvaluator::evaluate_once(
+                restored,dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
+                "wp19b-live-candidate",update);
+        } catch(const std::invalid_argument&) { second_validation_rejected=true; }
+        require(second_validation_rejected,
+                "restored candidate accepted a second frozen Validation pass");
         require(ana::learning::ReadoutCandidateCheckpoint::rollback_to_parent(
             checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate")==parent.checkpoint_id&&
             checkpoint_store.active_checkpoint_id().empty(),
