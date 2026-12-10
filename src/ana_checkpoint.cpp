@@ -624,6 +624,16 @@ std::vector<std::string> checkpoint_soe_tail_member_ids(
  return ids;
 }
 }
+void DevelopmentalCheckpointStore::verify_history_pins(
+ const DevelopmentalCheckpointManifest& manifest,const ana::history::HistoryIndex& history_index) const {
+ verify(manifest);
+ const auto tail_ids=checkpoint_soe_tail_member_ids(*this,manifest);
+ const auto pins=history_index.checkpoint_pins();
+ const auto found=pins.find(manifest.checkpoint_id);
+ const std::vector<std::string> pinned_ids=found==pins.end()?std::vector<std::string>{}:found->second;
+ if(tail_ids!=pinned_ids)
+  throw std::invalid_argument("checkpoint WP-16 history pins do not exactly match the committed SOE tail record IDs");
+}
 CheckpointHistoryPinReconciliation inspect_checkpoint_history_pins(
  const DevelopmentalCheckpointStore& checkpoints,const ana::history::HistoryIndex& history_index) {
  CheckpointHistoryPinReconciliation result;
@@ -695,7 +705,9 @@ void DevelopmentalCheckpointStore::restore_learning_disabled(
  const DevelopmentalCheckpointManifest& manifest,
  LearningDisabledOrchestrator& orchestrator,
  const ana::neural::NeuralProcessor& processor,
+ const ana::history::HistoryIndex& history_index,
  const DevelopmentalCheckpointCompatibility& compatibility) const {
+ verify_history_pins(manifest,history_index);
  if(compatibility.architecture_version.empty()||compatibility.config_fingerprint.empty()||compatibility.condition_id.empty()||
     compatibility.architecture_version!=manifest.architecture_version||
     compatibility.config_fingerprint!=manifest.config_fingerprint||compatibility.condition_id!=manifest.condition_id)
