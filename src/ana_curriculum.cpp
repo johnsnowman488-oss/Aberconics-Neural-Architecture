@@ -56,6 +56,9 @@ void Manifest::validate() const {
             "curriculum source/generator provenance is incomplete");
     require(!dataset_manifest_fingerprint.empty(),
             "curriculum dataset manifest fingerprint is empty");
+    dataset_manifest.validate();
+    require(dataset_manifest.fingerprint() == dataset_manifest_fingerprint,
+            "curriculum dataset manifest fingerprint does not match its canonical manifest");
     require(!ordered_encounters.empty(), "curriculum has no ordered encounters");
 
     std::unordered_map<std::string, std::size_t> encounter_positions;
@@ -73,6 +76,26 @@ void Manifest::validate() const {
         require(!entry.world_fingerprint.empty() && !entry.task_fingerprint.empty() &&
                 !entry.evidence_fingerprint.empty() && !entry.evaluator_fingerprint.empty(),
                 "curriculum encounter fingerprints are incomplete");
+        const auto partition_matches = [&](const std::vector<ana::task::WorldPartition>& partition) {
+            for (const auto& world : partition) {
+                if (world.world_id == entry.world_id) {
+                    require(world.world_fingerprint == entry.world_fingerprint,
+                            "curriculum world fingerprint differs from frozen dataset partition");
+                    return true;
+                }
+            }
+            return false;
+        };
+        const bool in_development = partition_matches(dataset_manifest.development);
+        const bool in_validation = partition_matches(dataset_manifest.validation);
+        const bool in_held_out = partition_matches(dataset_manifest.held_out);
+        require(static_cast<unsigned>(in_development) + static_cast<unsigned>(in_validation) +
+                static_cast<unsigned>(in_held_out) == 1u,
+                "curriculum world is absent from or duplicated in dataset split manifest");
+        const auto expected_split = in_development ? ana::task::Split::Development :
+            (in_validation ? ana::task::Split::Validation : ana::task::Split::HeldOut);
+        require(entry.split == expected_split,
+                "curriculum encounter split disagrees with frozen dataset manifest");
         require(encounter_positions.emplace(entry.encounter_id, i).second,
                 "duplicate curriculum encounter ID");
 
@@ -131,6 +154,7 @@ std::string Manifest::fingerprint() const {
     append_field(out, source_revision);
     append_field(out, generator_version);
     append_field(out, dataset_manifest_fingerprint);
+    append_field(out, dataset_manifest.fingerprint());
     append_number(out, ordered_encounters.size());
     for (const auto& entry : ordered_encounters) {
         append_field(out, entry.encounter_id);
