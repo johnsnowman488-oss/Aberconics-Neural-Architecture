@@ -24,6 +24,81 @@ ana::experience::ExecutionProvenance provenance(const std::string& condition,con
 int main(){
  try{
     const auto root=std::filesystem::temp_directory_path()/"ana-wp18a-experience-tests";
+
+    // WP-20: a clean process must reconstruct a complete mutable encounter projection,
+    // including full provenance and feedback, then append safely to the same journal.
+    const auto resume_path=root/"resume.jsonl";
+    auto resume_provenance=provenance("resume-condition","resume-run");
+    resume_provenance.checkpoint_ref="checkpoint-reference-17";
+    {
+        ana::experience::ExperienceLedger first(resume_path,"resume-stream");
+        require(first.begin("resume-experience-1","resume-event-1",generated.instance,
+                            resume_provenance,"test-runner")==1,
+                "resumable encounter did not start at sequence one");
+        first.seal_evidence("resume-event-2","test-runner");
+        auto resume_prediction=prediction;resume_prediction.prediction_id="resume-prediction";
+        first.commit_prediction("resume-event-3",resume_prediction,"architecture-adapter");
+        auto resume_feedback=feedback;resume_feedback.feedback_id="resume-feedback";
+        resume_feedback.available_sequence=1;
+        first.append_feedback("resume-event-4",resume_feedback,true,"feedback-gateway");
+        require(throws([&]{ana::experience::ExperienceLedger competing(
+                    resume_path,"resume-stream",ana::experience::JournalOpenMode::Resume);}),
+                "second writer acquired a journal lock while the first writer was alive");
+    }
+    {
+        ana::experience::ExperienceLedger resumed(
+            resume_path,"resume-stream",ana::experience::JournalOpenMode::Resume);
+        require(resumed.events().size()==4,"WP-18A resume did not restore all prior events");
+        const auto projection=resumed.learner_projection();
+        require(projection.experience_id=="resume-experience-1"&&
+                projection.encounter_sequence==1&&
+                projection.execution.architecture_version=="ana-0.7-dev"&&
+                projection.execution.parameter_version=="fixed-weights-v0"&&
+                projection.execution.checkpoint_ref==std::optional<std::string>("checkpoint-reference-17")&&
+                projection.prediction&&projection.prediction->prediction_id=="resume-prediction"&&
+                projection.authorised_feedback.size()==1&&
+                projection.authorised_feedback.front().feedback_id=="resume-feedback"&&
+                projection.execution_status==ana::experience::ExecutionStatus::PredictionCommitted,
+                "WP-18A resume did not reconstruct complete mutable learner projection/provenance");
+        resumed.commit_experience("resume-event-5","ledger");
+        ana::experience::EligibilityDecision resumed_eligibility;
+        resumed_eligibility.integrity=ana::experience::IntegrityEligibility::Valid;
+        resumed_eligibility.retrieval=ana::experience::AccessEligibility::Eligible;
+        resumed_eligibility.learning=ana::experience::AccessEligibility::Deferred;
+        resumed_eligibility.reason="resume integration fixture; learning remains gated";
+        resumed_eligibility.policy_id="resume-eligibility-v1";
+        resumed.review_eligibility("resume-event-6",resumed_eligibility,"policy-reviewer");
+        ana::experience::CorrectionItem resumed_correction;
+        resumed_correction.correction_id="resume-correction";
+        resumed_correction.target_event_id="resume-event-3";
+        resumed_correction.operation="correct";
+        resumed_correction.source_id="resume-correction-source";
+        resumed_correction.reason="verify correction identity index survives restart";
+        resumed_correction.content_json="{\"verified\":true}";
+        resumed_correction.policy_id="resume-correction-policy";
+        resumed.append_correction("resume-event-7",resumed_correction,"correction-gateway");
+    }
+    {
+        ana::experience::ExperienceLedger reopened(
+            resume_path,"resume-stream",ana::experience::JournalOpenMode::Resume);
+        require(reopened.events().size()==7&&
+                reopened.events().back().type==ana::experience::EventType::CorrectionRecorded,
+                "WP-18A correction/event projection did not survive a second restart");
+        ana::experience::CorrectionItem duplicate_correction;
+        duplicate_correction.correction_id="resume-correction";
+        duplicate_correction.target_event_id="resume-event-3";
+        duplicate_correction.operation="correct";
+        duplicate_correction.source_id="resume-correction-source";
+        duplicate_correction.reason="duplicate correction identity";
+        duplicate_correction.content_json="{\"verified\":true}";
+        duplicate_correction.policy_id="resume-correction-policy";
+        require(throws([&]{reopened.append_correction("resume-event-8",duplicate_correction,"correction-gateway");}),
+                "WP-18A correction identity index was not reconstructed");
+        require(reopened.begin("resume-experience-2","resume-event-8",generated.instance,
+                               provenance("resume-condition-2","resume-run-2"),"test-runner")==2,
+                "WP-18A next encounter sequence was not reconstructed after restart");
+    }
+
     std::filesystem::remove_all(root);std::filesystem::create_directories(root);
     auto generated=ana::task::generators::make_f1_relational(771,"wp18a-test");
     const auto path=root/"stream.jsonl";
