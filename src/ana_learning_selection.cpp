@@ -224,6 +224,12 @@ std::string EncounterExperienceBinding::canonical_json() const {
         << ",\"prediction_id\":" << quote(prediction_id)
         << ",\"readout_parameter_digest\":" << quote(readout_parameter_digest)
         << ",\"representation_digest\":" << quote(representation_digest)
+        << ",\"received_event_id\":" << quote(received_event_id)
+        << ",\"received_event_digest\":" << quote(received_event_digest)
+        << ",\"evidence_sealed_event_id\":" << quote(evidence_sealed_event_id)
+        << ",\"evidence_sealed_event_digest\":" << quote(evidence_sealed_event_digest)
+        << ",\"prediction_event_id\":" << quote(prediction_event_id)
+        << ",\"prediction_event_digest\":" << quote(prediction_event_digest)
         << ",\"experience_commit_event_id\":" << quote(experience_commit_event_id)
         << ",\"experience_commit_digest_sha256\":" << quote(experience_commit_digest_sha256)
         << ",\"reference_bundle_id\":" << quote(reference_bundle_id)
@@ -506,7 +512,11 @@ std::string DevelopmentLearningBatch::canonical_json() const {
         out << "{\"experience_id\":" << quote(item.experience_id)
             << ",\"experience_commit_digest\":" << quote(item.experience_commit_digest)
             << ",\"binding_digest\":" << quote(item.binding_digest)
+            << ",\"binding\":" << item.binding_json
             << ",\"duplicate_key\":" << quote(item.duplicate_key)
+            << ",\"feedback_event_id\":" << quote(item.feedback_event_id)
+            << ",\"feedback_event_digest\":" << quote(item.feedback_event_digest)
+            << ",\"feedback_payload_digest\":" << quote(item.feedback_payload_digest)
             << ",\"disposition\":" << quote(selection_disposition_name(item.disposition))
             << ",\"reason\":" << quote(item.reason) << '}';
     }
@@ -596,7 +606,6 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
         const auto found=representatives.find(item->duplicate_key);
         if(found==representatives.end()) representatives.emplace(item->duplicate_key,item);
         else {
-            const auto* canonical=found->second;
             batch.dispositions.push_back({item->binding.experience_id,item->experience_commit_digest,
                 item->duplicate_key,item->binding_digest,item->binding.canonical_json(),
                 item->feedback_event_id,item->feedback_event_digest,item->feedback_digest,SelectionDisposition::Redundant,
