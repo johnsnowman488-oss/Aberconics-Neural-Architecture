@@ -234,6 +234,8 @@ int main(){
                                provenance("resume-condition-2","resume-run-2"),"test-runner")==2,
                 "WP-18A next encounter sequence was not reconstructed after restart");
     }
+    require(throws([&]{ana::experience::ExperienceLedger create_only(resume_path,"resume-stream");}),
+            "default CreateNew mode did not reject a non-empty journal after writer lock release");
 
     std::filesystem::remove_all(root);
     std::cout<<"ANA-0.7 WP-18A experience lifecycle tests passed\n";
