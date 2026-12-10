@@ -759,3 +759,31 @@ WP-20 EXIT NOT MET at branch head `987e7c59de12fe02ee72c2d3815a18e372ea4b01`. Ni
 Correction: WP-18 verification helpers do not retain event vectors in verification-only mode, but they currently read the full journal into an `ostringstream`; they are not streaming-memory verification. Prior streaming-memory claims are withdrawn.
 
 Required next: versioned/lossless WP-18 event and projection codecs, explicit resume/replay with single-writer protection and fail-closed partial-commit handling; then a real scheduler cursor with clean-process next-task equivalence against uninterrupted execution. No learning or activation authority is granted. ANA-0.6 remains frozen and learning-disabled.
+
+
+## 2026-12-10 — WP-20 bounded developmental exit evidence
+
+**Tested code head:** `6b734e2db96dd441502b81c3459f43e98161e12d` on `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).
+
+**WP-20 full validation:** [workflow run 48538088653](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653), C++17 Release build, complete CTest **35/35 PASS**. Evidence artifact [16401322355](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653/artifacts/16401322355), SHA-256 `ec28d43aade7633a9f263ef4534bcc337f9e2f029250c1f03ab057ba8947d13f`.
+
+**WP-20 fixture measurements:** logical payload **26,279 bytes**; unique payload **26,279 bytes** across **9 objects**; canonical manifest **2,325 bytes**; store time **4,830 μs**; restore-payload verification **669 μs**. These are single-fixture measurements only, not production performance budgets or per-operation peak memory.
+
+### Functional continuation gates
+
+- **WP-18A:** explicit single-writer `JournalOpenMode::Resume` replays schema-v2 RECEIVED data, including full execution provenance, and reconstructs task/evidence, prediction, feedback, execution, completion/review and correction identity projections. Append is allowed only after the prior encounter is committed and eligibility-reviewed. Incomplete encounters fail closed; legacy schema-v1 records remain read-only. Tests cover reviewed-boundary append, reconstructed correction identity, competing writer exclusion, default CreateNew rejection and incomplete-restart rejection.
+- **WP-18B:** explicit single-writer Resume rebuilds canonical reference bundle/review projections and event indexes. Tests cover append-after-restart, duplicate identity rejection, competing writer exclusion and a bundle commit without review that is recovered and reviewed after restart.
+- **Production scheduler:** `ExperimentRunner::run_resumable` consumes the generated provider cursor and validates stream/provider/generator/dataset/split/source/config/condition identity before dispatch. The clean child-process test compares next task identity, input fingerprint and deterministic seed with the uninterrupted control. Prediction/evaluation records are synced before cursor advancement; continuation replacement uses a synced temporary file and atomic rename, preserving the prior cursor if replacement fails.
+
+### CI disposition
+
+- WP-18A full regression: [48538088688](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088688), SUCCESS.
+- WP-18B full regression: [48538088675](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088675), SUCCESS.
+- WP-16 full regression: [48538089163](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538089163), SUCCESS.
+- ANA-0.6/ANA-0.5 integrated, oracle, resource, and baseline workflows were run for the same tested code head; their final results are retained in the PR checks.
+
+### Bounded limitations retained
+
+No atomic transaction spans WP-16/WP-20 or WP-18A/WP-18B journals. Orphan pins, objects and temporary files are inventoried but not automatically cleaned. A WP-18B bundle committed before review can be resumed; a WP-18A encounter interrupted before eligibility review cannot be resumed under the same identity. Resumed scheduler work writes to a fresh output directory; output-segment aggregation is not implemented. Legacy WP-18A schema-v1 resume, cross-version migration, authenticated activation governance, production-scale resource budgets and per-operation peak RSS remain unsupported. ANA-0.6 remains frozen and learning-disabled; no optimizer update, training, learning activation or production checkpoint activation occurred.
+
+**Disposition:** WP-20 developmental implementation exit is accepted within this bounded scope. WP-19B remains gated behind WP-21 curriculum/retention readiness and separate explicit authorisation. This acceptance is not a production-readiness or learning-benefit claim.
