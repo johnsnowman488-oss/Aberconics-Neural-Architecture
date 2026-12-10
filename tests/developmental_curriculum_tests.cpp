@@ -53,6 +53,8 @@ int main() {
         auto f3 = make_f3_revision(13, "wp21-f3-development");
         auto f4 = make_f4_combined(14, "wp21-f4-development");
         auto f3_retract = make_f3_revision(15, "wp21-f3-correction", world::RevisionOperation::Retract);
+        auto f1_acquire = make_f1_relational(16, "wp21-f1-acquire");
+        auto f2_interleave = make_f2_temporal(17, "wp21-f2-interleave");
         auto heldout_f1 = make_f1_relational(111, "wp21-f1-heldout");
         auto heldout_f4 = make_f4_structural_transfer(112, "wp21-f4-structural-heldout");
 
@@ -62,16 +64,29 @@ int main() {
         manifest.protocol_version = "0.1";
         manifest.source_revision = "fixture-source-commit";
         manifest.generator_version = GeneratorVersion;
-        manifest.dataset_manifest_fingerprint = "dataset-manifest-fingerprint-v1";
+        manifest.dataset_manifest.id = "ana-07-wp21-dataset-v1";
+        manifest.dataset_manifest.dataset_version = "wp21-fixture-dataset-0.1";
+        manifest.dataset_manifest.development = {
+            {f1.source_world.id(), f1.source_world.fingerprint()},
+            {f2.source_world.id(), f2.source_world.fingerprint()},
+            {f3.source_world.id(), f3.source_world.fingerprint()},
+            {f1_acquire.source_world.id(), f1_acquire.source_world.fingerprint()},
+            {f2_interleave.source_world.id(), f2_interleave.source_world.fingerprint()},
+            {f3_retract.source_world.id(), f3_retract.source_world.fingerprint()},
+            {f4.source_world.id(), f4.source_world.fingerprint()}
+        };
+        manifest.dataset_manifest.held_out = {
+            {heldout_f1.source_world.id(), heldout_f1.source_world.fingerprint()},
+            {heldout_f4.source_world.id(), heldout_f4.source_world.fingerprint()}
+        };
+        manifest.dataset_manifest_fingerprint = manifest.dataset_manifest.fingerprint();
         manifest.ordered_encounters.push_back(entry("enc-f1-entry", Phase::EntryBaseline, f1, Split::Development, 11));
         manifest.ordered_encounters.push_back(entry("enc-f2-entry", Phase::EntryBaseline, f2, Split::Development, 12));
         manifest.ordered_encounters.push_back(entry("enc-f3-entry", Phase::EntryBaseline, f3, Split::Development, 13));
         manifest.ordered_encounters.push_back(entry("enc-f1-acquire", Phase::FamilyAcquisition,
-                                                    make_f1_relational(16, "wp21-f1-acquire"),
-                                                    Split::Development, 16));
+                                                    f1_acquire, Split::Development, 16));
         manifest.ordered_encounters.push_back(entry("enc-f2-interleave", Phase::Interleaved,
-                                                    make_f2_temporal(17, "wp21-f2-interleave"),
-                                                    Split::Development, 17));
+                                                    f2_interleave, Split::Development, 17));
         auto delayed = manifest.ordered_encounters.front();
         delayed.encounter_id = "enc-f1-delayed";
         delayed.phase = Phase::DelayedRevisit;
@@ -123,6 +138,14 @@ int main() {
         missing_revisit.ordered_encounters[5].revisit_of.reset();
         require_invalid([&] { missing_revisit.validate(); },
                         "delayed revisit without source identity was accepted");
+        auto wrong_dataset_fingerprint = manifest;
+        wrong_dataset_fingerprint.dataset_manifest.development.front().world_fingerprint = "tampered-world";
+        require_invalid([&] { wrong_dataset_fingerprint.validate(); },
+                        "curriculum accepted a world fingerprint outside its frozen dataset manifest");
+        auto wrong_dataset_digest = manifest;
+        wrong_dataset_digest.dataset_manifest_fingerprint = "tampered-dataset-digest";
+        require_invalid([&] { wrong_dataset_digest.validate(); },
+                        "curriculum accepted a mismatched dataset manifest fingerprint");
 
         // Existing generators/oracles remain the evaluator-side source of truth.
         f1.instance.validate_against(f1.source_world);
