@@ -6,7 +6,11 @@
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
 
-## WP-20 post-merge close-out — 2026-12-10\n\nPR #17 ([WP-19A and bounded WP-20 exit](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17)) was merged to `main` at [`9248bc712a8b119155a95474ab3489b688704ce2`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/9248bc712a8b119155a95474ab3489b688704ce2). WP-20 is accepted within the bounded scope and limitations recorded in `research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md`. This does not authorise learning or checkpoint activation.\n\n## Historical roadmap reconciliation — 2026-12-09
+## WP-20 post-merge close-out — 2026-12-10
+
+PR #17 ([WP-19A and bounded WP-20 exit](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17)) was merged to `main` at [`9248bc712a8b119155a95474ab3489b688704ce2`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/9248bc712a8b119155a95474ab3489b688704ce2). WP-20 is accepted within the bounded scope and limitations recorded in `research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md`. This does not authorise learning or checkpoint activation.
+
+## Historical roadmap reconciliation — 2026-12-09
 
 PR #16 ([docs: reconcile ANA-0.7 roadmap after WP-18B merge](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/16)) was merged to `main` at [`0a045bab9a23936d70a2151e33b00a8049ad074d`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/0a045bab9a23936d70a2151e33b00a8049ad074d). It reconciled the roadmap and branch evidence ledger after PR #15. This follow-up updates remaining stale PR #15 review-status statements and establishes the WP-19A protocol-design stage; it does not alter runtime code or authorise learning.
 
