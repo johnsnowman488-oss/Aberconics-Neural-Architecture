@@ -67,10 +67,10 @@ std::string label_json(const ReadoutLabel& label) {
     return "{\"status\":"+quote(ana::task::answer_status_name(label.status))+
         ",\"slot\":"+quote(label.slot)+",\"value\":"+quote(label.value)+"}";
 }
-struct ParsedTarget { ReadoutLabel label; bool closed_world=false; std::string canonical; };
+struct ParsedTarget { ReadoutLabel label; bool closed_world=false; bool closed_world_evidence_complete=false; std::string canonical; };
 ParsedTarget parse_target(const std::string& json) {
     const auto root=ana::detail::parse_json_value(json);
-    exact_keys(root,{"schema_version","kind","answer_status","answers","closed_world"});
+    exact_keys(root,{"schema_version","kind","answer_status","answers","closed_world","closed_world_evidence_complete"});
     if(root.at("schema_version").u64()!=1||root.at("kind").string()!="ANA_WP19B_VERIFIED_TARGET")
         throw std::invalid_argument("unsupported WP-19B feedback target schema");
     ParsedTarget result;
@@ -82,6 +82,9 @@ ParsedTarget parse_target(const std::string& json) {
     else if(status=="insufficient_evidence") result.label.status=ana::task::AnswerStatus::InsufficientEvidence;
     else throw std::invalid_argument("unknown WP-19B feedback target status");
     result.closed_world=root.at("closed_world").boolean();
+    result.closed_world_evidence_complete=root.at("closed_world_evidence_complete").boolean();
+    if(result.closed_world_evidence_complete&&!result.closed_world)
+        throw std::invalid_argument("open-world target cannot claim closed-world evidence completeness");
     const auto& answers=root.at("answers");
     if(answers.type!=JsonValue::Type::Array) throw std::invalid_argument("WP-19B target answers must be an array");
     if(result.label.status==ana::task::AnswerStatus::Resolved) {
@@ -460,8 +463,10 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
         return finish(SelectionDisposition::Contradictory,"conflicting feedback is not a supervised target in WP-19B v0.1");
     if(target.label.status==ana::task::AnswerStatus::InsufficientEvidence)
         return finish(SelectionDisposition::Excluded,"insufficient-evidence feedback is not a supervised target in WP-19B v0.1");
-    if(target.label.status==ana::task::AnswerStatus::NoMatch&&!closed_world)
-        return finish(SelectionDisposition::Excluded,"NO_MATCH requires a ClosedWorld task with complete evidence policy");
+    if(target.label.status==ana::task::AnswerStatus::NoMatch&&(!closed_world||!target.closed_world_evidence_complete))
+        return finish(SelectionDisposition::Excluded,"NO_MATCH requires a ClosedWorld task and an explicitly complete evidence policy");
+    if(closed_world&&!target.closed_world_evidence_complete)
+        return finish(SelectionDisposition::Deferred,"ClosedWorld feedback lacks an explicit complete-evidence declaration");
 
     const auto task=ana::portable::import_task_instance(projection.task_instance_json);
     if(task.id!=binding.task_id||task.world_id!=binding.world_id||
