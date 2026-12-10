@@ -61,6 +61,8 @@ struct ReadoutUpdateReceipt {
     std::string canonical_json() const;
 };
 
+struct DevelopmentLearningBatch;
+
 struct FrozenValidationProbe {
     std::string probe_id, world_id, world_fingerprint, task_id, task_fingerprint, evidence_fingerprint;
     std::vector<double> representation;
@@ -126,7 +128,7 @@ public:
         TaskOutputReadout& readout, const ana::task::DatasetManifest& dataset,
         const FrozenValidationManifest& manifest, const std::string& parent_checkpoint_id,
         const std::string& parent_manifest_digest, const std::string& candidate_checkpoint_id,
-        const ReadoutUpdateReceipt& update);
+        const DevelopmentLearningBatch& batch, const ReadoutUpdateReceipt& update);
 };
 
 struct CandidateCheckpointReceipt {
@@ -150,6 +152,7 @@ public:
         const std::string& child_source_revision,
         const TaskOutputReadout& readout,
         const ReadoutUpdateReceipt& update,
+        const DevelopmentLearningBatch& batch,
         const ReadoutValidationReceipt& validation);
     static TaskOutputReadout restore(
         const ana::runtime::DevelopmentalCheckpointStore& store,
