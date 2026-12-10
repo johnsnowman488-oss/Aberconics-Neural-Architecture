@@ -21,12 +21,12 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 
 1. Preserve the merged ANA-0.6 implementation and complete resource evidence as the frozen learning-disabled baseline.
 2. Keep capability, prediction, learning, generalisation and efficiency claims separate from engineering/measurement results.
-3. WP-20 bounded developmental implementation exit is accepted on PR #17. WP-21 curriculum/retention readiness is active on draft PR #18. WP-19A v0.2 is a proposed cross-check amendment (D-0020); v0.1 remains accepted under D-0019 for WP-20 engineering only. No learning implementation is authorised.
+3. WP-20 bounded developmental implementation exit is accepted on PR #17. WP-21 scoped prototype readiness and WP-19A v0.3 are accepted under D-0021. WP-19B v0.1 has a working readout/update/candidate-checkpoint tranche on draft PR #18; live WP-18 batch selection remains open. ANA-0.6 remains unchanged.
 4. Keep ANA-E1, hierarchy, adaptive depth, pruning/growth and ANA-0.8 external datasets separately gated.
 
 ## ANA-0.7 current sequence
 
-WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits and the bounded WP-20 checkpoint exit are accepted. WP-21 v0.3 is accepted as scoped prototype readiness under D-0021, based on the existing canonical curriculum/split manifest, F1-F4 regression baseline, fixed-weight controls, WP-18 lifecycle fixtures, WP-20 checkpoint implementation and exact-head CI (39/39 CTest; 11/11 workflows). WP-19A v0.3 is accepted for the first bounded WP-19B prototype. WP-19B is active on draft PR #18: one Development-only batch update to a trainable task-output readout over the fixed ANA representation, isolated in a child checkpoint. Broader leakage, holdout, durable historical enumeration and production resource work remain deferred; no activation or broad scientific claim follows.
+WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits and the bounded WP-20 checkpoint exit are accepted. WP-21 v0.3 is accepted as scoped prototype readiness under D-0021, based on the existing canonical curriculum/split manifest, F1-F4 regression baseline, fixed-weight controls, WP-18 lifecycle fixtures, WP-20 checkpoint implementation and exact-head WP-21 CI (40/40 CTest). WP-19A v0.3 is accepted for the first bounded WP-19B prototype. WP-19B is active on draft PR #18: one Development-only batch update to a trainable task-output readout over the fixed ANA representation, isolated in a child checkpoint. Broader leakage, holdout, durable historical enumeration and production resource work remain deferred; no activation or broad scientific claim follows.
 
 ## Research principles
 
@@ -55,6 +55,7 @@ WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits and the bounded WP-20 checkp
 - [ANA-0.7 WP-21 synthetic developmental curriculum (v0.3 scoped prototype readiness accepted)](research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md)
 - [ANA-0.7 WP-21 exit review (PASS — scoped prototype readiness)](research/ANA_0_7_WP_21_EXIT_REVIEW.md)
 - [ANA-0.7 WP-19B bounded selective-learning prototype protocol](research/ANA_0_7_WP_19B_PROTOTYPE_PROTOCOL.md)
+- [ANA-0.7 WP-19B readout and candidate-checkpoint API](include/ana_learning.hpp)
 - [ANA-0.7 WP-20 developmental checkpoint protocol (bounded implementation exit accepted)](research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md)
 - [ANA-0.7 WP-20 checkpoint store and runtime API](include/ana_checkpoint.hpp)
 - [ANA-0.7 WP-18A core experience record contract (accepted engineering baseline)](research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md)
