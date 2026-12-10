@@ -891,3 +891,20 @@ The branch now includes:
 
 
 **2026-12-10 implementation tightening:** candidate commit and Validation evaluation now require the exact `DevelopmentLearningBatch` object, not a free-form batch digest/manifest string. They cross-check canonical manifest, selected experience order, feedback event IDs/digests and DatasetManifest identity against the update receipt. The evaluator consumes a single in-memory Validation allowance, checks the frozen parent has no prior candidate child, and marks restored candidates as having exhausted the Validation allowance. The live test checks second Validation and second candidate rejection. Current source head: `c72d99ad7e6d28223f35e78ba5368b84dc5309ba`; CI evidence remains pending.
+
+
+## 2026-12-10 — WP-19B live selector and frozen Validation gate implemented; CI outstanding
+
+**Current branch head:** `545f2e5253b58e5aac0f4c7b0e73029cdbe6a11c` on `ana-0.7/wp-21-curriculum-readiness`, draft PR #18.
+
+**Implementation now present:**
+- Live in-process WP-18A/WP-18B evidence capture and deterministic Development-only batch selection, with exact source event, feedback, eligibility/reference and duplicate disposition binding.
+- PredictionCommitted is appended/flushed before the evaluator callback; feedback is appended after the barrier.
+- Candidate update/commit requires the exact validated `DevelopmentLearningBatch`, cross-checking canonical manifest, selected experience order, feedback event IDs/digests and dataset manifest identity against the update receipt. A free-form non-empty batch-manifest string is insufficient.
+- Frozen Validation manifest is bound to the DatasetManifest Validation partition. Expected labels remain evaluator-only; readout receives only the representation. Evaluation does not mutate readout parameters and consumes a single Validation allowance.
+- Candidate checkpoint stores the content-addressed Validation receipt in its immutable optimizer-state envelope. Restore verifies the receipt and restores the Validation allowance as exhausted. A second candidate child from the same frozen parent is rejected.
+- Tests: `ANA_WP19B_Live_Development_Selector` exercises the lifecycle-to-candidate path; `ANA_WP19B_Readout_Update_Checkpoint` exercises update, Validation receipt and checkpoint persistence/restore.
+
+**Validation status:** implementation has not yet passed exact-head CI. The earlier WP-21 workflow run at head `77bbaffdf3d678d63da22b6b30d97548757f2dbd` was cancelled during the build step after subsequent branch updates; no workflow runs are currently recorded for head `545f2e5253b58e5aac0f4c7b0e73029cdbe6a11c`. No CI pass is claimed.
+
+**Remaining v0.1 exit:** obtain exact-head C++17 Release all-target build, complete CTest, all 11 applicable PR workflows and final hardening evidence; inspect logs/artifacts; write and accept the WP-19B exit review. PR #18 remains draft/unmerged. ANA-0.6 is unchanged; no candidate activation, HeldOut use, repeated update or WP-22 experiment is authorised.
