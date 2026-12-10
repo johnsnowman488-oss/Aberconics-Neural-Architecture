@@ -150,7 +150,7 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     const auto& receipt=root.at("update_receipt");
     exact_keys(receipt,{"examples","update_steps","gradient_l2_before_clip","gradient_l2_after_clip",
                         "parameter_delta_l2","learning_rate","gradient_l2_cap","parameter_delta_l2_cap",
-                        "training_batch_digest","feedback_digests_sha256","before_digest","after_digest",
+                        "training_batch_digest","training_examples_digest_sha256","feedback_digests_sha256","before_digest","after_digest",
                         "experience_ids","feedback_event_ids"});
     result.update.examples=as_size(receipt.at("examples"));
     result.update.update_steps=as_size(receipt.at("update_steps"));
@@ -161,6 +161,7 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     result.update.gradient_l2_cap=as_double(receipt.at("gradient_l2_cap"));
     result.update.parameter_delta_l2_cap=as_double(receipt.at("parameter_delta_l2_cap"));
     result.update.training_batch_digest=receipt.at("training_batch_digest").string();
+    result.update.training_examples_digest_sha256=receipt.at("training_examples_digest_sha256").string();
     result.update.feedback_digests_sha256=parse_strings(receipt.at("feedback_digests_sha256"));
     result.update.before_digest=receipt.at("before_digest").string();
     result.update.after_digest=receipt.at("after_digest").string();
@@ -245,7 +246,7 @@ void ReadoutUpdateReceipt::validate() const {
        parameter_delta_l2<=0.0||parameter_delta_l2>TaskOutputReadout::MaximumParameterDeltaL2+1e-12||
        learning_rate!=TaskOutputReadout::LearningRate||gradient_l2_cap!=TaskOutputReadout::MaximumGradientL2||
        parameter_delta_l2_cap!=TaskOutputReadout::MaximumParameterDeltaL2||
-       !digest_shape(training_batch_digest)||feedback_digests_sha256.size()!=examples||
+       !digest_shape(training_batch_digest)||!digest_shape(training_examples_digest_sha256)||feedback_digests_sha256.size()!=examples||
        !digest_shape(before_digest)||!digest_shape(after_digest)||before_digest==after_digest||
        experience_ids.size()!=examples||feedback_event_ids.size()!=examples)
         throw std::invalid_argument("readout update receipt violates the WP-19B bounded update contract");
@@ -314,7 +315,8 @@ ana::experience::PredictionData TaskOutputReadout::predict(
     prediction.validate();
     return prediction;
 }
-ReadoutUpdateReceipt TaskOutputReadout::train_once(const std::vector<ReadoutTrainingExample>& examples) {
+ReadoutUpdateReceipt TaskOutputReadout::train_once(const std::vector<ReadoutTrainingExample>& examples,
+                                                       const std::string& exact_batch_digest) {
     if(examples.size()<2||examples.size()>MaximumBatchExamples)
         throw std::invalid_argument("WP-19B batch must contain between two and eight examples");
     std::set<std::string> experience_ids,feedback_ids;
@@ -339,7 +341,10 @@ ReadoutUpdateReceipt TaskOutputReadout::train_once(const std::vector<ReadoutTrai
         vector_json(batch_json,example.representation); batch_json << '}';
     }
     batch_json << "]}";
-    const auto batch_digest=ana::protocol::sha256_hex(batch_json.str());
+    const auto examples_digest=ana::protocol::sha256_hex(batch_json.str());
+    if(!exact_batch_digest.empty()&&!digest_shape(exact_batch_digest))
+        throw std::invalid_argument("WP-19B exact Development batch digest is malformed");
+    const auto batch_digest=exact_batch_digest.empty()?examples_digest:exact_batch_digest;
     const auto before=parameters_.digest();
     std::vector<double> grad_w(parameters_.weights.size(),0.0),grad_b(parameters_.biases.size(),0.0);
     for(const auto& example:examples) {
@@ -384,6 +389,7 @@ ReadoutUpdateReceipt TaskOutputReadout::train_once(const std::vector<ReadoutTrai
     receipt.gradient_l2_before_clip=raw_norm; receipt.gradient_l2_after_clip=std::min(raw_norm,MaximumGradientL2);
     receipt.parameter_delta_l2=delta_norm*delta_scale;
     receipt.training_batch_digest=batch_digest;
+    receipt.training_examples_digest_sha256=examples_digest;
     receipt.learning_rate=LearningRate; receipt.gradient_l2_cap=MaximumGradientL2;
     receipt.parameter_delta_l2_cap=MaximumParameterDeltaL2;
     receipt.before_digest=before; receipt.after_digest=parameters_.digest();
