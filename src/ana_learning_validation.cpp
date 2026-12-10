@@ -1,0 +1,245 @@
+#include "ana_learning.hpp"
+
+#include "ana_json_internal.hpp"
+#include "ana_protocol.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <locale>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+
+namespace ana::learning {
+namespace {
+using ana::detail::JsonValue;
+std::string q(const std::string& value) {
+    std::ostringstream out; out << '"';
+    for (unsigned char c : value) {
+        switch(c) {
+        case '"': out << "\\\""; break;
+        case '\\': out << "\\\\"; break;
+        case '\b': out << "\\b"; break;
+        case '\f': out << "\\f"; break;
+        case '\n': out << "\\n"; break;
+        case '\r': out << "\\r"; break;
+        case '\t': out << "\\t"; break;
+        default:
+            if(c<0x20) {
+                const char* hex="0123456789abcdef";
+                out << "\\u00" << hex[(c>>4)&15] << hex[c&15];
+            } else out << static_cast<char>(c);
+        }
+    }
+    out << '"'; return out.str();
+}
+bool digest_ok(const std::string& value) {
+    return value.size()==64 && std::all_of(value.begin(),value.end(),[](unsigned char c){
+        return (c>='0'&&c<='9')||(c>='a'&&c<='f');
+    });
+}
+std::string status(const ReadoutLabel& label) { return ana::task::answer_status_name(label.status); }
+bool same_label(const ReadoutLabel& a,const ReadoutLabel& b) {
+    return a.status==b.status && a.slot==b.slot && a.value==b.value;
+}
+std::string label_json(const ReadoutLabel& label) {
+    label.validate();
+    return "{\\"status\\":"+q(status(label))+",\\"slot\\":"+q(label.slot)+",\\"value\\":"+q(label.value)+"}";
+}
+ReadoutLabel parse_label(const JsonValue& value) {
+    if(value.type!=JsonValue::Type::Object||value.object.size()!=3||
+       !value.find("status")||!value.find("slot")||!value.find("value"))
+        throw std::invalid_argument("WP-19B Validation label schema is invalid");
+    ReadoutLabel result;
+    const auto s=value.at("status").string();
+    for(const auto candidate:{ana::task::AnswerStatus::Resolved,ana::task::AnswerStatus::Ambiguous,
+        ana::task::AnswerStatus::Conflict,ana::task::AnswerStatus::InsufficientEvidence,ana::task::AnswerStatus::NoMatch})
+        if(ana::task::answer_status_name(candidate)==s) result.status=candidate;
+    result.slot=value.at("slot").string(); result.value=value.at("value").string();
+    result.validate(); return result;
+}
+std::string vector_json(const std::vector<double>& values) {
+    std::ostringstream out; out.imbue(std::locale::classic());
+    out << '[' << std::setprecision(17);
+    for(std::size_t i=0;i<values.size();++i) {
+        if(!std::isfinite(values[i])) throw std::invalid_argument("WP-19B Validation representation is non-finite");
+        if(i)out << ',';
+        out << values[i];
+    }
+    out << ']'; return out.str();
+}
+std::string probe_json(const FrozenValidationProbe& p) {
+    return "{\\"probe_id\\":"+q(p.probe_id)+",\\"world_id\\":"+q(p.world_id)+
+        ",\\"world_fingerprint\\":"+q(p.world_fingerprint)+",\\"task_id\\":"+q(p.task_id)+
+        ",\\"task_fingerprint\\":"+q(p.task_fingerprint)+",\\"evidence_fingerprint\\":"+q(p.evidence_fingerprint)+
+        ",\\"representation\\":"+vector_json(p.representation)+",\\"evaluator_target\\":"+label_json(p.evaluator_target)+"}";
+}
+std::vector<double> parse_vector(const JsonValue& v) {
+    if(v.type!=JsonValue::Type::Array) throw std::invalid_argument("WP-19B Validation representation is not an array");
+    std::vector<double> out;
+    for(const auto& x:v.array) {
+        if(x.type!=JsonValue::Type::Number) throw std::invalid_argument("WP-19B Validation representation contains non-number");
+        std::size_t used=0; const auto n=std::stod(x.scalar,&used);
+        if(used!=x.scalar.size()||!std::isfinite(n)) throw std::invalid_argument("WP-19B Validation representation is invalid");
+        out.push_back(n);
+    }
+    return out;
+}
+std::string result_json(const ReadoutValidationProbeResult& r) {
+    return "{\\"probe_id\\":"+q(r.probe_id)+",\\"prediction_id\\":"+q(r.prediction_id)+
+        ",\\"evaluator_target\\":"+label_json(r.evaluator_target)+
+        ",\\"prediction\\":"+label_json(r.prediction)+
+        ",\\"correct\\":"+(r.correct?"true":"false")+"}";
+}
+}
+
+void FrozenValidationManifest::validate(const ana::task::DatasetManifest& dataset,std::size_t input_dim) const {
+    dataset.validate();
+    if(manifest_id.empty()||protocol_id.empty()||protocol_version.empty()||
+       dataset_manifest_id!=dataset.id||dataset_manifest_fingerprint!=dataset.fingerprint()||
+       probes.empty()||input_dim==0)
+        throw std::invalid_argument("WP-19B frozen Validation manifest identity or dataset binding is incomplete");
+    std::set<std::string> probe_ids,task_ids;
+    for(const auto& p:probes) {
+        if(p.probe_id.empty()||p.world_id.empty()||p.world_fingerprint.empty()||p.task_id.empty()||
+           p.task_fingerprint.empty()||p.evidence_fingerprint.empty()||
+           !probe_ids.insert(p.probe_id).second||!task_ids.insert(p.task_id).second||
+           p.representation.size()!=input_dim)
+            throw std::invalid_argument("WP-19B Validation probe identity, uniqueness or representation dimension is invalid");
+        p.evaluator_target.validate();
+        const auto split=dataset.split_for_world(p.world_id);
+        if(split!=ana::task::Split::Validation)
+            throw std::invalid_argument("WP-19B Validation probe references a non-Validation world");
+        const auto found=std::find_if(dataset.validation.begin(),dataset.validation.end(),
+            [&](const auto& item){return item.world_id==p.world_id;});
+        if(found==dataset.validation.end()||found->world_fingerprint!=p.world_fingerprint)
+            throw std::invalid_argument("WP-19B Validation world fingerprint differs from the frozen dataset manifest");
+        (void)vector_json(p.representation);
+    }
+}
+std::string FrozenValidationManifest::canonical_json() const {
+    if(manifest_id.empty()||protocol_id.empty()||protocol_version.empty()||
+       dataset_manifest_id.empty()||!digest_ok(dataset_manifest_fingerprint)||probes.empty())
+        throw std::invalid_argument("WP-19B frozen Validation manifest is incomplete");
+    std::ostringstream out;
+    out << "{\\"schema_version\\":1,\\"manifest_id\\":" << q(manifest_id)
+        << ",\\"protocol_id\\":" << q(protocol_id) << ",\\"protocol_version\\":" << q(protocol_version)
+        << ",\\"dataset_manifest_id\\":" << q(dataset_manifest_id)
+        << ",\\"dataset_manifest_fingerprint\\":" << q(dataset_manifest_fingerprint)
+        << ",\\"probes\\":[";
+    for(std::size_t i=0;i<probes.size();++i){if(i)out<<',';out<<probe_json(probes[i]);}
+    out << "]}"; return out.str();
+}
+std::string FrozenValidationManifest::digest() const { return ana::protocol::sha256_hex(canonical_json()); }
+
+void ReadoutValidationReceipt::validate() const {
+    if(protocol_id.empty()||protocol_version.empty()||parent_checkpoint_id.empty()||
+       !digest_ok(parent_manifest_digest)||candidate_checkpoint_id.empty()||
+       !digest_ok(readout_parameter_digest)||!digest_ok(training_batch_digest)||
+       dataset_manifest_id.empty()||!digest_ok(dataset_manifest_fingerprint)||
+       validation_manifest_id.empty()||!digest_ok(validation_manifest_digest)||
+       probe_count==0||results.size()!=probe_count||correct_count>probe_count)
+        throw std::invalid_argument("WP-19B Validation receipt identity or counts are invalid");
+    std::set<std::string> ids,prediction_ids; std::size_t correct=0;
+    for(const auto& r:results) {
+        if(r.probe_id.empty()||r.prediction_id.empty()||!ids.insert(r.probe_id).second||
+           !prediction_ids.insert(r.prediction_id).second)
+            throw std::invalid_argument("WP-19B Validation receipt has duplicate or empty probe identities");
+        r.evaluator_target.validate(); r.prediction.validate();
+        const bool expected=same_label(r.evaluator_target,r.prediction);
+        if(expected!=r.correct) throw std::invalid_argument("WP-19B Validation receipt correctness flag is inconsistent");
+        if(r.correct)++correct;
+    }
+    if(correct!=correct_count) throw std::invalid_argument("WP-19B Validation receipt correct count is inconsistent");
+}
+std::string ReadoutValidationReceipt::canonical_json() const {
+    validate();
+    std::ostringstream out;
+    out << "{\\"schema_version\\":1,\\"protocol_id\\":" << q(protocol_id)
+        << ",\\"protocol_version\\":" << q(protocol_version)
+        << ",\\"parent_checkpoint_id\\":" << q(parent_checkpoint_id)
+        << ",\\"parent_manifest_digest\\":" << q(parent_manifest_digest)
+        << ",\\"candidate_checkpoint_id\\":" << q(candidate_checkpoint_id)
+        << ",\\"readout_parameter_digest\\":" << q(readout_parameter_digest)
+        << ",\\"training_batch_digest\\":" << q(training_batch_digest)
+        << ",\\"dataset_manifest_id\\":" << q(dataset_manifest_id)
+        << ",\\"dataset_manifest_fingerprint\\":" << q(dataset_manifest_fingerprint)
+        << ",\\"validation_manifest_id\\":" << q(validation_manifest_id)
+        << ",\\"validation_manifest_digest\\":" << q(validation_manifest_digest)
+        << ",\\"probe_count\\":" << probe_count << ",\\"correct_count\\":" << correct_count
+        << ",\\"results\\":[";
+    for(std::size_t i=0;i<results.size();++i){if(i)out<<',';out<<result_json(results[i]);}
+    out << "]}"; return out.str();
+}
+std::string ReadoutValidationReceipt::digest() const { return ana::protocol::sha256_hex(canonical_json()); }
+ReadoutValidationReceipt ReadoutValidationReceipt::parse(const std::string& json) {
+    const auto root=ana::detail::parse_json_value(json);
+    if(root.type!=JsonValue::Type::Object||root.object.size()!=14)
+        throw std::invalid_argument("WP-19B Validation receipt has unexpected fields");
+    ReadoutValidationReceipt r;
+    r.protocol_id=root.at("protocol_id").string();r.protocol_version=root.at("protocol_version").string();
+    r.parent_checkpoint_id=root.at("parent_checkpoint_id").string();
+    r.parent_manifest_digest=root.at("parent_manifest_digest").string();
+    r.candidate_checkpoint_id=root.at("candidate_checkpoint_id").string();
+    r.readout_parameter_digest=root.at("readout_parameter_digest").string();
+    r.training_batch_digest=root.at("training_batch_digest").string();
+    r.dataset_manifest_id=root.at("dataset_manifest_id").string();
+    r.dataset_manifest_fingerprint=root.at("dataset_manifest_fingerprint").string();
+    r.validation_manifest_id=root.at("validation_manifest_id").string();
+    r.validation_manifest_digest=root.at("validation_manifest_digest").string();
+    r.probe_count=static_cast<std::size_t>(root.at("probe_count").u64());
+    r.correct_count=static_cast<std::size_t>(root.at("correct_count").u64());
+    if(root.at("schema_version").u64()!=1||root.at("results").type!=JsonValue::Type::Array)
+        throw std::invalid_argument("unsupported WP-19B Validation receipt schema");
+    for(const auto& item:root.at("results").array) {
+        ReadoutValidationProbeResult result;
+        result.probe_id=item.at("probe_id").string();result.prediction_id=item.at("prediction_id").string();
+        result.evaluator_target=parse_label(item.at("evaluator_target"));
+        result.prediction=parse_label(item.at("prediction"));
+        result.correct=item.at("correct").boolean();r.results.push_back(std::move(result));
+    }
+    r.validate();
+    if(r.canonical_json()!=json) throw std::invalid_argument("WP-19B Validation receipt is not canonical JSON");
+    return r;
+}
+
+ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
+    const TaskOutputReadout& readout,const ana::task::DatasetManifest& dataset,
+    const FrozenValidationManifest& manifest,const std::string& parent_id,
+    const std::string& parent_digest,const std::string& candidate_id,
+    const ReadoutUpdateReceipt& update) {
+    update.validate();
+    if(parent_id.empty()||candidate_id.empty()||parent_id==candidate_id||!digest_ok(parent_digest)||
+       update.update_steps!=1||readout.update_steps_applied()!=1||
+       update.after_digest!=readout.parameter_digest()||!digest_ok(update.training_batch_digest)||
+       update.training_batch_manifest_json.empty())
+        throw std::invalid_argument("WP-19B Validation requires the exact one-step candidate and verified Development batch");
+    manifest.validate(dataset,readout.parameters().input_dim);
+    const auto before=readout.parameter_digest();
+    ReadoutValidationReceipt receipt;
+    receipt.protocol_id=manifest.protocol_id;receipt.protocol_version=manifest.protocol_version;
+    receipt.parent_checkpoint_id=parent_id;receipt.parent_manifest_digest=parent_digest;
+    receipt.candidate_checkpoint_id=candidate_id;receipt.readout_parameter_digest=before;
+    receipt.training_batch_digest=update.training_batch_digest;
+    receipt.dataset_manifest_id=dataset.id;receipt.dataset_manifest_fingerprint=dataset.fingerprint();
+    receipt.validation_manifest_id=manifest.manifest_id;receipt.validation_manifest_digest=manifest.digest();
+    for(const auto& probe:manifest.probes) {
+        ana::neural::NeuralOutput input{probe.representation,readout.parameters().base_parameter_version};
+        const auto prediction=readout.predict(input,"wp19b-validation-"+candidate_id+"-"+probe.probe_id);
+        ReadoutLabel predicted{prediction.answer_status,"",""};
+        if(prediction.answer_status==ana::task::AnswerStatus::Resolved) {
+            if(prediction.answers.size()!=1) throw std::runtime_error("WP-19B Validation readout emitted an invalid answer shape");
+            predicted.slot=prediction.answers.front().slot;predicted.value=prediction.answers.front().value;
+        }
+        predicted.validate();
+        const bool correct=same_label(predicted,probe.evaluator_target);
+        receipt.results.push_back({probe.probe_id,prediction.prediction_id,probe.evaluator_target,predicted,correct});
+        if(correct)++receipt.correct_count;
+    }
+    receipt.probe_count=receipt.results.size();
+    if(readout.parameter_digest()!=before)
+        throw std::logic_error("WP-19B Validation pass mutated candidate readout parameters");
+    receipt.validate(); return receipt;
+}
+} // namespace ana::learning
