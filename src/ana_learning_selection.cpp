@@ -139,7 +139,7 @@ std::pair<std::string,std::string> parse_overall_eligibility(
 }
 const ana::experience::IntegrationEvent& require_integration_event(
     const std::vector<ana::experience::IntegrationEvent>& events,const std::string& id,
-    const std::string& type) {
+    const char* type) {
     const ana::experience::IntegrationEvent* found=nullptr;
     for(const auto& event:events) if(event.event_id==id) {
         if(found) throw std::invalid_argument("duplicate WP-18B event identity");
