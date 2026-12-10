@@ -99,8 +99,26 @@ int main(int argc,char** argv) {
                 "trainable readout did not produce WP-18A-compatible PredictionData");
         require(prediction.cited_witness_ids.empty(),"v0.1 readout must not fabricate witness references");
 
+        ana::task::DatasetManifest validation_dataset;
+        validation_dataset.id="wp19b-checkpoint-validation-dataset";
+        validation_dataset.dataset_version="wp19b-checkpoint-validation-v1";
+        validation_dataset.validation={{"validation-world",ana::protocol::sha256_hex("validation-world")}};
+        validation_dataset.validate();
+        ana::learning::FrozenValidationManifest validation_manifest;
+        validation_manifest.manifest_id="wp19b-checkpoint-frozen-validation";
+        validation_manifest.protocol_id="ANA-07-WP19B-PROTOTYPE-01";
+        validation_manifest.protocol_version="0.1";
+        validation_manifest.dataset_manifest_id=validation_dataset.id;
+        validation_manifest.dataset_manifest_fingerprint=validation_dataset.fingerprint();
+        validation_manifest.probes.push_back({"validation-probe","validation-world",
+            ana::protocol::sha256_hex("validation-world"),"validation-task",
+            ana::protocol::sha256_hex("validation-task"),ana::protocol::sha256_hex("validation-evidence"),
+            {1.0,0.0},{ana::task::AnswerStatus::Resolved,"person","alice"}});
+        const auto validation_receipt=ana::learning::ReadoutValidationEvaluator::evaluate_once(
+            readout,validation_dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
+            "wp19b-candidate",receipt);
         const auto candidate_receipt=ana::learning::ReadoutCandidateCheckpoint::commit(
-            store,parent.checkpoint_id,"wp19b-candidate","wp19b-candidate-source",readout,receipt);
+            store,parent.checkpoint_id,"wp19b-candidate","wp19b-candidate-source",readout,receipt,validation_receipt);
         candidate_receipt.validate();
         require(store.read_payload(parent,"neural_parameters")==parent_neural&&
                 store.read_payload(parent,"optimizer_state")==parent_optimizer,
@@ -119,8 +137,12 @@ int main(int argc,char** argv) {
                 "candidate checkpoint did not persist the actual readout update state");
 
         ana::learning::CandidateCheckpointReceipt restored_receipt;
+        ana::learning::ReadoutValidationReceipt restored_validation;
         const auto restored=ana::learning::ReadoutCandidateCheckpoint::restore(
-            store,parent.checkpoint_id,candidate.checkpoint_id,&restored_receipt);
+            store,parent.checkpoint_id,candidate.checkpoint_id,&restored_receipt,&restored_validation);
+        require(restored_validation.digest()==validation_receipt.digest()&&
+                restored_receipt.validation_receipt_digest==validation_receipt.digest(),
+                "candidate checkpoint did not restore the frozen Validation receipt");
         require(restored.parameter_digest()==readout.parameter_digest()&&
                 restored_receipt.candidate_manifest_digest==candidate.integrity_sha256,
                 "candidate readout did not survive verified checkpoint restore");
