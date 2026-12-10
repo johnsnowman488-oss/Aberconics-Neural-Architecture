@@ -401,15 +401,15 @@ int main(int argc,char** argv) {
         } catch(const std::invalid_argument&) { second_candidate_rejected=true; }
         require(second_candidate_rejected,
                 "frozen ANA-0.6 parent accepted a second WP-19B candidate child");
-        const auto candidate_optimizer=checkpoint_store.read_payload(
-            candidate_receipt.candidate_checkpoint_id,"optimizer_state");
+        const auto candidate_manifest=checkpoint_store.load_manifest(candidate_receipt.candidate_checkpoint_id);
+        const auto candidate_optimizer=checkpoint_store.read_payload(candidate_manifest,"optimizer_state");
         require(candidate_optimizer.find(batch.batch_digest)!=std::string::npos&&
                 candidate_optimizer.find("selector_policy_digest")!=std::string::npos,
                 "candidate checkpoint did not preserve the exact selection manifest and policy");
         require(checkpoint_store.read_payload(parent,"neural_parameters")==parent_neural,
                 "live-batch candidate update mutated frozen parent neural payload");
         ana::learning::ReadoutValidationReceipt restored_validation;
-        const auto restored=ana::learning::ReadoutCandidateCheckpoint::restore(
+        auto restored=ana::learning::ReadoutCandidateCheckpoint::restore(
             checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate",nullptr,&restored_validation);
         require(restored_validation.digest()==validation_receipt.digest()&&
                 candidate_receipt.validation_receipt_digest==validation_receipt.digest(),
