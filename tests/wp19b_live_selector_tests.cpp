@@ -415,7 +415,7 @@ int main(int argc,char** argv) {
                 candidate_receipt.validation_receipt_digest==validation_receipt.digest(),
                 "candidate checkpoint did not preserve the exact frozen Validation receipt");
         require(restored.parameter_digest()==trainable_readout.parameter_digest()&&
-                restored.update_steps_applied()==1,
+                restored.update_steps_applied()==1&&restored.validation_passes_applied()==1,
                 "live Development batch candidate did not restore with exact readout digest and exhausted update budget");
         bool restored_update_rejected=false;
         try { (void)ana::learning::DevelopmentBatchSelector::train_once(restored,batch); }
