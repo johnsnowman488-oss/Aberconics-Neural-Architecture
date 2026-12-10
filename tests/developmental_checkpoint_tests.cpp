@@ -377,7 +377,7 @@ int main(int argc,char**argv){try{
  extra_reference.record_id="extra-snapshot";
  reconciliation_index.add(extra_reference);
  auto reconciliation_sections=payloads();
- reconciliation_sections["soe_tail_manifest"].payload=history_tail.canonical_json()+"\\n"+history_receipt.canonical_json();
+ reconciliation_sections["soe_tail_manifest"].payload=history_tail.canonical_json()+"\n"+history_receipt.canonical_json();
  (void)reconciliation_store.commit(manifest("reconciliation-committed"),reconciliation_sections);
  (void)reconciliation_store.commit(manifest("reconciliation-mismatch"),reconciliation_sections);
  (void)reconciliation_store.commit(manifest("reconciliation-unpinned"),reconciliation_sections);
