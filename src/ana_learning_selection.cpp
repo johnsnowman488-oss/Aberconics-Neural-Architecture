@@ -118,12 +118,12 @@ std::string event_payload_string(const ana::experience::LifecycleEvent& event,co
     return ana::detail::parse_json_value(event.payload_json).at(field).string();
 }
 std::string feedback_payload(const ana::experience::FeedbackItem& feedback) {
-    return "{\\\"feedback_id\\\":"+quote(feedback.feedback_id)+
-      ",\\\"source_id\\\":"+quote(feedback.source_id)+
-      ",\\\"content_json\\\":"+quote(feedback.content_json)+
-      ",\\\"available_sequence\\\":"+std::to_string(feedback.available_sequence)+
-      ",\\\"verification_status\\\":"+quote(feedback.verification_status)+
-      ",\\\"policy_id\\\":"+quote(feedback.policy_id)+"}";
+    return "{\"feedback_id\":"+quote(feedback.feedback_id)+
+      ",\"source_id\":"+quote(feedback.source_id)+
+      ",\"content_json\":"+quote(feedback.content_json)+
+      ",\"available_sequence\":"+std::to_string(feedback.available_sequence)+
+      ",\"verification_status\":"+quote(feedback.verification_status)+
+      ",\"policy_id\":"+quote(feedback.policy_id)+"}";
 }
 std::pair<std::string,std::string> parse_overall_eligibility(
     const ana::experience::LifecycleEvent& event,std::string& retrieval) {
