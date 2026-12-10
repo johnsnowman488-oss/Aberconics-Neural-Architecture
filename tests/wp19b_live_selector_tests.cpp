@@ -376,7 +376,7 @@ int main(int argc,char** argv) {
         const auto write_evidence=[&](const std::string& name,const std::string& payload) {
             std::ofstream output(root/name,std::ios::binary);
             if(!output)throw std::runtime_error("cannot create WP-19B evidence file: "+name);
-            output << payload << '\\n';
+            output << payload << '\n';
             if(!output)throw std::runtime_error("cannot write WP-19B evidence file: "+name);
         };
         write_evidence("development_batch_manifest.json",batch.canonical_json());
