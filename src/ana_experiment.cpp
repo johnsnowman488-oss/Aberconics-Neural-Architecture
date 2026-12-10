@@ -167,11 +167,13 @@ void JsonlArtifactSink::write_prediction(const Prediction& p) {
     predictions_<<"{\"instance_id\":"<<json_quote(p.instance_id)<<",\"status\":"<<json_quote(p.status)
                 <<",\"payload\":"<<json_quote(p.payload)<<"}\n"; predictions_.flush();
     if(!predictions_)throw std::runtime_error("failed writing prediction artifact");
+    durable_sync_continuation_file(output_directory_/"predictions.jsonl");
 }
 void JsonlArtifactSink::write_evaluation(const Evaluation& e) {
     if(!started_)throw std::logic_error("artifact sink has not begun");
     evaluations_<<"{\"instance_id\":"<<json_quote(e.instance_id)<<",\"payload\":"<<json_quote(e.payload)<<"}\n";
     evaluations_.flush(); if(!evaluations_)throw std::runtime_error("failed writing evaluation artifact");
+    durable_sync_continuation_file(output_directory_/"evaluations.jsonl");
 }
 void JsonlArtifactSink::write_continuation(const std::string& canonical_metadata) {
     if(!started_)throw std::logic_error("artifact sink has not begun");
@@ -188,11 +190,7 @@ void JsonlArtifactSink::write_continuation(const std::string& canonical_metadata
     }
     durable_sync_continuation_file(temporary);
     std::error_code ec;std::filesystem::rename(temporary,path,ec);
-    if(ec) {
-        std::filesystem::remove(path,ec);ec.clear();
-        std::filesystem::rename(temporary,path,ec);
-    }
-    if(ec)throw std::runtime_error("cannot atomically replace scheduler continuation artifact: "+ec.message());
+    if(ec)throw std::runtime_error("cannot atomically replace scheduler continuation artifact; previous checkpoint preserved: "+ec.message());
     durable_sync_continuation_directory(path);
 }
 void JsonlArtifactSink::finish(const ExperimentConfig& c,const RunContext& x,const RunResult& r) {
