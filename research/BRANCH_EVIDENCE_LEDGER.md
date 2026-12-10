@@ -750,3 +750,12 @@ The clean-process checkpoint test now exercises the accepted ANA-0.6 semantic-aw
 **Exact validation:** tested commit `2a102e860457ab528a94befea6db24a48b58d146`; WP-20 CI run [48449704246](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246) SUCCESS; C++17 Release build; complete CTest **34/34 PASS**; artifact [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7fbd8b6f1fa33a34c27273667b56c0f704eeadb637`.
 
 **Disposition:** the ANA-0.6 clean-process baseline-restore sub-gate is closed for this exercised configuration and fixture. This does not establish cross-version migration, every deployment configuration, learning capability, or permission to activate a developmental checkpoint. The broader WP-20 exit remains open.
+
+
+## WP-20 exit review disposition — 2026-12-10
+
+WP-20 EXIT NOT MET at branch head `987e7c59de12fe02ee72c2d3815a18e372ea4b01`. Nine PR workflows were green at that head, but CI does not establish writable WP-18A/WP-18B restart continuation or production scheduler continuation. The WP-18 writers reject non-empty journals; typed read-only readers do not rebuild mutable projections. The RECEIVED event omits some provenance fields, preventing lossless projection replay. Integration bundle/review projection deserialization is absent. The scheduler continuation payload is fixture-authored; no production ExperimentRunner/task-provider cursor API was found to consume it and dispatch the next task after restart.
+
+Correction: WP-18 verification helpers do not retain event vectors in verification-only mode, but they currently read the full journal into an `ostringstream`; they are not streaming-memory verification. Prior streaming-memory claims are withdrawn.
+
+Required next: versioned/lossless WP-18 event and projection codecs, explicit resume/replay with single-writer protection and fail-closed partial-commit handling; then a real scheduler cursor with clean-process next-task equivalence against uninterrupted execution. No learning or activation authority is granted. ANA-0.6 remains frozen and learning-disabled.
