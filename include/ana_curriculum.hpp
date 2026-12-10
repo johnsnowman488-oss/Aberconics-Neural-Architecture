@@ -47,6 +47,7 @@ struct Manifest {
     std::string source_revision;
     std::string generator_version;
     std::string dataset_manifest_fingerprint;
+    ana::task::DatasetManifest dataset_manifest;
     std::vector<Encounter> ordered_encounters;
 
     void validate() const;
