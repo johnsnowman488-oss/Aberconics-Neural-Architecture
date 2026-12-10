@@ -135,3 +135,16 @@ Passing is implementation evidence for a bounded learning prototype, not a scien
 ## 10. Deferred follow-up
 
 After v0.1 works, evaluate whether to extend trainable scope beyond the readout, add durable historical projection enumeration, join a complete manifest-to-experience campaign, expand leakage checks, and measure retention/forgetting/transfer on frozen probes. Each expansion requires its own evidence and protocol version.
+
+
+## 11. Implementation tranche record — 2026-12-10
+
+The first WP-19B implementation tranche now covers the trainable task-output readout, bounded parameter update and isolated candidate-checkpoint integration.
+
+- `TaskOutputReadout` is a deterministic softmax classifier over the fixed ANA `NeuralOutput::representation`. It emits WP-18A `PredictionData`, binds to the exact base `parameter_version`, and deliberately omits witness prediction in v0.1.
+- `train_once` performs one stateless-SGD batch update only. It enforces the 2–8 example batch, one-step limit, learning rate 0.001, gradient L2 cap 1.0 and parameter-delta L2 cap 0.001. The update receipt binds the ordered experience IDs, feedback event IDs and digests, exact batch digest, before/after parameter digests and frozen update configuration.
+- `ReadoutCandidateCheckpoint` writes the readout/update receipt to the candidate's `optimizer_state` payload while retaining the parent's exact `neural_parameters` bytes and `parameter_version`. The candidate manifest binds exact parent ID and parent manifest digest; restore verifies parent lineage and frozen neural payload identity. Rollback selects the verified parent without touching the active-checkpoint pointer.
+- `ANA_WP19B_Readout_Update_Checkpoint` exercises an actual parameter change, PredictionData generation, immutable child commit, restore, parent-byte preservation and rollback selection.
+- Exact-head evidence: WP-21 workflow [48646139930](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48646139930), head `ae5f67e6bef9da1a2d3f046bc7d10608a7964f55`, C++17 Release build, **40/40 CTest passed**; artifact [16456552580](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48646139930/artifacts/16456552580), SHA-256 `aecc34c89733308d38aa6f2f948b12348ca1bc830a37ac5115d37c8de1e5b1e5`.
+
+**Tranche boundary:** this test uses explicit, provenance-bearing fixture examples to exercise the real update path. The live selector that assembles batches from verified WP-18 Development projections, exact feedback events and eligibility/reference reviews is not yet integrated. Evaluator-barrier integration and a frozen Validation receipt remain open. This tranche therefore demonstrates the readout/update/checkpoint mechanism, not a completed WP-19B learning campaign or any retention/transfer benefit. The candidate remains unactivated and ANA-0.6 remains frozen.
