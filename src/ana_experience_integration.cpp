@@ -297,6 +297,8 @@ ReferenceEligibilityReview parse_reference_review(const std::string& payload) {
     out.reason=json_string(object_field(root,"reason"));
     out.policy_id=json_string(object_field(root,"policy_id"));
     out.policy_version=static_cast<std::uint32_t>(json_integer(object_field(root,"policy_version")));
+    if(out.canonical_json()!=payload)
+        throw std::invalid_argument("WP-18B eligibility review payload is not canonical");
     return out;
 }
 
