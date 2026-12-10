@@ -383,9 +383,13 @@ RunResult ExperimentRunner::run_resumable(const ExperimentConfig& config,const R
             // have been accepted by the sink. The serialized cursor is the next dispatch.
             tasks.acknowledge_completed(input);
             result.examples_completed=tasks.next_dispatch_index();
-            last_safe_state=capture_state();
-            result.continuation_metadata_json=last_safe_state->canonical_json();
-            artifacts.write_continuation(result.continuation_metadata_json);
+            auto candidate_state=capture_state();
+            const auto candidate_json=candidate_state.canonical_json();
+            // Do not advance the in-memory safe point until the continuation artifact
+            // has been durably replaced. A failed write restores the prior cursor.
+            artifacts.write_continuation(candidate_json);
+            last_safe_state=std::move(candidate_state);
+            result.continuation_metadata_json=candidate_json;
         }
         if(result.status!=RunStatus::Interrupted) {
             TaskInput extra;
@@ -403,6 +407,7 @@ RunResult ExperimentRunner::run_resumable(const ExperimentConfig& config,const R
         if(last_safe_state) {
             try {
                 tasks.restore_scheduler_state(last_safe_state->scheduler_state_payload,last_safe_state->encounter_seeds);
+                result.examples_completed=tasks.next_dispatch_index();
                 result.continuation_metadata_json=last_safe_state->canonical_json();
             } catch(...) {
                 result.error+="; failed to restore provider to last verified continuation boundary";
@@ -414,6 +419,7 @@ RunResult ExperimentRunner::run_resumable(const ExperimentConfig& config,const R
         if(last_safe_state) {
             try {
                 tasks.restore_scheduler_state(last_safe_state->scheduler_state_payload,last_safe_state->encounter_seeds);
+                result.examples_completed=tasks.next_dispatch_index();
                 result.continuation_metadata_json=last_safe_state->canonical_json();
             } catch(...) {
                 result.error+="; failed to restore provider to last verified continuation boundary";
