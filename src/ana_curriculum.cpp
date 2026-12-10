@@ -82,6 +82,17 @@ void Manifest::validate() const {
     std::map<std::string, std::pair<ana::task::Split, std::string>> world_splits;
     std::map<std::string, ana::task::Split> fingerprint_splits;
     std::map<std::string, std::tuple<std::string, std::string, std::string>> task_identities;
+    const auto register_partition_fingerprints = [&](const std::vector<ana::task::WorldPartition>& records,
+                                                      ana::task::Split split) {
+        for (const auto& record : records) {
+            const auto inserted = fingerprint_splits.emplace(record.world_fingerprint, split);
+            require(inserted.second || inserted.first->second == split,
+                    "one canonical world fingerprint appears in multiple dataset splits");
+        }
+    };
+    register_partition_fingerprints(dataset_manifest.development, ana::task::Split::Development);
+    register_partition_fingerprints(dataset_manifest.validation, ana::task::Split::Validation);
+    register_partition_fingerprints(dataset_manifest.held_out, ana::task::Split::HeldOut);
     int previous_phase = -1;
     for (std::size_t i = 0; i < ordered_encounters.size(); ++i) {
         const auto& entry = ordered_encounters[i];
