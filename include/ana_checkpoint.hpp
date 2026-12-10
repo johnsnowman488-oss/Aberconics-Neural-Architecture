@@ -1,5 +1,6 @@
 #pragma once
 #include "ana_orchestrator.hpp"
+#include "ana_history.hpp"
 #include <string>
 #include <cstdint>
 #include <filesystem>
@@ -105,6 +106,7 @@ public:
         const std::string& child_source_revision) const;
     void verify(const DevelopmentalCheckpointManifest& manifest) const;
     DevelopmentalCheckpointResourceStats resource_stats(const DevelopmentalCheckpointManifest& manifest) const;
+    std::vector<std::string> checkpoint_ids() const;
     void activate(const std::string& checkpoint_id, const std::string& approval_record_id,
                   const std::string& validation_receipt_sha256) const;
     void rollback_to(const std::string& checkpoint_id, const std::string& rollback_record_id,
@@ -121,6 +123,13 @@ private:
     std::filesystem::path manifest_path(const std::string& checkpoint_id) const;
     std::filesystem::path root_;
 };
+struct CheckpointHistoryPinReconciliation {
+    std::vector<std::string> orphan_pin_checkpoint_ids;
+    std::vector<std::string> manifests_without_history_pins;
+};
+CheckpointHistoryPinReconciliation inspect_checkpoint_history_pins(
+    const DevelopmentalCheckpointStore& checkpoints,
+    const ana::history::HistoryIndex& history_index);
 std::map<std::string, DevelopmentalCheckpointSectionInput> capture_learning_disabled_sections(
     const LearningDisabledOrchestrator::Checkpoint& runtime_checkpoint,
     const ana::neural::NeuralProcessor& processor,
