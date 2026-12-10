@@ -107,8 +107,8 @@ ana::runtime::DevelopmentalCheckpointManifest persist_scheduler_checkpoint(
                 ana::runtime::CheckpointSectionAvailability::Available,continuation_json});
         } else {
             sections.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{
-                ana::runtime::CheckpointSectionAvailability::Available,
-                std::string("scheduler-fixture-section:")+name});
+                ana::runtime::CheckpointSectionAvailability::Unavailable,
+                std::string("NOT_CAPTURED_BY_SCHEDULER_FIXTURE:")+name});
         }
     }
     ana::runtime::DevelopmentalCheckpointStore store(root/"checkpoint-store");
@@ -218,6 +218,9 @@ int main(int argc,char** argv) {
         const auto scheduler_checkpoint=persist_scheduler_checkpoint(
             root,context,interrupted.continuation_metadata_json);
         ana::runtime::DevelopmentalCheckpointStore checkpoint_store(root/"checkpoint-store");
+        checkpoint_store.verify(scheduler_checkpoint);
+        require(!scheduler_checkpoint.restorable(),
+                "scheduler-only checkpoint fixture incorrectly claims all production sections are available");
         require(checkpoint_store.read_payload(scheduler_checkpoint,"rng_continuation")==
                     interrupted.continuation_metadata_json,
                 "WP-20 checkpoint store did not preserve the exact runner continuation payload");
