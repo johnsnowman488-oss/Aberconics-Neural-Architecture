@@ -302,7 +302,9 @@ int main(int argc,char** argv) {
         require(batch.examples[0].target_label!=batch.examples[1].target_label,
                 "selector batch does not contain two distinct target labels");
         require(batch.dataset_manifest_id==dataset.id&&
-                batch.dataset_manifest_fingerprint==dataset.fingerprint(),
+                batch.dataset_manifest_fingerprint==dataset.fingerprint()&&
+                batch.selector_policy_digest==policy.digest()&&
+                batch.selector_policy_json==policy.canonical_json(),
                 "batch manifest lost the exact DatasetManifest identity");
         require(batch.batch_digest.size()==64&&
                 batch.canonical_json().find("wp19b-experience-a")!=std::string::npos,
@@ -329,6 +331,11 @@ int main(int argc,char** argv) {
             checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate",
             "wp19b-live-candidate-source",trainable_readout,update);
         candidate_receipt.validate();
+        const auto candidate_optimizer=checkpoint_store.read_payload(
+            candidate_receipt.candidate_checkpoint_id,"optimizer_state");
+        require(candidate_optimizer.find(batch.batch_digest)!=std::string::npos&&
+                candidate_optimizer.find("selector_policy_digest")!=std::string::npos,
+                "candidate checkpoint did not preserve the exact selection manifest and policy");
         require(checkpoint_store.read_payload(parent,"neural_parameters")==parent_neural,
                 "live-batch candidate update mutated frozen parent neural payload");
         const auto restored=ana::learning::ReadoutCandidateCheckpoint::restore(
