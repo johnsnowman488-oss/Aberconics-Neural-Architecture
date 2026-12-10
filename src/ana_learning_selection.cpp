@@ -704,5 +704,25 @@ ReadoutParameters DevelopmentBatchSelector::initialize_readout(
     parameters.validate();
     return parameters;
 }
+ReadoutUpdateReceipt DevelopmentBatchSelector::train_once(
+    TaskOutputReadout& readout,const DevelopmentLearningBatch& batch) {
+    batch.validate();
+    const auto& parameters=readout.parameters();
+    if(parameters.base_parameter_version!=batch.base_parameter_version||
+       parameters.input_dim!=batch.examples.front().representation.size()||
+       parameters.labels.size()!=batch.label_vocabulary.size()+1)
+        throw std::invalid_argument("WP-19B readout does not match the selected Development batch contract");
+    for(std::size_t i=0;i<batch.label_vocabulary.size();++i) {
+        const auto& expected=batch.label_vocabulary[i];
+        const auto& actual=parameters.labels[i];
+        if(expected.status!=actual.status||expected.slot!=actual.slot||expected.value!=actual.value)
+            throw std::invalid_argument("WP-19B readout vocabulary differs from frozen Development feedback labels");
+    }
+    const auto& abstention=parameters.labels.back();
+    if(abstention.status!=ana::task::AnswerStatus::InsufficientEvidence||
+       !abstention.slot.empty()||!abstention.value.empty())
+        throw std::invalid_argument("WP-19B readout is missing its reserved abstention output class");
+    return readout.train_once(batch.examples,batch.batch_digest);
+}
 
 } // namespace ana::learning
