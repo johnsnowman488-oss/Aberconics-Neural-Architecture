@@ -140,6 +140,7 @@ int main(int argc,char** argv) {
         const auto generated_a=ana::task::generators::make_f1_relational(901,"wp19b-live-world-a");
         const auto generated_b=ana::task::generators::make_f1_relational(902,"wp19b-live-world-b");
         const auto generated_c=ana::task::generators::make_f1_relational(903,"wp19b-live-world-c");
+        const auto generated_validation=ana::task::generators::make_f1_relational(904,"wp19b-validation-world");
         ana::task::DatasetManifest dataset;
         dataset.id="wp19b-live-dataset";dataset.dataset_version="wp19b-live-fixture-v1";
         dataset.development={{generated_a.source_world.id(),generated_a.source_world.fingerprint()},
@@ -348,9 +349,48 @@ int main(int argc,char** argv) {
         ana::runtime::DevelopmentalCheckpointStore checkpoint_store(root/"candidate-checkpoints");
         const auto parent=checkpoint_store.commit(parent_manifest(),parent_sections());
         const auto parent_neural=checkpoint_store.read_payload(parent,"neural_parameters");
+        ana::learning::ReadoutLabel validation_target;
+        validation_target.status=generated_validation.ground_truth.status;
+        if(validation_target.status==ana::task::AnswerStatus::Resolved) {
+            require(generated_validation.ground_truth.required_answers.size()==1,
+                    "frozen Validation oracle must provide one resolved answer");
+            validation_target.slot=generated_validation.ground_truth.required_answers.front().slot;
+            validation_target.value=generated_validation.ground_truth.required_answers.front().value;
+        }
+        ana::learning::FrozenValidationManifest validation_manifest;
+        validation_manifest.manifest_id="wp19b-frozen-validation-v1";
+        validation_manifest.protocol_id="ANA-07-WP19B-PROTOTYPE-01";
+        validation_manifest.protocol_version="0.1";
+        validation_manifest.dataset_manifest_id=dataset.id;
+        validation_manifest.dataset_manifest_fingerprint=dataset.fingerprint();
+        validation_manifest.probes.push_back({"validation-probe-1",generated_validation.source_world.id(),
+            generated_validation.source_world.fingerprint(),generated_validation.instance.id,
+            generated_validation.instance.fingerprint(),generated_validation.instance.permitted_input.fingerprint(),
+            {0.5,0.5},validation_target});
+        const auto readout_before_validation=trainable_readout.parameter_digest();
+        const auto validation_receipt=ana::learning::ReadoutValidationEvaluator::evaluate_once(
+            trainable_readout,dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
+            "wp19b-live-candidate",update);
+        require(validation_receipt.probe_count==1&&
+                validation_receipt.validation_manifest_digest==validation_manifest.digest()&&
+                validation_receipt.readout_parameter_digest==readout_before_validation&&
+                trainable_readout.parameter_digest()==readout_before_validation&&
+                trainable_readout.update_steps_applied()==1,
+                "frozen Validation pass did not produce an evaluator-only receipt without changing parameters");
+        bool development_as_validation_rejected=false;
+        auto invalid_validation=validation_manifest;
+        invalid_validation.probes.front().world_id=generated_a.source_world.id();
+        invalid_validation.probes.front().world_fingerprint=generated_a.source_world.fingerprint();
+        try {
+            (void)ana::learning::ReadoutValidationEvaluator::evaluate_once(
+                trainable_readout,dataset,invalid_validation,parent.checkpoint_id,parent.integrity_sha256,
+                "wp19b-invalid-validation-candidate",update);
+        } catch(const std::invalid_argument&) { development_as_validation_rejected=true; }
+        require(development_as_validation_rejected,
+                "Validation evaluator accepted a Development world as Validation input");
         const auto candidate_receipt=ana::learning::ReadoutCandidateCheckpoint::commit(
             checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate",
-            "wp19b-live-candidate-source",trainable_readout,update);
+            "wp19b-live-candidate-source",trainable_readout,update,validation_receipt);
         candidate_receipt.validate();
         bool second_candidate_rejected=false;
         try {
@@ -367,8 +407,12 @@ int main(int argc,char** argv) {
                 "candidate checkpoint did not preserve the exact selection manifest and policy");
         require(checkpoint_store.read_payload(parent,"neural_parameters")==parent_neural,
                 "live-batch candidate update mutated frozen parent neural payload");
+        ana::learning::ReadoutValidationReceipt restored_validation;
         const auto restored=ana::learning::ReadoutCandidateCheckpoint::restore(
-            checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate");
+            checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate",nullptr,&restored_validation);
+        require(restored_validation.digest()==validation_receipt.digest()&&
+                candidate_receipt.validation_receipt_digest==validation_receipt.digest(),
+                "candidate checkpoint did not preserve the exact frozen Validation receipt");
         require(restored.parameter_digest()==trainable_readout.parameter_digest()&&
                 restored.update_steps_applied()==1,
                 "live Development batch candidate did not restore with exact readout digest and exhausted update budget");
