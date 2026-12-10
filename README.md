@@ -26,7 +26,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 
 ## ANA-0.7 current sequence
 
-WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits and the bounded WP-20 checkpoint exit are accepted. WP-19A v0.1 was accepted under D-0019 for WP-20 engineering; v0.2 is proposed as D-0020 after cross-checking actual WP-18 source axes and WP-21 schemas. WP-21 v0.2 adds canonical dataset/split binding, five-axis complexity descriptors, a distinct four-hop structural fixture, matched semantic-aware/numeric-only fixed-weight controls and WP-18 lifecycle journal tests. Exact-head CI passed 39/39 CTest with all 11/11 applicable workflows green at `08c4ca1`. Draft PR #18 remains open; WP-21 is not at READINESS_PASS. No learning authorisation follows.
+WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits and the bounded WP-20 checkpoint exit are accepted. WP-19A v0.1 was accepted under D-0019 for WP-20 engineering; v0.2 is proposed as D-0020 after cross-checking actual WP-18 source axes and WP-21 schemas. WP-21 v0.2 adds canonical dataset/split binding, five-axis complexity descriptors, a distinct four-hop structural fixture, matched semantic-aware/numeric-only fixed-weight controls and WP-18 lifecycle journal tests. Exact-head CI passed 39/39 CTest with all 11/11 applicable workflows green at `08c4ca1`. Draft PR #18 remains open; WP-21 formal exit review is NOT PASSED: task-level PredictionData adapter, combined curriculum-to-experience binding, historical WP-18 projections, leakage/holdout and resource evidence remain open. No learning authorisation follows.
 
 ## Research principles
 
@@ -53,6 +53,7 @@ WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits and the bounded WP-20 checkp
 - [ANA-0.7 experience preservation and checkpoint policy (proposed)](research/ANA_0_7_EXPERIENCE_PRESERVATION_AND_CHECKPOINT_POLICY.md)
 - [ANA-0.7 WP-19A learning-entry protocol (v0.1 accepted for WP-20; v0.2 proposed cross-check)](research/ANA_0_7_WP_19A_LEARNING_ENTRY_PROTOCOL.md)
 - [ANA-0.7 WP-21 synthetic developmental curriculum (v0.2 draft)](research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md)
+- [ANA-0.7 WP-21 exit review (NOT PASSED — partial implementation)](research/ANA_0_7_WP_21_EXIT_REVIEW.md)
 - [ANA-0.7 WP-20 developmental checkpoint protocol (bounded implementation exit accepted)](research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md)
 - [ANA-0.7 WP-20 checkpoint store and runtime API](include/ana_checkpoint.hpp)
 - [ANA-0.7 WP-18A core experience record contract (accepted engineering baseline)](research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.md)

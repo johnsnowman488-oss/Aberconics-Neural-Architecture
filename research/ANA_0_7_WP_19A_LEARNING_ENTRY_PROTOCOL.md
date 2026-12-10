@@ -210,7 +210,8 @@ WP-19A may exit as PROTOCOL_DESIGN_PASS only when repository records contain:
 6. A frozen Development/Validation/HeldOut policy: Development may supply training; Validation is a single frozen pass/fail acceptance role only; HeldOut/confirmatory remains sealed and is never used for tuning or candidate selection.
 7. Candidate evaluation, rejection, rollback and matched-baseline criteria, plus explicit WP-20 checkpoint and WP-21 curriculum/retention dependencies.
 8. Resource metrics and known WP-16/WP-17 measurement/durability limitations; experiment-specific numeric limits remain a separately approved pre-execution decision.
-9. A repository decision identifying the exact accepted protocol version and its scope. That decision must explicitly state that it does not authorise WP-19B training or checkpoint activation.
+9. A frozen task-prediction adapter contract that maps permitted inputs and NeuralOutput to WP-18A PredictionData without evaluator/hidden-label access, plus a non-learning fixture proving its output schema and provenance. If answer-level predictions are not in scope, a versioned decision must explicitly redefine the learning target as representation-level.
+10. A repository decision identifying the exact accepted protocol version and its scope. That decision must explicitly state that it does not authorise WP-19B training or checkpoint activation.
 
 Passing WP-19A is protocol-design evidence only. It does not authorise checkpoint activation, WP-19B training, optimiser updates, external data adoption or scientific claim promotion.
 

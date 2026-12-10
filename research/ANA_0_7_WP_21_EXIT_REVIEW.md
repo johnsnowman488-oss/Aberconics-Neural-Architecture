@@ -1,7 +1,7 @@
 # ANA-0.7 WP-21 Exit Review
 
 **Review date:** 2026-12-10  
-**Disposition:** <badge>NOT PASSED — PARTIAL IMPLEMENTATION</badge>  
+**Disposition:** **NOT PASSED — PARTIAL IMPLEMENTATION**  
 **Workstream:** ANA-07-WP21-CURRICULUM-01 v0.2 (draft)  
 **Branch/PR:** `ana-0.7/wp-21-curriculum-readiness`, draft [PR #18](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/18)  
 **Base:** merged WP-20 mainline `9248bc712a8b119155a95474ab3489b688704ce2`
