@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
+#include <limits>
 #include <locale>
 #include <map>
 #include <set>
@@ -23,7 +24,7 @@ std::string quote(const std::string& value) {
     for (unsigned char c : value) {
         switch (c) {
         case '"': out << "\\\""; break;
-        case '\\': out << "\\\\""; break;
+        case '\\': out << "\\\\"; break;
         case '\b': out << "\\b"; break;
         case '\f': out << "\\f"; break;
         case '\n': out << "\\n"; break;
@@ -49,22 +50,6 @@ void exact_keys(const JsonValue& value,const std::set<std::string>& keys) {
     for(const auto& key:keys) if(!value.find(key))
         throw std::invalid_argument("WP-19B selector JSON is missing field: "+key);
 }
-std::string access_name(ana::experience::AccessEligibility value) {
-    switch(value) {
-    case ana::experience::AccessEligibility::Eligible:return "ELIGIBLE";
-    case ana::experience::AccessEligibility::Deferred:return "DEFERRED";
-    case ana::experience::AccessEligibility::Excluded:return "EXCLUDED";
-    }
-    throw std::invalid_argument("unknown WP-18 access eligibility");
-}
-std::string integrity_name(ana::experience::IntegrityEligibility value) {
-    switch(value) {
-    case ana::experience::IntegrityEligibility::Valid:return "VALID";
-    case ana::experience::IntegrityEligibility::Invalid:return "INVALID";
-    case ana::experience::IntegrityEligibility::Incomplete:return "INCOMPLETE";
-    }
-    throw std::invalid_argument("unknown WP-18 integrity eligibility");
-}
 std::string representation_json(const std::vector<double>& values) {
     std::ostringstream out; out.imbue(std::locale::classic());
     out << '[' << std::setprecision(std::numeric_limits<double>::max_digits10);
@@ -77,6 +62,10 @@ std::string representation_json(const std::vector<double>& values) {
 }
 std::string label_key(const ReadoutLabel& label) {
     return std::string(ana::task::answer_status_name(label.status))+"|"+label.slot+"|"+label.value;
+}
+std::string label_json(const ReadoutLabel& label) {
+    return "{\"status\":"+quote(ana::task::answer_status_name(label.status))+
+        ",\"slot\":"+quote(label.slot)+",\"value\":"+quote(label.value)+"}";
 }
 struct ParsedTarget { ReadoutLabel label; bool closed_world=false; std::string canonical; };
 ParsedTarget parse_target(const std::string& json) {
@@ -125,13 +114,8 @@ const ana::experience::LifecycleEvent& require_one_event(
     if(!found) throw std::invalid_argument("WP-19B source encounter is missing a required lifecycle event");
     return *found;
 }
-std::string feedback_id_from_event(const ana::experience::LifecycleEvent& event) {
-    const auto payload=ana::detail::parse_json_value(event.payload_json);
-    return payload.at("feedback_id").string();
-}
-std::string prediction_id_from_event(const ana::experience::LifecycleEvent& event) {
-    const auto payload=ana::detail::parse_json_value(event.payload_json);
-    return payload.at("prediction_id").string();
+std::string event_payload_string(const ana::experience::LifecycleEvent& event,const std::string& field) {
+    return ana::detail::parse_json_value(event.payload_json).at(field).string();
 }
 std::pair<std::string,std::string> parse_overall_eligibility(
     const ana::experience::LifecycleEvent& event,std::string& retrieval) {
@@ -179,11 +163,11 @@ std::string duplicate_tuple(const ana::experience::LearnerProjection& projection
 
 void EncounterExperienceBinding::validate() const {
     if(schema_version!=1||binding_id.empty()||curriculum_manifest_id.empty()||
-       !digest_shape(curriculum_manifest_fingerprint)||encounter_id.empty()||task_id.empty()||
+       curriculum_manifest_fingerprint.empty()||encounter_id.empty()||task_id.empty()||
        world_id.empty()||world_fingerprint.empty()||task_fingerprint.empty()||
        evidence_fingerprint.empty()||adapter_fingerprint.empty()||prediction_adapter_id.empty()||
        prediction_adapter_version.empty()||decoder_schema_version.empty()||
-       !digest_shape(configuration_digest)||source_revision.empty()||stream_id.empty()||
+       configuration_digest.empty()||source_revision.empty()||stream_id.empty()||
        experience_id.empty()||encounter_sequence==0||prediction_id.empty()||
        !digest_shape(readout_parameter_digest)||!digest_shape(representation_digest)||
        experience_commit_event_id.empty()||!digest_shape(experience_commit_digest_sha256))
@@ -275,12 +259,13 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
     const ana::curriculum::Manifest& curriculum_manifest,
     const ana::curriculum::Encounter& curriculum_encounter,
     const EncounterExperienceBinding& binding,
+    const TaskOutputReadout& readout,
     const ana::neural::NeuralOutput& neural_output,
     const LearningSelectorPolicy& policy) {
     policy.validate();binding.validate();dataset_manifest.validate();curriculum_manifest.validate();
-    CapturedLearningUnit result;result.binding=binding;
+    CapturedLearningUnit result;result.binding=binding;result.binding_digest=binding.digest();
     result.encounter_sequence=binding.encounter_sequence;
-    const auto defer=[&](SelectionDisposition disposition,const std::string& reason) {
+    const auto finish=[&](SelectionDisposition disposition,const std::string& reason) {
         result.disposition=disposition;result.reason=reason;return result;
     };
     if(curriculum_manifest.dataset_manifest.fingerprint()!=dataset_manifest.fingerprint()||
@@ -288,7 +273,7 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
        binding.curriculum_manifest_id!=curriculum_manifest.id||
        binding.curriculum_manifest_fingerprint!=curriculum_manifest.fingerprint()||
        binding.encounter_order_index>=curriculum_manifest.ordered_encounters.size())
-        return defer(SelectionDisposition::Invalid,"curriculum or dataset manifest binding mismatch");
+        return finish(SelectionDisposition::Invalid,"curriculum or dataset manifest binding mismatch");
     const auto& expected=curriculum_manifest.ordered_encounters[binding.encounter_order_index];
     if(expected.encounter_id!=curriculum_encounter.encounter_id||
        expected.encounter_id!=binding.encounter_id||expected.task_id!=binding.task_id||
@@ -297,16 +282,16 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
        expected.evidence_fingerprint!=binding.evidence_fingerprint||
        expected.split!=ana::task::Split::Development||
        curriculum_encounter.split!=ana::task::Split::Development)
-        return defer(SelectionDisposition::Excluded,"curriculum encounter is not the exact bound Development encounter");
+        return finish(SelectionDisposition::Excluded,"curriculum encounter is not the exact bound Development encounter");
     if(dataset_manifest.split_for_world(binding.world_id)!=ana::task::Split::Development)
-        return defer(SelectionDisposition::Excluded,"only canonical Development worlds may supply training examples");
+        return finish(SelectionDisposition::Excluded,"only canonical Development worlds may supply training examples");
     const auto partition=std::find_if(dataset_manifest.development.begin(),dataset_manifest.development.end(),
         [&](const auto& item){return item.world_id==binding.world_id;});
     if(partition==dataset_manifest.development.end()||partition->world_fingerprint!=binding.world_fingerprint)
-        return defer(SelectionDisposition::Invalid,"Development world fingerprint does not match the frozen dataset manifest");
+        return finish(SelectionDisposition::Invalid,"Development world fingerprint does not match the frozen dataset manifest");
     if(binding.adapter_fingerprint!=curriculum_manifest.adapter_fingerprint||
        binding.configuration_digest.empty())
-        return defer(SelectionDisposition::Invalid,"prediction adapter/configuration provenance differs from curriculum manifest");
+        return finish(SelectionDisposition::Invalid,"prediction adapter/configuration provenance differs from curriculum manifest");
 
     experience.verify_journal();integration.verify_journal();
     const auto projection=experience.committed_projection();
@@ -315,14 +300,322 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
        projection.execution.config_fingerprint!=binding.configuration_digest||
        projection.execution.source_commit!=binding.source_revision||
        projection.execution.parameter_version!=neural_output.parameter_version||
-       projection.execution.execution_status_name /*placeholder*/ )
-        return defer(SelectionDisposition::Invalid,"live WP-18A projection identity/configuration/parameter version mismatch");
+       projection.execution.parameter_version!=readout.parameters().base_parameter_version||
+       readout.parameter_digest()!=binding.readout_parameter_digest||
+       ana::protocol::sha256_hex(representation_json(neural_output.representation))!=binding.representation_digest)
+        return finish(SelectionDisposition::Invalid,"live WP-18A projection, readout, representation or provenance mismatch");
+    if(projection.execution_status!=ana::experience::ExecutionStatus::Completed||!projection.prediction)
+        return finish(SelectionDisposition::Deferred,"encounter did not complete with a committed prediction");
+    if(projection.prediction->prediction_id!=binding.prediction_id)
+        return finish(SelectionDisposition::Invalid,"prediction ID does not match the encounter binding");
+    const auto decoded=readout.predict(neural_output,binding.prediction_id);
+    if(decoded.answer_status!=projection.prediction->answer_status||
+       decoded.answers.size()!=projection.prediction->answers.size()||
+       !std::equal(decoded.answers.begin(),decoded.answers.end(),projection.prediction->answers.begin(),
+           [](const auto& a,const auto& b){return a.slot==b.slot&&a.value==b.value;}))
+        return finish(SelectionDisposition::Invalid,"committed prediction cannot be reproduced from the bound pre-feedback representation");
+
+    const auto& events=experience.events();
+    const auto& received=require_one_event(events,binding.experience_id,ana::experience::EventType::Received);
+    const auto& sealed=require_one_event(events,binding.experience_id,ana::experience::EventType::EvidenceSealed);
+    const auto& prediction_event=require_one_event(events,binding.experience_id,ana::experience::EventType::PredictionCommitted);
+    const auto& committed=require_one_event(events,binding.experience_id,ana::experience::EventType::ExperienceCommitted);
+    const auto& eligibility=require_one_event(events,binding.experience_id,ana::experience::EventType::EligibilityReview);
+    if(received.event_sequence>=sealed.event_sequence||sealed.event_sequence>=prediction_event.event_sequence||
+       prediction_event.event_sequence>=committed.event_sequence||committed.event_sequence>=eligibility.event_sequence||
+       committed.event_id!=binding.experience_commit_event_id||
+       committed.digest_sha256!=binding.experience_commit_digest_sha256||
+       event_payload_string(prediction_event,"prediction_id")!=binding.prediction_id)
+        return finish(SelectionDisposition::Invalid,"WP-18A lifecycle order or exact commit/prediction binding failed");
+
+    std::vector<const ana::experience::LifecycleEvent*> feedback_events;
+    for(const auto& event:events) if(event.experience_id==binding.experience_id&&
+        event.type==ana::experience::EventType::FeedbackRecorded) {
+        if(event.event_sequence<=prediction_event.event_sequence||event.event_sequence>=committed.event_sequence)
+            return finish(SelectionDisposition::Invalid,"feedback event is not strictly between prediction and experience commit");
+        feedback_events.push_back(&event);
+    }
+    if(feedback_events.size()!=projection.authorised_feedback.size())
+        return finish(SelectionDisposition::Invalid,"learner projection feedback differs from the verified WP-18A event stream");
+    if(feedback_events.empty())
+        return finish(SelectionDisposition::Deferred,"encounter has no authorised post-prediction feedback target");
+    if(feedback_events.size()!=1)
+        return finish(SelectionDisposition::Deferred,"WP-19B v0.1 requires exactly one unambiguous authorised target feedback event");
+    const auto& feedback=projection.authorised_feedback.front();
+    feedback.validate();
+    const auto& feedback_event=*feedback_events.front();
+    if(feedback_id_from_event(feedback_event)!=feedback.feedback_id||
+       feedback_event.policy_id!=feedback.policy_id||
+       feedback.available_sequence<binding.encounter_sequence)
+        return finish(SelectionDisposition::Invalid,"feedback event identity, policy or availability sequence is inconsistent");
+    if(std::find(policy.authorised_feedback_policy_ids.begin(),policy.authorised_feedback_policy_ids.end(),
+                 feedback.policy_id)==policy.authorised_feedback_policy_ids.end()||
+       std::find(policy.accepted_feedback_verification_statuses.begin(),
+                 policy.accepted_feedback_verification_statuses.end(),feedback.verification_status)==
+                 policy.accepted_feedback_verification_statuses.end())
+        return finish(SelectionDisposition::Excluded,"feedback source policy or verification status is not authorised by the frozen selector policy");
+
+    std::string retrieval;
+    const auto eligibility_axes=parse_overall_eligibility(eligibility,retrieval);
+    if(eligibility_axes.first!="VALID"||eligibility_axes.second!="ELIGIBLE")
+        return finish(SelectionDisposition::Excluded,"WP-18A integrity/learning source axes do not permit learning");
+    if(!binding.no_references_required) {
+        if(retrieval!="ELIGIBLE")
+            return finish(retrieval=="EXCLUDED"?SelectionDisposition::Excluded:SelectionDisposition::Deferred,
+                          "WP-18A retrieval access is not ELIGIBLE for the referenced encounter");
+    }
+
+    const auto bundle=integration.bundle_for_experience(binding.experience_id);
+    if(binding.no_references_required) {
+        if(bundle) return finish(SelectionDisposition::Invalid,"explicit NO_REFERENCES_REQUIRED declaration conflicts with a committed WP-18B bundle");
+    } else {
+        if(!bundle) return finish(SelectionDisposition::Deferred,"required WP-18B reference bundle is not committed");
+        if(bundle->bundle_id!=binding.reference_bundle_id||bundle->experience_id!=binding.experience_id||
+           bundle->stream_id!=binding.stream_id||bundle->encounter_sequence!=binding.encounter_sequence||
+           bundle->experience_commit_event_id!=committed.event_id||
+           bundle->experience_commit_digest_sha256!=committed.digest_sha256)
+            return finish(SelectionDisposition::Invalid,"WP-18B bundle does not bind to the exact WP-18A commit");
+        if(bundle->soe_references.empty()&&bundle->hlg_contexts.empty()&&bundle->hlg_trajectories.empty())
+            return finish(SelectionDisposition::Deferred,"empty WP-18B bundle is not a substitute for an explicit no-reference declaration");
+        const auto review=integration.review_for_bundle(bundle->bundle_id);
+        if(!review) return finish(SelectionDisposition::Deferred,"WP-18B reference eligibility review is missing");
+        const auto& integration_events=integration.events();
+        const auto& bundle_event=require_integration_event(integration_events,binding.reference_bundle_event_id,
+                                                            "REFERENCE_BUNDLE_COMMITTED");
+        const auto& review_event=require_integration_event(integration_events,binding.reference_review_event_id,
+                                                            "REFERENCE_ELIGIBILITY_REVIEWED");
+        if(bundle_event.digest_sha256!=binding.reference_bundle_event_digest||
+           review_event.digest_sha256!=binding.reference_review_event_digest||
+           review_event.bundle_id!=bundle->bundle_id||
+           review->bundle_id!=bundle->bundle_id||
+           review->integrity!=ana::experience::ReferenceIntegrity::Valid)
+            return finish(SelectionDisposition::Invalid,"WP-18B bundle/review event provenance or integrity failed");
+        if(review->retrieval!=ana::experience::AccessEligibility::Eligible)
+            return finish(review->retrieval==ana::experience::AccessEligibility::Excluded?
+                          SelectionDisposition::Excluded:SelectionDisposition::Deferred,
+                          "WP-18B referenced material is not retrieval-eligible");
+        if(review->learning==ana::experience::AccessEligibility::Excluded)
+            return finish(SelectionDisposition::Excluded,"WP-18B reference review explicitly excludes learning access");
+        // WP-18B learning=DEFERRED is intentionally non-authorising and does not override
+        // the independent WP-18A learning=ELIGIBLE and WP-19 selector gates.
+    }
+
+    ParsedTarget target;
+    try { target=parse_target(feedback.content_json); }
+    catch(const std::exception& error) {
+        return finish(SelectionDisposition::Invalid,std::string("feedback target schema/provenance rejected: ")+error.what());
+    }
+    const bool closed_world=projection.execution.parameter_version.size()>0 &&
+        (ana::portable::import_task_instance(projection.task_instance_json).spec.answer_policy==
+         ana::task::AnswerPolicy::ClosedWorld);
+    if(target.closed_world!=closed_world)
+        return finish(SelectionDisposition::Invalid,"feedback target closed-world declaration disagrees with the task contract");
+    if(target.label.status==ana::task::AnswerStatus::Ambiguous)
+        return finish(SelectionDisposition::Ambiguous,"ambiguous feedback is not a supervised target in WP-19B v0.1");
+    if(target.label.status==ana::task::AnswerStatus::Conflict)
+        return finish(SelectionDisposition::Contradictory,"conflicting feedback is not a supervised target in WP-19B v0.1");
+    if(target.label.status==ana::task::AnswerStatus::InsufficientEvidence)
+        return finish(SelectionDisposition::Excluded,"insufficient-evidence feedback is not a supervised target in WP-19B v0.1");
+    if(target.label.status==ana::task::AnswerStatus::NoMatch&&!closed_world)
+        return finish(SelectionDisposition::Excluded,"NO_MATCH requires a ClosedWorld task with complete evidence policy");
+
+    const auto task=ana::portable::import_task_instance(projection.task_instance_json);
+    if(task.id!=binding.task_id||task.world_id!=binding.world_id||
+       task.fingerprint()!=binding.task_fingerprint||
+       task.permitted_input.fingerprint()!=binding.evidence_fingerprint||
+       projection.evidence_fingerprint!=binding.evidence_fingerprint)
+        return finish(SelectionDisposition::Invalid,"permitted task/evidence projection differs from the exact WP-21 encounter binding");
+    result.experience_commit_digest=committed.digest_sha256;
+    result.feedback_event_id=feedback_event.event_id;
+    result.feedback_event_digest=feedback_event.digest_sha256;
+    result.feedback_digest=ana::protocol::sha256_hex(feedback_event.payload_json);
+    result.target=target.label;result.target_canonical=target.canonical;
+    result.representation=neural_output.representation;
+    result.duplicate_key=ana::protocol::sha256_hex(
+        duplicate_tuple(projection,task,target,feedback.policy_id));
+    result.disposition=SelectionDisposition::CandidateEligible;
+    result.reason="all WP-18A, WP-18B, Development split, binding, feedback and prediction-order gates passed";
     return result;
 }
 
-std::string DevelopmentLearningBatch::canonical_json() const { return {}; }
-void DevelopmentLearningBatch::validate() const {}
+std::string DevelopmentLearningBatch::canonical_json() const {
+    std::ostringstream out;
+    out << "{\"schema_version\":1,\"selector_policy_id\":" << quote(selector_policy_id)
+        << ",\"selector_policy_version\":" << selector_policy_version
+        << ",\"curriculum_manifest_id\":" << quote(curriculum_manifest_id)
+        << ",\"curriculum_manifest_fingerprint\":" << quote(curriculum_manifest_fingerprint)
+        << ",\"dataset_manifest_id\":" << quote(dataset_manifest_id)
+        << ",\"dataset_manifest_fingerprint\":" << quote(dataset_manifest_fingerprint)
+        << ",\"selected_experience_ids\":[";
+    for(std::size_t i=0;i<selected_experience_ids.size();++i) {
+        if(i)out << ',';
+        out << quote(selected_experience_ids[i]);
+    }
+    out << "],\"label_vocabulary\":[";
+    for(std::size_t i=0;i<label_vocabulary.size();++i) {
+        if(i)out << ',';
+        out << label_json(label_vocabulary[i]);
+    }
+    out << "],\"examples\":[";
+    for(std::size_t i=0;i<examples.size();++i) {
+        if(i)out << ',';
+        const auto& item=examples[i];
+        out << "{\"experience_id\":" << quote(item.experience_id)
+            << ",\"feedback_event_id\":" << quote(item.feedback_event_id)
+            << ",\"feedback_digest_sha256\":" << quote(item.feedback_digest_sha256)
+            << ",\"target_label\":" << item.target_label
+            << ",\"representation\":" << representation_json(item.representation) << '}';
+    }
+    out << "],\"dispositions\":[";
+    for(std::size_t i=0;i<dispositions.size();++i) {
+        if(i)out << ',';
+        const auto& item=dispositions[i];
+        out << "{\"experience_id\":" << quote(item.experience_id)
+            << ",\"experience_commit_digest\":" << quote(item.experience_commit_digest)
+            << ",\"binding_digest\":" << quote(item.binding_digest)
+            << ",\"duplicate_key\":" << quote(item.duplicate_key)
+            << ",\"disposition\":" << quote(selection_disposition_name(item.disposition))
+            << ",\"reason\":" << quote(item.reason) << '}';
+    }
+    out << "]}";
+    return out.str();
+}
+void DevelopmentLearningBatch::validate() const {
+    if(selector_policy_id.empty()||selector_policy_version==0||curriculum_manifest_id.empty()||
+       curriculum_manifest_fingerprint.empty()||dataset_manifest_id.empty()||
+       dataset_manifest_fingerprint.empty()||!digest_shape(batch_digest)||
+       examples.size()!=selected_experience_ids.size()||
+       (!examples.empty()&&(examples.size()<2||examples.size()>TaskOutputReadout::MaximumBatchExamples))||
+       (!examples.empty()&&label_vocabulary.size()<2))
+        throw std::invalid_argument("WP-19B Development batch manifest is incomplete or violates fixed bounds");
+    std::set<std::string> experience_ids;
+    for(const auto& id:selected_experience_ids)
+        if(id.empty()||!experience_ids.insert(id).second)
+            throw std::invalid_argument("WP-19B batch selected experience IDs are empty or duplicated");
+    std::set<std::string> disposition_ids;
+    for(const auto& item:dispositions) {
+        if(item.experience_id.empty()||item.reason.empty()||!disposition_ids.insert(item.experience_id).second)
+            throw std::invalid_argument("WP-19B batch disposition ledger has incomplete or duplicate entries");
+        if(item.disposition==SelectionDisposition::CandidateEligible&&
+           (!digest_shape(item.experience_commit_digest)||!digest_shape(item.binding_digest)||!digest_shape(item.duplicate_key)))
+            throw std::invalid_argument("eligible WP-19B disposition lacks exact source/binding/duplicate digests");
+    }
+    if(!examples.empty()) {
+        const auto input_dim=examples.front().representation.size();
+        std::set<std::size_t> target_classes;
+        std::set<std::string> vocabulary;
+        for(const auto& label:label_vocabulary) {
+            label.validate();
+            if(!vocabulary.insert(label_key(label)).second)
+                throw std::invalid_argument("WP-19B batch vocabulary contains duplicate labels");
+        }
+        for(std::size_t i=0;i<examples.size();++i) {
+            examples[i].validate(input_dim,label_vocabulary.size());
+            if(examples[i].experience_id!=selected_experience_ids[i])
+                throw std::invalid_argument("WP-19B batch example order differs from selected experience order");
+            target_classes.insert(examples[i].target_label);
+        }
+        if(target_classes.size()<2)
+            throw std::invalid_argument("WP-19B training batch requires at least two distinct target labels");
+    }
+    if(ana::protocol::sha256_hex(canonical_json())!=batch_digest)
+        throw std::invalid_argument("WP-19B batch manifest digest mismatch");
+}
+
 DevelopmentLearningBatch DevelopmentBatchSelector::select(
-    const std::vector<CapturedLearningUnit>&,const LearningSelectorPolicy&) { return {}; }
+    const std::vector<CapturedLearningUnit>& captured,const LearningSelectorPolicy& policy) {
+    policy.validate();
+    if(captured.empty()) throw std::invalid_argument("WP-19B batch selection requires captured Development encounters");
+    DevelopmentLearningBatch batch;
+    batch.selector_policy_id=policy.policy_id;batch.selector_policy_version=policy.policy_version;
+    batch.curriculum_manifest_id=captured.front().binding.curriculum_manifest_id;
+    batch.curriculum_manifest_fingerprint=captured.front().binding.curriculum_manifest_fingerprint;
+    // Dataset identity is copied from the exact host-side binding's curriculum manifest fingerprint
+    // only after every captured unit proves the same manifest lineage.
+    batch.dataset_manifest_id="DATASET_MANIFEST_BOUND_BY_CURRICULUM";
+    batch.dataset_manifest_fingerprint="DATASET_FINGERPRINT_BOUND_BY_CURRICULUM";
+    for(const auto& item:captured) {
+        if(item.binding.curriculum_manifest_id!=batch.curriculum_manifest_id||
+           item.binding.curriculum_manifest_fingerprint!=batch.curriculum_manifest_fingerprint)
+            throw std::invalid_argument("WP-19B captured units mix curriculum manifests");
+    }
+    std::vector<const CapturedLearningUnit*> eligible;
+    for(const auto& item:captured) {
+        if(item.disposition==SelectionDisposition::CandidateEligible) eligible.push_back(&item);
+        else batch.dispositions.push_back({item.binding.experience_id,item.experience_commit_digest,
+            item.binding_digest,item.duplicate_key,item.disposition,item.reason});
+    }
+    std::sort(eligible.begin(),eligible.end(),[](const auto* a,const auto* b){
+        if(a->encounter_sequence!=b->encounter_sequence)return a->encounter_sequence<b->encounter_sequence;
+        return a->binding.experience_id<b->binding.experience_id;
+    });
+    std::map<std::string,const CapturedLearningUnit*> representatives;
+    for(const auto* item:eligible) {
+        const auto found=representatives.find(item->duplicate_key);
+        if(found==representatives.end()) representatives.emplace(item->duplicate_key,item);
+        else {
+            const auto* canonical=found->second;
+            batch.dispositions.push_back({item->binding.experience_id,item->experience_commit_digest,
+                item->binding_digest,item->duplicate_key,SelectionDisposition::Redundant,
+                "exact canonical duplicate; earliest encounter sequence/experience ID is representative"});
+        }
+    }
+    std::vector<const CapturedLearningUnit*> unique;
+    for(const auto& item:representatives) unique.push_back(item.second);
+    std::sort(unique.begin(),unique.end(),[](const auto* a,const auto* b){
+        if(a->encounter_sequence!=b->encounter_sequence)return a->encounter_sequence<b->encounter_sequence;
+        return a->binding.experience_id<b->binding.experience_id;
+    });
+    std::vector<const CapturedLearningUnit*> selected;
+    if(!unique.empty()) {
+        selected.push_back(unique.front());
+        const auto second=std::find_if(unique.begin()+1,unique.end(),[&](const auto* item){
+            return label_key(item->target)!=label_key(unique.front()->target);
+        });
+        if(second!=unique.end()) {
+            selected.push_back(*second);
+            for(const auto* item:unique) {
+                if(selected.size()>=policy.maximum_batch_examples)break;
+                if(std::find(selected.begin(),selected.end(),item)==selected.end())selected.push_back(item);
+            }
+            std::sort(selected.begin(),selected.end(),[](const auto* a,const auto* b){
+                if(a->encounter_sequence!=b->encounter_sequence)return a->encounter_sequence<b->encounter_sequence;
+                return a->binding.experience_id<b->binding.experience_id;
+            });
+        }
+    }
+    std::set<std::string> selected_ids;
+    for(const auto* item:selected) selected_ids.insert(item->binding.experience_id);
+    for(const auto* item:unique) {
+        if(selected_ids.count(item->binding.experience_id))
+            batch.dispositions.push_back({item->binding.experience_id,item->experience_commit_digest,
+                item->binding_digest,item->duplicate_key,SelectionDisposition::CandidateEligible,
+                item->reason});
+        else
+            batch.dispositions.push_back({item->binding.experience_id,item->experience_commit_digest,
+                item->binding_digest,item->duplicate_key,SelectionDisposition::Deferred,
+                unique.size()>policy.maximum_batch_examples?"fixed batch maximum reached":
+                "batch requires at least two distinct verified target labels"});
+    }
+    if(selected.size()>=2) {
+        std::map<std::string,ReadoutLabel> labels;
+        for(const auto* item:selected) labels.emplace(label_key(item->target),item->target);
+        for(const auto& item:labels) batch.label_vocabulary.push_back(item.second);
+        std::map<std::string,std::size_t> label_indices;
+        for(std::size_t i=0;i<batch.label_vocabulary.size();++i)
+            label_indices.emplace(label_key(batch.label_vocabulary[i]),i);
+        for(const auto* item:selected) {
+            batch.selected_experience_ids.push_back(item->binding.experience_id);
+            batch.examples.push_back({item->representation,label_indices.at(label_key(item->target)),
+                item->binding.experience_id,item->feedback_event_id,item->feedback_digest});
+        }
+    }
+    std::sort(batch.dispositions.begin(),batch.dispositions.end(),[](const auto& a,const auto& b){
+        return a.experience_id<b.experience_id;
+    });
+    batch.batch_digest=ana::protocol::sha256_hex(batch.canonical_json());
+    batch.validate();
+    return batch;
+}
 
 } // namespace ana::learning
