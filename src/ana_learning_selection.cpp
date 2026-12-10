@@ -417,8 +417,8 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
     if(feedback_id_from_event(feedback_event)!=feedback.feedback_id||
        feedback_event.payload_json!=feedback_payload(feedback)||
        feedback_event.policy_id!=feedback.policy_id||
-       feedback.available_sequence<binding.encounter_sequence)
-        return finish(SelectionDisposition::Invalid,"feedback event identity, policy or availability sequence is inconsistent");
+       feedback.available_sequence!=binding.encounter_sequence)
+        return finish(SelectionDisposition::Invalid,"feedback event identity/policy is inconsistent or feedback is not yet available at this capture sequence");
     if(std::find(policy.authorised_feedback_policy_ids.begin(),policy.authorised_feedback_policy_ids.end(),
                  feedback.policy_id)==policy.authorised_feedback_policy_ids.end()||
        std::find(policy.accepted_feedback_verification_statuses.begin(),
