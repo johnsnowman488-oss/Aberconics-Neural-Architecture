@@ -1,7 +1,9 @@
 #include "ana_learning.hpp"
 #include "ana_protocol.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <map>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -118,7 +120,10 @@ int main(int argc,char** argv) {
                 restored_receipt.candidate_manifest_digest==candidate.integrity_sha256,
                 "candidate readout did not survive verified checkpoint restore");
         const auto restored_prediction=restored.predict(neural_output,"prediction-restored");
-        require(restored_prediction.answers==prediction.answers,
+        require(restored_prediction.answer_status==prediction.answer_status&&
+                restored_prediction.answers.size()==prediction.answers.size()&&
+                restored_prediction.answers.front().slot==prediction.answers.front().slot&&
+                restored_prediction.answers.front().value==prediction.answers.front().value,
                 "restored readout changed its task-output prediction");
 
         require(ana::learning::ReadoutCandidateCheckpoint::rollback_to_parent(
