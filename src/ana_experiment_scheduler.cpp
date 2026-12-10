@@ -100,18 +100,27 @@ GeneratedTaskProvider::GeneratedTaskProvider(std::string stream_id,std::string s
     }
     schedule_digest_=schedule_fingerprint();
 }
-std::uint64_t GeneratedTaskProvider::derive_seed(std::size_t index) const {
+std::uint64_t GeneratedTaskProvider::derive_encounter_seed(std::uint64_t master_seed,
+    std::uint64_t encounter_sequence,ana::task::TaskFamily family,const std::string& world_id,
+    ana::world::RevisionOperation revision_scenario) {
+    if(encounter_sequence==0||world_id.empty())
+        throw std::invalid_argument("deterministic task seed requires an encounter sequence and world identity");
     std::uint64_t hash=14695981039346656037ull;
     const auto add=[&](const std::string& value) {
         for(const unsigned char c:value) {hash^=c;hash*=1099511628211ull;}
         hash^=0xffu;hash*=1099511628211ull;
     };
-    add(std::to_string(master_seed_));
-    add(std::to_string(index+1));
-    add(ana::task::task_family_name(schedule_.at(index).family));
-    add(schedule_.at(index).world_id);
-    add(std::to_string(static_cast<unsigned>(schedule_.at(index).revision_scenario)));
+    add(std::to_string(master_seed));
+    add(std::to_string(encounter_sequence));
+    add(ana::task::task_family_name(family));
+    add(world_id);
+    add(std::to_string(static_cast<unsigned>(revision_scenario)));
     return hash;
+}
+std::uint64_t GeneratedTaskProvider::derive_seed(std::size_t index) const {
+    const auto& entry=schedule_.at(index);
+    return derive_encounter_seed(master_seed_,static_cast<std::uint64_t>(index)+1,
+                                 entry.family,entry.world_id,entry.revision_scenario);
 }
 std::string GeneratedTaskProvider::schedule_fingerprint() const {
     std::string canonical="ANA_GENERATED_TASK_SCHEDULE_V1\n";
