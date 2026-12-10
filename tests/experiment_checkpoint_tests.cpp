@@ -80,10 +80,47 @@ ana::experiment::ExperimentConfig make_config(const std::filesystem::path& outpu
 }
 }
 
+ana::runtime::DevelopmentalCheckpointManifest persist_scheduler_checkpoint(
+    const std::filesystem::path& root,
+    const ana::experiment::RunContext& context,
+    const std::string& continuation_json) {
+    const auto continuation=ana::runtime::parse_checkpoint_continuation_json(continuation_json);
+    ana::runtime::DevelopmentalCheckpointManifest manifest;
+    manifest.checkpoint_id="wp20-scheduler-checkpoint-1";
+    manifest.source_revision=context.source_revision;
+    manifest.architecture_version="ana-0.7-scheduler-fixture-v1";
+    manifest.parameter_version="ana-0.6-fixed-weights-v1";
+    manifest.config_fingerprint=context.config_fingerprint;
+    manifest.condition_id=continuation.condition_id;
+    manifest.experience_ledger_digest=ana::protocol::sha256_hex("scheduler-fixture-experience-lineage");
+    manifest.integration_ledger_digest=ana::protocol::sha256_hex("scheduler-fixture-integration-lineage");
+    manifest.history_index_digest=ana::protocol::sha256_hex("scheduler-fixture-history-index");
+    manifest.hlg_source_revision="scheduler-fixture-hlg-source";
+    std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> sections;
+    for(const auto& name:ana::runtime::DevelopmentalCheckpointStore::required_sections()) {
+        if(name=="optimizer_state") {
+            sections.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{
+                ana::runtime::CheckpointSectionAvailability::NotApplicable,
+                "{\"status\":\"NOT_PRESENT_LEARNING_DISABLED\"}"});
+        } else if(name=="rng_continuation") {
+            sections.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{
+                ana::runtime::CheckpointSectionAvailability::Available,continuation_json});
+        } else {
+            sections.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{
+                ana::runtime::CheckpointSectionAvailability::Available,
+                std::string("scheduler-fixture-section:")+name});
+        }
+    }
+    ana::runtime::DevelopmentalCheckpointStore store(root/"checkpoint-store");
+    return store.commit(std::move(manifest),sections);
+}
+
 int resume_child(const std::filesystem::path& root) {
     try {
+        ana::runtime::DevelopmentalCheckpointStore checkpoint_store(root/"checkpoint-store");
+        const auto checkpoint_manifest=checkpoint_store.load_manifest("wp20-scheduler-checkpoint-1");
         const auto continuation=ana::runtime::parse_checkpoint_continuation_json(
-            read_all(root/"continuation.json"));
+            checkpoint_store.read_payload(checkpoint_manifest,"rng_continuation"));
         constexpr std::uint64_t master_seed=93017;
         const auto requests=schedule();
         const auto manifest=make_manifest(master_seed,requests);
@@ -176,14 +213,14 @@ int main(int argc,char** argv) {
                 restored_next.dispatch_seed==control_next.dispatch_seed,
                 "clean-process scheduler restore diverged from uninterrupted task/input/seed");
 
-        // Persist the checkpoint and launch a distinct process. The child creates a fresh
-        // production provider and asks ExperimentRunner itself to restore and dispatch.
-        {
-            std::ofstream state_file(root/"continuation.json",std::ios::binary|std::ios::trunc);
-            state_file<<interrupted.continuation_metadata_json;
-            state_file.close();
-            require(static_cast<bool>(state_file),"could not persist continuation metadata for child process");
-        }
+        // Commit the runner-produced cursor inside an immutable WP-20 checkpoint.
+        // The child process must retrieve the rng_continuation payload through the store API.
+        const auto scheduler_checkpoint=persist_scheduler_checkpoint(
+            root,context,interrupted.continuation_metadata_json);
+        ana::runtime::DevelopmentalCheckpointStore checkpoint_store(root/"checkpoint-store");
+        require(checkpoint_store.read_payload(scheduler_checkpoint,"rng_continuation")==
+                    interrupted.continuation_metadata_json,
+                "WP-20 checkpoint store did not preserve the exact runner continuation payload");
         const auto executable=std::filesystem::absolute(argv[0]).string();
         const auto child_root=std::filesystem::absolute(root).string();
         const std::string child_command="\""+executable+"\" --resume-child \""+child_root+"\"";
