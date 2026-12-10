@@ -7,10 +7,13 @@ on:
       - 'CMakeLists.txt'
       - 'include/ana_checkpoint.hpp'
       - 'include/ana_neural.hpp'
+      - 'include/ana_history.hpp'
       - 'src/ana_checkpoint.cpp'
       - 'src/ana_neural.cpp'
+      - 'src/ana_history.cpp'
       - 'include/ana_hlg_derivation.hpp'
       - 'src/ana_hlg_derivation.cpp'
+      - 'tests/history_snapshot_tests.cpp'
       - 'tests/hlg_context_derivation_tests.cpp'
       - 'tests/developmental_checkpoint_tests.cpp'
       - '.github/workflows/ana-07-wp20-checkpoints.yml'
@@ -20,10 +23,13 @@ on:
       - 'CMakeLists.txt'
       - 'include/ana_checkpoint.hpp'
       - 'include/ana_neural.hpp'
+      - 'include/ana_history.hpp'
       - 'src/ana_checkpoint.cpp'
       - 'src/ana_neural.cpp'
+      - 'src/ana_history.cpp'
       - 'include/ana_hlg_derivation.hpp'
       - 'src/ana_hlg_derivation.cpp'
+      - 'tests/history_snapshot_tests.cpp'
       - 'tests/hlg_context_derivation_tests.cpp'
       - 'tests/developmental_checkpoint_tests.cpp'
       - '.github/workflows/ana-07-wp20-checkpoints.yml'
@@ -52,18 +58,7 @@ jobs:
       - name: Run complete CTest suite
         run: ctest --test-dir build --output-on-failure
       - name: Emit WP-20 checkpoint resource measurements
-        run: ctest --test-dir build --verbose -R '^ANA_WP20_Developmental_Checkpoint_Store
-        run: ctest --test-dir build -N | grep -E 'ANA_WP20_Developmental_Checkpoint_Store|ANA_Runtime_Contracts'
-      - name: Preserve build and test evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ana-07-wp20-build-and-test-evidence
-          path: |
-            build/Testing/Temporary/LastTest.log
-            build/CTestTestfile.cmake
-          if-no-files-found: warn
-
+        run: ctest --test-dir build --verbose -R '^ANA_WP20_Developmental_Checkpoint_Store$'
       - name: Verify WP-20 checkpoint test registration
         run: ctest --test-dir build -N | grep -E 'ANA_WP20_Developmental_Checkpoint_Store|ANA_Runtime_Contracts'
       - name: Preserve build and test evidence
