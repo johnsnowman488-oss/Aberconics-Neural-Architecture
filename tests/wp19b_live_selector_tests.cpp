@@ -110,6 +110,7 @@ ana::learning::EncounterExperienceBinding make_binding(
     b.task_id=task.id;b.world_id=task.world_id;
     b.world_fingerprint=encounter.world_fingerprint;
     b.task_fingerprint=task.fingerprint();b.evidence_fingerprint=task.permitted_input.fingerprint();
+    b.split=ana::task::Split::Development;
     b.adapter_fingerprint=curriculum.adapter_fingerprint;
     b.prediction_adapter_id="ANA-WP19B-TaskOutputReadout";
     b.prediction_adapter_version=readout.parameters().version;
@@ -343,7 +344,7 @@ int main(int argc,char** argv) {
         auto heldout_binding=captured.front().binding;
         heldout_binding.encounter_order_index=0;
         // A changed host-side split declaration must fail closed against the frozen curriculum.
-        heldout_binding.world_id="not-a-development-world";
+        heldout_binding.world_id="not-a-development-world";heldout_binding.split=ana::task::Split::HeldOut;
         auto rejected=ana::learning::DevelopmentBatchSelector::capture(
             experience,integration,dataset,curriculum,heldout,heldout_binding,
             readout,ana::neural::NeuralOutput{{1.0,0.0},"ana06-fixed-parameter-version"},policy);
