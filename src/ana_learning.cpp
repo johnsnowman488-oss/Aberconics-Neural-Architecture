@@ -420,6 +420,7 @@ ReadoutUpdateReceipt TaskOutputReadout::train_once(const std::vector<ReadoutTrai
     for(std::size_t i=0;i<parameters_.weights.size();++i) parameters_.weights[i]+=grad_w[i]*delta_scale;
     for(std::size_t i=0;i<parameters_.biases.size();++i) parameters_.biases[i]+=grad_b[i]*delta_scale;
     parameters_.version += "/wp19b-update-1";
+    parameters_.update_steps_applied=1;
     parameters_.validate();
     ReadoutUpdateReceipt receipt;
     receipt.examples=examples.size(); receipt.update_steps=1;
