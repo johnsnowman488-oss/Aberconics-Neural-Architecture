@@ -368,6 +368,7 @@ int main(int argc,char** argv) {
             generated_validation.instance.fingerprint(),generated_validation.instance.permitted_input.fingerprint(),
             {0.5,0.5},validation_target});
         const auto readout_before_validation=trainable_readout.parameter_digest();
+        auto invalid_probe_readout=trainable_readout;
         const auto validation_receipt=ana::learning::ReadoutValidationEvaluator::evaluate_once(
             trainable_readout,dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
             "wp19b-live-candidate",batch,update);
@@ -383,7 +384,7 @@ int main(int argc,char** argv) {
         invalid_validation.probes.front().world_fingerprint=generated_a.source_world.fingerprint();
         try {
             (void)ana::learning::ReadoutValidationEvaluator::evaluate_once(
-                trainable_readout,dataset,invalid_validation,parent.checkpoint_id,parent.integrity_sha256,
+                invalid_probe_readout,dataset,invalid_validation,parent.checkpoint_id,parent.integrity_sha256,
                 "wp19b-invalid-validation-candidate",update);
         } catch(const std::invalid_argument&) { development_as_validation_rejected=true; }
         require(development_as_validation_rejected,
