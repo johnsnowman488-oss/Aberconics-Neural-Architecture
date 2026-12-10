@@ -1,10 +1,14 @@
 #pragma once
 
+#include "ana_checkpoint.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <optional>
+#include <vector>
 #include <string>
 
 namespace ana::experiment {
@@ -51,6 +55,9 @@ struct TaskInput {
     std::string instance_id;
     // Opaque architecture-facing payload. The runner never adds evaluator data.
     std::string payload;
+    // Per-encounter deterministic seed and SHA-256 over the exact payload bytes.
+    std::uint64_t dispatch_seed = 0;
+    std::string input_fingerprint;
 };
 struct Prediction {
     std::string instance_id;
@@ -68,6 +75,26 @@ public:
     virtual std::size_t expected_examples() const noexcept = 0;
     virtual bool next(TaskInput& input) = 0;
 };
+// A resumable provider exposes the exact cursor and deterministic state consumed by
+// ExperimentRunner. next() must be repeatable until acknowledge_completed() commits
+// the returned dispatch; failed/incomplete work must not advance the durable cursor.
+class CheckpointableTaskProvider : public TaskProvider {
+public:
+    virtual std::string stream_id() const = 0;
+    virtual std::string provider_id() const = 0;
+    virtual std::string generator_version() const = 0;
+    virtual std::string dataset_manifest_digest() const = 0;
+    virtual std::string split_manifest_digest() const = 0;
+    virtual std::string source_revision() const = 0;
+    virtual std::uint64_t next_dispatch_index() const noexcept = 0;
+    virtual std::vector<ana::runtime::CheckpointEncounterSeed> completed_encounter_seeds() const = 0;
+    virtual std::string scheduler_state_payload() const = 0;
+    virtual void restore_scheduler_state(
+        const std::string& payload,
+        const std::vector<ana::runtime::CheckpointEncounterSeed>& encounter_seeds) = 0;
+    virtual void acknowledge_completed(const TaskInput& input) = 0;
+};
+
 class ArchitectureAdapter {
 public:
     virtual ~ArchitectureAdapter() = default;
@@ -95,6 +122,9 @@ struct RunResult {
     std::uint64_t process_cpu_nanoseconds = 0;
     // Process-lifetime RSS high-water mark (not isolated per-run); zero means unavailable.
     std::uint64_t process_peak_rss_bytes = 0;
+    // Canonical WP-20 continuation metadata from the last fully completed dispatch.
+    // Empty only when a run failed validation before a continuation state could be captured.
+    std::string continuation_metadata_json;
 };
 
 class ArtifactSink {
@@ -136,6 +166,17 @@ public:
                   Evaluator& evaluator,
                   ArtifactSink& artifacts,
                   const std::function<bool()>& should_interrupt = {}) const;
+
+    // Executes through a checkpoint-aware production provider. When resume_state is
+    // supplied, every source/provider/config identity is checked before task dispatch.
+    RunResult run_resumable(const ExperimentConfig& config,
+                            const RunContext& context,
+                            CheckpointableTaskProvider& tasks,
+                            ArchitectureAdapter& architecture,
+                            Evaluator& evaluator,
+                            ArtifactSink& artifacts,
+                            const std::optional<ana::runtime::CheckpointContinuationMetadata>& resume_state = std::nullopt,
+                            const std::function<bool()>& should_interrupt = {}) const;
 };
 
 } // namespace ana::experiment
