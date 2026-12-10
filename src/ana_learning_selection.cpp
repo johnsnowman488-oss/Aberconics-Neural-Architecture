@@ -416,9 +416,13 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
     const auto& feedback_event=*feedback_events.front();
     if(feedback_id_from_event(feedback_event)!=feedback.feedback_id||
        feedback_event.payload_json!=feedback_payload(feedback)||
-       feedback_event.policy_id!=feedback.policy_id||
-       feedback.available_sequence!=binding.encounter_sequence)
-        return finish(SelectionDisposition::Invalid,"feedback event identity/policy is inconsistent or feedback is not yet available at this capture sequence");
+       feedback_event.policy_id!=feedback.policy_id)
+        return finish(SelectionDisposition::Invalid,"feedback event identity or policy is inconsistent");
+    result.feedback_event_id=feedback_event.event_id;
+    result.feedback_event_digest=feedback_event.digest_sha256;
+    result.feedback_digest=ana::protocol::sha256_hex(feedback_event.payload_json);
+    if(feedback.available_sequence!=binding.encounter_sequence)
+        return finish(SelectionDisposition::Deferred,"feedback is not yet available at this encounter capture sequence");
     if(std::find(policy.authorised_feedback_policy_ids.begin(),policy.authorised_feedback_policy_ids.end(),
                  feedback.policy_id)==policy.authorised_feedback_policy_ids.end()||
        std::find(policy.accepted_feedback_verification_statuses.begin(),
@@ -508,9 +512,6 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
        projection.evidence_fingerprint!=binding.evidence_fingerprint)
         return finish(SelectionDisposition::Invalid,"permitted task/evidence projection differs from the exact WP-21 encounter binding");
     result.experience_commit_digest=committed.digest_sha256;
-    result.feedback_event_id=feedback_event.event_id;
-    result.feedback_event_digest=feedback_event.digest_sha256;
-    result.feedback_digest=ana::protocol::sha256_hex(feedback_event.payload_json);
     result.target=target.label;result.target_canonical=target.canonical;
     result.representation=neural_output.representation;
     result.duplicate_key=ana::protocol::sha256_hex(
