@@ -285,7 +285,7 @@ int main(int argc,char** argv) {
                 experience,integration,dataset,curriculum,encounter,binding,readout,output,policy);
             if(future_feedback) {
                 require(unit.disposition==ana::learning::SelectionDisposition::Deferred,
-                        "future-available feedback was not deferred at the current capture sequence");
+                        "future-available feedback was not deferred: disposition="+std::to_string(static_cast<int>(unit.disposition))+", reason="+unit.reason);
                 require(unit.feedback_event_id==experience_id+"-feedback-event"&&
                         !unit.feedback_event_digest.empty(),
                         "deferred feedback lost exact event provenance");
