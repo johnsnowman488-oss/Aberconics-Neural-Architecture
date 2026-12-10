@@ -21,10 +21,10 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 
 1. Preserve the merged ANA-0.6 implementation and complete resource evidence as the frozen learning-disabled baseline.
 2. Keep capability, prediction, learning, generalisation and efficiency claims separate from engineering/measurement results.
-3. WP-20 has passed its bounded developmental implementation exit on PR #17; WP-19B learning implementation remains behind WP-21 curriculum/retention readiness and separate explicit authorisation.
+3. WP-20 bounded developmental implementation exit is accepted on PR #17. WP-21 curriculum/retention readiness is active; WP-19A must be cross-checked against its fixtures before WP-19B. No learning implementation is authorised.
 4. Keep ANA-E1, hierarchy, adaptive depth, pruning/growth and ANA-0.8 external datasets separately gated.
 
-## Research principles
+## ANA-0.7 current sequence\n\nWP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits, WP-19A design acceptance and the bounded WP-20 checkpoint exit are recorded. WP-21 now supplies the sequential curriculum, world-level split controls, delayed-retrieval/retention/correction/composition fixtures and baseline-readiness evidence required before WP-19B. The active WP-21 protocol and implementation are on branch `ana-0.7/wp-21-curriculum-readiness`; readiness is not a learning authorisation.\n\n## Research principles
 
 - A successful build or CI run is implementation evidence, not scientific validation.
 - Retrieval, structured reasoning, temporal association, learning, prediction and generalisation are distinct capabilities.
