@@ -514,7 +514,7 @@ std::string DevelopmentLearningBatch::canonical_json() const {
         const auto& item=examples[i];
         out << "{\"experience_id\":" << quote(item.experience_id)
             << ",\"feedback_event_id\":" << quote(item.feedback_event_id)
-            << ",\"feedback_digest_sha256\":" << quote(item.feedback_digest_sha256)
+            << ",\"feedback_event_digest_sha256\":" << quote(item.feedback_digest_sha256)
             << ",\"target_label\":" << item.target_label
             << ",\"representation\":" << representation_json(item.representation) << '}';
     }
@@ -676,7 +676,7 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
         for(const auto* item:selected) {
             batch.selected_experience_ids.push_back(item->binding.experience_id);
             batch.examples.push_back({item->representation,label_indices.at(label_key(item->target)),
-                item->binding.experience_id,item->feedback_event_id,item->feedback_digest});
+                item->binding.experience_id,item->feedback_event_id,item->feedback_event_digest});
         }
     }
     std::sort(batch.dispositions.begin(),batch.dispositions.end(),[](const auto& a,const auto& b){
