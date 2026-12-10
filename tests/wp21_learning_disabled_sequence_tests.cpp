@@ -256,6 +256,8 @@ int main() {
         manifest.id = "ana-07-wp21-learning-disabled-sequence-v2";
         manifest.protocol_id = "ANA-07-WP21-CURRICULUM-01";
         manifest.protocol_version = "0.2";
+        manifest.condition_id = "ana06-learning-disabled-semantic-fixed";
+        manifest.adapter_fingerprint = "semantic-aware-fixed-v1";
         const char* source = std::getenv("ANA_GIT_SHA");
         manifest.source_revision = source && *source ? source : "local-fixture-source";
         manifest.generator_version = GeneratorVersion;
