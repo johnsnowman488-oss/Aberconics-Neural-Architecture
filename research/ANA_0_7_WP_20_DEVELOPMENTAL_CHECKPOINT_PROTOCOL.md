@@ -209,3 +209,36 @@ The clean-process checkpoint test now exercises the accepted ANA-0.6 semantic-aw
 **Exact validation:** tested commit `2a102e860457ab528a94befea6db24a48b58d146`; WP-20 CI run [48449704246](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246) SUCCESS; C++17 Release build; complete CTest **34/34 PASS**; artifact [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7fbd8b6f1fa33a34c27273667b56c0f704eeadb637`.
 
 **Disposition:** the ANA-0.6 clean-process baseline-restore sub-gate is closed for this exercised configuration and fixture. This does not establish cross-version migration, every deployment configuration, learning capability, or permission to activate a developmental checkpoint. The broader WP-20 exit remains open.
+
+
+## 20. WP-20 exit review — 2026-12-10 (NOT CLOSED)
+
+**Decision: WP-20 does not meet its implementation exit gate.** This review is deliberately non-passing; the checkpoint storage/restore fixtures and CI are green, but the two requested functional continuation capabilities are not implemented.
+
+### Gate A — writable WP-18A/WP-18B continuation: NOT MET
+
+Source inspection confirms:
+- `ExperienceLedger` rejects a non-empty journal in its constructor. Its existing verified reader reconstructs typed `LifecycleEvent` values but does not rebuild the mutable encounter projection (task, provenance, evidence seal, prediction, feedback, execution status, completion/review state and identity indexes) needed to continue safely.
+- The WP-18A RECEIVED payload currently omits some `ExecutionProvenance` members (architecture/parameter version and optional checkpoint reference), so a complete projection cannot be losslessly reconstructed from the current event schema.
+- `ExperienceIntegrationLedger` also rejects non-empty journals. Its verified reader reconstructs typed `IntegrationEvent` values, but the integration bundle and review projections are not deserialized/rebuilt for post-restart review or append.
+- Both verification helpers currently read the entire JSONL file into an `ostringstream` before parsing. They do not retain the event vector in verification-only mode, but they are **not streaming-memory verification**. Earlier descriptions claiming streaming verification were too strong and are corrected by this review.
+
+Required before closure: versioned, lossless projection codecs; explicit resume/replay constructors; event/encounter/bundle identity-index reconstruction; safe treatment of incomplete encounters and partial WP-18A/WP-18B commits; single-writer ownership/locking; append-after-restart tests; corruption/truncation and duplicate-ID fail-closed tests. Do not infer atomicity across the two journals.
+
+### Gate B — production scheduler continuation: NOT MET
+
+The current `CheckpointContinuationMetadata` validates a generic scheduler payload and digest, provider/generator/dataset/split identities, next encounter sequence and per-encounter seed records. The WP-20 fixture manually constructs this metadata. Repository inspection did not identify a production ExperimentRunner/task-provider scheduler API that consumes this state to resume task generation and encounter dispatch. Therefore the fixture proves metadata round-trip, not actual scheduler continuation.
+
+Required before closure: define the production scheduler/task-provider cursor contract; bind provider and generator versions plus dataset/split manifests; persist the exact next dispatch position and deterministic seed derivation; restore and execute the next scheduled task in a clean process; compare its task identity/input fingerprint with an uninterrupted control run; reject incompatible provider/config/source identities before dispatch.
+
+### CI and evidence disposition
+
+At head `987e7c59de12fe02ee72c2d3815a18e372ea4b01`, all nine pull-request workflow runs completed successfully, including WP-20, WP-18A, WP-18B, WP-16 and the ANA-0.6 build/hardening workflows. This validates the code currently on that head only; it does not satisfy Gates A or B because those behaviors have no implementation/acceptance tests yet.
+
+The earlier baseline-restore sub-gate remains closed for its exercised ANA-0.6 fixture. The frozen ANA-0.6 learning-disabled baseline remains unchanged. No learner, optimizer update, training run or production checkpoint activation is authorised.
+
+### Bounded limitations that do not independently block this developmental exit
+
+Manual orphan-pin retirement, no automatic orphan/temp cleanup, no atomic transaction across separate WP-16/WP-20 or WP-18 journals, unauthenticated caller-supplied activation decision IDs, no production-scale resource budget/per-operation peak RSS evidence, and no cross-version migration remain explicit limitations. They must remain visible in release/activation policy and must not be represented as passed production-readiness gates.
+
+**Final disposition:** retain PR #17 open; WP-20 status remains IMPLEMENTATION IN PROGRESS / EXIT NOT MET. Do not advance to WP-19B. Resume implementation with Gate A's versioned event/projection recovery contract, then Gate B's real scheduler cursor and clean-process continuation test. Re-run full CI on the new code head before issuing a passing exit review.
