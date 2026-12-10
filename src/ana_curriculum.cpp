@@ -1,0 +1,170 @@
+#include "ana_curriculum.hpp"
+
+#include <iomanip>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+#include <unordered_map>
+
+namespace ana::curriculum {
+namespace {
+void require(bool condition, const char* message) {
+    if (!condition) throw std::invalid_argument(message);
+}
+void append_field(std::ostringstream& out, const std::string& value) {
+    out << value.size() << ':' << value << '|';
+}
+template <typename T>
+void append_number(std::ostringstream& out, T value) {
+    out << value << '|';
+}
+std::string reproducibility_hash(const std::string& value) {
+    std::uint64_t hash = 14695981039346656037ull;
+    for (const unsigned char byte : value) {
+        hash ^= byte;
+        hash *= 1099511628211ull;
+    }
+    std::ostringstream out;
+    out << std::hex << std::setfill('0') << std::setw(16) << hash;
+    return out.str();
+}
+double mean_count(std::size_t count, std::size_t total) {
+    return total == 0 ? 0.0 : static_cast<double>(count) / static_cast<double>(total);
+}
+}
+
+const char* phase_name(Phase phase) noexcept {
+    switch (phase) {
+    case Phase::EntryBaseline: return "entry_baseline";
+    case Phase::FamilyAcquisition: return "family_acquisition";
+    case Phase::Interleaved: return "interleaved";
+    case Phase::DelayedRevisit: return "delayed_revisit";
+    case Phase::Correction: return "correction";
+    case Phase::CompositionTransfer: return "composition_transfer";
+    case Phase::PostSequenceRetention: return "post_sequence_retention";
+    }
+    return "unknown";
+}
+
+void Manifest::validate() const {
+    require(!id.empty(), "curriculum manifest ID is empty");
+    require(schema_version == 1, "unsupported curriculum manifest schema");
+    require(!protocol_id.empty() && !protocol_version.empty(),
+            "curriculum protocol identity is incomplete");
+    require(!source_revision.empty() && !generator_version.empty(),
+            "curriculum source/generator provenance is incomplete");
+    require(!dataset_manifest_fingerprint.empty(),
+            "curriculum dataset manifest fingerprint is empty");
+    require(!ordered_encounters.empty(), "curriculum has no ordered encounters");
+
+    std::unordered_map<std::string, std::size_t> encounter_positions;
+    std::map<std::string, ana::task::Split> world_splits;
+    for (std::size_t i = 0; i < ordered_encounters.size(); ++i) {
+        const auto& entry = ordered_encounters[i];
+        require(!entry.encounter_id.empty() && !entry.task_id.empty() &&
+                !entry.world_id.empty(), "curriculum encounter identity is incomplete");
+        require(!entry.task_fingerprint.empty() && !entry.evidence_fingerprint.empty() &&
+                !entry.evaluator_fingerprint.empty(),
+                "curriculum encounter fingerprints are incomplete");
+        require(encounter_positions.emplace(entry.encounter_id, i).second,
+                "duplicate curriculum encounter ID");
+
+        const auto split = world_splits.emplace(entry.world_id, entry.split);
+        require(split.second || split.first->second == entry.split,
+                "one canonical world appears in multiple splits");
+
+        if (entry.revisit_of) {
+            require(entry.phase == Phase::DelayedRevisit,
+                    "only delayed-revisit entries may reference an earlier encounter");
+            const auto prior = encounter_positions.find(*entry.revisit_of);
+            require(prior != encounter_positions.end() && prior->second < i,
+                    "delayed revisit must reference an earlier encounter");
+            const auto& original = ordered_encounters[prior->second];
+            require(entry.task_id == original.task_id &&
+                    entry.world_id == original.world_id &&
+                    entry.family == original.family &&
+                    entry.split == original.split &&
+                    entry.seed == original.seed &&
+                    entry.task_fingerprint == original.task_fingerprint &&
+                    entry.evidence_fingerprint == original.evidence_fingerprint &&
+                    entry.evaluator_fingerprint == original.evaluator_fingerprint,
+                    "delayed revisit changed its original task/evidence/evaluator identity");
+            require(entry.intervening_encounters == i - prior->second - 1,
+                    "delayed revisit intervening-encounter count is incorrect");
+        } else {
+            require(entry.intervening_encounters == 0,
+                    "non-revisit encounter declares an intervening-encounter count");
+            require(entry.phase != Phase::DelayedRevisit,
+                    "delayed-revisit encounter has no original encounter reference");
+        }
+    }
+}
+
+std::string Manifest::fingerprint() const {
+    validate();
+    std::ostringstream out;
+    append_field(out, id);
+    append_number(out, schema_version);
+    append_field(out, protocol_id);
+    append_field(out, protocol_version);
+    append_field(out, source_revision);
+    append_field(out, generator_version);
+    append_field(out, dataset_manifest_fingerprint);
+    append_number(out, ordered_encounters.size());
+    for (const auto& entry : ordered_encounters) {
+        append_field(out, entry.encounter_id);
+        append_number(out, static_cast<unsigned>(entry.phase));
+        append_field(out, entry.task_id);
+        append_field(out, entry.world_id);
+        append_number(out, static_cast<unsigned>(entry.family));
+        append_number(out, static_cast<unsigned>(entry.split));
+        append_number(out, entry.seed);
+        append_field(out, entry.task_fingerprint);
+        append_field(out, entry.evidence_fingerprint);
+        append_field(out, entry.evaluator_fingerprint);
+        append_field(out, entry.revisit_of.value_or(""));
+        append_number(out, entry.intervening_encounters);
+    }
+    return reproducibility_hash(out.str());
+}
+
+void ScoreObservation::validate() const {
+    require(false_witness_count <= returned_witness_count,
+            "false witness count exceeds returned witness count");
+}
+
+ScoreSummary summarize(const std::vector<ScoreObservation>& observations) {
+    require(!observations.empty(), "cannot summarize an empty score set");
+    ScoreSummary result;
+    result.examples = observations.size();
+    std::size_t answer = 0, witness = 0, status = 0, abstention = 0;
+    for (const auto& observation : observations) {
+        observation.validate();
+        answer += observation.answer_correct ? 1u : 0u;
+        witness += observation.witness_correct ? 1u : 0u;
+        status += observation.status_correct ? 1u : 0u;
+        abstention += observation.abstention_correct ? 1u : 0u;
+        result.false_witnesses += observation.false_witness_count;
+        result.returned_witnesses += observation.returned_witness_count;
+    }
+    result.answer_accuracy = mean_count(answer, result.examples);
+    result.witness_accuracy = mean_count(witness, result.examples);
+    result.status_accuracy = mean_count(status, result.examples);
+    result.abstention_accuracy = mean_count(abstention, result.examples);
+    result.false_witness_rate = mean_count(result.false_witnesses, result.returned_witnesses);
+    return result;
+}
+
+RetentionDelta retention_delta(const ScoreObservation& entry,
+                               const ScoreObservation& post) {
+    entry.validate();
+    post.validate();
+    return {
+        static_cast<double>(post.answer_correct) - static_cast<double>(entry.answer_correct),
+        static_cast<double>(post.witness_correct) - static_cast<double>(entry.witness_correct),
+        static_cast<double>(post.status_correct) - static_cast<double>(entry.status_correct),
+        static_cast<double>(post.abstention_correct) - static_cast<double>(entry.abstention_correct)
+    };
+}
+
+} // namespace ana::curriculum
