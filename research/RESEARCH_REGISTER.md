@@ -564,3 +564,16 @@ Disposition: close the bounded ANA-0.6 clean-process baseline-restore sub-gate. 
 The WP-18 verification helpers currently buffer complete JSONL files into an `ostringstream`, so verification-only mode does not retain event vectors but is not streaming-memory verification. Prior contrary wording is withdrawn.
 
 The ANA-0.6 baseline-restore sub-gate remains closed for the exercised configuration. Keep PR #17 open and WP-19B gated. See WP-20 protocol section 20 for the full exit review and required acceptance tests.
+
+
+## WP-20 developmental exit — 2026-12-10
+
+**Status: IMPLEMENTATION PASS within bounded developmental scope.** The two functional continuation gates previously recorded as open are now implemented and tested on code head `6b734e2db96dd441502b81c3459f43e98161e12d`.
+
+- WP-18A schema-v2 journal Resume reconstructs complete lifecycle projections and identity indexes under a single-writer lock. It appends only after a committed and eligibility-reviewed boundary; incomplete encounters fail closed, and schema-v1 journals remain read-only.
+- WP-18B Resume reconstructs canonical bundle/review projections and indexes, supports append-after-restart, and recovers a bundle committed before its review.
+- The production ExperimentRunner consumes the GeneratedTaskProvider cursor, validates all continuation identities before dispatch, and passes a clean child-process test comparing next-task identity, input fingerprint and deterministic seed with an uninterrupted control.
+- WP-20 C++17 Release build and complete CTest: **35/35 PASS**, [CI run 48538088653](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653), artifact [16401322355](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653/artifacts/16401322355).
+- WP-18A full regression [48538088688](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088688), WP-18B full regression [48538088675](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088675), and WP-16 full regression [48538089163](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538089163) all passed.
+
+The former section titled “WP-20 exit review — EXIT NOT MET” is historical and superseded by this acceptance. Remaining limitations are non-atomic cross-journal commits, manual orphan/temp cleanup, no cross-version migration, unauthenticated caller-supplied activation decision IDs, fresh output directory for resumed scheduler segments, and no production-scale/per-operation peak-memory evidence. ANA-0.6 remains frozen and learning-disabled. No training, optimizer update or production checkpoint activation occurred. WP-19B remains gated behind WP-21 curriculum/retention readiness and separate explicit authorisation.
