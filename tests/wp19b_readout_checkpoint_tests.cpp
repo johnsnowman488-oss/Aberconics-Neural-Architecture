@@ -136,9 +136,14 @@ int main(int argc,char** argv) {
                 "WP-19B candidate integration must never change the active checkpoint pointer");
 
         bool oversized_rejected=false;
-        auto oversized=examples; oversized.push_back(examples.front());
-        oversized.back().experience_id="experience-9";
-        oversized.back().feedback_event_id="feedback-event-9";
+        auto oversized=examples;
+        while(oversized.size()<=ana::learning::TaskOutputReadout::MaximumBatchExamples) {
+            auto extra=examples.front();
+            const auto suffix=std::to_string(oversized.size()+1);
+            extra.experience_id="experience-"+suffix;
+            extra.feedback_event_id="feedback-event-"+suffix;
+            oversized.push_back(std::move(extra));
+        }
         try { (void)readout.train_once(oversized); } catch(const std::invalid_argument&) { oversized_rejected=true; }
         require(oversized_rejected,"readout accepted a batch larger than eight examples");
         bool duplicate_rejected=false;
