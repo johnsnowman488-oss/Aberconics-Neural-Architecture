@@ -94,8 +94,8 @@ int main(int argc,char** argv) {
         const auto generated_b=ana::task::generators::make_f1_relational(902,"wp19b-live-world-b");
         ana::task::DatasetManifest dataset;
         dataset.id="wp19b-live-dataset";dataset.dataset_version="wp19b-live-fixture-v1";
-        dataset.development={{generated_a.world.id(),generated_a.world.fingerprint()},
-                             {generated_b.world.id(),generated_b.world.fingerprint()}};
+        dataset.development={{generated_a.source_world.id(),generated_a.source_world.fingerprint()},
+                             {generated_b.source_world.id(),generated_b.source_world.fingerprint()}};
         dataset.validate();
 
         ana::curriculum::Manifest curriculum;
@@ -107,8 +107,8 @@ int main(int argc,char** argv) {
         curriculum.dataset_manifest=dataset;
         curriculum.dataset_manifest_fingerprint=dataset.fingerprint();
         curriculum.ordered_encounters={
-            make_encounter(generated_a.instance,generated_a.world,"curriculum-encounter-a",901),
-            make_encounter(generated_b.instance,generated_b.world,"curriculum-encounter-b",902)
+            make_encounter(generated_a.instance,generated_a.source_world,"curriculum-encounter-a",901),
+            make_encounter(generated_b.instance,generated_b.source_world,"curriculum-encounter-b",902)
         };
         curriculum.validate();
 
@@ -183,11 +183,11 @@ int main(int argc,char** argv) {
             captured.push_back(std::move(unit));
         };
 
-        execute(generated_a.instance,generated_a.world,curriculum.ordered_encounters[0],0,
+        execute(generated_a.instance,generated_a.source_world,curriculum.ordered_encounters[0],0,
             "wp19b-experience-a","wp19b-prediction-a",
             "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"alice\"}],\"closed_world\":false}",
             {1.0,0.0});
-        execute(generated_b.instance,generated_b.world,curriculum.ordered_encounters[1],1,
+        execute(generated_b.instance,generated_b.source_world,curriculum.ordered_encounters[1],1,
             "wp19b-experience-b","wp19b-prediction-b",
             "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"bob\"}],\"closed_world\":false}",
             {0.0,1.0});
