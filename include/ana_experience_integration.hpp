@@ -13,6 +13,8 @@
 
 namespace ana::experience {
 
+enum class JournalOpenMode;
+
 struct EncounterSequenceMapping {
     std::string mapping_id;
     std::uint32_t version = 1;
@@ -137,7 +139,11 @@ public:
                                 const ExperienceLedger& experience,
                                 const ana::history::HistoryIndex& history_index,
                                 const std::vector<ana::hlg::ContextRecord>& hlg_contexts,
-                                const std::vector<ana::hlg::TrajectoryRecord>& hlg_trajectories);
+                                const std::vector<ana::hlg::TrajectoryRecord>& hlg_trajectories,
+                                JournalOpenMode mode = JournalOpenMode::CreateNew);
+    ~ExperienceIntegrationLedger();
+    ExperienceIntegrationLedger(const ExperienceIntegrationLedger&) = delete;
+    ExperienceIntegrationLedger& operator=(const ExperienceIntegrationLedger&) = delete;
     IntegrationEvent commit_references(const ExperienceReferenceBundle& bundle,
                                        const std::string& event_id,
                                        const std::string& actor_id);
@@ -157,7 +163,9 @@ private:
                             const std::string& actor_id);
     const LifecycleEvent& find_experience_commit(const ExperienceReferenceBundle& bundle) const;
     void validate_source_references(const ExperienceReferenceBundle& bundle) const;
+    void restore_from_events(const std::vector<IntegrationEvent>& events);
     std::filesystem::path path_;
+    std::filesystem::path writer_lock_path_;
     const ExperienceLedger& experience_;
     const ana::history::HistoryIndex& history_index_;
     const std::vector<ana::hlg::ContextRecord>& hlg_contexts_;
