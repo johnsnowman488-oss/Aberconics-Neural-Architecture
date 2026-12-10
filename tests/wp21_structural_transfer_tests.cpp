@@ -40,6 +40,12 @@ int main() {
                 });
             require(affiliation != facts.end(),
                     "held-out motif lacks the intermediate subsidiary-parent edge");
+            const auto affiliation_count = std::count_if(facts.begin(), facts.end(),
+                [&](const auto& fact) {
+                    return fact.subject_id == subsidiary && fact.predicate == "subsidiary_of";
+                });
+            require(affiliation_count == 2,
+                    "structural fixture must include a decoy parent path requiring revision resolution");
             const auto parent = std::get<ana::world::EntityReference>(affiliation->object).entity_id;
             const auto ownership = std::find_if(facts.begin(), facts.end(),
                 [&](const auto& fact) {
