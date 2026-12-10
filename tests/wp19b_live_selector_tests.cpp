@@ -16,7 +16,7 @@ std::string representation_json(const std::vector<double>& values) {
     std::string out="[";
     for(std::size_t i=0;i<values.size();++i) {
         if(i)out+=",";
-        out+=values[i]==1.0?"1":std::to_string(values[i]);
+        out+=values[i]==1.0?"1":(values[i]==0.0?"0":std::to_string(values[i]));
     }
     return out+"]";
 }
