@@ -71,14 +71,14 @@ int main() {
         manifest.ordered_encounters.push_back(entry("enc-f2-interleave", Phase::Interleaved,
                                                     make_f2_temporal(17, "wp21-f2-interleave"),
                                                     Split::Development, 17));
-        manifest.ordered_encounters.push_back(entry("enc-f3-correct", Phase::Correction,
-                                                    f3_retract, Split::Development, 15));
         auto delayed = manifest.ordered_encounters.front();
         delayed.encounter_id = "enc-f1-delayed";
         delayed.phase = Phase::DelayedRevisit;
         delayed.revisit_of = "enc-f1-entry";
         delayed.intervening_encounters = 5;
         manifest.ordered_encounters.push_back(delayed);
+        manifest.ordered_encounters.push_back(entry("enc-f3-correct", Phase::Correction,
+                                                    f3_retract, Split::Development, 15));
         manifest.ordered_encounters.push_back(entry("enc-f4-compose", Phase::CompositionTransfer,
                                                     f4, Split::Development, 14));
         auto post = manifest.ordered_encounters[1];
