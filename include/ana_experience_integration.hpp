@@ -146,6 +146,7 @@ public:
                                        const std::string& actor_id);
     void verify_journal() const;
     static void verify_journal_file(const std::filesystem::path& journal_path);
+    static std::vector<IntegrationEvent> read_verified_journal(const std::filesystem::path& journal_path);
     const std::vector<IntegrationEvent>& events() const noexcept { return events_; }
 private:
     IntegrationEvent append(const std::string& event_id,
