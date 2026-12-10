@@ -1,4 +1,5 @@
 #include "ana_learning.hpp"
+#include "ana_learning_selection.hpp"
 #include "ana_protocol.hpp"
 
 #include <algorithm>
@@ -78,9 +79,36 @@ int main(int argc,char** argv) {
             {{0.8,0.2},0,"experience-3","feedback-event-3",ana::protocol::sha256_hex("feedback-3")},
             {{-0.8,-0.2},1,"experience-4","feedback-event-4",ana::protocol::sha256_hex("feedback-4")}
         };
-        const std::string fixture_batch_manifest = "{\"schema_version\":1,\"fixture\":\"bounded-development-batch\"}";
-        const auto receipt=readout.train_once(
-            examples,ana::protocol::sha256_hex(fixture_batch_manifest),fixture_batch_manifest);
+        ana::task::DatasetManifest validation_dataset;
+        validation_dataset.id="wp19b-checkpoint-validation-dataset";
+        validation_dataset.dataset_version="wp19b-checkpoint-validation-v1";
+        validation_dataset.development={{"development-world-a",ana::protocol::sha256_hex("development-world-a")},
+                                        {"development-world-b",ana::protocol::sha256_hex("development-world-b")}};
+        validation_dataset.validation={{"validation-world",ana::protocol::sha256_hex("validation-world")}};
+        validation_dataset.validate();
+        ana::learning::DevelopmentLearningBatch batch;
+        batch.selector_policy_id="wp19b-fixture-selector";batch.selector_policy_version=1;
+        batch.selector_policy_json="{\"schema_version\":1}";
+        batch.selector_policy_digest=ana::protocol::sha256_hex(batch.selector_policy_json);
+        batch.curriculum_manifest_id="wp19b-fixture-curriculum";
+        batch.curriculum_manifest_fingerprint=ana::protocol::sha256_hex("wp19b-fixture-curriculum");
+        batch.dataset_manifest_id=validation_dataset.id;
+        batch.dataset_manifest_fingerprint=validation_dataset.fingerprint();
+        batch.base_parameter_version="ana06-parameter-version-locked";
+        batch.label_vocabulary=readout.parameters().labels;
+        for(const auto& example:examples) {
+            batch.selected_experience_ids.push_back(example.experience_id);
+            batch.examples.push_back(example);
+            const auto binding_json="{\"fixture_binding\":\""+example.experience_id+"\"}";
+            batch.dispositions.push_back({example.experience_id,ana::protocol::sha256_hex("commit-"+example.experience_id),
+                ana::protocol::sha256_hex("duplicate-"+example.experience_id),ana::protocol::sha256_hex(binding_json),
+                binding_json,example.feedback_event_id,example.feedback_digest_sha256,
+                ana::protocol::sha256_hex("feedback-payload-"+example.experience_id),
+                ana::learning::SelectionDisposition::CandidateEligible,"explicit Development fixture"});
+        }
+        batch.batch_digest=ana::protocol::sha256_hex(batch.canonical_json());
+        batch.validate();
+        const auto receipt=ana::learning::DevelopmentBatchSelector::train_once(readout,batch);
         require(receipt.update_steps==1&&receipt.examples==4,"readout did not execute exactly one bounded batch step");
         require(receipt.before_digest==before_digest&&receipt.after_digest==readout.parameter_digest(),
                 "readout update receipt does not bind the actual parameter change");
@@ -99,11 +127,6 @@ int main(int argc,char** argv) {
                 "trainable readout did not produce WP-18A-compatible PredictionData");
         require(prediction.cited_witness_ids.empty(),"v0.1 readout must not fabricate witness references");
 
-        ana::task::DatasetManifest validation_dataset;
-        validation_dataset.id="wp19b-checkpoint-validation-dataset";
-        validation_dataset.dataset_version="wp19b-checkpoint-validation-v1";
-        validation_dataset.validation={{"validation-world",ana::protocol::sha256_hex("validation-world")}};
-        validation_dataset.validate();
         ana::learning::FrozenValidationManifest validation_manifest;
         validation_manifest.manifest_id="wp19b-checkpoint-frozen-validation";
         validation_manifest.protocol_id="ANA-07-WP19B-PROTOTYPE-01";
@@ -116,9 +139,9 @@ int main(int argc,char** argv) {
             {1.0,0.0},{ana::task::AnswerStatus::Resolved,"person","alice"}});
         const auto validation_receipt=ana::learning::ReadoutValidationEvaluator::evaluate_once(
             readout,validation_dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
-            "wp19b-candidate",receipt);
+            "wp19b-candidate",batch,receipt);
         const auto candidate_receipt=ana::learning::ReadoutCandidateCheckpoint::commit(
-            store,parent.checkpoint_id,"wp19b-candidate","wp19b-candidate-source",readout,receipt,validation_receipt);
+            store,parent.checkpoint_id,"wp19b-candidate","wp19b-candidate-source",readout,receipt,batch,validation_receipt);
         candidate_receipt.validate();
         require(store.read_payload(parent,"neural_parameters")==parent_neural&&
                 store.read_payload(parent,"optimizer_state")==parent_optimizer,
