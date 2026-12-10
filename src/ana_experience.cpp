@@ -517,7 +517,7 @@ void ExperienceLedger::verify_journal() const {
     if(!in.eof()||index!=events_.size())throw std::invalid_argument("journal is truncated or incomplete");
 }
 
-void ExperienceLedger::verify_journal_file(const std::filesystem::path& path) {
+std::vector<LifecycleEvent> ExperienceLedger::read_verified_journal(const std::filesystem::path& path) {
     std::ifstream in(path,std::ios::binary);
     if(!in)throw std::runtime_error("cannot read experience journal file");
     std::ostringstream bytes;bytes<<in.rdbuf();const auto content=bytes.str();
@@ -527,6 +527,7 @@ void ExperienceLedger::verify_journal_file(const std::filesystem::path& path) {
     std::map<std::string,std::uint64_t> encounter_sequences;
     std::set<std::string> event_ids;
     std::uint64_t expected_event_sequence=1,expected_encounter_sequence=1;
+    std::vector<LifecycleEvent> recovered;
     while(std::getline(lines,line)){
         if(line.empty())throw std::invalid_argument("experience journal contains a blank line");
         LifecycleEvent event;
@@ -563,6 +564,11 @@ void ExperienceLedger::verify_journal_file(const std::filesystem::path& path) {
         if(event.canonical_json()!=line)
             throw std::invalid_argument("journal event is not in canonical schema form");
         previous_id=event.event_id;
+        recovered.push_back(std::move(event));
     }
+    return recovered;
+}
+void ExperienceLedger::verify_journal_file(const std::filesystem::path& path) {
+    (void)read_verified_journal(path);
 }
 } // namespace ana::experience
