@@ -8,10 +8,11 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
-void require(bool value,const char* message) {
+void require(bool value,const std::string& message) {
     if(!value) throw std::runtime_error(message);
 }
 std::string representation_json(const std::vector<double>& values) {
