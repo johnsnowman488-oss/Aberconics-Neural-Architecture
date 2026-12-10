@@ -162,6 +162,7 @@ public:
     void verify_journal() const;
     // Read-only integrity/sequence verification for a sealed journal after process restart.
     static void verify_journal_file(const std::filesystem::path& jsonl_path);
+    static std::vector<LifecycleEvent> read_verified_journal(const std::filesystem::path& jsonl_path);
 
 private:
     LifecycleEvent append(const std::string& event_id, EventType type,
