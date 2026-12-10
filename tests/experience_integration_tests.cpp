@@ -303,11 +303,14 @@ int main(){
     experience.commit_prediction("experience-prediction-4",prediction4,"architecture");
     experience.commit_experience("experience-commit-4","experience-ledger");
     const auto committed4=experience.events().back();
-    auto bundle4=bundle2;
+    ana::experience::ExperienceReferenceBundle bundle4;
     bundle4.bundle_id="bundle-4";bundle4.experience_id="experience-4";
-    bundle4.encounter_sequence=4;
+    bundle4.stream_id="development-stream";bundle4.encounter_sequence=4;
     bundle4.experience_commit_event_id=committed4.event_id;
     bundle4.experience_commit_digest_sha256=committed4.digest_sha256;
+    bundle4.producer_id="wp18b-adapter";bundle4.source_revision="source-revision";
+    bundle4.bundle_policy_id="reference-bundle-policy";
+    bundle4.absence_reason="fixture intentionally omits optional historical and HLG references";
     {
         ana::experience::ExperienceIntegrationLedger partial(
             root/"partial-references.jsonl",experience,history_index,hlg_contexts,hlg_trajectories);
