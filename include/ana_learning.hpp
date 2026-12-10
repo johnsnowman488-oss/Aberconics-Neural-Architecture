@@ -66,6 +66,8 @@ public:
     static constexpr double MaximumParameterDeltaL2 = 0.001;
 
     explicit TaskOutputReadout(ReadoutParameters parameters);
+    static TaskOutputReadout abstention_only(std::size_t input_dim,
+        const std::string& base_parameter_version,const std::string& readout_version);
     ana::experience::PredictionData predict(
         const ana::neural::NeuralOutput& representation,
         const std::string& prediction_id) const;
