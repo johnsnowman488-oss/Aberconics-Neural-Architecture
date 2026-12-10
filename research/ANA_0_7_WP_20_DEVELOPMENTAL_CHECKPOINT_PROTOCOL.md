@@ -1,7 +1,7 @@
 # ANA-0.7 WP-20 — Developmental Checkpoint Protocol
 
 **Protocol ID:** ANA-07-WP20-CKPT-01  
-**Version:** 0.2  
+**Version:** 0.3  
 **Status:** IMPLEMENTATION IN PROGRESS — bounded storage/API tests exist; full lifecycle exit is not yet accepted  
 **Scope:** immutable checkpoint manifest, content-addressed payload storage, fixed-weight parameter snapshots, runtime capture/restore verification and fork lineage
 
@@ -83,7 +83,7 @@ The current test evidence must be read against its exact tested commit and CI ar
 The following are explicit remaining gates, not assumed capabilities:
 
 1. **Pin/manifest crash reconciliation:** durable WP-16 pins protect exact checkpoint-referenced records from tombstone and GC, including after restart. The read-only reconciliation inventory and fixture test classify orphan pins versus manifest IDs without pins; an orphan is released only through the explicit decision-record/versioned-policy API. Still open: no automatic startup reconciliation, no cross-journal atomicity, and no record-ID-level comparison between each manifest's SOE tail and its pin set. The caller must pin before publishing the checkpoint manifest; a crash between the journals can leave safe over-retention.
-2. **Experience journal continuation:** WP-18A/WP-18B journal bytes and exact digests are checkpointed and chain-verified after restart. The journals remain read-only after restore: writers reject non-empty journal resume, and partial cross-journal commits remain non-atomic and must fail closed. No append/resume API or materialized mutable projection is claimed.
+2. **Experience journal continuation:** WP-18A/WP-18B journal bytes and exact digests are checkpointed; clean-process restore now reconstructs typed read-only LifecycleEvent/IntegrationEvent sequences and verifies their chains. The verification-only path remains streaming. Writers still reject non-empty journal resume; no append/resume API or mutable learner/integration projection is claimed. Partial cross-journal commits remain non-atomic and must fail closed.
 3. **Continuation completeness:** identify all RNG and runtime continuation state. Existing per-task seeds are not evidence of a global RNG state; preserve exact experiment/task scheduler position and any future optimizer state when applicable.
 4. **Activation authority:** the pointer/rollback mechanics and failure-preservation behavior are implemented and tested, but decision IDs are trusted caller inputs rather than authenticated governance records. No production checkpoint has been activated. Connect activation to the approved repository decision/validation ledger before production use.
 5. **Baseline independence:** exercise the actual accepted ANA-0.6 fixed-weight configuration and checkpoint from a clean process, not only a synthetic fixed-weight fixture, and confirm the accepted baseline commit remains unchanged.
@@ -134,7 +134,7 @@ This closes the HLG source-graph serialization/rehydration sub-gate for the exer
 
 The WP-20 checkpoint integration test now uses the actual WP-16 APIs to create a SOE snapshot, append its exact reference to a durable HistoryIndex, generate a bounded RetrievalReceipt and ExactTailManifest, and persist both receipts. The checkpoint binds the exact history-index journal SHA-256 and the canonical tail/receipt payload. A separate process reopens the HistoryIndex and SnapshotStore, verifies the persisted receipt/tail, recomputes the deterministic retrieval, and resolves the exact selected snapshot.
 
-The same checkpoint includes the exact WP-18A lifecycle journal and WP-18B reference-integration journal bytes in a length-delimited lineage bundle. The manifest binds each journal's SHA-256. A separate process restores the journal bytes and verifies both event chains using the existing WP-18A/WP-18B journal verifiers. The test preserves the required WP-18B reference-commit/review-before-WP-18A overall eligibility-review ordering.
+The same checkpoint includes the exact WP-18A lifecycle journal and WP-18B reference-integration journal bytes in a length-delimited lineage bundle. The manifest binds each journal's SHA-256. A separate process restores the journal bytes, reconstructs typed LifecycleEvent and IntegrationEvent sequences through read-only verified readers, and verifies both event chains. Verification-only journal checks remain streaming and do not materialize the event vectors. The test preserves the required WP-18B reference-commit/review-before-WP-18A overall eligibility-review ordering.
 
 Exact validation: tested commit 949321c18dec6c6e492db4458c1db3ef4b766345; CI run 48408483369 SUCCESS; C++17 Release build and complete CTest 34/34 PASS; artifact 16337250919, SHA-256 6996739606cf7580319e958f90f766a6e7fb47ae4586036fb5c075e34f1934d8.
 
@@ -160,3 +160,13 @@ Exact validation: tested commit `06783ee099f1f07b14fec7aa1adc97e7a16f3714`; CI r
 Fixture resource measurements from the WP-20 test: logical payload bytes **26,021**; unique content-addressed payload bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; measured store time **4,802 μs** and restore-payload verification time **718 μs**. These are single-fixture wall-clock measurements, not performance claims or production budgets. They do not measure per-operation peak RSS.
 
 This closes only the orphan-pin classification/explicit-retirement test sub-gate and fixture byte/latency instrumentation. Automatic crash recovery, exact tail-to-pin set reconciliation, cross-journal atomicity, production resource budgets and WP-20 overall exit remain open.
+
+## 15. Typed WP-18 journal recovery — 2026-12-10
+
+WP-18A and WP-18B now expose explicit read-only `read_verified_journal` APIs. Each parser reconstructs the complete typed event sequence from canonical JSONL only after checking event digests, contiguous sequence numbers, stream/encounter identity, previous-event chains, uniqueness and WP-18B commit-before-review ordering. The existing `verify_journal_file` entry points share the validation logic but do not retain the event vectors, preserving streaming verification memory behavior. WP-20's clean-process restore test now asserts the reconstructed WP-18A lifecycle events and WP-18B reference commit/review events, not merely the presence of selected strings in the journal bytes.
+
+Exact validation: tested commit `3f92f5c88d8cab2902d9d901e356a745128ffec8`; CI run `48447462406` SUCCESS; C++17 Release build and complete CTest **34/34 PASS**; artifact `16354622974`, SHA-256 `9df7fc9bcb05a42f63a733e19452ab253f48f9e9e79b084ee48b8a05d2bea96c`.
+
+Fixture resource measurements on this run: logical payload bytes **26,021**; unique content-addressed payload bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **6,899 μs**; restore-payload verification time **1,046 μs**. These remain fixture-only measurements and do not represent production-scale throughput or per-operation peak RSS.
+
+This closes typed read-only WP-18 event reconstruction for the exercised fixture. Writable journal resume, mutable projection recovery, cross-journal transaction/reconciliation and WP-20 overall exit remain open.
