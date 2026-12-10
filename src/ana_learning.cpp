@@ -108,6 +108,26 @@ std::string envelope_json(const std::string& readout,const ReadoutUpdateReceipt&
         << ",\"validation_receipt\":" << validation.canonical_json() << '}';
     return out.str();
 }
+std::string json_value_canonical(const JsonValue& value) {
+    switch(value.type) {
+    case JsonValue::Type::Null:return "null";
+    case JsonValue::Type::Boolean:return value.scalar;
+    case JsonValue::Type::Number:return value.scalar;
+    case JsonValue::Type::String:return quote(value.scalar);
+    case JsonValue::Type::Array:{
+        std::string out="[";
+        for(std::size_t i=0;i<value.array.size();++i){if(i)out+=",";out+=json_value_canonical(value.array[i]);}
+        return out+"]";
+    }
+    case JsonValue::Type::Object:{
+        std::string out="{";
+        bool first=true;
+        for(const auto& item:value.object){if(!first)out+=",";first=false;out+=quote(item.first)+":"+json_value_canonical(item.second);}
+        return out+"}";
+    }
+    }
+    throw std::invalid_argument("unknown JSON value type");
+}
 struct ParsedEnvelope {
     std::string parent_id,parent_digest,neural_digest;
     ReadoutParameters parameters;
@@ -172,7 +192,7 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     result.update.experience_ids=parse_strings(receipt.at("experience_ids"));
     result.update.feedback_event_ids=parse_strings(receipt.at("feedback_event_ids"));
     result.update.validate();
-    result.validation=ReadoutValidationReceipt::parse(root.at("validation_receipt").canonical_json());
+    result.validation=ReadoutValidationReceipt::parse(json_value_canonical(root.at("validation_receipt")));
     if(!digest_shape(result.parent_digest)||!digest_shape(result.neural_digest))
         throw std::invalid_argument("candidate envelope parent/neural digest is malformed");
     return result;
