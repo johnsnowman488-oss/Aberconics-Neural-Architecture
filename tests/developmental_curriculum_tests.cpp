@@ -73,7 +73,9 @@ int main() {
         Manifest manifest;
         manifest.id = "ana-07-wp21-fixture-v1";
         manifest.protocol_id = "ANA-07-WP21-CURRICULUM-01";
-        manifest.protocol_version = "0.1";
+        manifest.protocol_version = "0.2";
+        manifest.condition_id = "ana06-learning-disabled-semantic-fixed";
+        manifest.adapter_fingerprint = "semantic-aware-fixed-v1";
         manifest.source_revision = "fixture-source-commit";
         manifest.generator_version = GeneratorVersion;
         manifest.dataset_manifest.id = "ana-07-wp21-dataset-v1";
@@ -123,6 +125,14 @@ int main() {
         manifest.ordered_encounters.push_back(post);
 
         manifest.validate();
+        auto matched_control = manifest;
+        matched_control.condition_id = "ana06-numeric-fixed-control";
+        matched_control.adapter_fingerprint = "numeric-residual-fixed-v1";
+        validate_matched_pair(manifest, matched_control);
+        auto mismatched_control = matched_control;
+        mismatched_control.ordered_encounters[0].evidence_fingerprint = "different-permitted-evidence";
+        require_invalid([&] { validate_matched_pair(manifest, mismatched_control); },
+                        "matched conditions with different permitted evidence were accepted");
         const auto fingerprint = manifest.fingerprint();
         require(fingerprint == manifest.fingerprint(), "curriculum manifest fingerprint is unstable");
         const auto canonical_manifest = manifest.canonical_json();
