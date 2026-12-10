@@ -198,7 +198,7 @@ ReadoutValidationReceipt ReadoutValidationReceipt::parse(const std::string& json
 }
 
 ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
-    TaskOutputReadout& readout,const ana::task::DatasetManifest& dataset,
+    const ana::runtime::DevelopmentalCheckpointStore& store,TaskOutputReadout& readout,const ana::task::DatasetManifest& dataset,
     const FrozenValidationManifest& manifest,const std::string& parent_id,
     const std::string& parent_digest,const std::string& candidate_id,
     const DevelopmentLearningBatch& batch,const ReadoutUpdateReceipt& update) {
