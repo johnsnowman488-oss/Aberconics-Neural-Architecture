@@ -61,6 +61,38 @@ struct ReadoutUpdateReceipt {
     std::string canonical_json() const;
 };
 
+struct FrozenValidationProbe {
+    std::string probe_id, world_id, world_fingerprint, task_id, task_fingerprint, evidence_fingerprint;
+    std::vector<double> representation;
+    ReadoutLabel evaluator_target; // evaluator-only; never passed to TaskOutputReadout
+};
+struct FrozenValidationManifest {
+    std::string manifest_id, protocol_id, protocol_version;
+    std::string dataset_manifest_id, dataset_manifest_fingerprint;
+    std::vector<FrozenValidationProbe> probes;
+    void validate(const ana::task::DatasetManifest& dataset, std::size_t input_dim) const;
+    std::string canonical_json() const;
+    std::string digest() const;
+};
+struct ReadoutValidationProbeResult {
+    std::string probe_id, prediction_id;
+    ReadoutLabel evaluator_target, prediction;
+    bool correct = false;
+};
+struct ReadoutValidationReceipt {
+    std::string protocol_id, protocol_version;
+    std::string parent_checkpoint_id, parent_manifest_digest, candidate_checkpoint_id;
+    std::string readout_parameter_digest, training_batch_digest;
+    std::string dataset_manifest_id, dataset_manifest_fingerprint;
+    std::string validation_manifest_id, validation_manifest_digest;
+    std::size_t probe_count = 0, correct_count = 0;
+    std::vector<ReadoutValidationProbeResult> results;
+    void validate() const;
+    std::string canonical_json() const;
+    std::string digest() const;
+    static ReadoutValidationReceipt parse(const std::string& json);
+};
+
 class TaskOutputReadout {
 public:
     static constexpr std::size_t MaximumBatchExamples = 8;
@@ -84,6 +116,16 @@ private:
     ReadoutParameters parameters_;
 };
 
+class ReadoutValidationEvaluator {
+public:
+    static ReadoutValidationReceipt evaluate_once(
+        const TaskOutputReadout& readout, const ana::task::DatasetManifest& dataset,
+        const FrozenValidationManifest& manifest, const std::string& parent_checkpoint_id,
+        const std::string& parent_manifest_digest, const std::string& candidate_checkpoint_id,
+        const ReadoutUpdateReceipt& update,
+        const ReadoutValidationReceipt& validation);
+};
+
 struct CandidateCheckpointReceipt {
     std::string parent_checkpoint_id;
     std::string candidate_checkpoint_id;
@@ -91,6 +133,7 @@ struct CandidateCheckpointReceipt {
     std::string candidate_manifest_digest;
     std::string frozen_neural_payload_digest;
     std::string readout_parameter_digest;
+    std::string validation_receipt_digest;
     std::size_t update_steps = 0;
     void validate() const;
 };
@@ -108,7 +151,8 @@ public:
         const ana::runtime::DevelopmentalCheckpointStore& store,
         const std::string& parent_checkpoint_id,
         const std::string& candidate_checkpoint_id,
-        CandidateCheckpointReceipt* receipt = nullptr);
+        CandidateCheckpointReceipt* receipt = nullptr,
+        ReadoutValidationReceipt* validation = nullptr);
     // A rejected candidate remains immutable and inspectable; rollback selects the verified parent
     // for continued execution without changing the store's active-checkpoint pointer.
     static std::string rollback_to_parent(
