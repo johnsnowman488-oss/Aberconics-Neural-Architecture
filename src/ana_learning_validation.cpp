@@ -99,7 +99,7 @@ std::string result_json(const ReadoutValidationProbeResult& r) {
 
 void FrozenValidationManifest::validate(const ana::task::DatasetManifest& dataset,std::size_t input_dim) const {
     dataset.validate();
-    if(manifest_id.empty()||protocol_id.empty()||protocol_version.empty()||
+    if(manifest_id.empty()||protocol_id!="ANA-07-WP19B-PROTOTYPE-01"||protocol_version!="0.1"||
        dataset_manifest_id!=dataset.id||dataset_manifest_fingerprint!=dataset.fingerprint()||
        probes.empty()||input_dim==0)
         throw std::invalid_argument("WP-19B frozen Validation manifest identity or dataset binding is incomplete");
@@ -137,7 +137,7 @@ std::string FrozenValidationManifest::canonical_json() const {
 std::string FrozenValidationManifest::digest() const { return ana::protocol::sha256_hex(canonical_json()); }
 
 void ReadoutValidationReceipt::validate() const {
-    if(protocol_id.empty()||protocol_version.empty()||parent_checkpoint_id.empty()||
+    if(protocol_id!="ANA-07-WP19B-PROTOTYPE-01"||protocol_version!="0.1"||parent_checkpoint_id.empty()||
        !digest_ok(parent_manifest_digest)||candidate_checkpoint_id.empty()||
        !digest_ok(readout_parameter_digest)||!digest_ok(training_batch_digest)||
        dataset_manifest_id.empty()||!digest_ok(dataset_manifest_fingerprint)||
@@ -266,6 +266,7 @@ ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
     }
     manifest.validate(dataset,readout.parameters().input_dim);
     const auto before=readout.parameter_digest();
+    const auto before_update_steps=readout.update_steps_applied();
     ReadoutValidationReceipt receipt;
     receipt.protocol_id=manifest.protocol_id;receipt.protocol_version=manifest.protocol_version;
     receipt.parent_checkpoint_id=parent_id;receipt.parent_manifest_digest=parent_digest;
@@ -276,6 +277,8 @@ ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
     for(const auto& probe:manifest.probes) {
         ana::neural::NeuralOutput input{probe.representation,readout.parameters().base_parameter_version};
         const auto prediction=readout.predict(input,"wp19b-validation-"+candidate_id+"-"+probe.probe_id);
+        if(!prediction.cited_witness_ids.empty())
+            throw std::logic_error("WP-19B readout Validation fabricated witness references");
         ReadoutLabel predicted{prediction.answer_status,"",""};
         if(prediction.answer_status==ana::task::AnswerStatus::Resolved) {
             if(prediction.answers.size()!=1) throw std::runtime_error("WP-19B Validation readout emitted an invalid answer shape");
@@ -287,8 +290,8 @@ ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
         if(correct)++receipt.correct_count;
     }
     receipt.probe_count=receipt.results.size();
-    if(readout.parameter_digest()!=before)
-        throw std::logic_error("WP-19B Validation pass mutated candidate readout parameters");
+    if(readout.parameter_digest()!=before||readout.update_steps_applied()!=before_update_steps)
+        throw std::logic_error("WP-19B Validation pass mutated candidate parameters or update budget");
     receipt.validate();
     readout.validation_passes_applied_=1;
     return receipt;
