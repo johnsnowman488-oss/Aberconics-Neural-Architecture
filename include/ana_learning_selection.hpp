@@ -32,6 +32,7 @@ struct EncounterExperienceBinding {
     std::string experience_id;
     std::uint64_t encounter_sequence = 0;
     std::string prediction_id;
+    std::string base_parameter_version;
     std::string readout_parameter_digest;
     std::string representation_digest;
     std::string received_event_id;
@@ -79,6 +80,7 @@ struct CapturedLearningUnit {
     EncounterExperienceBinding binding;
     std::string dataset_manifest_id;
     std::string dataset_manifest_fingerprint;
+    std::string base_parameter_version;
     std::string experience_commit_digest;
     std::string feedback_event_id;
     std::string feedback_event_digest;
@@ -112,6 +114,7 @@ struct DevelopmentLearningBatch {
     std::string curriculum_manifest_fingerprint;
     std::string dataset_manifest_id;
     std::string dataset_manifest_fingerprint;
+    std::string base_parameter_version;
     std::vector<std::string> selected_experience_ids;
     std::vector<ReadoutLabel> label_vocabulary;
     std::vector<ReadoutTrainingExample> examples;
@@ -143,6 +146,10 @@ public:
     static DevelopmentLearningBatch select(
         const std::vector<CapturedLearningUnit>& captured,
         const LearningSelectorPolicy& policy);
+    static ReadoutParameters initialize_readout(
+        const DevelopmentLearningBatch& batch,
+        const std::string& base_parameter_version,
+        const std::string& readout_version);
 };
 
 } // namespace ana::learning
