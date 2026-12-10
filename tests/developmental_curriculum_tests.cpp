@@ -158,6 +158,14 @@ int main() {
         wrong_dataset_digest.dataset_manifest_fingerprint = "tampered-dataset-digest";
         require_invalid([&] { wrong_dataset_digest.validate(); },
                         "curriculum accepted a mismatched dataset manifest fingerprint");
+        auto unknown_phase = manifest;
+        unknown_phase.ordered_encounters[0].phase = static_cast<Phase>(99);
+        require_invalid([&] { unknown_phase.validate(); },
+                        "curriculum accepted an unknown phase value");
+        auto unknown_split = manifest;
+        unknown_split.ordered_encounters[0].split = static_cast<Split>(99);
+        require_invalid([&] { unknown_split.validate(); },
+                        "curriculum accepted an unknown split value");
 
         // Existing generators/oracles remain the evaluator-side source of truth.
         f1.instance.validate_against(f1.source_world);
