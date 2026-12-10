@@ -24,6 +24,7 @@ struct ReadoutParameters {
     std::vector<double> weights; // row-major [label][representation feature]
     std::vector<double> biases;
     std::string version;
+    std::size_t update_steps_applied = 0;
     void validate() const;
     std::string canonical_json() const;
     std::string digest() const;
@@ -78,11 +79,9 @@ public:
                                     const std::string& exact_batch_manifest_json = {});
     const ReadoutParameters& parameters() const noexcept { return parameters_; }
     std::string parameter_digest() const { return parameters_.digest(); }
-    std::size_t update_steps_applied() const noexcept { return update_steps_applied_; }
+    std::size_t update_steps_applied() const noexcept { return parameters_.update_steps_applied; }
 private:
-    friend class ReadoutCandidateCheckpoint;
     ReadoutParameters parameters_;
-    std::size_t update_steps_applied_ = 0;
 };
 
 struct CandidateCheckpointReceipt {
