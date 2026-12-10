@@ -158,6 +158,13 @@ int main() {
         wrong_dataset_digest.dataset_manifest_fingerprint = "tampered-dataset-digest";
         require_invalid([&] { wrong_dataset_digest.validate(); },
                         "curriculum accepted a mismatched dataset manifest fingerprint");
+        auto cross_split_world_duplicate = manifest;
+        cross_split_world_duplicate.dataset_manifest.held_out.push_back(
+            {"duplicate-heldout-world", f1.source_world.fingerprint()});
+        cross_split_world_duplicate.dataset_manifest_fingerprint =
+            cross_split_world_duplicate.dataset_manifest.fingerprint();
+        require_invalid([&] { cross_split_world_duplicate.validate(); },
+                        "curriculum accepted identical canonical world content across splits");
         auto unknown_phase = manifest;
         unknown_phase.ordered_encounters[0].phase = static_cast<Phase>(99);
         require_invalid([&] { unknown_phase.validate(); },
