@@ -78,8 +78,11 @@ public:
                                     const std::string& exact_batch_manifest_json = {});
     const ReadoutParameters& parameters() const noexcept { return parameters_; }
     std::string parameter_digest() const { return parameters_.digest(); }
+    std::size_t update_steps_applied() const noexcept { return update_steps_applied_; }
 private:
+    friend class ReadoutCandidateCheckpoint;
     ReadoutParameters parameters_;
+    std::size_t update_steps_applied_ = 0;
 };
 
 struct CandidateCheckpointReceipt {
