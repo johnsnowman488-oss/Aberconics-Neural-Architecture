@@ -630,7 +630,8 @@ void DevelopmentalCheckpointStore::verify_history_pins(
  const auto tail_ids=checkpoint_soe_tail_member_ids(*this,manifest);
  const auto pins=history_index.checkpoint_pins();
  const auto found=pins.find(manifest.checkpoint_id);
- const std::vector<std::string> pinned_ids=found==pins.end()?std::vector<std::string>{}:found->second;
+ std::vector<std::string> pinned_ids=found==pins.end()?std::vector<std::string>{}:found->second;
+ std::sort(pinned_ids.begin(),pinned_ids.end());
  if(tail_ids!=pinned_ids)
   throw std::invalid_argument("checkpoint WP-16 history pins do not exactly match the committed SOE tail record IDs");
 }
