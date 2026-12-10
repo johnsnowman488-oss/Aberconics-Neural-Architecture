@@ -20,6 +20,9 @@ struct GeneratedTaskScheduleEntry {
 // at the provider boundary; only the portable TaskInstance enters TaskInput.
 class GeneratedTaskProvider final : public CheckpointableTaskProvider {
 public:
+    static std::uint64_t derive_encounter_seed(std::uint64_t master_seed,
+        std::uint64_t encounter_sequence,ana::task::TaskFamily family,
+        const std::string& world_id,ana::world::RevisionOperation revision_scenario);
     GeneratedTaskProvider(std::string stream_id,
                           std::string source_revision,
                           std::uint64_t master_seed,
