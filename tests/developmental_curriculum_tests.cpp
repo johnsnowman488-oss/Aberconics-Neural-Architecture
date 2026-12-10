@@ -54,6 +54,7 @@ int main() {
         auto f4 = make_f4_combined(14, "wp21-f4-development");
         auto f3_retract = make_f3_revision(15, "wp21-f3-correction", world::RevisionOperation::Retract);
         auto heldout_f1 = make_f1_relational(111, "wp21-f1-heldout");
+        auto heldout_f4 = make_f4_structural_transfer(112, "wp21-f4-structural-heldout");
 
         Manifest manifest;
         manifest.id = "ana-07-wp21-fixture-v1";
@@ -84,11 +85,14 @@ int main() {
         manifest.ordered_encounters.push_back(entry("enc-f1-heldout-instance",
                                                     Phase::CompositionTransfer,
                                                     heldout_f1, Split::HeldOut, 111));
+        manifest.ordered_encounters.push_back(entry("enc-f4-heldout-structure",
+                                                    Phase::CompositionTransfer,
+                                                    heldout_f4, Split::HeldOut, 112));
         auto post = manifest.ordered_encounters[1];
         post.encounter_id = "enc-f2-post-retention";
         post.phase = Phase::PostSequenceRetention;
         post.revisit_of = "enc-f2-entry";
-        post.intervening_encounters = 7;
+        post.intervening_encounters = 8;
         manifest.ordered_encounters.push_back(post);
 
         manifest.validate();
