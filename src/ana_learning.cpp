@@ -334,6 +334,8 @@ ReadoutUpdateReceipt TaskOutputReadout::train_once(const std::vector<ReadoutTrai
         target_classes.insert(example.target_label);
     }
     if(target_classes.size()<2) throw std::invalid_argument("WP-19B batch requires at least two distinct target labels");
+    if(update_steps_applied_!=0)
+        throw std::invalid_argument("WP-19B readout candidate update budget is exhausted; a new child checkpoint is required");
     std::ostringstream batch_json; batch_json.imbue(std::locale::classic());
     batch_json << "{\"schema_version\":1,\"examples\":[";
     for(std::size_t i=0;i<examples.size();++i) {
@@ -421,6 +423,8 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
     const std::string& candidate_id,const std::string& child_revision,
     const TaskOutputReadout& readout,const ReadoutUpdateReceipt& update) {
     update.validate();
+    if(update.update_steps!=1||readout.update_steps_applied_!=1)
+        throw std::invalid_argument("WP-19B candidate checkpoint requires exactly one applied update");
     if(update.training_batch_manifest_json.empty())
         throw std::invalid_argument("WP-19B candidate checkpoint requires the complete frozen batch manifest");
     if(update.after_digest!=readout.parameter_digest())
@@ -468,13 +472,15 @@ TaskOutputReadout ReadoutCandidateCheckpoint::restore(
     const auto neural_digest=ana::protocol::sha256_hex(parent_payloads.at("neural_parameters"));
     if(parsed.parent_id!=parent_id||parsed.parent_digest!=parent.integrity_sha256||
        parsed.neural_digest!=neural_digest||parsed.parameters.base_parameter_version!=parent.parameter_version||
-       parsed.update.after_digest!=parsed.parameters.digest())
+       parsed.update.after_digest!=parsed.parameters.digest()||parsed.update.update_steps!=1)
         throw std::invalid_argument("candidate readout envelope is not bound to the verified frozen parent");
     CandidateCheckpointReceipt result{parent_id,candidate_id,parent.integrity_sha256,
         candidate.integrity_sha256,neural_digest,parsed.parameters.digest(),parsed.update.update_steps};
     result.validate();
     if(receipt)*receipt=result;
-    return TaskOutputReadout(parsed.parameters);
+    TaskOutputReadout restored(parsed.parameters);
+    restored.update_steps_applied_=parsed.update.update_steps;
+    return restored;
 }
 std::string ReadoutCandidateCheckpoint::rollback_to_parent(
     const ana::runtime::DevelopmentalCheckpointStore& store,const std::string& parent_id,
