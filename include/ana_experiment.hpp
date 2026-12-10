@@ -133,6 +133,9 @@ public:
     virtual void begin(const ExperimentConfig& config, const RunContext& context) = 0;
     virtual void write_prediction(const Prediction& prediction) = 0;
     virtual void write_evaluation(const Evaluation& evaluation) = 0;
+    // Persist canonical scheduler state only after the corresponding prediction and
+    // evaluation records have been flushed.
+    virtual void write_continuation(const std::string& canonical_metadata) = 0;
     virtual void finish(const ExperimentConfig& config,
                         const RunContext& context,
                         const RunResult& result) = 0;
@@ -145,6 +148,7 @@ public:
     void begin(const ExperimentConfig& config, const RunContext& context) override;
     void write_prediction(const Prediction& prediction) override;
     void write_evaluation(const Evaluation& evaluation) override;
+    void write_continuation(const std::string& canonical_metadata) override;
     void finish(const ExperimentConfig& config,
                 const RunContext& context,
                 const RunResult& result) override;
