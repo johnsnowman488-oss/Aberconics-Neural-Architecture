@@ -207,3 +207,16 @@ Decisions are append-only records. A superseding decision links to the earlier e
 - **Evidence:** WP-21 exact-head full regression run [48555981817](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48555981817): C++17 Release build, CTest 39/39 and all 11/11 applicable PR workflows passed; artifact [16409268891](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48555981817/artifacts/16409268891). WP-21 scoped exit review: research/ANA_0_7_WP_21_EXIT_REVIEW.md.
 - **Branch/PR:** Continue on ana-0.7/wp-21-curriculum-readiness, draft PR #18, based on merged WP-20 mainline. Do not merge until WP-19B v0.1 implementation acceptance and exact-head full CI pass.
 - **Claim boundary:** This authorises an exploratory/diagnostic learning prototype only. It does not establish learning benefit, retention, forgetting, transfer, generalisation, architecture superiority or production readiness. ANA-0.6 remains frozen and learning-disabled.
+
+
+## D-0022 — Define WP-22 as the controlled learning/experience comparison stage
+
+- **Date:** 2026-12-10
+- **Status:** Accepted for WP-22 planning and protocol drafting only. Execution remains separately gated.
+- **Authority:** The user directed that the next investigation compare learning-disabled and learning-enabled behaviour and examine the contribution of the surrounding experience systems, including SOE and HLG.
+- **Decision:** WP-22 will combine its existing resource/retention-governance responsibility with a controlled comparison of (a) no-parameter-update conditions and (b) an explicitly authorised learning-enabled condition. The no-learning condition may still record and retrieve experience; it must not be conflated with a no-experience/no-retrieval ablation.
+- **Factors:** The frozen WP-22 protocol must distinguish parameter-update mode, SOE historical retrieval and HLG evidence/context access. Use a factorial design where technically valid and resource-feasible, otherwise a predeclared staged ablation that makes unidentified effects explicit. Reuse the WP-21 curriculum dimensions for acquisition, interleaving, delayed revisit, correction/revision, composition/structural transfer and post-sequence retention/forgetting.
+- **Comparability:** Matched conditions must preserve task/world/evidence identity, permitted inputs, encounter/feedback order, evaluation and resource accounting. Report task correctness, witness/provenance, abstention, retrieval, retention/forgetting, correction, transfer and cost as distinct outcomes.
+- **Dependencies:** WP-19B v0.1 implementation acceptance is required before WP-22 experimental entry. The current WP-19B authorisation under D-0021 is limited to its one bounded Development-only batch update and isolated readout candidate; it does not authorise WP-22 execution or repeated updates.
+- **Guardrails:** Preserve ANA-0.6 unchanged. No candidate activation, HeldOut training, external data adoption or confirmatory execution follows from this planning decision. WP-22 requires its own frozen protocol and separate explicit execution authorisation.
+- **Plan:** research/ANA_0_7_WP_22_CONTROLLED_COMPARISON_PLAN.md is a planning outline only, not a frozen execution protocol.
