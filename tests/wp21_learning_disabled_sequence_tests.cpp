@@ -21,14 +21,14 @@ ana::neural::SemanticAwareResidualMlp make_processor() {
     p.numeric.input_dim = 4;
     p.numeric.hidden_dim = 3;
     p.numeric.output_dim = 2;
-    p.numeric.version = "wp21-learning-disabled-fixed-v1";
+    p.numeric.version = "semantic-runtime-fixed-v1";
     p.numeric.w1.assign(12, 0.0);
     p.numeric.b1.assign(3, 0.0);
     p.numeric.w2 = {0.7, -0.2, 0.3, -0.4, 0.8, 0.1};
     p.numeric.b2 = {0.0, 0.0};
     p.numeric.residual_projection.assign(8, 0.0);
     p.semantic_dim = 128;
-    p.semantic_version = "wp21-fixed-semantic-weights-v1";
+    p.semantic_version = "runtime-sine-weights-v1";
     p.semantic_w1.resize(3 * p.semantic_dim);
     for (std::size_t h = 0; h < 3; ++h)
         for (std::size_t i = 0; i < p.semantic_dim; ++i)
@@ -147,10 +147,10 @@ int main() {
         require(first.fixed_parameter_payload == replay.fixed_parameter_payload,
                 "fixed-weight baseline parameter snapshot is not stable");
         std::cout << "ANA-0.7 WP-21 learning-disabled fixed-weight sequence passed ("
-                  << sequence.size() << " encounters)\\n";
+                  << sequence.size() << " encounters)\n";
         return 0;
     } catch (const std::exception& error) {
-        std::cerr << error.what() << '\\n';
+        std::cerr << error.what() << '\n';
         return 1;
     }
 }
