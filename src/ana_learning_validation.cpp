@@ -53,9 +53,11 @@ ReadoutLabel parse_label(const JsonValue& value) {
         throw std::invalid_argument("WP-19B Validation label schema is invalid");
     ReadoutLabel result;
     const auto s=value.at("status").string();
+    bool found=false;
     for(const auto candidate:{ana::task::AnswerStatus::Resolved,ana::task::AnswerStatus::Ambiguous,
         ana::task::AnswerStatus::Conflict,ana::task::AnswerStatus::InsufficientEvidence,ana::task::AnswerStatus::NoMatch})
-        if(ana::task::answer_status_name(candidate)==s) result.status=candidate;
+        if(ana::task::answer_status_name(candidate)==s){result.status=candidate;found=true;}
+    if(!found)throw std::invalid_argument("WP-19B Validation label status is unknown");
     result.slot=value.at("slot").string(); result.value=value.at("value").string();
     result.validate(); return result;
 }
@@ -175,7 +177,7 @@ std::string ReadoutValidationReceipt::canonical_json() const {
 std::string ReadoutValidationReceipt::digest() const { return ana::protocol::sha256_hex(canonical_json()); }
 ReadoutValidationReceipt ReadoutValidationReceipt::parse(const std::string& json) {
     const auto root=ana::detail::parse_json_value(json);
-    if(root.type!=JsonValue::Type::Object||root.object.size()!=14)
+    if(root.type!=JsonValue::Type::Object||root.object.size()!=15)
         throw std::invalid_argument("WP-19B Validation receipt has unexpected fields");
     ReadoutValidationReceipt r;
     r.protocol_id=root.at("protocol_id").string();r.protocol_version=root.at("protocol_version").string();
@@ -193,6 +195,8 @@ ReadoutValidationReceipt ReadoutValidationReceipt::parse(const std::string& json
     if(root.at("schema_version").u64()!=1||root.at("results").type!=JsonValue::Type::Array)
         throw std::invalid_argument("unsupported WP-19B Validation receipt schema");
     for(const auto& item:root.at("results").array) {
+        if(item.type!=JsonValue::Type::Object||item.object.size()!=5)
+            throw std::invalid_argument("WP-19B Validation result has unexpected fields");
         ReadoutValidationProbeResult result;
         result.probe_id=item.at("probe_id").string();result.prediction_id=item.at("prediction_id").string();
         result.evaluator_target=parse_label(item.at("evaluator_target"));
