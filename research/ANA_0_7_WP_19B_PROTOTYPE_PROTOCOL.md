@@ -1,0 +1,137 @@
+# ANA-0.7 WP-19B — Bounded Selective Learning Prototype
+
+**Protocol ID:** ANA-07-WP19B-PROTOTYPE-01  
+**Version:** 0.1  
+**Status:** ACCEPTED FOR SCOPED IMPLEMENTATION under D-0021  
+**Workstream:** ANA-0.7 selective learning  
+**Branch/PR:** `ana-0.7/wp-21-curriculum-readiness`, draft PR #18  
+**Mode:** exploratory/diagnostic prototype; no confirmatory claim or production activation
+
+## 1. Objective
+
+Determine whether one small, reproducible batch update to a trainable task-output readout can improve task-answer prediction from ANA's existing neural representations when learning from explicitly authorised Development feedback.
+
+This is the first working learning prototype, not a full-network retraining campaign. It deliberately keeps the existing ANA-0.6 representation processor fixed and updates only a separately versioned output-readout head.
+
+## 2. Scope and invariants
+
+- ANA-0.6 remains the frozen, independently runnable learning-disabled baseline.
+- The parent checkpoint is immutable. WP-19B creates a new experimental child checkpoint/fork; it never overwrites or activates the parent.
+- The existing ResidualMlp/SemanticAwareResidualMlp representation parameters remain fixed in v0.1.
+- The only trainable parameters are the task-output readout weights and biases.
+- Experience recording, SOE retrieval, HLG evidence/context and checkpointing remain separate from parameter learning.
+- No optimiser update occurs between encounters. Learning occurs only at the declared batch boundary.
+- No external datasets, production checkpoint activation or HeldOut access are in scope.
+
+## 3. Initial task-prediction adapter
+
+The adapter consumes only:
+1. the NeuralOutput representation produced from the current permitted TaskInstance/EvidencePacket; and
+2. a frozen, Development-derived output-label vocabulary constructed from explicitly authorised feedback already released after prediction commitment.
+
+It emits WP-18A PredictionData with answer status and canonical answer elements. The v0.1 adapter does not predict witness IDs; witness correctness is not a claim of this prototype. An output class absent from the frozen Development vocabulary must yield an abstention/InsufficientEvidence result rather than consult evaluator truth.
+
+The adapter must not receive GroundTruth, hidden witness sets, split membership, generator internals, future observations, WP-18B eligibility/review metadata or Validation/HeldOut labels. The evaluator remains a separate caller after PredictionCommitted has been durably appended.
+
+The decoder schema, vocabulary digest, adapter ID/version, base representation parameter version, readout parameter digest and implementation revision are recorded in each encounter and batch manifest.
+
+## 4. Learning-unit selection
+
+A candidate unit is a committed WP-18A encounter projection captured from the verified live event stream before the next encounter, together with its exact WP-18B reference bundle/review association or an explicit no-reference declaration.
+
+A record is selectable only when:
+- WP-18A journal events and event digests verify;
+- prediction commitment precedes every feedback event in contiguous event_sequence;
+- feedback was explicitly authorised and its availability sequence is valid;
+- WP-18A integrity is VALID and learning access is ELIGIBLE;
+- WP-18B references, when required, are complete and verified; retrieval is not EXCLUDED or DEFERRED;
+- the canonical world belongs to Development in the frozen DatasetManifest;
+- target status is RESOLVED, or NO_MATCH under an explicitly ClosedWorld task policy;
+- duplicate, contradiction and provenance checks pass.
+
+DEFERRED, REDUNDANT, AMBIGUOUS, CONTRADICTORY, INVALID and EXCLUDED records are not training examples. A missing reference bundle is not treated as a no-reference declaration. Validation and HeldOut never enter the batch.
+
+The first prototype captures eligible projections in-process from the live verified journals. It does not parse raw JSONL bytes or claim cross-process historical enumeration. Durable historical batch selection is deferred.
+
+## 5. Fixed update budget
+
+The first implementation freezes one deterministic configuration:
+
+| Parameter | v0.1 bound |
+|---|---:|
+| Training split | Development only |
+| Maximum examples per batch | 8 |
+| Epochs per batch | 1 |
+| Optimizer | Stateless SGD |
+| Learning rate | 0.001 |
+| Maximum gradient L2 norm | 1.0 |
+| Maximum readout parameter delta L2 norm | 0.001 |
+| Update steps per candidate | 1 |
+| Candidate configurations | 1 |
+| Validation passes | 1 frozen pass/fail pass |
+
+No hyperparameter search, repeated candidate selection or Validation-driven tuning is permitted. If fewer than two distinct eligible examples are available, the batch is deferred without an update. A rejected or incomplete batch is preserved as diagnostic evidence.
+
+## 6. Candidate checkpoint and rollback
+
+Before the first update, restore and verify the exact parent checkpoint. Create an immutable child identity and record the parent ID/digest.
+
+The candidate checkpoint records:
+- frozen base neural parameter payload and version;
+- trainable readout parameters, output vocabulary and adapter schema;
+- actual SGD configuration and update count in optimizer_state (not NOT_APPLICABLE);
+- ordered selected experience IDs, event IDs and digests;
+- excluded/deferred/duplicate records and reasons;
+- curriculum/DatasetManifest/split identity;
+- source commit, build/runtime/configuration, deterministic settings and resource summary;
+- one frozen Validation receipt, if the candidate reaches that stage.
+
+Any shape, digest, provenance, split, event-order, finite-value, gradient-bound, parameter-delta or checkpoint-integrity failure rejects the update. The candidate remains inspectable as rejected/diagnostic. The parent and ANA-0.6 baseline remain unchanged. The active-checkpoint pointer is never moved by this prototype.
+
+Rollback means discarding the candidate from execution and restoring the verified parent; it does not delete the rejected artifact.
+
+## 7. Evaluation and evidence
+
+The prototype records per encounter:
+- task/encounter identity and permitted-input fingerprint;
+- pre-feedback PredictionData and readout parameter digest;
+- post-feedback selection disposition;
+- parent/candidate checkpoint identity;
+- whether the encounter entered the batch;
+- update and gradient/parameter-delta norms;
+- post-update prediction on the same Development probe for diagnostic inspection;
+- errors, abstentions, runtime and resource observations.
+
+The single Validation pass uses a predeclared, fixed set and cannot update parameters or select among candidates. HeldOut remains sealed. Results are exploratory/diagnostic and must distinguish output-readout learning from the frozen representation substrate.
+
+No claim of broad retention, forgetting, transfer, structural generalisation or architecture superiority follows from v0.1. Existing WP-16/WP-17 resource-measurement limitations remain explicit.
+
+## 8. Stop conditions
+
+Stop and reject the candidate on any of:
+- baseline parameter/version or payload changes;
+- evaluator/hidden-label/split leakage into learner inputs;
+- invalid or incomplete experience/reference association;
+- any attempt to train on Validation or HeldOut;
+- non-finite values or exceeded gradient/parameter-delta bounds;
+- checkpoint payload or lineage verification failure;
+- non-deterministic batch order/configuration not represented in the manifest.
+
+## 9. Acceptance criteria
+
+WP-19B v0.1 implementation passes only when tests demonstrate:
+1. deterministic adapter output schema and provenance;
+2. evaluator-isolated PredictionData generation before feedback;
+3. fail-closed selection of eligible Development experiences only;
+4. a real bounded parameter update to the readout head;
+5. exact enforcement of batch, epoch, step, gradient and parameter-delta limits;
+6. immutable parent and ANA-0.6 parameter identity across the update;
+7. child checkpoint payload integrity, restore and parent lineage;
+8. rejected candidate/rollback behavior;
+9. one complete C++17 Release build, CTest and all applicable PR workflows green.
+
+Passing is implementation evidence for a bounded learning prototype, not a scientific learning-benefit pass. The candidate remains experimental and unactivated.
+
+## 10. Deferred follow-up
+
+After v0.1 works, evaluate whether to extend trainable scope beyond the readout, add durable historical projection enumeration, join a complete manifest-to-experience campaign, expand leakage checks, and measure retention/forgetting/transfer on frozen probes. Each expansion requires its own evidence and protocol version.
