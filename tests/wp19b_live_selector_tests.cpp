@@ -41,7 +41,7 @@ ana::runtime::CheckpointContinuationMetadata parent_continuation() {
     c.condition_id="full_learning_disabled_ana";
     c.global_rng_not_applicable_reason="deterministic per-encounter seeds";
     c.encounter_seeds={{1,"wp19b-experience-a",901},{2,"wp19b-experience-b",902}};
-    c.scheduler_state_payload="{\\"next_encounter_sequence\\":3}";
+    c.scheduler_state_payload="{\"next_encounter_sequence\":3}";
     c.scheduler_state_digest=ana::protocol::sha256_hex(c.scheduler_state_payload);return c;
 }
 std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> parent_sections() {
@@ -49,8 +49,8 @@ std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> parent_s
     std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> sections;
     for(const auto& name:ana::runtime::DevelopmentalCheckpointStore::required_sections())
         sections.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{A::Available,"fixture:"+name});
-    sections["neural_parameters"].payload="{\\"kind\\":\\"frozen-ana06\\",\\"weights\\":[0.25,-0.5]}";
-    sections["optimizer_state"]={A::NotApplicable,"{\\"status\\":\\"NOT_PRESENT_LEARNING_DISABLED\\"}"};
+    sections["neural_parameters"].payload="{\"kind\":\"frozen-ana06\",\"weights\":[0.25,-0.5]}";
+    sections["optimizer_state"]={A::NotApplicable,"{\"status\":\"NOT_PRESENT_LEARNING_DISABLED\"}"};
     sections["rng_continuation"].payload=parent_continuation().canonical_json();
     return sections;
 }
