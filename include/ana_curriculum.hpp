@@ -28,6 +28,7 @@ struct Encounter {
     Phase phase = Phase::EntryBaseline;
     std::string task_id;
     std::string world_id;
+    std::string world_fingerprint;
     ana::task::TaskFamily family = ana::task::TaskFamily::F1Relational;
     ana::task::Split split = ana::task::Split::Development;
     std::uint64_t seed = 0;
