@@ -128,7 +128,8 @@ WP-19B v0.1 implementation passes only when tests demonstrate:
 6. immutable parent and ANA-0.6 parameter identity across the update;
 7. child checkpoint payload integrity, restore and parent lineage;
 8. rejected candidate/rollback behavior;
-9. one complete C++17 Release build, CTest and all applicable PR workflows green.
+9. one frozen Validation manifest restricted to the DatasetManifest Validation partition; one evaluator-only pass with no parameter mutation; and a content-addressed receipt bound to the exact candidate, parent and Development batch, persisted and verified on checkpoint restore;
+10. one complete C++17 Release build, CTest and all applicable PR workflows green.
 
 Passing is implementation evidence for a bounded learning prototype, not a scientific learning-benefit pass. The candidate remains experimental and unactivated.
 
@@ -148,3 +149,22 @@ The first WP-19B implementation tranche now covers the trainable task-output rea
 - Exact-head evidence: WP-21 workflow [48646139930](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48646139930), head `ae5f67e6bef9da1a2d3f046bc7d10608a7964f55`, C++17 Release build, **40/40 CTest passed**; artifact [16456552580](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48646139930/artifacts/16456552580), SHA-256 `aecc34c89733308d38aa6f2f948b12348ca1bc830a37ac5115d37c8de1e5b1e5`.
 
 **Tranche boundary:** this test uses explicit, provenance-bearing fixture examples to exercise the real update path. The live selector that assembles batches from verified WP-18 Development projections, exact feedback events and eligibility/reference reviews is not yet integrated. Evaluator-barrier integration and a frozen Validation receipt remain open. This tranche therefore demonstrates the readout/update/checkpoint mechanism, not a completed WP-19B learning campaign or any retention/transfer benefit. The candidate remains unactivated and ANA-0.6 remains frozen.
+
+
+## 12. Live WP-18 selector, evaluator barrier and frozen Validation receipt — implementation tranche
+
+The live selector is implemented in `ana_learning_selection.hpp/.cpp`. It verifies the in-process WP-18A journal and WP-18B integration journal, exact curriculum-to-experience binding, Development world fingerprint/split, adapter and representation digests, prediction event ordering, exact authorised feedback event and policy, WP-18A integrity/learning axes, WP-18B reference bundle/review or explicit no-reference declaration, and deterministic duplicate/disposition handling. The selector consumes the committed learner projection and exact pre-feedback representation; it does not accept evaluator ground truth as an input.
+
+The existing `ExperienceLedger::execute_prediction_barrier` is the execution boundary used by the live selector fixture: architecture prediction is committed and flushed before the evaluator callback runs. Feedback is appended only after that barrier.
+
+The frozen Validation contract is implemented in `ana_learning_validation.cpp`:
+
+- `FrozenValidationManifest` binds a versioned fixed probe set to the exact DatasetManifest and accepts only worlds in its Validation partition with matching fingerprints.
+- Each probe binds world/task/evidence identities and the representation. Its expected answer is marked evaluator-only and is not passed to `TaskOutputReadout::predict`.
+- `ReadoutValidationEvaluator::evaluate_once` executes inference only, checks that the candidate already has exactly one update and that the update receipt binds the exact Development batch, and verifies the readout digest is unchanged after evaluation.
+- The receipt records the exact parent/candidate identities, parent manifest digest, candidate readout digest, Development batch digest, dataset/Validation manifest digests, per-probe predictions and evaluator-side correctness.
+- Candidate checkpoint commit requires that receipt and stores it inside the immutable candidate optimizer-state envelope. Restore reparses and verifies the receipt binding. The parent remains byte-identical; no active-checkpoint pointer is changed.
+
+The WP-19B live selector test now exercises the complete bounded path from WP-18 lifecycle records through Development batch, one update, one frozen Validation pass, candidate checkpoint persistence/restore and rollback. The lower-level readout test also verifies the receipt survives checkpoint restore. These are implementation fixtures. They do not constitute a WP-22 comparison, a full multi-task developmental campaign, or a scientific learning-benefit result.
+
+Exact-head CI evidence for this tranche must be appended to the branch evidence ledger only after the new head's WP-21 workflow and all applicable PR workflows complete successfully.
