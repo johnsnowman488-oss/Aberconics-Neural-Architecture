@@ -190,6 +190,17 @@ add_test(NAME ANA_Task_Generators_Oracle COMMAND ana_task_generator_tests)
 install(TARGETS ana_task_generators EXPORT ANAArchitectureTargets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 
+# ANA-0.7 WP-21: deterministic developmental curriculum manifest and retention metrics.
+add_library(ana_curriculum src/ana_curriculum.cpp)
+target_include_directories(ana_curriculum PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_curriculum PUBLIC ana_task)
+target_compile_options(ana_curriculum PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(ana_developmental_curriculum_tests tests/developmental_curriculum_tests.cpp)
+target_link_libraries(ana_developmental_curriculum_tests PRIVATE ana_curriculum ana_task_generators)
+add_test(NAME ANA_WP21_Curriculum_Readiness COMMAND ana_developmental_curriculum_tests)
+
 # ANA-0.6 WP-10-D: combined temporal-relational-revision F4 generator and oracle.
 add_executable(ana_task_f4_generator_tests tests/task_f4_generator_tests.cpp)
 target_link_libraries(ana_task_f4_generator_tests PRIVATE ana_task_generators)
