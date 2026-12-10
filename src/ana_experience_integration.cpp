@@ -508,7 +508,7 @@ void ExperienceIntegrationLedger::verify_journal() const {
     }
     if(!in.eof()||index!=events_.size())throw std::invalid_argument("WP-18B journal is truncated");
 }
-void ExperienceIntegrationLedger::verify_journal_file(const std::filesystem::path& path) {
+std::vector<IntegrationEvent> ExperienceIntegrationLedger::read_verified_journal(const std::filesystem::path& path) {
     std::ifstream in(path,std::ios::binary);
     if(!in)throw std::runtime_error("cannot read WP-18B journal file");
     std::ostringstream bytes;bytes<<in.rdbuf();const auto content=bytes.str();
@@ -516,6 +516,7 @@ void ExperienceIntegrationLedger::verify_journal_file(const std::filesystem::pat
     std::istringstream lines(content);std::string line,previous;
     std::set<std::string> ids,bundles,reviewed;
     std::uint64_t expected=1;
+    std::vector<IntegrationEvent> recovered;
     while(std::getline(lines,line)) {
         if(line.empty())throw std::invalid_argument("WP-18B journal contains a blank line");
         IntegrationEvent event;
@@ -546,7 +547,12 @@ void ExperienceIntegrationLedger::verify_journal_file(const std::filesystem::pat
         event.verify();
         if(event.canonical_json()!=line)throw std::invalid_argument("WP-18B journal event is not canonical");
         previous=event.event_id;
+        recovered.push_back(std::move(event));
     }
+    return recovered;
+}
+void ExperienceIntegrationLedger::verify_journal_file(const std::filesystem::path& path) {
+    (void)read_verified_journal(path);
 }
 
 } // namespace ana::experience
