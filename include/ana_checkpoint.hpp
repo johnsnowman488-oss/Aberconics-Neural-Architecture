@@ -112,9 +112,12 @@ public:
     void rollback_to(const std::string& checkpoint_id, const std::string& rollback_record_id,
                      const std::string& validation_receipt_sha256) const;
     std::string active_checkpoint_id() const;
+    void verify_history_pins(const DevelopmentalCheckpointManifest& manifest,
+                              const ana::history::HistoryIndex& history_index) const;
     void restore_learning_disabled(const DevelopmentalCheckpointManifest& manifest,
                                    LearningDisabledOrchestrator& orchestrator,
                                    const ana::neural::NeuralProcessor& processor,
+                                   const ana::history::HistoryIndex& history_index,
                                    const DevelopmentalCheckpointCompatibility& compatibility) const;
     const std::filesystem::path& root() const noexcept { return root_; }
     static const std::vector<std::string>& required_sections();
