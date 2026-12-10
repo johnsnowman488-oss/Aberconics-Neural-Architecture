@@ -73,6 +73,8 @@ void Manifest::validate() const {
             "curriculum condition/adapter identity is incomplete");
     require(!source_revision.empty() && !generator_version.empty(),
             "curriculum source/generator provenance is incomplete");
+    require(difficulty_schema_id == "ANA-07-WP21-DIFFICULTY-01",
+            "unsupported curriculum difficulty-vector schema");
     require(!dataset_manifest_fingerprint.empty(),
             "curriculum dataset manifest fingerprint is empty");
     dataset_manifest.validate();
@@ -83,7 +85,7 @@ void Manifest::validate() const {
     std::unordered_map<std::string, std::size_t> encounter_positions;
     std::map<std::string, std::pair<ana::task::Split, std::string>> world_splits;
     std::map<std::string, ana::task::Split> fingerprint_splits;
-    std::map<std::string, std::tuple<std::string, std::string, std::string>> task_identities;
+    std::map<std::string, std::tuple<std::string, std::string, std::string, DifficultyVector>> task_identities;
     const auto register_partition_fingerprints = [&](const std::vector<ana::task::WorldPartition>& records,
                                                       ana::task::Split split) {
         for (const auto& record : records) {
@@ -111,6 +113,10 @@ void Manifest::validate() const {
         require(!entry.world_fingerprint.empty() && !entry.task_fingerprint.empty() &&
                 !entry.evidence_fingerprint.empty() && !entry.evaluator_fingerprint.empty(),
                 "curriculum encounter fingerprints are incomplete");
+        require(entry.difficulty.max_reasoning_depth > 0 &&
+                entry.difficulty.permitted_fact_count > 0 &&
+                entry.difficulty.permitted_evidence_count > 0,
+                "curriculum difficulty vector is incomplete");
         const auto partition_matches = [&](const std::vector<ana::task::WorldPartition>& partition) {
             for (const auto& world : partition) {
                 if (world.world_id == entry.world_id) {
@@ -143,10 +149,12 @@ void Manifest::validate() const {
         require(fingerprint_split.second || fingerprint_split.first->second == entry.split,
                 "one canonical world fingerprint appears in multiple splits");
         const auto task_identity = task_identities.emplace(entry.task_id,
-            std::make_tuple(entry.world_id, entry.task_fingerprint, entry.evaluator_fingerprint));
+            std::make_tuple(entry.world_id, entry.task_fingerprint, entry.evaluator_fingerprint,
+                            entry.difficulty));
         require(task_identity.second || (std::get<0>(task_identity.first->second) == entry.world_id &&
                 std::get<1>(task_identity.first->second) == entry.task_fingerprint &&
-                std::get<2>(task_identity.first->second) == entry.evaluator_fingerprint),
+                std::get<2>(task_identity.first->second) == entry.evaluator_fingerprint &&
+                std::get<3>(task_identity.first->second) == entry.difficulty),
                 "one task ID changed world or task fingerprint");
 
         if (entry.revisit_of) {
@@ -165,8 +173,9 @@ void Manifest::validate() const {
                     entry.seed == original.seed &&
                     entry.task_fingerprint == original.task_fingerprint &&
                     entry.evidence_fingerprint == original.evidence_fingerprint &&
-                    entry.evaluator_fingerprint == original.evaluator_fingerprint,
-                    "delayed revisit changed its original task/evidence/evaluator identity");
+                    entry.evaluator_fingerprint == original.evaluator_fingerprint &&
+                    entry.difficulty == original.difficulty,
+                    "delayed revisit changed its original task/evidence/evaluator/difficulty identity");
             require(entry.intervening_encounters == i - prior->second - 1,
                     "delayed revisit intervening-encounter count is incorrect");
         } else {
