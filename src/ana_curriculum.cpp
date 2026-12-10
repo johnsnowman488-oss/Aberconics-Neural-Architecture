@@ -69,6 +69,8 @@ void Manifest::validate() const {
     require(schema_version == 1, "unsupported curriculum manifest schema");
     require(!protocol_id.empty() && !protocol_version.empty(),
             "curriculum protocol identity is incomplete");
+    require(!condition_id.empty() && !adapter_fingerprint.empty(),
+            "curriculum condition/adapter identity is incomplete");
     require(!source_revision.empty() && !generator_version.empty(),
             "curriculum source/generator provenance is incomplete");
     require(!dataset_manifest_fingerprint.empty(),
@@ -198,6 +200,8 @@ std::string Manifest::canonical_json() const {
         << ",\"schema_version\":" << schema_version
         << ",\"protocol_id\":" << json_quote(protocol_id)
         << ",\"protocol_version\":" << json_quote(protocol_version)
+        << ",\"condition_id\":" << json_quote(condition_id)
+        << ",\"adapter_fingerprint\":" << json_quote(adapter_fingerprint)
         << ",\"source_revision\":" << json_quote(source_revision)
         << ",\"generator_version\":" << json_quote(generator_version)
         << ",\"difficulty_schema_id\":" << json_quote(difficulty_schema_id)
@@ -241,6 +245,22 @@ std::string Manifest::canonical_json() const {
 
 std::string Manifest::fingerprint() const {
     return reproducibility_hash(canonical_json());
+}
+
+void validate_matched_pair(const Manifest& reference, const Manifest& comparator) {
+    reference.validate();
+    comparator.validate();
+    require(reference.condition_id != comparator.condition_id,
+            "matched curriculum conditions must have distinct condition IDs");
+    require(reference.adapter_fingerprint != comparator.adapter_fingerprint,
+            "matched curriculum conditions must record distinct adapter fingerprints");
+    auto normalized_reference = reference;
+    auto normalized_comparator = comparator;
+    normalized_reference.condition_id = normalized_comparator.condition_id = "matched-condition";
+    normalized_reference.adapter_fingerprint = normalized_comparator.adapter_fingerprint =
+        "matched-adapter";
+    require(normalized_reference.canonical_json() == normalized_comparator.canonical_json(),
+            "matched conditions do not share exact task order, permitted evidence, splits and difficulty vectors");
 }
 
 void ScoreObservation::validate() const {
