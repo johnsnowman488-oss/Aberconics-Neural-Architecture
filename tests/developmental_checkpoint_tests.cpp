@@ -369,18 +369,32 @@ int main(int argc,char**argv){try{
  catch(const std::invalid_argument&){partial_restore=true;}
  require(partial_restore,"incomplete checkpoint restore was not rejected");
 
- // Reconciliation is inventory-only: orphan pins are identified but never silently released.
+ // Reconciliation is inspection-only: it classifies exact tail/pin mismatches and never releases pins automatically.
  ana::runtime::DevelopmentalCheckpointStore reconciliation_store(root/"reconciliation-checkpoints");
  ana::history::HistoryIndex reconciliation_index(root/"reconciliation-history-index.bin");
  reconciliation_index.add(ana::history::reference_for_snapshot(snapshot_ref));
- (void)reconciliation_store.commit(manifest("reconciliation-committed"),payloads());
+ auto extra_reference=ana::history::reference_for_snapshot(snapshot_ref);
+ extra_reference.record_id="extra-snapshot";
+ reconciliation_index.add(extra_reference);
+ auto reconciliation_sections=payloads();
+ reconciliation_sections["soe_tail_manifest"].payload=history_tail.canonical_json()+"\\n"+history_receipt.canonical_json();
+ (void)reconciliation_store.commit(manifest("reconciliation-committed"),reconciliation_sections);
+ (void)reconciliation_store.commit(manifest("reconciliation-mismatch"),reconciliation_sections);
+ (void)reconciliation_store.commit(manifest("reconciliation-unpinned"),reconciliation_sections);
  reconciliation_index.pin_checkpoint("reconciliation-committed",{"wp20-snapshot"});
+ reconciliation_index.pin_checkpoint("reconciliation-mismatch",{"extra-snapshot"});
  reconciliation_index.pin_checkpoint("orphan-checkpoint",{"wp20-snapshot"});
  auto pin_reconciliation=ana::runtime::inspect_checkpoint_history_pins(
   reconciliation_store,reconciliation_index);
  require(pin_reconciliation.orphan_pin_checkpoint_ids==std::vector<std::string>{"orphan-checkpoint"}&&
-         pin_reconciliation.manifests_without_history_pins.empty(),
-         "checkpoint/history reconciliation did not isolate the orphan pin");
+         pin_reconciliation.manifests_without_history_pins==std::vector<std::string>{"reconciliation-unpinned"}&&
+         pin_reconciliation.record_set_mismatches.size()==2&&
+         pin_reconciliation.record_set_mismatches[0].checkpoint_id=="reconciliation-mismatch"&&
+         pin_reconciliation.record_set_mismatches[0].tail_record_ids_without_pins==std::vector<std::string>{"wp20-snapshot"}&&
+         pin_reconciliation.record_set_mismatches[0].pinned_record_ids_not_in_tail==std::vector<std::string>{"extra-snapshot"}&&
+         pin_reconciliation.record_set_mismatches[1].checkpoint_id=="reconciliation-unpinned"&&
+         pin_reconciliation.record_set_mismatches[1].tail_record_ids_without_pins==std::vector<std::string>{"wp20-snapshot"},
+         "checkpoint/history reconciliation did not identify exact tail/pin set mismatches");
  reconciliation_index.release_checkpoint("orphan-checkpoint","wp20-orphan-pin-retirement",
                                           "ana-wp20-checkpoint-retention-v1",1);
  pin_reconciliation=ana::runtime::inspect_checkpoint_history_pins(
