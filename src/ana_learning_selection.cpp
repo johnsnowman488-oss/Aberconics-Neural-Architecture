@@ -176,7 +176,7 @@ void EncounterExperienceBinding::validate() const {
        evidence_fingerprint.empty()||adapter_fingerprint.empty()||prediction_adapter_id.empty()||
        prediction_adapter_version.empty()||decoder_schema_version.empty()||
        configuration_digest.empty()||source_revision.empty()||stream_id.empty()||
-       experience_id.empty()||encounter_sequence==0||prediction_id.empty()||
+       experience_id.empty()||encounter_sequence==0||prediction_id.empty()||base_parameter_version.empty()||
        !digest_shape(readout_parameter_digest)||!digest_shape(representation_digest)||
        received_event_id.empty()||!digest_shape(received_event_digest)||
        evidence_sealed_event_id.empty()||!digest_shape(evidence_sealed_event_digest)||
@@ -222,6 +222,7 @@ std::string EncounterExperienceBinding::canonical_json() const {
         << ",\"experience_id\":" << quote(experience_id)
         << ",\"encounter_sequence\":" << encounter_sequence
         << ",\"prediction_id\":" << quote(prediction_id)
+        << ",\"base_parameter_version\":" << quote(base_parameter_version)
         << ",\"readout_parameter_digest\":" << quote(readout_parameter_digest)
         << ",\"representation_digest\":" << quote(representation_digest)
         << ",\"received_event_id\":" << quote(received_event_id)
@@ -286,6 +287,7 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
     CapturedLearningUnit result;result.binding=binding;result.binding_digest=binding.digest();
     result.dataset_manifest_id=dataset_manifest.id;
     result.dataset_manifest_fingerprint=dataset_manifest.fingerprint();
+    result.base_parameter_version=binding.base_parameter_version;
     result.encounter_sequence=binding.encounter_sequence;
     const auto finish=[&](SelectionDisposition disposition,const std::string& reason) {
         result.disposition=disposition;result.reason=reason;return result;
@@ -325,6 +327,7 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
        projection.execution.config_fingerprint!=binding.configuration_digest||
        projection.execution.source_commit!=binding.source_revision||
        projection.execution.parameter_version!=neural_output.parameter_version||
+       projection.execution.parameter_version!=binding.base_parameter_version||
        projection.execution.parameter_version!=readout.parameters().base_parameter_version||
        readout.parameter_digest()!=binding.readout_parameter_digest||
        ana::protocol::sha256_hex(representation_json(neural_output.representation))!=binding.representation_digest)
@@ -487,6 +490,7 @@ std::string DevelopmentLearningBatch::canonical_json() const {
         << ",\"curriculum_manifest_fingerprint\":" << quote(curriculum_manifest_fingerprint)
         << ",\"dataset_manifest_id\":" << quote(dataset_manifest_id)
         << ",\"dataset_manifest_fingerprint\":" << quote(dataset_manifest_fingerprint)
+        << ",\"base_parameter_version\":" << quote(base_parameter_version)
         << ",\"selected_experience_ids\":[";
     for(std::size_t i=0;i<selected_experience_ids.size();++i) {
         if(i)out << ',';
@@ -528,7 +532,7 @@ std::string DevelopmentLearningBatch::canonical_json() const {
 void DevelopmentLearningBatch::validate() const {
     if(selector_policy_id.empty()||selector_policy_version==0||curriculum_manifest_id.empty()||
        curriculum_manifest_fingerprint.empty()||dataset_manifest_id.empty()||
-       dataset_manifest_fingerprint.empty()||!digest_shape(batch_digest)||
+       dataset_manifest_fingerprint.empty()||base_parameter_version.empty()||!digest_shape(batch_digest)||
        examples.size()!=selected_experience_ids.size()||
        (!examples.empty()&&(examples.size()<2||examples.size()>TaskOutputReadout::MaximumBatchExamples))||
        (!examples.empty()&&label_vocabulary.size()<2))
@@ -583,13 +587,15 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
     // only after every captured unit proves the same manifest lineage.
     batch.dataset_manifest_id=captured.front().dataset_manifest_id;
     batch.dataset_manifest_fingerprint=captured.front().dataset_manifest_fingerprint;
-    if(batch.dataset_manifest_id.empty()||batch.dataset_manifest_fingerprint.empty())
+    batch.base_parameter_version=captured.front().base_parameter_version;
+    if(batch.dataset_manifest_id.empty()||batch.dataset_manifest_fingerprint.empty()||batch.base_parameter_version.empty())
         throw std::invalid_argument("captured WP-19B unit is missing exact dataset manifest lineage");
     for(const auto& item:captured) {
         if(item.binding.curriculum_manifest_id!=batch.curriculum_manifest_id||
            item.binding.curriculum_manifest_fingerprint!=batch.curriculum_manifest_fingerprint||
            item.dataset_manifest_id!=batch.dataset_manifest_id||
-           item.dataset_manifest_fingerprint!=batch.dataset_manifest_fingerprint)
+           item.dataset_manifest_fingerprint!=batch.dataset_manifest_fingerprint||
+           item.base_parameter_version!=batch.base_parameter_version)
             throw std::invalid_argument("WP-19B captured units mix curriculum manifests");
     }
     std::vector<const CapturedLearningUnit*> eligible;
@@ -672,6 +678,23 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
     batch.batch_digest=ana::protocol::sha256_hex(batch.canonical_json());
     batch.validate();
     return batch;
+}
+ReadoutParameters DevelopmentBatchSelector::initialize_readout(
+    const DevelopmentLearningBatch& batch,const std::string& base_parameter_version,
+    const std::string& readout_version) {
+    batch.validate();
+    if(batch.examples.empty()||batch.label_vocabulary.size()<2||readout_version.empty()||
+       base_parameter_version!=batch.base_parameter_version)
+        throw std::invalid_argument("WP-19B readout vocabulary requires a complete Development batch and exact frozen base version");
+    ReadoutParameters parameters;
+    parameters.input_dim=batch.examples.front().representation.size();
+    parameters.base_parameter_version=base_parameter_version;
+    parameters.version=readout_version;
+    parameters.labels=batch.label_vocabulary;
+    parameters.weights.assign(parameters.input_dim*parameters.labels.size(),0.0);
+    parameters.biases.assign(parameters.labels.size(),0.0);
+    parameters.validate();
+    return parameters;
 }
 
 } // namespace ana::learning
