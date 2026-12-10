@@ -68,8 +68,8 @@ No numeric curriculum size, delay length, retention horizon or resource ceiling 
 Splits are assigned at the **canonical world level**, never by random task row. A world and all derived tasks, variants, revisions and matched probes belong to exactly one split.
 
 - **Development:** generator debugging, interface development and fixture construction.
-- **Validation:** predeclared protocol/adapter checks and limited configuration decisions allowed by the frozen plan.
-- **Held-out:** sealed structural and instance probes; no tuning, curriculum redesign, generator parameter selection or candidate selection may use their outcomes.
+- **Validation:** predeclared protocol/adapter checks and metric/fixture verification only during WP-21. For a future WP-19B protocol, validation may serve a frozen pass/fail acceptance role only; it must not be used for gradient/update batches, hyperparameter tuning, threshold adjustment or choosing among candidates.
+- **Held-out:** sealed structural and instance probes; no tuning, curriculum redesign, generator parameter selection or candidate selection may use their outcomes. Confirmatory outcomes remain sealed until the candidate and analysis plan are frozen.
 
 The dataset manifest is the trusted source of split assignment. Split labels and hidden world truth remain evaluator-side and must not be copied into `TaskInstance`, `EvidencePacket`, learner-visible experience, logs supplied to ANA or batch inputs.
 
@@ -223,7 +223,8 @@ A missing item yields PARTIAL or NOT_READY, not a waived criterion. A valid nega
 WP-21 exit does not automatically make WP-19A sufficient. Before WP-19B, a versioned WP-19A review/addendum must resolve these items against the actual WP-21 schemas and fixtures:
 
 - exact mapping from WP-21 encounter/evaluator manifest to the WP-19A committed-experience learning unit;
-- explicit handling of validation data: validation may be used only for the predeclared evaluation/model-selection role, if any; it must never be used for gradient/update batches, and held-out/confirmatory data must not be used for tuning or candidate selection;
+- explicit validation semantics: resolve WP-19A v0.1's ambiguity between "validation excluded from tuning" and "permitted validation use". The conservative default is validation for frozen pass/fail acceptance only, never gradient/update input, hyperparameter/threshold tuning or selection among candidates; held-out/confirmatory data are excluded from all tuning and candidate selection;
+- reconcile the WP-19A eligibility vocabulary with the implemented WP-18 types: WP-18 stores integrity as VALID/INVALID/INCOMPLETE and retrieval/learning access as ELIGIBLE/DEFERRED/EXCLUDED; it does not currently provide typed REDUNDANT, AMBIGUOUS or CONTRADICTORY dispositions. WP-19A must preserve these source axes and define any additional selector disposition explicitly rather than claiming those values already exist;
 - deterministic duplicate/redundancy grouping and treatment of deferred records;
 - conflict/ambiguity policy (default exclusion unless a separately frozen rule is justified);
 - exact batch-manifest schema and deterministic reconstruction from eligible experience IDs/digests;
