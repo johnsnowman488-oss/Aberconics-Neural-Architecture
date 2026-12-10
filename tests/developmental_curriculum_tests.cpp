@@ -27,6 +27,7 @@ ana::curriculum::Encounter entry(const std::string& id,
     result.phase = phase;
     result.task_id = task.instance.id;
     result.world_id = task.source_world.id();
+    result.world_fingerprint = task.source_world.fingerprint();
     result.family = task.instance.spec.family;
     result.split = split;
     result.seed = seed;
@@ -160,7 +161,7 @@ int main() {
         require_invalid([&] { summarize({{true, true, true, true, 2, 1}}); },
                         "false witness count greater than returned count was accepted");
 
-        std::cout << "ANA-0.7 WP-21 deterministic curriculum and retention metric fixtures passed\\n";
+        std::cout << "ANA-0.7 WP-21 deterministic curriculum and retention metric fixtures passed\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
