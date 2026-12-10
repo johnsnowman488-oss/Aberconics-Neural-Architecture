@@ -2,6 +2,7 @@
 #include "ana_task_generators.hpp"
 #include "ana_protocol.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -138,10 +139,12 @@ int main(int argc,char** argv) {
 
         const auto generated_a=ana::task::generators::make_f1_relational(901,"wp19b-live-world-a");
         const auto generated_b=ana::task::generators::make_f1_relational(902,"wp19b-live-world-b");
+        const auto generated_c=ana::task::generators::make_f1_relational(903,"wp19b-live-world-c");
         ana::task::DatasetManifest dataset;
         dataset.id="wp19b-live-dataset";dataset.dataset_version="wp19b-live-fixture-v1";
         dataset.development={{generated_a.source_world.id(),generated_a.source_world.fingerprint()},
-                             {generated_b.source_world.id(),generated_b.source_world.fingerprint()}};
+                             {generated_b.source_world.id(),generated_b.source_world.fingerprint()},
+                             {generated_c.source_world.id(),generated_c.source_world.fingerprint()}};
         dataset.validate();
 
         ana::curriculum::Manifest curriculum;
@@ -154,7 +157,8 @@ int main(int argc,char** argv) {
         curriculum.dataset_manifest_fingerprint=dataset.fingerprint();
         curriculum.ordered_encounters={
             make_encounter(generated_a.instance,generated_a.source_world,"curriculum-encounter-a",901),
-            make_encounter(generated_b.instance,generated_b.source_world,"curriculum-encounter-b",902)
+            make_encounter(generated_b.instance,generated_b.source_world,"curriculum-encounter-b",902),
+            make_encounter(generated_c.instance,generated_c.source_world,"curriculum-encounter-c",903)
         };
         curriculum.validate();
 
@@ -179,7 +183,8 @@ int main(int argc,char** argv) {
                                const ana::curriculum::Encounter& encounter,
                                std::size_t order,const std::string& experience_id,
                                const std::string& prediction_id,const std::string& target,
-                               const std::vector<double>& representation,bool include_references) {
+                               const std::vector<double>& representation,bool include_references,
+                               bool future_feedback) {
             const auto p=provenance(dataset);
             const auto sequence=experience.begin(experience_id,experience_id+"-received",task,p,"fixture-runner");
             experience.seal_evidence(experience_id+"-sealed","fixture-runner");
@@ -206,7 +211,7 @@ int main(int argc,char** argv) {
             ana::experience::FeedbackItem feedback;
             feedback.feedback_id=experience_id+"-feedback";
             feedback.source_id="authorised-feedback-source";
-            feedback.content_json=target;feedback.available_sequence=sequence;
+            feedback.content_json=target;feedback.available_sequence=sequence+(future_feedback?1:0);
             feedback.verification_status="verified";
             feedback.policy_id="wp19b-authorised-feedback-v1";
             experience.append_feedback(experience_id+"-feedback-event",feedback,true,"feedback-gateway");
@@ -276,6 +281,14 @@ int main(int argc,char** argv) {
             }
             auto unit=ana::learning::DevelopmentBatchSelector::capture(
                 experience,integration,dataset,curriculum,encounter,binding,readout,output,policy);
+            if(future_feedback) {
+                require(unit.disposition==ana::learning::SelectionDisposition::Deferred,
+                        "future-available feedback was not deferred at the current capture sequence");
+                require(unit.feedback_event_id==experience_id+"-feedback-event"&&
+                        !unit.feedback_event_digest.empty(),
+                        "deferred feedback lost exact event provenance");
+                captured.push_back(std::move(unit));return;
+            }
             require(unit.disposition==ana::learning::SelectionDisposition::CandidateEligible,
                     "live Development encounter was not selected: "+unit.reason);
             require(unit.feedback_event_id==experience_id+"-feedback-event"&&
@@ -287,20 +300,28 @@ int main(int argc,char** argv) {
         execute(generated_a.instance,curriculum.ordered_encounters[0],0,
             "wp19b-experience-a","wp19b-prediction-a",
             "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"alice\"}],\"closed_world\":false,\"closed_world_evidence_complete\":false}",
-            {1.0,0.0},false);
+            {1.0,0.0},false,false);
         execute(generated_b.instance,curriculum.ordered_encounters[1],1,
             "wp19b-experience-b","wp19b-prediction-b",
             "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"bob\"}],\"closed_world\":false,\"closed_world_evidence_complete\":false}",
-            {0.0,1.0},true);
+            {0.0,1.0},true,false);
+        execute(generated_c.instance,curriculum.ordered_encounters[2],2,
+            "wp19b-experience-c","wp19b-prediction-c",
+            "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"alice\"}],\"closed_world\":false,\"closed_world_evidence_complete\":false}",
+            {0.5,0.5},false,true);
 
         const auto batch=ana::learning::DevelopmentBatchSelector::select(captured,policy);
         batch.validate();
         require(batch.examples.size()==2&&batch.selected_experience_ids.size()==2,
                 "selector did not build the exact two-example Development batch");
-        require(batch.label_vocabulary.size()==2&&batch.dispositions.size()==2,
+        require(batch.label_vocabulary.size()==2&&batch.dispositions.size()==3,
                 "selector did not freeze its Development label vocabulary and disposition ledger");
         require(batch.examples[0].target_label!=batch.examples[1].target_label,
                 "selector batch does not contain two distinct target labels");
+        require(std::any_of(batch.dispositions.begin(),batch.dispositions.end(),[](const auto& item){
+                    return item.experience_id=="wp19b-experience-c"&&
+                           item.disposition==ana::learning::SelectionDisposition::Deferred;
+                }),"future-available feedback was not retained as a deferred disposition");
         require(batch.dataset_manifest_id==dataset.id&&
                 batch.dataset_manifest_fingerprint==dataset.fingerprint()&&
                 batch.selector_policy_digest==policy.digest()&&
