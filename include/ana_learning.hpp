@@ -49,6 +49,7 @@ struct ReadoutUpdateReceipt {
     double gradient_l2_cap = 1.0;
     double parameter_delta_l2_cap = 0.001;
     std::string training_batch_digest;
+    std::string training_examples_digest_sha256;
     std::vector<std::string> feedback_digests_sha256;
     std::string before_digest;
     std::string after_digest;
@@ -71,7 +72,8 @@ public:
     ana::experience::PredictionData predict(
         const ana::neural::NeuralOutput& representation,
         const std::string& prediction_id) const;
-    ReadoutUpdateReceipt train_once(const std::vector<ReadoutTrainingExample>& examples);
+    ReadoutUpdateReceipt train_once(const std::vector<ReadoutTrainingExample>& examples,
+                                    const std::string& exact_batch_digest = {});
     const ReadoutParameters& parameters() const noexcept { return parameters_; }
     std::string parameter_digest() const { return parameters_.digest(); }
 private:
