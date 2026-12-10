@@ -433,6 +433,8 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
     if(update.after_digest!=readout.parameter_digest())
         throw std::invalid_argument("update receipt does not bind the supplied candidate readout parameters");
     const auto parent=store.load_manifest(parent_id); store.verify(parent);
+    if(parent.condition_id!="full_learning_disabled_ana")
+        throw std::invalid_argument("WP-19B candidate parent must be the frozen full_learning_disabled_ana baseline");
     for(const auto& existing_id:store.checkpoint_ids()) {
         if(existing_id==parent_id)continue;
         const auto existing=store.load_manifest(existing_id);
@@ -472,7 +474,8 @@ TaskOutputReadout ReadoutCandidateCheckpoint::restore(
     const std::string& candidate_id,CandidateCheckpointReceipt* receipt) {
     const auto parent=store.load_manifest(parent_id); store.verify(parent);
     const auto candidate=store.load_manifest(candidate_id); store.verify(candidate);
-    if(candidate.parent_checkpoint_id!=parent_id||candidate.condition_id!=kReadoutCandidateCondition)
+    if(parent.condition_id!="full_learning_disabled_ana"||
+       candidate.parent_checkpoint_id!=parent_id||candidate.condition_id!=kReadoutCandidateCondition)
         throw std::invalid_argument("candidate checkpoint exact parent lineage/experimental condition mismatch");
     const auto parent_payloads=store.restore_payloads(parent);
     const auto child_payloads=store.restore_payloads(candidate);
