@@ -242,7 +242,7 @@ FeedbackItem parse_feedback_payload(const std::string& payload) {
     out.content_json=root.at("content_json").string();
     out.available_sequence=root.at("available_sequence").u64();
     out.verification_status=root.at("verification_status").string();
-    out.policy_id=policy_id;
+    out.policy_id=root.at("policy_id").string();
     out.validate();
     return out;
 }
@@ -255,7 +255,7 @@ CorrectionItem parse_correction_payload(const std::string& payload,const std::st
     out.source_id=root.at("source_id").string();
     out.reason=root.at("reason").string();
     out.content_json=root.at("content_json").string();
-    out.policy_id=root.at("policy_id").string();
+    out.policy_id=policy_id;
     out.validate();
     return out;
 }
