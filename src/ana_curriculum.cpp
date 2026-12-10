@@ -58,30 +58,44 @@ void Manifest::validate() const {
     require(!ordered_encounters.empty(), "curriculum has no ordered encounters");
 
     std::unordered_map<std::string, std::size_t> encounter_positions;
-    std::map<std::string, ana::task::Split> world_splits;
+    std::map<std::string, std::pair<ana::task::Split, std::string>> world_splits;
+    std::map<std::string, ana::task::Split> fingerprint_splits;
+    std::map<std::string, std::pair<std::string, std::string>> task_identities;
     for (std::size_t i = 0; i < ordered_encounters.size(); ++i) {
         const auto& entry = ordered_encounters[i];
         require(!entry.encounter_id.empty() && !entry.task_id.empty() &&
                 !entry.world_id.empty(), "curriculum encounter identity is incomplete");
-        require(!entry.task_fingerprint.empty() && !entry.evidence_fingerprint.empty() &&
-                !entry.evaluator_fingerprint.empty(),
+        require(!entry.world_fingerprint.empty() && !entry.task_fingerprint.empty() &&
+                !entry.evidence_fingerprint.empty() && !entry.evaluator_fingerprint.empty(),
                 "curriculum encounter fingerprints are incomplete");
         require(encounter_positions.emplace(entry.encounter_id, i).second,
                 "duplicate curriculum encounter ID");
 
-        const auto split = world_splits.emplace(entry.world_id, entry.split);
-        require(split.second || split.first->second == entry.split,
-                "one canonical world appears in multiple splits");
+        const auto split = world_splits.emplace(entry.world_id,
+            std::make_pair(entry.split, entry.world_fingerprint));
+        require(split.second || (split.first->second.first == entry.split &&
+                split.first->second.second == entry.world_fingerprint),
+                "one canonical world ID changed split or world fingerprint");
+        const auto fingerprint_split = fingerprint_splits.emplace(entry.world_fingerprint, entry.split);
+        require(fingerprint_split.second || fingerprint_split.first->second == entry.split,
+                "one canonical world fingerprint appears in multiple splits");
+        const auto task_identity = task_identities.emplace(entry.task_id,
+            std::make_pair(entry.world_id, entry.task_fingerprint));
+        require(task_identity.second || (task_identity.first->second.first == entry.world_id &&
+                task_identity.first->second.second == entry.task_fingerprint),
+                "one task ID changed world or task fingerprint");
 
         if (entry.revisit_of) {
-            require(entry.phase == Phase::DelayedRevisit,
-                    "only delayed-revisit entries may reference an earlier encounter");
+            require(entry.phase == Phase::DelayedRevisit ||
+                    entry.phase == Phase::PostSequenceRetention,
+                    "only delayed-revisit or post-sequence-retention entries may reference an earlier encounter");
             const auto prior = encounter_positions.find(*entry.revisit_of);
             require(prior != encounter_positions.end() && prior->second < i,
                     "delayed revisit must reference an earlier encounter");
             const auto& original = ordered_encounters[prior->second];
             require(entry.task_id == original.task_id &&
                     entry.world_id == original.world_id &&
+                    entry.world_fingerprint == original.world_fingerprint &&
                     entry.family == original.family &&
                     entry.split == original.split &&
                     entry.seed == original.seed &&
@@ -94,8 +108,9 @@ void Manifest::validate() const {
         } else {
             require(entry.intervening_encounters == 0,
                     "non-revisit encounter declares an intervening-encounter count");
-            require(entry.phase != Phase::DelayedRevisit,
-                    "delayed-revisit encounter has no original encounter reference");
+            require(entry.phase != Phase::DelayedRevisit &&
+                    entry.phase != Phase::PostSequenceRetention,
+                    "revisit/retention encounter has no original encounter reference");
         }
     }
 }
@@ -116,6 +131,7 @@ std::string Manifest::fingerprint() const {
         append_number(out, static_cast<unsigned>(entry.phase));
         append_field(out, entry.task_id);
         append_field(out, entry.world_id);
+        append_field(out, entry.world_fingerprint);
         append_number(out, static_cast<unsigned>(entry.family));
         append_number(out, static_cast<unsigned>(entry.split));
         append_number(out, entry.seed);
