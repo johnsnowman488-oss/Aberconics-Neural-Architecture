@@ -31,14 +31,9 @@ ana::experience::ExecutionProvenance provenance(const ana::task::DatasetManifest
     p.parameter_version="ana06-fixed-parameter-version";
     return p;
 }
-ana::learning::ReadoutParameters initial_readout() {
-    ana::learning::ReadoutParameters p;
-    p.input_dim=2;p.base_parameter_version="ana06-fixed-parameter-version";
-    p.version="task-output-readout-v1";
-    p.labels={{ana::task::AnswerStatus::Resolved,"person","alice"},
-              {ana::task::AnswerStatus::Resolved,"person","bob"}};
-    p.weights.assign(4,0.0);p.biases.assign(2,0.0);
-    return p;
+ana::learning::TaskOutputReadout initial_readout() {
+    return ana::learning::TaskOutputReadout::abstention_only(
+        2,"ana06-fixed-parameter-version","task-output-abstention-bootstrap-v1");
 }
 ana::curriculum::Encounter make_encounter(const ana::task::TaskInstance& task,
     const ana::world::SyntheticWorld& world,const std::string& encounter_id,std::uint64_t seed) {
@@ -74,7 +69,8 @@ ana::learning::EncounterExperienceBinding make_binding(
     b.configuration_digest=p.config_fingerprint;b.source_revision=p.source_commit;
     b.stream_id=committed.stream_id;b.experience_id=committed.experience_id;
     b.encounter_sequence=committed.encounter_sequence;
-    b.prediction_id=prediction_id;b.readout_parameter_digest=readout.parameter_digest();
+    b.prediction_id=prediction_id;b.base_parameter_version=p.parameter_version;
+    b.readout_parameter_digest=readout.parameter_digest();
     b.representation_digest=ana::protocol::sha256_hex(representation_json(output.representation));
     b.experience_commit_event_id=committed.event_id;
     b.experience_commit_digest_sha256=committed.digest_sha256;
@@ -112,7 +108,7 @@ int main(int argc,char** argv) {
         };
         curriculum.validate();
 
-        ana::learning::TaskOutputReadout readout(initial_readout());
+        ana::learning::TaskOutputReadout readout=initial_readout();
         ana::learning::LearningSelectorPolicy policy;
         policy.authorised_feedback_policy_ids={"wp19b-authorised-feedback-v1"};
         policy.accepted_feedback_verification_statuses={"verified"};
@@ -146,6 +142,8 @@ int main(int argc,char** argv) {
                 },
                 [&](const ana::experience::PredictionData& committed_prediction) {
                     evaluator_called=true;
+                    require(committed_prediction.answer_status==ana::task::AnswerStatus::InsufficientEvidence,
+                            "abstention bootstrap must not guess a class before Development feedback vocabulary exists");
                     require(committed_prediction.prediction_id==prediction_id,
                             "evaluator barrier observed a different committed prediction");
                     require(experience.events().back().type==ana::experience::EventType::PredictionCommitted,
@@ -219,6 +217,15 @@ int main(int argc,char** argv) {
         require(batch.batch_digest.size()==64&&
                 batch.canonical_json().find("wp19b-experience-a")!=std::string::npos,
                 "batch manifest is not content-addressed or reconstructable");
+
+        const auto trainable_parameters=ana::learning::DevelopmentBatchSelector::initialize_readout(
+            batch,batch.base_parameter_version,"task-output-readout-v1");
+        ana::learning::TaskOutputReadout trainable_readout(trainable_parameters);
+        const auto update=trainable_readout.train_once(batch.examples);
+        require(update.examples==2&&update.update_steps==1&&
+                update.before_digest!=update.after_digest&&
+                update.after_digest==trainable_readout.parameter_digest(),
+                "verified live Development batch did not drive one bounded readout parameter update");
 
         auto heldout=curriculum.ordered_encounters.front();
         heldout.split=ana::task::Split::HeldOut;
