@@ -39,9 +39,15 @@ std::vector<ana::experiment::GeneratedTaskScheduleEntry> schedule() {
         {ana::task::TaskFamily::F2Temporal,"scheduler-world-2"}
     };
 }
-ana::task::DatasetManifest make_manifest() {
-    const auto first=ana::task::generators::make_f1_relational(11,"scheduler-world-1");
-    const auto second=ana::task::generators::make_f2_temporal(22,"scheduler-world-2");
+ana::task::DatasetManifest make_manifest(std::uint64_t master_seed) {
+    const auto first_seed=ana::experiment::GeneratedTaskProvider::derive_encounter_seed(
+        master_seed,1,ana::task::TaskFamily::F1Relational,"scheduler-world-1",
+        ana::world::RevisionOperation::Correct);
+    const auto second_seed=ana::experiment::GeneratedTaskProvider::derive_encounter_seed(
+        master_seed,2,ana::task::TaskFamily::F2Temporal,"scheduler-world-2",
+        ana::world::RevisionOperation::Correct);
+    const auto first=ana::task::generators::make_f1_relational(first_seed,"scheduler-world-1");
+    const auto second=ana::task::generators::make_f2_temporal(second_seed,"scheduler-world-2");
     ana::task::DatasetManifest manifest;
     manifest.id="wp20-scheduler-dataset";
     manifest.dataset_version="1";
@@ -72,12 +78,12 @@ int main(int argc,char** argv) {
         const std::filesystem::path root=argc>1?argv[1]:"wp20-scheduler-test";
         std::filesystem::remove_all(root);
         std::filesystem::create_directories(root);
-        auto manifest=make_manifest();
+        constexpr std::uint64_t master_seed=93017;
+        auto manifest=make_manifest(master_seed);
         const auto manifest_digest=ana::protocol::sha256_hex(
             ana::portable::export_dataset_manifest(manifest));
         auto config=make_config(root/"first-run");
         const auto context=ana::experiment::RunContext::capture(config,manifest_digest);
-        constexpr std::uint64_t master_seed=93017;
         const auto requests=schedule();
 
         ana::experiment::GeneratedTaskProvider interrupted_provider(
