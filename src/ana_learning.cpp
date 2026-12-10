@@ -99,7 +99,7 @@ std::string envelope_json(const std::string& readout,const ReadoutUpdateReceipt&
                           const std::string& parent_id,const std::string& parent_manifest_digest,
                           const std::string& neural_digest) {
     std::ostringstream out;
-    out << "{\"schema_version\":1,\"kind\":\"ANA_WP19B_READOUT_CANDIDATE\","
+    out << "{\"schema_version\":2,\"kind\":\"ANA_WP19B_READOUT_CANDIDATE\","
         << "\"parent_checkpoint_id\":" << quote(parent_id)
         << ",\"parent_manifest_digest\":" << quote(parent_manifest_digest)
         << ",\"frozen_neural_payload_digest\":" << quote(neural_digest)
@@ -201,7 +201,7 @@ void ReadoutParameters::validate() const {
 std::string ReadoutParameters::canonical_json() const {
     validate();
     std::ostringstream out; out.imbue(std::locale::classic());
-    out << "{\"schema_version\":1,\"input_dim\":" << input_dim
+    out << "{\"schema_version\":2,\"input_dim\":" << input_dim
         << ",\"base_parameter_version\":" << quote(base_parameter_version)
         << ",\"version\":" << quote(version)
         << ",\"update_steps_applied\":" << update_steps_applied << ",\"labels\":[";
