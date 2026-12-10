@@ -51,6 +51,19 @@ jobs:
         run: cmake --build build --parallel 2
       - name: Run complete CTest suite
         run: ctest --test-dir build --output-on-failure
+      - name: Emit WP-20 checkpoint resource measurements
+        run: ctest --test-dir build --verbose -R '^ANA_WP20_Developmental_Checkpoint_Store
+        run: ctest --test-dir build -N | grep -E 'ANA_WP20_Developmental_Checkpoint_Store|ANA_Runtime_Contracts'
+      - name: Preserve build and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-07-wp20-build-and-test-evidence
+          path: |
+            build/Testing/Temporary/LastTest.log
+            build/CTestTestfile.cmake
+          if-no-files-found: warn
+
       - name: Verify WP-20 checkpoint test registration
         run: ctest --test-dir build -N | grep -E 'ANA_WP20_Developmental_Checkpoint_Store|ANA_Runtime_Contracts'
       - name: Preserve build and test evidence
