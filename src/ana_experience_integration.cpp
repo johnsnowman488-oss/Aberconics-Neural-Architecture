@@ -731,15 +731,14 @@ void ExperienceIntegrationLedger::verify_journal() const {
 namespace {
 std::vector<IntegrationEvent> read_verified_integration_journal(
     const std::filesystem::path& path,bool collect_events) {
-    std::ifstream in(path,std::ios::binary);
-    if(!in)throw std::runtime_error("cannot read WP-18B journal file");
-    std::ostringstream bytes;bytes<<in.rdbuf();const auto content=bytes.str();
-    if(!content.empty()&&content.back()!='\n')throw std::invalid_argument("WP-18B journal has a truncated final line");
-    std::istringstream lines(content);std::string line,previous;
+    std::ifstream lines(path,std::ios::binary);
+    if(!lines)throw std::runtime_error("cannot read WP-18B journal file");
+    std::string line,previous;
     std::set<std::string> ids,bundles,reviewed;
     std::uint64_t expected=1;
     std::vector<IntegrationEvent> recovered;
     while(std::getline(lines,line)) {
+        if(lines.eof())throw std::invalid_argument("WP-18B journal has a truncated final line");
         if(line.empty())throw std::invalid_argument("WP-18B journal contains a blank line");
         IntegrationEvent event;
         event.event_id=json_string_field(line,"event_id");
@@ -771,6 +770,7 @@ std::vector<IntegrationEvent> read_verified_integration_journal(
         previous=event.event_id;
         if(collect_events)recovered.push_back(std::move(event));
     }
+    if(lines.bad())throw std::runtime_error("I/O error while reading WP-18B journal");
     return recovered;
 }
 }
