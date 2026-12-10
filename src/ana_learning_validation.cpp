@@ -215,7 +215,25 @@ ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
     const DevelopmentLearningBatch& batch,const ReadoutUpdateReceipt& update) {
     update.validate();batch.validate();
     if(parent_id.empty()||candidate_id.empty()||parent_id==candidate_id||!digest_ok(parent_digest)||
-       update.update_steps!=1||readout.update_steps_applied()!=1||readout.validation_passes_applied_!=0||
+       readout.validation_passes_applied_!=0)
+        throw std::invalid_argument("WP-19B Validation identity is incomplete or its single pass is already consumed");
+    const auto parent=store.load_manifest(parent_id);store.verify(parent);
+    const auto parent_payloads=store.restore_payloads(parent);
+    if(parent.integrity_sha256!=parent_digest||parent.condition_id!="full_learning_disabled_ana"||
+       parent.parameter_version!=readout.parameters().base_parameter_version||
+       parent_payloads.at("optimizer_state").availability!=ana::runtime::CheckpointSectionAvailability::NotApplicable||
+       parent_payloads.at("optimizer_state").payload.find("NOT_PRESENT_LEARNING_DISABLED")==std::string::npos)
+        throw std::invalid_argument("WP-19B Validation parent is not the exact frozen learning-disabled ANA baseline");
+    for(const auto& existing_id:store.checkpoint_ids()) {
+        if(existing_id==candidate_id)
+            throw std::invalid_argument("WP-19B Validation candidate ID already exists");
+        if(existing_id!=parent_id) {
+            const auto existing=store.load_manifest(existing_id);
+            if(existing.parent_checkpoint_id==parent_id&&existing.condition_id=="ana-0.7-wp19b-readout-candidate")
+                throw std::invalid_argument("WP-19B frozen parent already has its single authorised candidate child");
+        }
+    }
+    if(update.update_steps!=1||readout.update_steps_applied()!=1||
        update.after_digest!=readout.parameter_digest()||!digest_ok(update.training_batch_digest)||
        update.training_batch_manifest_json.empty()||
        update.training_batch_digest!=batch.batch_digest||
