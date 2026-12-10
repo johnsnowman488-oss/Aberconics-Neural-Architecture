@@ -34,8 +34,16 @@ struct EncounterExperienceBinding {
     std::string prediction_id;
     std::string readout_parameter_digest;
     std::string representation_digest;
+    std::string received_event_id;
+    std::string received_event_digest;
+    std::string evidence_sealed_event_id;
+    std::string evidence_sealed_event_digest;
+    std::string prediction_event_id;
+    std::string prediction_event_digest;
     std::string experience_commit_event_id;
     std::string experience_commit_digest_sha256;
+    std::string eligibility_event_id;
+    std::string eligibility_event_digest;
 
     std::string reference_bundle_id;
     std::string reference_bundle_event_id;
@@ -89,6 +97,10 @@ struct SelectionDispositionRecord {
     std::string experience_commit_digest;
     std::string duplicate_key;
     std::string binding_digest;
+    std::string binding_json;
+    std::string feedback_event_id;
+    std::string feedback_event_digest;
+    std::string feedback_payload_digest;
     SelectionDisposition disposition = SelectionDisposition::Deferred;
     std::string reason;
 };
