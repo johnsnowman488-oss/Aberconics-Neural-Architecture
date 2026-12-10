@@ -183,7 +183,7 @@ void ReadoutLabel::validate() const {
     }
 }
 void ReadoutParameters::validate() const {
-    if(input_dim==0||base_parameter_version.empty()||version.empty()||labels.empty()||
+    if(input_dim==0||base_parameter_version.empty()||version.empty()||labels.empty()||update_steps_applied>1||
        weights.size()!=input_dim*labels.size()||biases.size()!=labels.size())
         throw std::invalid_argument("readout parameter identity or tensor shape is invalid");
     if(labels.size()==1&&labels.front().status!=ana::task::AnswerStatus::InsufficientEvidence)
@@ -216,12 +216,13 @@ std::string ReadoutParameters::canonical_json() const {
 std::string ReadoutParameters::digest() const { return ana::protocol::sha256_hex(canonical_json()); }
 ReadoutParameters ReadoutParameters::parse(const std::string& json) {
     const auto root=ana::detail::parse_json_value(json);
-    exact_keys(root,{"schema_version","input_dim","base_parameter_version","version","labels","weights","biases"});
+    exact_keys(root,{"schema_version","input_dim","base_parameter_version","version","update_steps_applied","labels","weights","biases"});
     if(root.at("schema_version").u64()!=1) throw std::invalid_argument("unsupported task readout schema");
     ReadoutParameters result;
     result.input_dim=as_size(root.at("input_dim"));
     result.base_parameter_version=root.at("base_parameter_version").string();
     result.version=root.at("version").string();
+    result.update_steps_applied=as_size(root.at("update_steps_applied"));
     if(root.at("labels").type!=JsonValue::Type::Array) throw std::invalid_argument("readout labels must be an array");
     for(const auto& item:root.at("labels").array) {
         exact_keys(item,{"status","slot","value"});
@@ -334,7 +335,7 @@ ReadoutUpdateReceipt TaskOutputReadout::train_once(const std::vector<ReadoutTrai
         target_classes.insert(example.target_label);
     }
     if(target_classes.size()<2) throw std::invalid_argument("WP-19B batch requires at least two distinct target labels");
-    if(update_steps_applied_!=0)
+    if(parameters_.update_steps_applied!=0)
         throw std::invalid_argument("WP-19B readout candidate update budget is exhausted; a new child checkpoint is required");
     std::ostringstream batch_json; batch_json.imbue(std::locale::classic());
     batch_json << "{\"schema_version\":1,\"examples\":[";
@@ -423,7 +424,7 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
     const std::string& candidate_id,const std::string& child_revision,
     const TaskOutputReadout& readout,const ReadoutUpdateReceipt& update) {
     update.validate();
-    if(update.update_steps!=1||readout.update_steps_applied_!=1)
+    if(update.update_steps!=1||readout.parameters().update_steps_applied!=1)
         throw std::invalid_argument("WP-19B candidate checkpoint requires exactly one applied update");
     if(update.training_batch_manifest_json.empty())
         throw std::invalid_argument("WP-19B candidate checkpoint requires the complete frozen batch manifest");
@@ -472,15 +473,14 @@ TaskOutputReadout ReadoutCandidateCheckpoint::restore(
     const auto neural_digest=ana::protocol::sha256_hex(parent_payloads.at("neural_parameters"));
     if(parsed.parent_id!=parent_id||parsed.parent_digest!=parent.integrity_sha256||
        parsed.neural_digest!=neural_digest||parsed.parameters.base_parameter_version!=parent.parameter_version||
-       parsed.update.after_digest!=parsed.parameters.digest()||parsed.update.update_steps!=1)
+       parsed.update.after_digest!=parsed.parameters.digest()||parsed.update.update_steps!=1||
+       parsed.parameters.update_steps_applied!=parsed.update.update_steps)
         throw std::invalid_argument("candidate readout envelope is not bound to the verified frozen parent");
     CandidateCheckpointReceipt result{parent_id,candidate_id,parent.integrity_sha256,
         candidate.integrity_sha256,neural_digest,parsed.parameters.digest(),parsed.update.update_steps};
     result.validate();
     if(receipt)*receipt=result;
-    TaskOutputReadout restored(parsed.parameters);
-    restored.update_steps_applied_=parsed.update.update_steps;
-    return restored;
+    return TaskOutputReadout(parsed.parameters);
 }
 std::string ReadoutCandidateCheckpoint::rollback_to_parent(
     const ana::runtime::DevelopmentalCheckpointStore& store,const std::string& parent_id,
