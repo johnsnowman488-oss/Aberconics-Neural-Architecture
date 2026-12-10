@@ -2,6 +2,7 @@
 #include "ana_protocol.hpp"
 #include "ana_task_generators.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -213,7 +214,6 @@ int main() {
         ExperienceIntegrationLedger partial_integration(
             root / "partial-references.jsonl", partial, partial_history, contexts, trajectories);
         ExperienceReferenceBundle partial_bundle;
-        const auto partial_commit = partial.events().back();
         // The last WP-18A event is eligibility review; find the immutable commit event.
         const auto commit_it = std::find_if(partial.events().begin(), partial.events().end(),
             [](const LifecycleEvent& event) { return event.type == EventType::ExperienceCommitted; });
@@ -231,7 +231,6 @@ int main() {
         require(throws([&] {
             partial_integration.commit_references(partial_bundle, "partial-bundle-commit", "adapter");
         }), "WP-18B accepted retroactive bundle after WP-18A eligibility review");
-        (void)partial_commit;
 
         const auto artifact_path = std::filesystem::current_path() / "wp21_experience_lifecycle_summary.json";
         std::ofstream artifact(artifact_path, std::ios::binary);
