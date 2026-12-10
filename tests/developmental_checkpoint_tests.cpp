@@ -331,6 +331,24 @@ int main(int argc,char**argv){try{
  const auto interrupted_path=root/"objects"/interrupted_digest.substr(0,2)/interrupted_digest;
  std::filesystem::create_directories(interrupted_path.parent_path());
  write_binary_file(interrupted_path,interrupted_payload);
+ const auto object_temp_path=root/"objects"/"aa"/"interrupted-object.tmp";
+ const auto manifest_temp_path=root/"manifests"/"interrupted.json.tmp";
+ const auto active_temp_path=root/"active.json.tmp";
+ std::filesystem::create_directories(object_temp_path.parent_path());
+ std::filesystem::create_directories(manifest_temp_path.parent_path());
+ write_binary_file(object_temp_path,"partial object write");
+ write_binary_file(manifest_temp_path,"partial manifest write");
+ write_binary_file(active_temp_path,"partial active pointer write");
+ const auto temporary_files=store.temporary_checkpoint_files();
+ require(temporary_files.size()==3&&
+         temporary_files[0].relative_path=="active.json.tmp"&&
+         temporary_files[1].relative_path=="manifests/interrupted.json.tmp"&&
+         temporary_files[2].relative_path=="objects/aa/interrupted-object.tmp"&&
+         temporary_files[0].content_sha256==ana::protocol::sha256_hex("partial active pointer write")&&
+         temporary_files[1].payload_bytes==std::string("partial manifest write").size()&&
+         temporary_files[2].content_sha256==ana::protocol::sha256_hex("partial object write")&&
+         store.orphan_payload_object_digests()==std::vector<std::string>{interrupted_digest},
+         "checkpoint temporary files were not inventoried separately from committed/orphan objects");
  const auto orphan_objects=store.orphan_payload_object_digests();
  require(orphan_objects==std::vector<std::string>{interrupted_digest},
          "checkpoint storage inventory did not isolate an unreferenced content-verified payload object");
