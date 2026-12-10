@@ -277,6 +277,20 @@ target_link_libraries(ana_experiment_runner PUBLIC
 add_executable(ana_developmental_checkpoint_tests tests/developmental_checkpoint_tests.cpp)
 target_link_libraries(ana_developmental_checkpoint_tests PRIVATE ana_checkpoint ana_protocol ana_history ana_experience_integration ana_task_generators)
 add_test(NAME ANA_WP20_Developmental_Checkpoint_Store COMMAND ana_developmental_checkpoint_tests ${CMAKE_BINARY_DIR}/wp20-checkpoint-test)
+
+# ANA-0.7 WP-19B: bounded trainable task-output readout and isolated candidate checkpoint.
+add_library(ana_learning src/ana_learning.cpp)
+target_include_directories(ana_learning PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_learning PUBLIC ana_checkpoint ana_neural ana_experience ana_protocol)
+target_compile_options(ana_learning PRIVATE -Wall -Wextra -Wpedantic)
+install(TARGETS ana_learning EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+add_executable(ana_wp19b_readout_checkpoint_tests tests/wp19b_readout_checkpoint_tests.cpp)
+target_link_libraries(ana_wp19b_readout_checkpoint_tests PRIVATE ana_learning)
+add_test(NAME ANA_WP19B_Readout_Update_Checkpoint
+  COMMAND ana_wp19b_readout_checkpoint_tests ${CMAKE_BINARY_DIR}/wp19b-readout-checkpoint-test)
 add_executable(ana_experiment_checkpoint_tests tests/experiment_checkpoint_tests.cpp)
 target_link_libraries(ana_experiment_checkpoint_tests PRIVATE ana_experiment_runner)
 add_test(NAME ANA_WP20_Production_Scheduler_Continuation
