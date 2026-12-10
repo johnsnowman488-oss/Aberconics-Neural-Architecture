@@ -107,6 +107,7 @@ public:
     void verify(const DevelopmentalCheckpointManifest& manifest) const;
     DevelopmentalCheckpointResourceStats resource_stats(const DevelopmentalCheckpointManifest& manifest) const;
     std::vector<std::string> checkpoint_ids() const;
+    std::vector<std::string> orphan_payload_object_digests() const;
     void activate(const std::string& checkpoint_id, const std::string& approval_record_id,
                   const std::string& validation_receipt_sha256) const;
     void rollback_to(const std::string& checkpoint_id, const std::string& rollback_record_id,
