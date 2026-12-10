@@ -204,7 +204,6 @@ ReadoutValidationReceipt ReadoutValidationReceipt::parse(const std::string& json
         result.correct=item.at("correct").boolean();r.results.push_back(std::move(result));
     }
     r.validate();
-    if(r.canonical_json()!=json) throw std::invalid_argument("WP-19B Validation receipt is not canonical JSON");
     return r;
 }
 
