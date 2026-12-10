@@ -273,3 +273,12 @@ Freeze the exact curriculum sequence, split identities, seeds, metrics, acceptan
 
 Adds canonical DatasetManifest binding and world-fingerprint/split validation; the five-axis ANA-07-WP21-DIFFICULTY-01 task-complexity vector; exact matched-condition manifest validation; a distinct four-hop F4 structural-transfer generator/oracle fixture; paired semantic-aware and numeric-only fixed-weight runtime controls; and real WP-18A/WP-18B lifecycle journal fixtures. This is a readiness-fixture expansion only; the task-answer/evaluator artifact, combined curriculum-to-experience binding campaign, broader leakage checks and resource-budget gaps remain open. No learning/activation authority is created.
 
+
+
+### Initial exact-head engineering CI evidence — 2026-12-10
+
+- Tested PR head: `08c4ca147ee53bf48206b2b0cc87ec8d1226dd92`.
+- WP-21 full-regression run [48554133568](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48554133568): C++17 Release all-target build and complete CTest **39/39 PASS**.
+- All 11 applicable PR workflows passed at the same head.
+- Evidence artifact [16410630037](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48554133568/artifacts/16410630037), SHA-256 `141f205b28ebeaf5a783886dc01ddef81fca8e541b7b8f80c631191e60992722`.
+- This is bounded implementation/CI evidence only. It does not close the remaining section 10 gaps or constitute READINESS_PASS.
