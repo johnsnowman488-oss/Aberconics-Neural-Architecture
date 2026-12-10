@@ -2,6 +2,7 @@
 #include "ana_task_generators.hpp"
 
 #include <cmath>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -113,6 +114,17 @@ int main() {
         manifest.validate();
         const auto fingerprint = manifest.fingerprint();
         require(fingerprint == manifest.fingerprint(), "curriculum manifest fingerprint is unstable");
+        const auto canonical_manifest = manifest.canonical_json();
+        require(canonical_manifest.find("\"ordered_encounters\":[") != std::string::npos &&
+                canonical_manifest.find("\"dataset_manifest\":{") != std::string::npos &&
+                canonical_manifest.find("\"held_out\":[") != std::string::npos,
+                "canonical curriculum manifest omitted ordered encounters or split assignments");
+        std::ofstream manifest_artifact("wp21_curriculum_manifest.json", std::ios::binary);
+        require(static_cast<bool>(manifest_artifact), "cannot create curriculum manifest artifact");
+        manifest_artifact << "{\"manifest\":" << canonical_manifest
+                          << ",\"reproducibility_fingerprint\":\"" << fingerprint << "\"}\\n";
+        manifest_artifact.flush();
+        require(static_cast<bool>(manifest_artifact), "curriculum manifest artifact write failed");
         auto reordered = manifest;
         std::swap(reordered.ordered_encounters[0], reordered.ordered_encounters[1]);
         require_invalid([&] { reordered.validate(); },
