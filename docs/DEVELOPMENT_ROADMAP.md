@@ -359,3 +359,13 @@ The clean-process checkpoint test now restores the accepted ANA-0.6 semantic-awa
 Validation: tested commit `2a102e860457ab528a94befea6db24a48b58d146`; WP-20 CI [48449704246](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246) SUCCESS; C++17 Release; complete CTest **34/34 PASS**; artifact [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7fbd8b6f1fa33a34c27273667b56c0f704eeadb637`.
 
 This closes the baseline-restore sub-gate for the exercised ANA-0.6 configuration only. WP-20 remains open; writable WP-18 journal continuation and production scheduler continuation are the next functional blockers. Learning and checkpoint activation remain separately gated.
+
+
+## WP-20 exit review — 2026-12-10
+
+WP-20 remains **IMPLEMENTATION IN PROGRESS — EXIT NOT MET**. All nine PR workflows passed at the previously validated head `987e7c59de12fe02ee72c2d3815a18e372ea4b01`, but two functional continuation gates remain unimplemented:
+
+- WP-18A/WP-18B writable journal restart and mutable projection reconstruction: current writers reject non-empty journals; typed readers are read-only, and complete projections are not restored. The WP-18A RECEIVED payload also omits provenance fields required for lossless replay.
+- Production scheduler continuation: current scheduler metadata is manually constructed by the fixture; no production task-provider/ExperimentRunner cursor consumes it to restore and dispatch the next task.
+
+The WP-18 verification helpers buffer complete JSONL files in memory; they do not retain event vectors in verification-only mode, but they are not streaming-memory verification. See section 20 of the WP-20 protocol for the full exit review and required tests. Keep PR #17 open and WP-19B gated; no learning or activation is authorised.
