@@ -53,8 +53,9 @@ ana::learning::ReadoutParameters initial_parameters() {
     p.input_dim=2; p.base_parameter_version="ana06-parameter-version-locked";
     p.version="task-output-readout-v1";
     p.labels={{ana::task::AnswerStatus::Resolved,"person","alice"},
-              {ana::task::AnswerStatus::Resolved,"person","bob"}};
-    p.weights.assign(4,0.0); p.biases.assign(2,0.0);
+              {ana::task::AnswerStatus::Resolved,"person","bob"},
+              {ana::task::AnswerStatus::InsufficientEvidence,"",""}};
+    p.weights.assign(6,0.0); p.biases.assign(3,0.0);
     return p;
 }
 }
@@ -95,7 +96,7 @@ int main(int argc,char** argv) {
         batch.dataset_manifest_id=validation_dataset.id;
         batch.dataset_manifest_fingerprint=validation_dataset.fingerprint();
         batch.base_parameter_version="ana06-parameter-version-locked";
-        batch.label_vocabulary=readout.parameters().labels;
+        batch.label_vocabulary={readout.parameters().labels[0],readout.parameters().labels[1]};
         for(const auto& example:examples) {
             batch.selected_experience_ids.push_back(example.experience_id);
             batch.examples.push_back(example);
