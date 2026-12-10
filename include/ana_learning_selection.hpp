@@ -150,6 +150,8 @@ public:
         const DevelopmentLearningBatch& batch,
         const std::string& base_parameter_version,
         const std::string& readout_version);
+    static ReadoutUpdateReceipt train_once(
+        TaskOutputReadout& readout,const DevelopmentLearningBatch& batch);
 };
 
 } // namespace ana::learning
