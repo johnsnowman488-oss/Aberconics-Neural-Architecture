@@ -203,7 +203,8 @@ int main(int argc,char** argv) {
                 child_predictions.find(control_next.input_fingerprint)!=std::string::npos&&
                 child_predictions.find(std::to_string(control_next.dispatch_seed))!=std::string::npos,
                 "child-process dispatch differs from uninterrupted task identity/input fingerprint/seed");
-        const auto final_file=read_all(root/"child-resumed-run"/"scheduler_continuation.json");
+        auto final_file=read_all(root/"child-resumed-run"/"scheduler_continuation.json");
+        if(!final_file.empty()&&final_file.back()=='\\n')final_file.pop_back();
         const auto final_state=ana::runtime::parse_checkpoint_continuation_json(final_file);
         require(final_state.next_encounter_sequence==3&&final_state.encounter_seeds.size()==2,
                 "completed child-process checkpoint does not describe the terminal provider cursor");
