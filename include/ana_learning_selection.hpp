@@ -69,6 +69,8 @@ const char* selection_disposition_name(SelectionDisposition value) noexcept;
 
 struct CapturedLearningUnit {
     EncounterExperienceBinding binding;
+    std::string dataset_manifest_id;
+    std::string dataset_manifest_fingerprint;
     std::string experience_commit_digest;
     std::string feedback_event_id;
     std::string feedback_event_digest;
