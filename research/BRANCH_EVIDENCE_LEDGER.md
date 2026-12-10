@@ -885,6 +885,9 @@ The branch now includes:
 
 **Tests added/extended:** `ANA_WP19B_Live_Development_Selector` now exercises live encounter capture → Development batch → one update → one Validation receipt → immutable candidate commit/restore/rollback. `ANA_WP19B_Readout_Update_Checkpoint` also checks receipt persistence/restore.
 
-**Current head:** `77bbaffdf3d678d63da22b6b30d97548757f2dbd`, draft PR #18. All 11 applicable workflows have been triggered; completion is pending at the time of this entry. No CI pass is claimed yet.
+**Current head:** `c72d99ad7e6d28223f35e78ba5368b84dc5309ba`, draft PR #18. The latest source head has not yet produced a workflow-run record; exact-head CI must be triggered and reviewed before implementation acceptance. No CI pass is claimed yet.
 
 **Remaining before WP-19B v0.1 implementation exit:** resolve any exact-head build/test/CI failures; review the resulting test and artifact evidence; verify full regression and hardening at the final head; update the WP-19B exit review and PR description. No candidate activation, HeldOut access, repeated training or WP-22 experiment is authorised.
+
+
+**2026-12-10 implementation tightening:** candidate commit and Validation evaluation now require the exact `DevelopmentLearningBatch` object, not a free-form batch digest/manifest string. They cross-check canonical manifest, selected experience order, feedback event IDs/digests and DatasetManifest identity against the update receipt. The evaluator consumes a single in-memory Validation allowance, checks the frozen parent has no prior candidate child, and marks restored candidates as having exhausted the Validation allowance. The live test checks second Validation and second candidate rejection. Current source head: `c72d99ad7e6d28223f35e78ba5368b84dc5309ba`; CI evidence remains pending.
