@@ -112,14 +112,18 @@ public:
     const ReadoutParameters& parameters() const noexcept { return parameters_; }
     std::string parameter_digest() const { return parameters_.digest(); }
     std::size_t update_steps_applied() const noexcept { return parameters_.update_steps_applied; }
+    std::size_t validation_passes_applied() const noexcept { return validation_passes_applied_; }
 private:
+    friend class ReadoutCandidateCheckpoint;
+    friend class ReadoutValidationEvaluator;
     ReadoutParameters parameters_;
+    std::size_t validation_passes_applied_ = 0;
 };
 
 class ReadoutValidationEvaluator {
 public:
     static ReadoutValidationReceipt evaluate_once(
-        const TaskOutputReadout& readout, const ana::task::DatasetManifest& dataset,
+        TaskOutputReadout& readout, const ana::task::DatasetManifest& dataset,
         const FrozenValidationManifest& manifest, const std::string& parent_checkpoint_id,
         const std::string& parent_manifest_digest, const std::string& candidate_checkpoint_id,
         const ReadoutUpdateReceipt& update);
