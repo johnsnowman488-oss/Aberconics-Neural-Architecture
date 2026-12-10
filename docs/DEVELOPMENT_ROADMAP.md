@@ -326,3 +326,11 @@ WP-20 clean-process restore now reconstructs typed WP-18A LifecycleEvent and WP-
 Validation: tested commit `3f92f5c88d8cab2902d9d901e356a745128ffec8`, CI run [48447462406](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48447462406), C++17 Release, complete CTest **34/34 PASS**, artifact [16354622974](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48447462406/artifacts/16354622974), SHA-256 `9df7fc9bcb05a42f63a733e19452ab253f48f9e9e79b084ee48b8a05d2bea96c`.
 
 WP-20 overall exit remains open. WP-21 curriculum/retention readiness and WP-19B selective learning implementation remain gated behind WP-20 acceptance and separate explicit authorisation.
+
+## WP-20 exact history-pin restore gate — 2026-12-10
+
+The checkpoint store now validates canonical SOE-tail and retrieval-receipt digests, compares exact tail member record IDs against the WP-16 HistoryIndex pin set, and requires this check before learning-disabled runtime restore. Missing or extra pins reject restore. Orphan pins are classified and require explicit audited retirement; no automatic cleanup or atomic cross-journal transaction is claimed.
+
+Validation: tested commit `7426a915701cbef79953f423f7c8219d4df66965`, CI run [48448550617](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48448550617), C++17 Release, complete CTest **34/34 PASS**, artifact [16355022567](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48448550617/artifacts/16355022567), SHA-256 `ef12fb0dd43f19a9e018e45352fd44b133eb8612dd41e80f9ef01ee5f12f5c96`.
+
+WP-20 overall exit remains open; writable WP-18 resume, cross-journal recovery, production scheduler continuation, authenticated activation, interrupted-publication recovery and production resource budgets remain outstanding.
