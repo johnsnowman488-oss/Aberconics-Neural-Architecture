@@ -583,6 +583,47 @@ std::vector<std::string> DevelopmentalCheckpointStore::checkpoint_ids() const {
  std::sort(ids.begin(),ids.end());
  return ids;
 }
+std::vector<std::string> DevelopmentalCheckpointStore::orphan_payload_object_digests() const {
+ std::set<std::string> referenced;
+ for(const auto& id:checkpoint_ids()) {
+  const auto manifest=load_manifest(id);
+  verify(manifest); // Any damaged committed checkpoint blocks destructive recovery decisions.
+  for(const auto& section:manifest.sections)referenced.insert(section.digest_sha256);
+ }
+ const auto directory=root_/"objects";
+ std::error_code error;
+ if(!std::filesystem::exists(directory,error)) {
+  if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint object directory",directory,error);
+  return {};
+ }
+ std::vector<std::string> orphans;
+ std::filesystem::recursive_directory_iterator iterator(directory,error),last;
+ if(error)throw std::filesystem::filesystem_error("cannot enumerate checkpoint objects",directory,error);
+ while(iterator!=last) {
+  const auto entry=*iterator;
+  if(entry.is_symlink(error)) {
+   if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint object entry",entry.path(),error);
+   throw std::invalid_argument("checkpoint object inventory refuses symlink entries");
+  }
+  if(entry.is_regular_file(error)) {
+   if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint object file",entry.path(),error);
+   const auto digest=entry.path().filename().string();
+   if(!checkpoint_digest_shape(digest)||entry.path().parent_path().filename().string()!=digest.substr(0,2))
+    throw std::invalid_argument("checkpoint object path does not match its content digest");
+   const auto bytes=read_checkpoint_file(entry.path(),512u*1024u*1024u);
+   if(ana::protocol::sha256_hex(bytes)!=digest)
+    throw std::runtime_error("checkpoint object inventory found a content-address mismatch");
+   if(!referenced.count(digest))orphans.push_back(digest);
+  } else if(error) {
+   throw std::filesystem::filesystem_error("cannot inspect checkpoint object entry",entry.path(),error);
+  }
+  iterator.increment(error);
+  if(error)throw std::filesystem::filesystem_error("checkpoint object enumeration failed",directory,error);
+ }
+ std::sort(orphans.begin(),orphans.end());
+ return orphans;
+}
+
 namespace {
 std::vector<std::string> checkpoint_soe_tail_member_ids(
  const DevelopmentalCheckpointStore& checkpoints,const DevelopmentalCheckpointManifest& manifest) {
