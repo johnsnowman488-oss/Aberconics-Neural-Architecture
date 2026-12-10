@@ -1,0 +1,61 @@
+name: ANA-0.7 WP-21 Curriculum and Retention Readiness
+
+on:
+  push:
+    branches: [ana-0.7/wp-21-curriculum-readiness]
+    paths: &wp21_paths
+      - 'CMakeLists.txt'
+      - 'include/ana_task.hpp'
+      - 'include/ana_task_generators.hpp'
+      - 'include/ana_curriculum.hpp'
+      - 'src/ana_task.cpp'
+      - 'src/ana_task_generators.cpp'
+      - 'src/ana_curriculum.cpp'
+      - 'tests/task_generator_tests.cpp'
+      - 'tests/task_f4_generator_tests.cpp'
+      - 'tests/task_contract_tests.cpp'
+      - 'tests/developmental_curriculum_tests.cpp'
+      - 'research/ANA_0_6_SYNTHETIC_TASK_SPEC.md'
+      - 'research/ANA_0_7_WP_19A_LEARNING_ENTRY_PROTOCOL.md'
+      - 'research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md'
+      - 'research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md'
+      - '.github/workflows/ana-07-wp21-curriculum.yml'
+  pull_request:
+    branches: [main]
+    paths: *wp21_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ana-07-wp21-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wp21:
+    name: C++17 Release build and full regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANA_GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 release build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build all targets
+        run: cmake --build build --parallel 2
+      - name: Run complete CTest suite
+        run: ctest --test-dir build --output-on-failure | tee build/wp21-full-ctest.log
+      - name: Verify WP-21 curriculum readiness test registration
+        run: ctest --test-dir build -N | grep -E 'ANA_WP21_Curriculum_Readiness|ANA_Task_Generators_Oracle|ANA_Task_F4_Combined_Oracle'
+      - name: Preserve build and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-07-wp21-curriculum-build-and-test-evidence
+          path: |
+            build/Testing/Temporary/LastTest.log
+            build/CTestTestfile.cmake
+            build/wp21-full-ctest.log
+          if-no-files-found: warn
