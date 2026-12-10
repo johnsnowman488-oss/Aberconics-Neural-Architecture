@@ -1,5 +1,7 @@
 #include "ana_curriculum.hpp"
 
+#include <algorithm>
+
 #include <iomanip>
 #include <map>
 #include <sstream>
