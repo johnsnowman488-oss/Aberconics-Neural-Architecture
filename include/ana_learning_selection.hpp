@@ -31,6 +31,9 @@ struct EncounterExperienceBinding {
     std::string stream_id;
     std::string experience_id;
     std::uint64_t encounter_sequence = 0;
+    std::string prediction_id;
+    std::string readout_parameter_digest;
+    std::string representation_digest;
     std::string experience_commit_event_id;
     std::string experience_commit_digest_sha256;
 
