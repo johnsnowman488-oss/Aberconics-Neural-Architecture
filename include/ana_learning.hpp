@@ -35,7 +35,7 @@ struct ReadoutTrainingExample {
     std::size_t target_label = 0;
     std::string experience_id;
     std::string feedback_event_id;
-    std::string feedback_digest_sha256;
+    std::string feedback_digest_sha256; // SHA-256 of the exact FeedbackRecorded event envelope.
     void validate(std::size_t input_dim, std::size_t label_count) const;
 };
 
@@ -50,7 +50,7 @@ struct ReadoutUpdateReceipt {
     double parameter_delta_l2_cap = 0.001;
     std::string training_batch_digest;
     std::string training_examples_digest_sha256;
-    std::vector<std::string> feedback_digests_sha256;
+    std::vector<std::string> feedback_event_digests_sha256;
     std::string before_digest;
     std::string after_digest;
     std::vector<std::string> experience_ids;
