@@ -200,7 +200,21 @@ Each readiness run must preserve:
 
 A summary without raw per-encounter records and enough evaluator-side data to recompute the metrics is insufficient.
 
-## 10. WP-21 implementation acceptance and exit criteria
+## 10. Current implementation audit and open readiness gaps
+
+The first WP-21 implementation increment adds an evaluator-side ordered curriculum manifest, world/task/evaluator identity checks, delayed/post-sequence revisit identity checks, phase-order validation, score aggregation and descriptive retention-delta functions. Its deterministic fixture uses the existing F1/F2/F3/F4 generators and checks metric arithmetic.
+
+This increment is **not yet WP-21 readiness evidence**. The following gaps remain open and must not be papered over:
+
+- The current `make_f4_combined` generator emits one canonical employment → corrected ownership → management motif with seed-dependent opaque identities. A new seed or renamed entity is instance variation, not structural generalisation. At least one materially different held-out composition motif and an independently validated oracle/fixture are required before structural-transfer readiness can pass.
+- The current curriculum test validates manifests and metric arithmetic; it does not yet execute the accepted ANA-0.6 runtime over the complete sequence or preserve real per-encounter prediction/evaluator artifacts.
+- Exact WP-18A/WP-18B experience lifecycle orchestration across the curriculum, including permitted feedback ordering and exclusion of partial cross-journal associations, is not yet exercised by this WP-21 fixture.
+- The initial held-out fixture is an F1 instance probe, not a held-out structural-composition probe.
+- No production-scale resource budget or per-operation peak-memory evidence is established by the current fixture.
+
+The WP-21 gate remains open until these items are implemented or explicitly scoped out by a versioned protocol amendment before a readiness campaign. A protocol checklist or synthetic placeholder adapter is not a substitute for exercising the production learning-disabled runtime where the criterion requires it.
+
+## 11. WP-21 implementation acceptance and exit criteria
 
 WP-21 may receive **READINESS_PASS** only when all of the following are evidenced:
 
@@ -218,7 +232,7 @@ WP-21 may receive **READINESS_PASS** only when all of the following are evidence
 
 A missing item yields PARTIAL or NOT_READY, not a waived criterion. A valid negative or inconclusive baseline is still useful evidence and must be recorded without changing acceptance criteria after observing results.
 
-## 11. WP-19A cross-check required before WP-19B
+## 12. WP-19A cross-check required before WP-19B
 
 WP-21 exit does not automatically make WP-19A sufficient. Before WP-19B, a versioned WP-19A review/addendum must resolve these items against the actual WP-21 schemas and fixtures:
 
@@ -235,7 +249,7 @@ WP-21 exit does not automatically make WP-19A sufficient. Before WP-19B, a versi
 
 Any material change to WP-19A learning-unit, feedback, eligibility, batch or evaluation semantics requires a new protocol version and recorded decision. No WP-19B implementation may start until WP-21 READINESS_PASS, WP-19A review acceptance and a separate explicit learning-entry authorisation are all recorded.
 
-## 12. Explicit non-authorisations
+## 13. Explicit non-authorisations
 
 This protocol does not authorise:
 - neural parameter updates or optimiser execution;
@@ -246,6 +260,6 @@ This protocol does not authorise:
 - changes to the frozen ANA-0.6 baseline;
 - promotion of claim-ledger statuses.
 
-## 13. Change control
+## 14. Change control
 
 Freeze the exact curriculum sequence, split identities, seeds, metrics, acceptance criteria, resource budget and analysis plan before the readiness campaign. A material change creates a new protocol version and run lineage. Do not retrospectively alter thresholds, delay definitions, split membership or metric formulas to accommodate observed results.
