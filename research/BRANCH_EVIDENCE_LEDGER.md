@@ -870,3 +870,21 @@ The WP-21 v0.2 implementation has a successful exact-head C++17 Release build an
 **Disposition:** WP-21 scoped readiness is recorded and the branch CI at the reviewed current head is green. WP-21 readiness execution itself remains learning-disabled. D-0021 separately authorises only the bounded WP-19B prototype; the live WP-18 eligible batch selector, evaluator barrier and frozen Validation receipt remain outstanding. No WP-22 experiment has been run or authorised.
 
 **Forward plan:** D-0022 records WP-22 planning as a controlled comparison of parameter updates disabled/enabled while separating SOE retrieval and HLG context factors, with acquisition, delayed revisit, correction, transfer, retention/forgetting and resource costs reported separately. See research/ANA_0_7_WP_22_CONTROLLED_COMPARISON_PLAN.md. This is protocol-planning scope only; WP-19B v0.1 closure, a frozen WP-22 protocol and separate execution authorisation remain prerequisites.
+
+
+## 2026-12-10 — WP-19B live selector and Validation receipt implementation submitted for CI
+
+**Status:** IMPLEMENTATION TRANCHE PRESENT — exact-head CI pending; not yet an implementation pass.
+
+The branch now includes:
+- `DevelopmentBatchSelector` capturing the current verified WP-18A learner projection and exact lifecycle event identities/digests before the next encounter, with exact WP-21 curriculum and Development split binding.
+- Exact authorised feedback-event/policy verification, prediction-before-feedback ordering, WP-18A integrity/learning source axes, WP-18B reference bundle/review checks or explicit no-reference declaration, and deterministic duplicate/disposition accounting.
+- A live test that executes the WP-18A prediction barrier (PredictionCommitted append/flush before evaluator callback), appends feedback afterwards, and constructs a Development-only batch from the verified in-process journals.
+- A frozen Validation manifest restricted to the DatasetManifest Validation partition, with evaluator targets isolated from the readout input; an inference-only Validation pass produces a receipt bound to parent/candidate, readout digest, Development batch and exact Validation manifest.
+- Candidate checkpoint schema v3 persists the Validation receipt in the immutable candidate envelope; restore verifies the receipt binding. The parent neural payload/version and active pointer remain unchanged.
+
+**Tests added/extended:** `ANA_WP19B_Live_Development_Selector` now exercises live encounter capture → Development batch → one update → one Validation receipt → immutable candidate commit/restore/rollback. `ANA_WP19B_Readout_Update_Checkpoint` also checks receipt persistence/restore.
+
+**Current head:** `77bbaffdf3d678d63da22b6b30d97548757f2dbd`, draft PR #18. All 11 applicable workflows have been triggered; completion is pending at the time of this entry. No CI pass is claimed yet.
+
+**Remaining before WP-19B v0.1 implementation exit:** resolve any exact-head build/test/CI failures; review the resulting test and artifact evidence; verify full regression and hardening at the final head; update the WP-19B exit review and PR description. No candidate activation, HeldOut access, repeated training or WP-22 experiment is authorised.
