@@ -123,9 +123,15 @@ private:
     std::filesystem::path manifest_path(const std::string& checkpoint_id) const;
     std::filesystem::path root_;
 };
+struct CheckpointHistoryPinSetMismatch {
+    std::string checkpoint_id;
+    std::vector<std::string> tail_record_ids_without_pins;
+    std::vector<std::string> pinned_record_ids_not_in_tail;
+};
 struct CheckpointHistoryPinReconciliation {
     std::vector<std::string> orphan_pin_checkpoint_ids;
     std::vector<std::string> manifests_without_history_pins;
+    std::vector<CheckpointHistoryPinSetMismatch> record_set_mismatches;
 };
 CheckpointHistoryPinReconciliation inspect_checkpoint_history_pins(
     const DevelopmentalCheckpointStore& checkpoints,
