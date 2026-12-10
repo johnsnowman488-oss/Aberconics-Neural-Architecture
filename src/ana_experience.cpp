@@ -779,17 +779,15 @@ void ExperienceLedger::verify_journal() const {
 namespace {
 std::vector<LifecycleEvent> read_verified_experience_journal(
     const std::filesystem::path& path,bool collect_events) {
-    std::ifstream in(path,std::ios::binary);
-    if(!in)throw std::runtime_error("cannot read experience journal file");
-    std::ostringstream bytes;bytes<<in.rdbuf();const auto content=bytes.str();
-    if(!content.empty()&&content.back()!='\n')
-        throw std::invalid_argument("experience journal has a truncated final line");
-    std::istringstream lines(content);std::string line,stream_id,previous_id;
+    std::ifstream lines(path,std::ios::binary);
+    if(!lines)throw std::runtime_error("cannot read experience journal file");
+    std::string line,stream_id,previous_id;
     std::map<std::string,std::uint64_t> encounter_sequences;
     std::set<std::string> event_ids;
     std::uint64_t expected_event_sequence=1,expected_encounter_sequence=1;
     std::vector<LifecycleEvent> recovered;
     while(std::getline(lines,line)){
+        if(lines.eof())throw std::invalid_argument("experience journal has a truncated final line");
         if(line.empty())throw std::invalid_argument("experience journal contains a blank line");
         LifecycleEvent event;
         event.event_id=json_string_field(line,"event_id");
@@ -827,6 +825,7 @@ std::vector<LifecycleEvent> read_verified_experience_journal(
         previous_id=event.event_id;
         if(collect_events)recovered.push_back(std::move(event));
     }
+    if(lines.bad())throw std::runtime_error("I/O error while reading experience journal");
     return recovered;
 }
 }
