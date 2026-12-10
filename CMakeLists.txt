@@ -197,7 +197,7 @@ target_include_directories(ana_curriculum PUBLIC
   $<INSTALL_INTERFACE:include>)
 target_link_libraries(ana_curriculum PUBLIC ana_task)
 target_compile_options(ana_curriculum PRIVATE -Wall -Wextra -Wpedantic)
-add_executable(ana_developmental_curriculum_tests tests/developmental_curriculum_tests.cpp)
+install(TARGETS ana_curriculum EXPORT ANAArchitectureTargets\n  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)\nadd_executable(ana_developmental_curriculum_tests tests/developmental_curriculum_tests.cpp)
 target_link_libraries(ana_developmental_curriculum_tests PRIVATE ana_curriculum ana_task_generators)
 add_test(NAME ANA_WP21_Curriculum_Readiness COMMAND ana_developmental_curriculum_tests)
 
