@@ -16,6 +16,7 @@ on:
       - 'tests/task_contract_tests.cpp'
       - 'tests/developmental_curriculum_tests.cpp'
       - 'tests/wp21_structural_transfer_tests.cpp'
+      - 'tests/wp21_experience_lifecycle_tests.cpp'
       - 'tests/wp21_learning_disabled_sequence_tests.cpp'
       - 'research/ANA_0_6_SYNTHETIC_TASK_SPEC.md'
       - 'research/ANA_0_7_WP_19A_LEARNING_ENTRY_PROTOCOL.md'
@@ -50,7 +51,7 @@ jobs:
       - name: Run complete CTest suite
         run: ctest --test-dir build --output-on-failure | tee build/wp21-full-ctest.log
       - name: Verify WP-21 curriculum readiness test registration
-        run: ctest --test-dir build -N | grep -E 'ANA_WP21_Curriculum_Readiness|ANA_WP21_Structural_Transfer|ANA_WP21_LearningDisabled_Sequence|ANA_Task_Generators_Oracle|ANA_Task_F4_Combined_Oracle'
+        run: ctest --test-dir build -N | grep -E 'ANA_WP21_Curriculum_Readiness|ANA_WP21_Structural_Transfer|ANA_WP21_Experience_Lifecycle|ANA_WP21_LearningDisabled_Sequence|ANA_Task_Generators_Oracle|ANA_Task_F4_Combined_Oracle'
       - name: Preserve build and test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -62,4 +63,5 @@ jobs:
             build/wp21-full-ctest.log
             build/wp21_curriculum_manifest.json
             build/wp21_learning_disabled_sequence.json
+            build/wp21_experience_lifecycle_summary.json
           if-no-files-found: warn
