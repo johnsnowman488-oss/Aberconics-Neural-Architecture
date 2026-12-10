@@ -232,6 +232,8 @@ std::string EncounterExperienceBinding::canonical_json() const {
         << ",\"prediction_event_digest\":" << quote(prediction_event_digest)
         << ",\"experience_commit_event_id\":" << quote(experience_commit_event_id)
         << ",\"experience_commit_digest_sha256\":" << quote(experience_commit_digest_sha256)
+        << ",\"eligibility_event_id\":" << quote(eligibility_event_id)
+        << ",\"eligibility_event_digest\":" << quote(eligibility_event_digest)
         << ",\"reference_bundle_id\":" << quote(reference_bundle_id)
         << ",\"reference_bundle_event_id\":" << quote(reference_bundle_event_id)
         << ",\"reference_bundle_event_digest\":" << quote(reference_bundle_event_digest)
