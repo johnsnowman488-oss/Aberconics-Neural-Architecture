@@ -608,13 +608,10 @@ std::vector<std::string> DevelopmentalCheckpointStore::orphan_payload_object_dig
   if(entry.is_regular_file(error)) {
    if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint object file",entry.path(),error);
    const auto digest=entry.path().filename().string();
-   if(digest.size()>=4&&digest.compare(digest.size()-4,4,".tmp")==0) {
-    // Temporary files are inventoried separately; they are never treated as committed objects.
-   } else if(!checkpoint_digest_shape(digest)||entry.path().parent_path().filename().string()!=digest.substr(0,2))
-    throw std::invalid_argument("checkpoint object path does not match its content digest");
-   if(digest.size()>=4&&digest.compare(digest.size()-4,4,".tmp")==0) {
-    // The separate temporary-file inventory owns this path.
-   } else {
+   const bool is_temporary=digest.size()>=4&&digest.compare(digest.size()-4,4,".tmp")==0;
+   if(!is_temporary) {
+    if(!checkpoint_digest_shape(digest)||entry.path().parent_path().filename().string()!=digest.substr(0,2))
+     throw std::invalid_argument("checkpoint object path does not match its content digest");
     const auto bytes=read_checkpoint_file(entry.path(),512u*1024u*1024u);
     if(ana::protocol::sha256_hex(bytes)!=digest)
      throw std::runtime_error("checkpoint object inventory found a content-address mismatch");
