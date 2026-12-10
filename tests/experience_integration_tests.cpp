@@ -293,10 +293,25 @@ int main(){
 
     // A crash after the immutable bundle commit but before its review is recoverable:
     // Resume reconstructs the pending bundle and permits only its matching review.
+    const auto generated4=ana::task::generators::make_f1_relational(821,"wp18b-world-4");
+    experience.begin("experience-4","experience-received-4",generated4.instance,provenance(),"test");
+    experience.seal_evidence("experience-evidence-4","test");
+    ana::experience::PredictionData prediction4;
+    prediction4.prediction_id="prediction-4";
+    prediction4.answer_status=ana::task::AnswerStatus::Resolved;
+    prediction4.answers={{"answer","entity-4"}};
+    experience.commit_prediction("experience-prediction-4",prediction4,"architecture");
+    experience.commit_experience("experience-commit-4","experience-ledger");
+    const auto committed4=experience.events().back();
+    auto bundle4=bundle2;
+    bundle4.bundle_id="bundle-4";bundle4.experience_id="experience-4";
+    bundle4.encounter_sequence=4;
+    bundle4.experience_commit_event_id=committed4.event_id;
+    bundle4.experience_commit_digest_sha256=committed4.digest_sha256;
     {
         ana::experience::ExperienceIntegrationLedger partial(
             root/"partial-references.jsonl",experience,history_index,hlg_contexts,hlg_trajectories);
-        partial.commit_references(bundle,"partial-bundle-commit","integration-adapter");
+        partial.commit_references(bundle4,"partial-bundle-commit","integration-adapter");
         require(throws([&]{
             ana::experience::ExperienceIntegrationLedger competing(
                 root/"partial-references.jsonl",experience,history_index,hlg_contexts,hlg_trajectories,
@@ -311,6 +326,7 @@ int main(){
                 "WP-18B restart did not reconstruct the committed-but-unreviewed bundle");
         auto partial_review=review;
         partial_review.review_id="partial-reference-review";
+        partial_review.bundle_id="bundle-4";
         partial_resumed.review_references(partial_review,"partial-review-event","eligibility-reviewer");
         require(partial_resumed.events().size()==2,
                 "WP-18B restart could not complete the pending review after a partial commit");
