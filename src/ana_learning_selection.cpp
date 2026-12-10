@@ -188,7 +188,7 @@ void EncounterExperienceBinding::validate() const {
     if(schema_version!=1||binding_id.empty()||curriculum_manifest_id.empty()||
        curriculum_manifest_fingerprint.empty()||encounter_id.empty()||task_id.empty()||
        world_id.empty()||world_fingerprint.empty()||task_fingerprint.empty()||
-       evidence_fingerprint.empty()||adapter_fingerprint.empty()||prediction_adapter_id.empty()||
+       evidence_fingerprint.empty()||std::string(ana::task::split_name(split))==\"unknown\"||adapter_fingerprint.empty()||prediction_adapter_id.empty()||
        prediction_adapter_version.empty()||decoder_schema_version.empty()||
        configuration_digest.empty()||source_revision.empty()||stream_id.empty()||
        experience_id.empty()||encounter_sequence==0||prediction_id.empty()||base_parameter_version.empty()||
@@ -227,6 +227,7 @@ std::string EncounterExperienceBinding::canonical_json() const {
         << ",\"world_fingerprint\":" << quote(world_fingerprint)
         << ",\"task_fingerprint\":" << quote(task_fingerprint)
         << ",\"evidence_fingerprint\":" << quote(evidence_fingerprint)
+        << ",\"split\":" << quote(ana::task::split_name(split))
         << ",\"adapter_fingerprint\":" << quote(adapter_fingerprint)
         << ",\"prediction_adapter_id\":" << quote(prediction_adapter_id)
         << ",\"prediction_adapter_version\":" << quote(prediction_adapter_version)
@@ -319,6 +320,7 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
        expected.world_id!=binding.world_id||expected.world_fingerprint!=binding.world_fingerprint||
        expected.task_fingerprint!=binding.task_fingerprint||
        expected.evidence_fingerprint!=binding.evidence_fingerprint||
+       expected.split!=binding.split||binding.split!=ana::task::Split::Development||
        expected.split!=ana::task::Split::Development||
        curriculum_encounter.split!=ana::task::Split::Development)
         return finish(SelectionDisposition::Excluded,"curriculum encounter is not the exact bound Development encounter");
