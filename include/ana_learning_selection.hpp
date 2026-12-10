@@ -70,6 +70,8 @@ struct LearningSelectorPolicy {
     std::vector<std::string> accepted_feedback_verification_statuses;
     std::size_t maximum_batch_examples = TaskOutputReadout::MaximumBatchExamples;
     void validate() const;
+    std::string canonical_json() const;
+    std::string digest() const;
 };
 
 enum class SelectionDisposition {
@@ -111,6 +113,8 @@ struct SelectionDispositionRecord {
 struct DevelopmentLearningBatch {
     std::string selector_policy_id;
     std::uint32_t selector_policy_version = 1;
+    std::string selector_policy_digest;
+    std::string selector_policy_json;
     std::string curriculum_manifest_id;
     std::string curriculum_manifest_fingerprint;
     std::string dataset_manifest_id;
