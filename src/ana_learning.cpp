@@ -121,36 +121,31 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     result.parent_id=root.at("parent_checkpoint_id").string();
     result.parent_digest=root.at("parent_manifest_digest").string();
     result.neural_digest=root.at("frozen_neural_payload_digest").string();
-    // Re-serialize the nested readout to retain exact numeric/string types, then use its strict parser.
+    // Re-serialize using the readout schema's canonical field order.
     const auto& readout=root.at("readout");
-    std::ostringstream raw; raw << "{";
-    bool first=true;
-    for(const auto& field:readout.object) {
-        if(!first) raw << ','; first=false;
-        raw << quote(field.first) << ':';
-        const auto& v=field.second;
-        if(v.type==JsonValue::Type::String) raw << quote(v.scalar);
-        else if(v.type==JsonValue::Type::Number||v.type==JsonValue::Type::Boolean) raw << v.scalar;
-        else if(v.type==JsonValue::Type::Array) {
-            raw << '[';
-            for(std::size_t i=0;i<v.array.size();++i) {
-                if(i)raw << ',';
-                const auto& x=v.array[i];
-                if(x.type==JsonValue::Type::String)raw << quote(x.scalar);
-                else if(x.type==JsonValue::Type::Number)raw << x.scalar;
-                else if(x.type==JsonValue::Type::Object) {
-                    raw << '{'; bool f=true;
-                    for(const auto& member:x.object) {
-                        if(!f)raw << ','; f=false;
-                        raw << quote(member.first) << ':' << quote(member.second.string());
-                    }
-                    raw << '}';
-                } else throw std::invalid_argument("unsupported readout nested JSON value");
-            }
-            raw << ']';
-        } else throw std::invalid_argument("unsupported readout JSON field type");
+    exact_keys(readout,{"schema_version","input_dim","base_parameter_version","version","labels","weights","biases"});
+    std::ostringstream raw;
+    raw << "{\\\"schema_version\\\":" << readout.at("schema_version").u64()
+        << ",\\\"input_dim\\\":" << readout.at("input_dim").u64()
+        << ",\\\"base_parameter_version\\\":" << quote(readout.at("base_parameter_version").string())
+        << ",\\\"version\\\":" << quote(readout.at("version").string()) << ",\\\"labels\\\":[";
+    const auto& labels=readout.at("labels");
+    if(labels.type!=JsonValue::Type::Array) throw std::invalid_argument("candidate readout labels are malformed");
+    for(std::size_t i=0;i<labels.array.size();++i) {
+        if(i)raw << ',';
+        const auto& label=labels.array[i];
+        exact_keys(label,{"status","slot","value"});
+        raw << "{\\\"status\\\":" << quote(label.at("status").string())
+            << ",\\\"slot\\\":" << quote(label.at("slot").string())
+            << ",\\\"value\\\":" << quote(label.at("value").string()) << '}';
     }
-    raw << '}';
+    raw << "],\\\"weights\\\":[";
+    const auto weights=parse_doubles(readout.at("weights"));
+    for(std::size_t i=0;i<weights.size();++i) { if(i)raw << ','; raw << number(weights[i]); }
+    raw << "],\\\"biases\\\":[";
+    const auto biases=parse_doubles(readout.at("biases"));
+    for(std::size_t i=0;i<biases.size();++i) { if(i)raw << ','; raw << number(biases[i]); }
+    raw << "]}";
     result.parameters=ReadoutParameters::parse(raw.str());
     const auto& receipt=root.at("update_receipt");
     exact_keys(receipt,{"examples","update_steps","gradient_l2_before_clip","gradient_l2_after_clip",
