@@ -199,7 +199,8 @@ void verify_runtime_in_fresh_process(const std::filesystem::path& root,
  ana::relational::Store relations(schema);
  ana::runtime::LearningDisabledOrchestrator orchestrator(temporal,relations,*processor,1);
  const auto expected=ana::runtime::parse_checkpoint_json(store.read_payload(manifest,"soe_runtime"));
- store.restore_learning_disabled(manifest,orchestrator,*processor,
+ ana::history::HistoryIndex restored_history_index(history_index_path);
+ store.restore_learning_disabled(manifest,orchestrator,*processor,restored_history_index,
   {manifest.architecture_version,manifest.config_fingerprint,manifest.condition_id});
  require(temporal.state().time==expected.temporal.state.time&&
          orchestrator.checkpoint().last_processing_time==expected.last_processing_time&&
@@ -395,6 +396,18 @@ int main(int argc,char**argv){try{
          pin_reconciliation.record_set_mismatches[1].checkpoint_id=="reconciliation-unpinned"&&
          pin_reconciliation.record_set_mismatches[1].tail_record_ids_without_pins==std::vector<std::string>{"wp20-snapshot"},
          "checkpoint/history reconciliation did not identify exact tail/pin set mismatches");
+ reconciliation_store.verify_history_pins(
+  reconciliation_store.load_manifest("reconciliation-committed"),reconciliation_index);
+ bool mismatch_restore_rejected=false;
+ try{reconciliation_store.verify_history_pins(
+  reconciliation_store.load_manifest("reconciliation-mismatch"),reconciliation_index);}
+ catch(const std::invalid_argument&){mismatch_restore_rejected=true;}
+ bool missing_pin_restore_rejected=false;
+ try{reconciliation_store.verify_history_pins(
+  reconciliation_store.load_manifest("reconciliation-unpinned"),reconciliation_index);}
+ catch(const std::invalid_argument&){missing_pin_restore_rejected=true;}
+ require(mismatch_restore_rejected&&missing_pin_restore_rejected,
+         "checkpoint restore did not fail closed on missing or mismatched WP-16 pins");
  reconciliation_index.release_checkpoint("orphan-checkpoint","wp20-orphan-pin-retirement",
                                           "ana-wp20-checkpoint-retention-v1",1);
  pin_reconciliation=ana::runtime::inspect_checkpoint_history_pins(
@@ -501,12 +514,12 @@ int main(int argc,char**argv){try{
   fresh_temporal,fresh_relations,*reconstructed_processor,1);
  const auto runtime_checkpoint_manifest=store.load_manifest("runtime-capture");
  bool incompatible_restore=false;
- try{store.restore_learning_disabled(runtime_checkpoint_manifest,fresh_orchestrator,*reconstructed_processor,
+ try{store.restore_learning_disabled(runtime_checkpoint_manifest,fresh_orchestrator,*reconstructed_processor,history_index,
   {"wrong-architecture",runtime_checkpoint_manifest.config_fingerprint,runtime_checkpoint_manifest.condition_id});}
  catch(const std::invalid_argument&){incompatible_restore=true;}
  require(incompatible_restore&&fresh_temporal.state().time==0.0,
          "incompatible checkpoint was applied before compatibility rejection");
- store.restore_learning_disabled(runtime_checkpoint_manifest,fresh_orchestrator,*reconstructed_processor,
+ store.restore_learning_disabled(runtime_checkpoint_manifest,fresh_orchestrator,*reconstructed_processor,history_index,
   {runtime_checkpoint_manifest.architecture_version,runtime_checkpoint_manifest.config_fingerprint,
    runtime_checkpoint_manifest.condition_id});
  const auto expected_runtime=ana::runtime::parse_checkpoint_json(store.read_payload(runtime_checkpoint_manifest,"soe_runtime"));
