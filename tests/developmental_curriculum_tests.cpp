@@ -1,0 +1,129 @@
+#include "ana_curriculum.hpp"
+#include "ana_task_generators.hpp"
+
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+void require(bool value, const char* message) {
+    if (!value) throw std::runtime_error(message);
+}
+template <typename F>
+void require_invalid(F&& fn, const char* message) {
+    bool rejected = false;
+    try { fn(); } catch (const std::invalid_argument&) { rejected = true; }
+    require(rejected, message);
+}
+ana::curriculum::Encounter entry(const std::string& id,
+                                 ana::curriculum::Phase phase,
+                                 const ana::task::generators::GeneratedTask& task,
+                                 ana::task::Split split,
+                                 std::uint64_t seed) {
+    ana::curriculum::Encounter result;
+    result.encounter_id = id;
+    result.phase = phase;
+    result.task_id = task.instance.id;
+    result.world_id = task.source_world.id();
+    result.family = task.instance.spec.family;
+    result.split = split;
+    result.seed = seed;
+    result.task_fingerprint = task.instance.fingerprint();
+    result.evidence_fingerprint = task.instance.permitted_input.fingerprint();
+    result.evaluator_fingerprint = task.ground_truth.fingerprint();
+    return result;
+}
+void require_near(double actual, double expected, const char* message) {
+    require(std::abs(actual - expected) < 1e-12, message);
+}
+}
+
+int main() {
+    try {
+        using namespace ana;
+        using namespace task;
+        using namespace task::generators;
+        using namespace curriculum;
+
+        auto f1 = make_f1_relational(11, "wp21-f1-development");
+        auto f2 = make_f2_temporal(12, "wp21-f2-development");
+        auto f3 = make_f3_revision(13, "wp21-f3-development");
+        auto f4 = make_f4_combined(14, "wp21-f4-development");
+        auto f3_retract = make_f3_revision(15, "wp21-f3-correction", world::RevisionOperation::Retract);
+        auto heldout_f1 = make_f1_relational(111, "wp21-f1-heldout");
+
+        Manifest manifest;
+        manifest.id = "ana-07-wp21-fixture-v1";
+        manifest.protocol_id = "ANA-07-WP21-CURRICULUM-01";
+        manifest.protocol_version = "0.1";
+        manifest.source_revision = "fixture-source-commit";
+        manifest.generator_version = GeneratorVersion;
+        manifest.dataset_manifest_fingerprint = "dataset-manifest-fingerprint-v1";
+        manifest.ordered_encounters.push_back(entry("enc-f1-entry", Phase::EntryBaseline, f1, Split::Development, 11));
+        manifest.ordered_encounters.push_back(entry("enc-f2-entry", Phase::EntryBaseline, f2, Split::Development, 12));
+        manifest.ordered_encounters.push_back(entry("enc-f3-entry", Phase::EntryBaseline, f3, Split::Development, 13));
+        manifest.ordered_encounters.push_back(entry("enc-f1-acquire", Phase::FamilyAcquisition,
+                                                    make_f1_relational(16, "wp21-f1-acquire"),
+                                                    Split::Development, 16));
+        manifest.ordered_encounters.push_back(entry("enc-f2-interleave", Phase::Interleaved,
+                                                    make_f2_temporal(17, "wp21-f2-interleave"),
+                                                    Split::Development, 17));
+        manifest.ordered_encounters.push_back(entry("enc-f3-correct", Phase::Correction,
+                                                    f3_retract, Split::Development, 15));
+        auto delayed = manifest.ordered_encounters.front();
+        delayed.encounter_id = "enc-f1-delayed";
+        delayed.phase = Phase::DelayedRevisit;
+        delayed.revisit_of = "enc-f1-entry";
+        delayed.intervening_encounters = 5;
+        manifest.ordered_encounters.push_back(delayed);
+        manifest.ordered_encounters.push_back(entry("enc-f4-compose", Phase::CompositionTransfer,
+                                                    f4, Split::Development, 14));
+        auto post = manifest.ordered_encounters[1];
+        post.encounter_id = "enc-f2-post-retention";
+        post.phase = Phase::PostSequenceRetention;
+        post.revisit_of = "enc-f2-entry";
+        post.intervening_encounters = 6;
+        manifest.ordered_encounters.push_back(post);
+        manifest.ordered_encounters.push_back(entry("enc-f1-heldout-instance",
+                                                    Phase::CompositionTransfer,
+                                                    heldout_f1, Split::HeldOut, 111));
+
+        manifest.validate();
+        const auto fingerprint = manifest.fingerprint();
+        require(fingerprint == manifest.fingerprint(), "curriculum manifest fingerprint is unstable");
+        auto reordered = manifest;
+        std::swap(reordered.ordered_encounters[0], reordered.ordered_encounters[1]);
+        require_invalid([&] { reordered.validate(); },
+                        "reordered curriculum accepted a delayed reference with invalid order");
+
+        auto wrong_delay = manifest;
+        wrong_delay.ordered_encounters[6].intervening_encounters = 4;
+        require_invalid([&] { wrong_delay.validate(); },
+                        "incorrect delayed-revisit distance was accepted");
+        auto changed_revisit = manifest;
+        changed_revisit.ordered_encounters[6].evidence_fingerprint = "changed-evidence";
+        require_invalid([&] { changed_revisit.validate(); },
+                        "delayed revisit with changed evidence was accepted");
+        auto split_leak = manifest;
+        split_leak.ordered_encounters[6].split = Split::HeldOut;
+        require_invalid([&] { split_leak.validate(); },
+                        "one world assigned to multiple splits was accepted");
+        auto duplicate_id = manifest;
+        duplicate_id.ordered_encounters[1].encounter_id = "enc-f1-entry";
+        require_invalid([&] { duplicate_id.validate(); },
+                        "duplicate encounter identity was accepted");
+        auto missing_revisit = manifest;
+        missing_revisit.ordered_encounters[6].revisit_of.reset();
+        require_invalid([&] { missing_revisit.validate(); },
+                        "delayed revisit without source identity was accepted");
+
+        // Existing generators/oracles remain the evaluator-side source of truth.
+        require(f1.instance.validate_against(f1.source_world), ""); // replaced below
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}
