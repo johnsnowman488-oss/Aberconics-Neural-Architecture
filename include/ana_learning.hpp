@@ -45,9 +45,9 @@ struct ReadoutUpdateReceipt {
     double gradient_l2_before_clip = 0.0;
     double gradient_l2_after_clip = 0.0;
     double parameter_delta_l2 = 0.0;
-    double learning_rate = TaskOutputReadout::LearningRate;
-    double gradient_l2_cap = TaskOutputReadout::MaximumGradientL2;
-    double parameter_delta_l2_cap = TaskOutputReadout::MaximumParameterDeltaL2;
+    double learning_rate = 0.001;
+    double gradient_l2_cap = 1.0;
+    double parameter_delta_l2_cap = 0.001;
     std::string training_batch_digest;
     std::vector<std::string> feedback_digests_sha256;
     std::string before_digest;
