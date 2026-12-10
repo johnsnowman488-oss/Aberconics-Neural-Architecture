@@ -78,7 +78,9 @@ int main(int argc,char** argv) {
             {{0.8,0.2},0,"experience-3","feedback-event-3",ana::protocol::sha256_hex("feedback-3")},
             {{-0.8,-0.2},1,"experience-4","feedback-event-4",ana::protocol::sha256_hex("feedback-4")}
         };
-        const auto receipt=readout.train_once(examples);
+        const std::string fixture_batch_manifest = "{\"schema_version\":1,\"fixture\":\"bounded-development-batch\"}";
+        const auto receipt=readout.train_once(
+            examples,ana::protocol::sha256_hex(fixture_batch_manifest),fixture_batch_manifest);
         require(receipt.update_steps==1&&receipt.examples==4,"readout did not execute exactly one bounded batch step");
         require(receipt.before_digest==before_digest&&receipt.after_digest==readout.parameter_digest(),
                 "readout update receipt does not bind the actual parameter change");
