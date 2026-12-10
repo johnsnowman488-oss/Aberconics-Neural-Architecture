@@ -12,6 +12,8 @@
 
 namespace ana::experience {
 
+enum class JournalOpenMode { CreateNew, Resume };
+
 enum class EventType {
     Received, EvidenceSealed, PredictionCommitted, FeedbackRecorded,
     ExecutionFailed, ExperienceCommitted, EligibilityReview, CorrectionRecorded
@@ -120,7 +122,11 @@ struct LearnerProjection {
 
 class ExperienceLedger {
 public:
-    ExperienceLedger(std::filesystem::path jsonl_path, std::string stream_id);
+    ExperienceLedger(std::filesystem::path jsonl_path, std::string stream_id,
+                    JournalOpenMode mode = JournalOpenMode::CreateNew);
+    ~ExperienceLedger();
+    ExperienceLedger(const ExperienceLedger&) = delete;
+    ExperienceLedger& operator=(const ExperienceLedger&) = delete;
 
     // One ledger instance owns one fresh stream journal. Existing non-empty journals
     // are rejected; silent resume is deliberately unsupported in WP-18A.
@@ -170,8 +176,10 @@ private:
                           const std::string& actor_id,
                           const std::string& policy_id = {});
     void require_active() const;
+    void restore_from_events(const std::vector<LifecycleEvent>& events);
 
     std::filesystem::path path_;
+    std::filesystem::path writer_lock_path_;
     std::string stream_id_;
     std::string experience_id_;
     std::uint64_t encounter_sequence_ = 0;
