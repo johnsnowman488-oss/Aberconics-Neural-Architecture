@@ -61,4 +61,5 @@ jobs:
             build/CTestTestfile.cmake
             build/wp21-full-ctest.log
             build/wp21_curriculum_manifest.json
+            build/wp21_learning_disabled_sequence.json
           if-no-files-found: warn
