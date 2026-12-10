@@ -340,8 +340,14 @@ int main(int argc,char** argv) {
                 "live-batch candidate update mutated frozen parent neural payload");
         const auto restored=ana::learning::ReadoutCandidateCheckpoint::restore(
             checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate");
-        require(restored.parameter_digest()==trainable_readout.parameter_digest(),
-                "live Development batch candidate did not restore with exact readout digest");
+        require(restored.parameter_digest()==trainable_readout.parameter_digest()&&
+                restored.update_steps_applied()==1,
+                "live Development batch candidate did not restore with exact readout digest and exhausted update budget");
+        bool restored_update_rejected=false;
+        try { (void)ana::learning::DevelopmentBatchSelector::train_once(restored,batch); }
+        catch(const std::invalid_argument&) { restored_update_rejected=true; }
+        require(restored_update_rejected,
+                "restored candidate accepted an unbounded second parameter update");
         require(ana::learning::ReadoutCandidateCheckpoint::rollback_to_parent(
             checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate")==parent.checkpoint_id&&
             checkpoint_store.active_checkpoint_id().empty(),
