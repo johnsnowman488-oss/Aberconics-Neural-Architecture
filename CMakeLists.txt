@@ -207,7 +207,7 @@ target_link_libraries(ana_wp21_structural_transfer_tests PRIVATE ana_task_genera
 add_test(NAME ANA_WP21_Structural_Transfer COMMAND ana_wp21_structural_transfer_tests)
 add_executable(ana_wp21_learning_disabled_sequence_tests tests/wp21_learning_disabled_sequence_tests.cpp)
 target_link_libraries(ana_wp21_learning_disabled_sequence_tests PRIVATE
-  ana_checkpoint ana_task_generators ana_semantic)
+  ana_checkpoint ana_task_generators ana_semantic ana_curriculum)
 add_test(NAME ANA_WP21_LearningDisabled_Sequence COMMAND ana_wp21_learning_disabled_sequence_tests)
 
 # ANA-0.6 WP-10-D: combined temporal-relational-revision F4 generator and oracle.
