@@ -666,3 +666,28 @@ These are fixture-only measurements; no production performance or per-operation 
 ### Remaining boundary
 
 Typed read-only recovery is not writable journal resume or mutable projection reconstruction. WP-18A/WP-18B writers still reject non-empty journal resume; cross-journal commits remain non-atomic and fail closed. Exact SOE-tail-to-pin reconciliation, automatic orphan-pin recovery, authenticated activation authority, production scheduler continuation, compatibility/recovery hardening and production resource budgets remain open. WP-20 overall exit remains open.
+
+---
+
+## 2026-12-10 — WP-20 exact SOE-tail/pin reconciliation and restore gate
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `7426a915701cbef79953f423f7c8219d4df66965`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48448550617), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16355022567](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48448550617/artifacts/16355022567), SHA-256 `ef12fb0dd43f19a9e018e45352fd44b133eb8612dd41e80f9ef01ee5f12f5c96`.
+
+### Bounded result
+
+- Reconciliation parses the checkpoint-bound canonical SOE tail and retrieval receipt, validates both SHA-256 canonical digests and the receipt digest binding, and extracts exact tail member record IDs.
+- It compares exact tail record IDs with durable HistoryIndex pins and reports missing and extra IDs separately.
+- `restore_learning_disabled` now requires the reopened HistoryIndex and rejects missing/extra pins before applying the runtime snapshot.
+- Tests cover exact match, missing pin, extra pin, orphan pin, explicit orphan retirement and preservation of the committed pin.
+
+### Resource evidence
+
+Logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **4,614 μs**; restore-payload verification time **855 μs**. These are fixture-only measurements.
+
+### Remaining boundary
+
+Orphan review/retirement remains explicit and caller-driven; WP-16 and WP-20 still use separate journals with no atomic cross-journal transaction. WP-18 writable resume/mutable projection reconstruction, production scheduler continuation, authenticated activation authority, schema/interrupted-publication recovery hardening and production resource budgets remain open. WP-20 overall exit remains open.
