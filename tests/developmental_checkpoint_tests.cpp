@@ -153,8 +153,19 @@ void verify_wp18_journals_in_fresh_process(const ana::runtime::DevelopmentalChec
  const auto journals=unpack_wp18_journals(checkpoint_store.read_payload(manifest,"experience_lineage"));
  const auto experience_path=root/"restored-wp18a.jsonl",integration_path=root/"restored-wp18b.jsonl";
  write_binary_file(experience_path,journals.first);write_binary_file(integration_path,journals.second);
+ const auto lifecycle_events=ana::experience::ExperienceLedger::read_verified_journal(experience_path);
+ const auto integration_events=ana::experience::ExperienceIntegrationLedger::read_verified_journal(integration_path);
  ana::experience::ExperienceLedger::verify_journal_file(experience_path);
  ana::experience::ExperienceIntegrationLedger::verify_journal_file(integration_path);
+ require(lifecycle_events.size()==5&&
+         lifecycle_events.front().type==ana::experience::EventType::Received&&
+         lifecycle_events.back().type==ana::experience::EventType::EligibilityReview&&
+         lifecycle_events.back().event_id=="wp20-experience-review"&&
+         integration_events.size()==2&&
+         integration_events.front().event_type=="REFERENCE_BUNDLE_COMMITTED"&&
+         integration_events.back().event_type=="REFERENCE_ELIGIBILITY_REVIEWED"&&
+         integration_events.back().bundle_id=="wp20-reference-bundle",
+         "clean-process typed WP-18 journal reconstruction lost lifecycle/reference events");
  require(ana::protocol::sha256_hex(journals.first)==manifest.experience_ledger_digest&&
          ana::protocol::sha256_hex(journals.second)==manifest.integration_ledger_digest,
          "checkpoint WP-18 journal heads did not match their exact byte digests");
