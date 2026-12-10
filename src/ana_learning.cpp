@@ -453,7 +453,7 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
     update.validate();batch.validate();validation.validate();
     if(update.update_steps!=1||readout.parameters().update_steps_applied!=1||readout.validation_passes_applied()!=1)
         throw std::invalid_argument("WP-19B candidate checkpoint requires exactly one applied update");
-    if(update.training_batch_manifest_json.empty()||
+    if(readout.validation_passes_applied_!=1||update.training_batch_manifest_json.empty()||
        update.training_batch_digest!=batch.batch_digest||
        update.training_batch_manifest_json!=batch.canonical_json()||
        batch.base_parameter_version!=readout.parameters().base_parameter_version||
@@ -543,7 +543,9 @@ TaskOutputReadout ReadoutCandidateCheckpoint::restore(
     result.validate();
     if(receipt)*receipt=result;
     if(validation)*validation=parsed.validation;
-    return TaskOutputReadout(parsed.parameters);
+    TaskOutputReadout restored(parsed.parameters);
+    restored.validation_passes_applied_=1;
+    return restored;
 }
 std::string ReadoutCandidateCheckpoint::rollback_to_parent(
     const ana::runtime::DevelopmentalCheckpointStore& store,const std::string& parent_id,
