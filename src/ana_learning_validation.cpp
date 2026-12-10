@@ -234,8 +234,20 @@ ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
        batch.dataset_manifest_id!=dataset.id||
        batch.dataset_manifest_fingerprint!=dataset.fingerprint()||
        batch.base_parameter_version!=readout.parameters().base_parameter_version||
-       batch.selected_experience_ids!=update.experience_ids)
-        throw std::invalid_argument("WP-19B Validation requires the exact one-step candidate and verified Development batch");
+       batch.selected_experience_ids!=update.experience_ids) {
+        std::ostringstream diagnostic;
+        diagnostic << "WP-19B Validation batch binding failed: update_steps=" << update.update_steps
+                   << ",readout_steps=" << readout.update_steps_applied()
+                   << ",after_digest=" << (update.after_digest==readout.parameter_digest())
+                   << ",batch_digest=" << (update.training_batch_digest==batch.batch_digest)
+                   << ",manifest_present=" << (!update.training_batch_manifest_json.empty())
+                   << ",manifest_equal=" << (update.training_batch_manifest_json==batch.canonical_json())
+                   << ",dataset_id=" << (batch.dataset_manifest_id==dataset.id)
+                   << ",dataset_fingerprint=" << (batch.dataset_manifest_fingerprint==dataset.fingerprint())
+                   << ",base_version=" << (batch.base_parameter_version==readout.parameters().base_parameter_version)
+                   << ",experience_ids=" << (batch.selected_experience_ids==update.experience_ids);
+        throw std::invalid_argument(diagnostic.str());
+    }
     if(batch.examples.size()!=update.experience_ids.size()||
        batch.examples.size()!=update.feedback_event_ids.size()||
        batch.examples.size()!=update.feedback_event_digests_sha256.size())
