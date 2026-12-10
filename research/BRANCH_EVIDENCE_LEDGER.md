@@ -716,3 +716,28 @@ Logical payload bytes **26,021**; unique content-addressed bytes **26,021** acro
 ### Remaining boundary
 
 Object deletion/GC, temporary-file reconciliation, automatic interrupted-publication recovery, schema compatibility hardening, writable WP-18 resume, cross-journal atomicity, production scheduler continuation, authenticated activation authority and production resource budgets remain open. WP-20 overall exit remains open.
+
+---
+
+## 2026-12-10 — WP-20 temporary checkpoint-file inventory
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `2a102e860457ab528a94befea6db24a48b58d146`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7f7bd8b6f1fa33a34c27273667b56c0f704eeadb637`.
+
+### Bounded result
+
+- Added a separate temporary-file inventory returning relative path, byte size and content SHA-256 for temporary files under the checkpoint root.
+- The orphan content-addressed object inventory now excludes temporary-suffix files and handles them through the separate temporary-file inventory.
+- Tests simulate partial object, manifest and active-pointer files, and verify all three are reported separately. The content-verified orphan object remains independently classified.
+- No automatic cleanup or multi-file recovery is performed.
+
+### Resource evidence
+
+Logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **7,491 μs**; restore-payload verification time **992 μs**. Fixture-only measurements.
+
+### Remaining boundary
+
+Temporary-file cleanup, orphan-object garbage collection, atomic multi-file recovery, schema compatibility hardening, writable WP-18 resume, cross-journal atomicity, production scheduler continuation, authenticated activation authority and production resource budgets remain open. WP-20 overall exit remains open.
