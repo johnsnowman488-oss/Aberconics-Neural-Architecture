@@ -331,6 +331,14 @@ int main(int argc,char** argv) {
             checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate",
             "wp19b-live-candidate-source",trainable_readout,update);
         candidate_receipt.validate();
+        bool second_candidate_rejected=false;
+        try {
+            (void)ana::learning::ReadoutCandidateCheckpoint::commit(
+                checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate-second",
+                "wp19b-live-candidate-source-second",trainable_readout,update);
+        } catch(const std::invalid_argument&) { second_candidate_rejected=true; }
+        require(second_candidate_rejected,
+                "frozen ANA-0.6 parent accepted a second WP-19B candidate child");
         const auto candidate_optimizer=checkpoint_store.read_payload(
             candidate_receipt.candidate_checkpoint_id,"optimizer_state");
         require(candidate_optimizer.find(batch.batch_digest)!=std::string::npos&&
