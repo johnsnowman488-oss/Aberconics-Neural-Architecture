@@ -120,7 +120,47 @@ int main() {
                         "delayed revisit without source identity was accepted");
 
         // Existing generators/oracles remain the evaluator-side source of truth.
-        require(f1.instance.validate_against(f1.source_world), ""); // replaced below
+        f1.instance.validate_against(f1.source_world);
+        f1.ground_truth.validate_against(f1.instance, f1.source_world);
+        f2.instance.validate_against(f2.source_world);
+        f2.ground_truth.validate_against(f2.instance, f2.source_world);
+        f3_retract.instance.validate_against(f3_retract.source_world);
+        f3_retract.ground_truth.validate_against(f3_retract.instance, f3_retract.source_world);
+        f4.instance.validate_against(f4.source_world);
+        f4.ground_truth.validate_against(f4.instance, f4.source_world);
+        const auto f4_oracle = oracle_f4_combined(f4.source_world,
+            f4.source_world.entities().front().id, *f4.instance.spec.query_time);
+        require(f4_oracle.status == f4.ground_truth.status &&
+                f4_oracle.acceptable_witness_sets == f4.ground_truth.acceptable_witness_sets,
+                "F4 composition oracle/witness fixture mismatch");
+
+        const std::vector<ScoreObservation> observations{
+            {true, true, true, true, 0, 2},
+            {false, true, true, false, 1, 3},
+            {true, false, false, true, 0, 0}
+        };
+        const auto summary = summarize(observations);
+        require(summary.examples == 3 && summary.returned_witnesses == 5 &&
+                summary.false_witnesses == 1, "score summary counts are incorrect");
+        require_near(summary.answer_accuracy, 2.0 / 3.0, "answer accuracy denominator is incorrect");
+        require_near(summary.witness_accuracy, 2.0 / 3.0, "witness accuracy denominator is incorrect");
+        require_near(summary.status_accuracy, 2.0 / 3.0, "status accuracy denominator is incorrect");
+        require_near(summary.abstention_accuracy, 2.0 / 3.0, "abstention accuracy denominator is incorrect");
+        require_near(summary.false_witness_rate, 1.0 / 5.0, "false-witness denominator is incorrect");
+        const auto zero_witness = summarize({{true, true, true, true, 0, 0}});
+        require_near(zero_witness.false_witness_rate, 0.0,
+                     "zero returned witnesses must have a defined zero false-witness rate");
+
+        const auto delta = retention_delta(observations[0], observations[1]);
+        require_near(delta.answer_delta, -1.0, "answer retention delta is incorrect");
+        require_near(delta.witness_delta, 0.0, "witness retention delta is incorrect");
+        require_near(delta.status_delta, 0.0, "status retention delta is incorrect");
+        require_near(delta.abstention_delta, -1.0, "abstention retention delta is incorrect");
+        require_invalid([&] { summarize({}); }, "empty score set was accepted");
+        require_invalid([&] { summarize({{true, true, true, true, 2, 1}}); },
+                        "false witness count greater than returned count was accepted");
+
+        std::cout << "ANA-0.7 WP-21 deterministic curriculum and retention metric fixtures passed\\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
