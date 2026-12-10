@@ -113,6 +113,22 @@ Only byte-identical canonical tuples share a duplicate key. Do not infer semanti
 
 DEFERRED records never enter a batch. They may be reconsidered only after a new source event or a new versioned eligibility policy/review; no automatic promotion or retroactive feedback is permitted. AMBIGUOUS and CONTRADICTORY records are excluded from supervised batches unless a later protocol version explicitly defines a safe target representation and a separate acceptance test. INVALID and EXCLUDED records cannot be overridden by batch selection.
 
+## 5.5 Exact WP-21 encounter to WP-18 experience binding
+
+WP-21 curriculum identity and WP-18 experience identity are separate namespaces. WP-19B must not infer one from the other or use task_id alone as a join key.
+
+For every WP-21 encounter, the runner must write exactly one host-side EncounterExperienceBinding containing:
+- binding schema ID/version and binding policy ID/version;
+- WP-21 protocol ID/version, curriculum manifest ID/fingerprint, condition ID, adapter fingerprint and exact encounter_id/order index;
+- task_id, world_id/world fingerprint, task fingerprint, permitted-evidence fingerprint, evaluator fingerprint, split and difficulty schema/vector;
+- WP-18A stream_id, unique experience_id, encounter_sequence, EXPERIENCE_COMMITTED event ID and digest;
+- either the exact WP-18B bundle ID and REFERENCE_BUNDLE_COMMITTED / REFERENCE_ELIGIBILITY_REVIEWED event IDs and digests, or an explicit NO_REFERENCES_REQUIRED declaration with reason and policy version;
+- the binding record digest and source revision.
+
+Binding validation is one-to-one: every curriculum encounter has exactly one binding; no WP-18A experience ID or (stream_id, encounter_sequence) is reused; task/world/evidence identity and the WP-18A committed task projection match the curriculum entry; WP-18B references bind to that exact commit. Delayed-revisit and post-sequence-retention encounters use new encounter IDs and new WP-18A experience IDs even when they intentionally repeat the same task/world. Reusing the original experience record would collapse the temporal evidence being measured and is invalid.
+
+The binding is host/evaluator-side metadata. Split, seed, difficulty vector, evaluator fingerprint, answer key and WP-18B access/review state must never be inserted into LearnerProjection or passed to the architecture adapter. Matched-condition runs share the same curriculum identity and permitted task/evidence fingerprints but use separate run streams and unique experience IDs. A missing, duplicate, conflicting or partial binding is INVALID/DEFERRED and fails closed; it is not repaired by guessing from event order.
+
 ## 6. Update schedule and batch manifest
 
 The first WP-19B variant is reproducible batch update. No per-task immediate mutation is permitted. A batch is a proposed update input; it is not itself permission to execute an optimiser.
@@ -124,6 +140,7 @@ The versioned batch manifest must identify:
 - per-record WP-18 source-axis values and WP-19 selector disposition, reason and policy version;
 - all DEFERRED, AMBIGUOUS, CONTRADICTORY, INVALID and EXCLUDED IDs with reason and digest; counts alone are insufficient;
 - DatasetManifest ID/fingerprint, Development split identity and explicit exclusion of Validation/HeldOut/confirmatory records;
+- exact WP-21 EncounterExperienceBinding IDs/digests for every selected encounter, with unique WP-18A experience/sequence and matching WP-18B bundle/review or no-reference declaration;
 - feedback policy/version, feedback IDs/digests, source, availability sequence, verification status and prediction/feedback event IDs/order;
 - sampling method, deterministic ordering/weighting and all seeds;
 - parent checkpoint ID/digest, architecture/schema compatibility, implementation commit, configuration and optimiser definition;
