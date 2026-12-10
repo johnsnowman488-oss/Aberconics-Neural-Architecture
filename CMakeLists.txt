@@ -279,7 +279,7 @@ target_link_libraries(ana_developmental_checkpoint_tests PRIVATE ana_checkpoint 
 add_test(NAME ANA_WP20_Developmental_Checkpoint_Store COMMAND ana_developmental_checkpoint_tests ${CMAKE_BINARY_DIR}/wp20-checkpoint-test)
 
 # ANA-0.7 WP-19B: bounded trainable task-output readout and isolated candidate checkpoint; C++17 regression gate; verify bounded update receipt schema, batch limits and final docs head.
-add_library(ana_learning src/ana_learning.cpp src/ana_learning_selection.cpp src/ana_learning_validation.cpp)
+add_library(ana_learning src/ana_learning.cpp src/ana_learning_selection.cpp)
 target_include_directories(ana_learning PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
