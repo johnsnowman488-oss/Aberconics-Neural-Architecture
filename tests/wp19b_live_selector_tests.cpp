@@ -396,7 +396,7 @@ int main(int argc,char** argv) {
         try {
             (void)ana::learning::ReadoutCandidateCheckpoint::commit(
                 checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate-second",
-                "wp19b-live-candidate-source-second",trainable_readout,update);
+                "wp19b-live-candidate-source-second",trainable_readout,update,validation_receipt);
         } catch(const std::invalid_argument&) { second_candidate_rejected=true; }
         require(second_candidate_rejected,
                 "frozen ANA-0.6 parent accepted a second WP-19B candidate child");
