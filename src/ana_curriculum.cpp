@@ -200,6 +200,7 @@ std::string Manifest::canonical_json() const {
         << ",\"protocol_version\":" << json_quote(protocol_version)
         << ",\"source_revision\":" << json_quote(source_revision)
         << ",\"generator_version\":" << json_quote(generator_version)
+        << ",\"difficulty_schema_id\":" << json_quote(difficulty_schema_id)
         << ",\"dataset_manifest_fingerprint\":" << json_quote(dataset_manifest_fingerprint)
         << ",\"dataset_manifest\":{\"id\":" << json_quote(dataset_manifest.id)
         << ",\"schema_version\":" << dataset_manifest.schema_version
@@ -227,7 +228,12 @@ std::string Manifest::canonical_json() const {
             << ",\"revisit_of\":";
         if (entry.revisit_of) out << json_quote(*entry.revisit_of);
         else out << "null";
-        out << ",\"intervening_encounters\":" << entry.intervening_encounters << '}';
+        out << ",\"intervening_encounters\":" << entry.intervening_encounters
+            << ",\"difficulty\":{\"max_reasoning_depth\":" << entry.difficulty.max_reasoning_depth
+            << ",\"permitted_fact_count\":" << entry.difficulty.permitted_fact_count
+            << ",\"temporal_fact_count\":" << entry.difficulty.temporal_fact_count
+            << ",\"revision_count\":" << entry.difficulty.revision_count
+            << ",\"permitted_evidence_count\":" << entry.difficulty.permitted_evidence_count << "}}";
     }
     out << "]}";
     return out.str();
