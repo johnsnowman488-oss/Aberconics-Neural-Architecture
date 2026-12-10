@@ -2,6 +2,10 @@
 
 #include <algorithm>
 #include <iostream>
+#include <filesystem>
+#include <fstream>
+#include <cstdlib>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -84,7 +88,34 @@ SyntheticWorld conflict_world() {
 }
 }
 
-int main() {
+void verify_hlg_bundle_in_fresh_process(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) throw std::runtime_error("cannot open HLG checkpoint bundle in fresh process");
+    const std::string payload((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    auto restored = parse_hlg_context_checkpoint(payload);
+    ContextLedger ledger(*restored.evidence_graph.graph);
+    ledger.restore_checkpoint(std::move(restored.contexts), std::move(restored.trajectories),
+                             std::move(restored.invalidations));
+    require(ledger.contexts().size() == 1 && ledger.trajectories().size() == 1 &&
+            ledger.invalidations().size() == 2,
+            "fresh process did not restore the complete HLG derived-record bundle");
+    require(ledger.is_invalidated(ledger.contexts().front().id, 4) &&
+            ledger.is_invalidated(ledger.trajectories().front().id, 4),
+            "fresh-process HLG correction invalidations were not restored");
+}
+
+int main(int argc, char** argv) {
+    if (argc == 3 && std::string(argv[1]) == "--restore-hlg") {
+        try { verify_hlg_bundle_in_fresh_process(argv[2]); return 0; }
+        catch (const std::exception& error) {
+            std::cerr << "WP-20 fresh-process HLG restore failure: " << error.what() << '\n';
+            return 1;
+        }
+    }
+    if (argc != 1) {
+        std::cerr << "unexpected HLG test arguments\n";
+        return 1;
+    }
     try {
         const auto world = history_world();
         const auto graph = history_graph(world);
@@ -176,6 +207,61 @@ int main() {
         require(ledger.contexts().front().content_digest == context_digest_before &&
                 ledger.contexts().size() == 1 && ledger.trajectories().size() == 1,
                 "correction mutated or deleted an immutable derived record");
+
+
+        // WP-20 durable binary checkpoint codec: preserve exact derived records and restore
+        // them into a fresh ContextLedger bound to the same verified world graph.
+        const auto hlg_context_payload = serialize_context_checkpoint(ledger.contexts(), ledger.invalidations());
+        const auto decoded_context_payload = parse_context_checkpoint(hlg_context_payload);
+        const auto hlg_trajectory_payload = serialize_trajectory_checkpoint(ledger.trajectories());
+        const auto decoded_trajectories = parse_trajectory_checkpoint(hlg_trajectory_payload);
+        require(decoded_context_payload.first.size() == ledger.contexts().size() &&
+                decoded_context_payload.second.size() == ledger.invalidations().size() &&
+                decoded_trajectories.size() == ledger.trajectories().size(),
+                "HLG checkpoint codec changed record cardinality");
+        require(decoded_context_payload.first.front().content_digest == ledger.contexts().front().content_digest &&
+                decoded_trajectories.front().content_digest == ledger.trajectories().front().content_digest,
+                "HLG checkpoint codec changed immutable record identity");
+        ContextLedger restored_hlg_ledger(graph);
+        restored_hlg_ledger.restore_checkpoint(decoded_context_payload.first, decoded_trajectories,
+                                               decoded_context_payload.second);
+        require(restored_hlg_ledger.contexts().front().id == context.id &&
+                restored_hlg_ledger.trajectories().front().id == trajectory.id &&
+                restored_hlg_ledger.is_invalidated(context.id, 4) &&
+                restored_hlg_ledger.is_invalidated(trajectory.id, 4),
+                "HLG checkpoint did not rehydrate contexts, trajectories and correction invalidations");
+
+        const auto context_bundle_payload = serialize_hlg_context_checkpoint(
+            world, {{"ev-1", "development"}, {"ev-2", "development"}, {"ev-3", "audit"}},
+            {{"fact-1", 1}, {"fact-2", 4}, {"event-1", 5}, {"revision-1", 4}},
+            ledger.contexts(), ledger.trajectories(), ledger.invalidations());
+        auto restored_context_bundle = parse_hlg_context_checkpoint(context_bundle_payload);
+        require(restored_context_bundle.evidence_graph.world->fingerprint() == world.fingerprint() &&
+                restored_context_bundle.evidence_graph.graph->identity().fingerprint == graph.identity().fingerprint,
+                "HLG checkpoint did not reconstruct exact source world and trusted graph maps");
+        ContextLedger clean_graph_ledger(*restored_context_bundle.evidence_graph.graph);
+        clean_graph_ledger.restore_checkpoint(std::move(restored_context_bundle.contexts),
+                                              std::move(restored_context_bundle.trajectories),
+                                              std::move(restored_context_bundle.invalidations));
+        require(clean_graph_ledger.contexts().front().id == context.id &&
+                clean_graph_ledger.trajectories().front().id == trajectory.id &&
+                clean_graph_ledger.is_invalidated(context.id, 4),
+                "HLG derived records did not rehydrate against reconstructed source world");
+        const auto hlg_bundle_path = std::filesystem::temp_directory_path() / "ana-wp20-hlg-fresh-process.bin";
+        {
+            std::ofstream out(hlg_bundle_path, std::ios::binary | std::ios::trunc);
+            out.write(context_bundle_payload.data(), static_cast<std::streamsize>(context_bundle_payload.size()));
+            require(static_cast<bool>(out), "could not persist HLG bundle for fresh-process test");
+        }
+        const auto child_command = "\"" + std::string(argv[0]) + "\" --restore-hlg \"" +
+                                   hlg_bundle_path.string() + "\"";
+        const int child_status = std::system(child_command.c_str());
+        std::filesystem::remove(hlg_bundle_path);
+        require(child_status == 0, "HLG source graph/context/trajectory bundle failed fresh-process restore");
+        bool truncated_hlg_checkpoint = false;
+        try { (void)parse_context_checkpoint(hlg_context_payload.substr(0, hlg_context_payload.size() - 1)); }
+        catch (const std::invalid_argument&) { truncated_hlg_checkpoint = true; }
+        require(truncated_hlg_checkpoint, "truncated HLG checkpoint payload was accepted");
 
         auto novel_request = base_request();
         novel_request.request_id = "ctx-novel";

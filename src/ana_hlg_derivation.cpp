@@ -1,6 +1,8 @@
 #include "ana_hlg_derivation.hpp"
 
 #include <algorithm>
+#include <limits>
+#include <cstdint>
 #include <iomanip>
 #include <map>
 #include <set>
@@ -693,6 +695,252 @@ bool ContextLedger::is_invalidated(const std::string& derived_record_id,
             return event.derived_record_id == derived_record_id &&
                    event.observation_sequence <= as_of_sequence;
         });
+}
+
+namespace {
+class HlgBinaryWriter {
+public:
+ void u8(std::uint8_t v){bytes_.push_back(static_cast<char>(v));}
+ void u32(std::uint32_t v){for(unsigned i=0;i<4;++i)u8(static_cast<std::uint8_t>((v>>(i*8))&0xff));}
+ void u64(std::uint64_t v){for(unsigned i=0;i<8;++i)u8(static_cast<std::uint8_t>((v>>(i*8))&0xff));}
+ void i64(std::int64_t v){u64(static_cast<std::uint64_t>(v));}
+ void str(const std::string& v){u64(static_cast<std::uint64_t>(v.size()));bytes_.append(v);}
+ template<class T,class F> void vec(const std::vector<T>& values,F write){u64(values.size());for(const auto& value:values)write(value);}
+ std::string take()&&{return std::move(bytes_);}
+private:std::string bytes_;
+};
+class HlgBinaryReader {
+public:
+ explicit HlgBinaryReader(const std::string& bytes):bytes_(bytes){}
+ std::uint8_t u8(){need(1);return static_cast<std::uint8_t>(bytes_[pos_++]);}
+ std::uint32_t u32(){std::uint32_t v=0;for(unsigned i=0;i<4;++i)v|=static_cast<std::uint32_t>(u8())<<(i*8);return v;}
+ std::uint64_t u64(){std::uint64_t v=0;for(unsigned i=0;i<8;++i)v|=static_cast<std::uint64_t>(u8())<<(i*8);return v;}
+ std::int64_t i64(){return static_cast<std::int64_t>(u64());}
+ std::string str(){const auto n=u64();if(n>64u*1024u*1024u||n>bytes_.size()-pos_)throw std::invalid_argument("HLG checkpoint string length invalid");auto v=bytes_.substr(pos_,static_cast<std::size_t>(n));pos_+=static_cast<std::size_t>(n);return v;}
+ std::size_t count(){const auto n=u64();if(n>1000000u||n>std::numeric_limits<std::size_t>::max())throw std::invalid_argument("HLG checkpoint collection count invalid");return static_cast<std::size_t>(n);}
+ void magic(const std::string& expected){if(str()!=expected)throw std::invalid_argument("HLG checkpoint payload magic/version mismatch");}
+ void finish()const{if(pos_!=bytes_.size())throw std::invalid_argument("HLG checkpoint payload has trailing bytes");}
+private:
+ void need(std::size_t n){if(n>bytes_.size()-pos_)throw std::invalid_argument("truncated HLG checkpoint payload");}
+ const std::string& bytes_;std::size_t pos_=0;
+};
+void write_world(HlgBinaryWriter& w,const WorldIdentity& v){w.str(v.world_id);w.u32(v.schema_version);w.str(v.fingerprint);}
+WorldIdentity read_world(HlgBinaryReader& r){WorldIdentity v;v.world_id=r.str();v.schema_version=r.u32();v.fingerprint=r.str();return v;}
+void write_evidence(HlgBinaryWriter& w,const SourceEvidenceRef& v){write_world(w,v.world);w.str(v.evidence_id);w.str(v.content_digest);w.str(v.availability_policy_id);w.str(v.access_class);}
+SourceEvidenceRef read_evidence(HlgBinaryReader& r){SourceEvidenceRef v;v.world=read_world(r);v.evidence_id=r.str();v.content_digest=r.str();v.availability_policy_id=r.str();v.access_class=r.str();return v;}
+void write_assertion(HlgBinaryWriter& w,const AssertionRef& v){write_world(w,v.world);w.u32(static_cast<std::uint32_t>(v.kind));w.str(v.record_id);w.str(v.subject_id);w.str(v.semantic_key);w.str(v.value_signature);write_evidence(w,v.evidence);w.str(v.content_digest);w.i64(v.event_time);w.i64(v.observed_time);w.u64(v.observation_sequence);}
+AssertionRef read_assertion(HlgBinaryReader& r){AssertionRef v;v.world=read_world(r);auto k=r.u32();if(k>1)throw std::invalid_argument("invalid HLG assertion kind");v.kind=static_cast<AssertionKind>(k);v.record_id=r.str();v.subject_id=r.str();v.semantic_key=r.str();v.value_signature=r.str();v.evidence=read_evidence(r);v.content_digest=r.str();v.event_time=r.i64();v.observed_time=r.i64();v.observation_sequence=r.u64();return v;}
+void write_revision(HlgBinaryWriter& w,const RevisionRef& v){write_world(w,v.world);w.str(v.revision_id);w.u32(static_cast<std::uint32_t>(v.target_kind));w.str(v.target_id);w.u32(static_cast<std::uint32_t>(v.operation));write_evidence(w,v.evidence);w.i64(v.observed_time);w.i64(v.effective_time);w.str(v.replacement_id);w.str(v.content_digest);w.u64(v.observation_sequence);}
+RevisionRef read_revision(HlgBinaryReader& r){RevisionRef v;v.world=read_world(r);v.revision_id=r.str();auto k=r.u32();if(k>1)throw std::invalid_argument("invalid HLG revision target kind");v.target_kind=static_cast<AssertionKind>(k);v.target_id=r.str();auto op=r.u32();if(op>3)throw std::invalid_argument("invalid HLG revision operation");v.operation=static_cast<ana::world::RevisionOperation>(op);v.evidence=read_evidence(r);v.observed_time=r.i64();v.effective_time=r.i64();v.replacement_id=r.str();v.content_digest=r.str();v.observation_sequence=r.u64();return v;}
+void write_strings(HlgBinaryWriter& w,const std::vector<std::string>& v){w.vec<std::string>(v,[&](const auto& x){w.str(x);});}
+std::vector<std::string> read_strings(HlgBinaryReader& r){std::vector<std::string> v;const auto n=r.count();v.reserve(n);for(std::size_t i=0;i<n;++i)v.push_back(r.str());return v;}
+void write_assertions(HlgBinaryWriter& w,const std::vector<AssertionRef>& v){w.vec<AssertionRef>(v,[&](const auto& x){write_assertion(w,x);});}
+std::vector<AssertionRef> read_assertions(HlgBinaryReader& r){std::vector<AssertionRef> v;const auto n=r.count();v.reserve(n);for(std::size_t i=0;i<n;++i)v.push_back(read_assertion(r));return v;}
+void write_revisions(HlgBinaryWriter& w,const std::vector<RevisionRef>& v){w.vec<RevisionRef>(v,[&](const auto& x){write_revision(w,x);});}
+std::vector<RevisionRef> read_revisions(HlgBinaryReader& r){std::vector<RevisionRef> v;const auto n=r.count();v.reserve(n);for(std::size_t i=0;i<n;++i)v.push_back(read_revision(r));return v;}
+void write_evidences(HlgBinaryWriter& w,const std::vector<SourceEvidenceRef>& v){w.vec<SourceEvidenceRef>(v,[&](const auto& x){write_evidence(w,x);});}
+std::vector<SourceEvidenceRef> read_evidences(HlgBinaryReader& r){std::vector<SourceEvidenceRef> v;const auto n=r.count();v.reserve(n);for(std::size_t i=0;i<n;++i)v.push_back(read_evidence(r));return v;}
+void write_decision(HlgBinaryWriter& w,const ContextDecision& v){w.u32(static_cast<std::uint32_t>(v.kind));w.str(v.reason);w.str(v.policy_id);w.str(v.policy_version);write_strings(w,v.candidate_refs);write_strings(w,v.diagnostics);}
+ContextDecision read_decision(HlgBinaryReader& r){ContextDecision v;auto k=r.u32();if(k>5)throw std::invalid_argument("invalid HLG context decision");v.kind=static_cast<ContextDecisionKind>(k);v.reason=r.str();v.policy_id=r.str();v.policy_version=r.str();v.candidate_refs=read_strings(r);v.diagnostics=read_strings(r);return v;}
+void write_excluded(HlgBinaryWriter& w,const std::vector<ExcludedContextMember>& v){w.vec<ExcludedContextMember>(v,[&](const auto& x){w.str(x.record_id);w.str(x.reason);});}
+std::vector<ExcludedContextMember> read_excluded(HlgBinaryReader& r){std::vector<ExcludedContextMember> v;const auto n=r.count();v.reserve(n);for(std::size_t i=0;i<n;++i)v.push_back({r.str(),r.str()});return v;}
+void write_context(HlgBinaryWriter& w,const ContextRecord& v){
+ w.u32(v.schema_version);w.str(v.id);write_world(w,v.world);w.str(v.request_id);w.str(v.query_id);w.str(v.stream_id);w.str(v.schema_id);
+ w.str(v.derivation_policy_id);w.str(v.policy_version);w.str(v.producer_id);w.str(v.source_revision);w.str(v.hlg_source_pin);
+ w.u64(v.as_of_sequence);w.i64(v.world_time);w.str(v.candidate_set_digest);write_assertions(w,v.assertions);
+ write_assertions(w,v.lineage_assertions);write_revisions(w,v.revisions);write_evidences(w,v.source_evidence);
+ write_strings(w,v.lineage_assertion_ids);write_strings(w,v.lineage_revision_ids);write_excluded(w,v.excluded);write_decision(w,v.decision);
+ w.u64(v.candidates_examined);w.u64(v.bytes_accounted);w.u64(v.work_units);w.str(v.content_digest);
+}
+ContextRecord read_context(HlgBinaryReader& r){
+ ContextRecord v;v.schema_version=r.u32();v.id=r.str();v.world=read_world(r);v.request_id=r.str();v.query_id=r.str();v.stream_id=r.str();v.schema_id=r.str();
+ v.derivation_policy_id=r.str();v.policy_version=r.str();v.producer_id=r.str();v.source_revision=r.str();v.hlg_source_pin=r.str();
+ v.as_of_sequence=r.u64();v.world_time=r.i64();v.candidate_set_digest=r.str();v.assertions=read_assertions(r);
+ v.lineage_assertions=read_assertions(r);v.revisions=read_revisions(r);v.source_evidence=read_evidences(r);
+ v.lineage_assertion_ids=read_strings(r);v.lineage_revision_ids=read_strings(r);v.excluded=read_excluded(r);v.decision=read_decision(r);
+ v.candidates_examined=r.u64();v.bytes_accounted=r.u64();v.work_units=r.u64();v.content_digest=r.str();
+ if(v.schema_version!=1||v.id.empty()||v.world.world_id.empty()||v.content_digest.empty())throw std::invalid_argument("HLG context checkpoint record identity invalid");
+ return v;
+}
+void write_invalidation(HlgBinaryWriter& w,const DerivedInvalidation& v){w.str(v.id);w.u32(static_cast<std::uint32_t>(v.target_kind));w.str(v.derived_record_id);w.str(v.affected_assertion_id);w.str(v.revision_id);w.u64(v.observation_sequence);w.str(v.reason);w.str(v.content_digest);}
+DerivedInvalidation read_invalidation(HlgBinaryReader& r){DerivedInvalidation v;v.id=r.str();auto k=r.u32();if(k>1)throw std::invalid_argument("invalid HLG invalidation target kind");v.target_kind=static_cast<DerivedRecordKind>(k);v.derived_record_id=r.str();v.affected_assertion_id=r.str();v.revision_id=r.str();v.observation_sequence=r.u64();v.reason=r.str();v.content_digest=r.str();if(v.id.empty()||v.derived_record_id.empty()||!v.observation_sequence||v.content_digest.empty())throw std::invalid_argument("HLG invalidation checkpoint identity invalid");return v;}
+void write_trajectory(HlgBinaryWriter& w,const TrajectoryRecord& v){
+ w.u32(v.schema_version);w.str(v.id);write_world(w,v.world);w.str(v.request_id);w.str(v.context_id);w.str(v.stream_id);w.str(v.schema_id);
+ w.str(v.derivation_policy_id);w.str(v.policy_version);w.str(v.producer_id);w.str(v.source_revision);w.str(v.hlg_source_pin);
+ w.u64(v.as_of_sequence);w.i64(v.world_time);
+ w.vec<TrajectoryPath>(v.paths,[&](const auto& p){w.str(p.path_id);write_assertions(w,p.assertions);write_strings(w,p.edge_labels);write_evidences(w,p.source_evidence);});
+ write_excluded(w,v.excluded);write_evidences(w,v.source_evidence);write_assertions(w,v.lineage_assertions);write_revisions(w,v.lineage_revisions);
+ write_strings(w,v.lineage_assertion_ids);write_strings(w,v.lineage_revision_ids);write_decision(w,v.decision);
+ w.u64(v.candidates_examined);w.u64(v.bytes_accounted);w.u64(v.work_units);w.str(v.content_digest);
+}
+TrajectoryRecord read_trajectory(HlgBinaryReader& r){
+ TrajectoryRecord v;v.schema_version=r.u32();v.id=r.str();v.world=read_world(r);v.request_id=r.str();v.context_id=r.str();v.stream_id=r.str();v.schema_id=r.str();
+ v.derivation_policy_id=r.str();v.policy_version=r.str();v.producer_id=r.str();v.source_revision=r.str();v.hlg_source_pin=r.str();
+ v.as_of_sequence=r.u64();v.world_time=r.i64();const auto n=r.count();v.paths.reserve(n);
+ for(std::size_t i=0;i<n;++i){TrajectoryPath p;p.path_id=r.str();p.assertions=read_assertions(r);p.edge_labels=read_strings(r);p.source_evidence=read_evidences(r);v.paths.push_back(std::move(p));}
+ v.excluded=read_excluded(r);v.source_evidence=read_evidences(r);v.lineage_assertions=read_assertions(r);v.lineage_revisions=read_revisions(r);
+ v.lineage_assertion_ids=read_strings(r);v.lineage_revision_ids=read_strings(r);v.decision=read_decision(r);
+ v.candidates_examined=r.u64();v.bytes_accounted=r.u64();v.work_units=r.u64();v.content_digest=r.str();
+ if(v.schema_version!=1||v.id.empty()||v.world.world_id.empty()||v.content_digest.empty())throw std::invalid_argument("HLG trajectory checkpoint record identity invalid");
+ return v;
+}
+bool same_world(const WorldIdentity& a,const WorldIdentity& b){return a.world_id==b.world_id&&a.schema_version==b.schema_version&&a.fingerprint==b.fingerprint;}
+}
+std::string serialize_context_checkpoint(const std::vector<ContextRecord>& contexts,
+                                         const std::vector<DerivedInvalidation>& invalidations) {
+ HlgBinaryWriter w;w.str("ANA-HLG-CONTEXT-CHECKPOINT-1");
+ w.vec<ContextRecord>(contexts,[&](const auto& v){write_context(w,v);});
+ w.vec<DerivedInvalidation>(invalidations,[&](const auto& v){write_invalidation(w,v);});
+ return std::move(w).take();
+}
+std::pair<std::vector<ContextRecord>,std::vector<DerivedInvalidation>> parse_context_checkpoint(const std::string& payload) {
+ HlgBinaryReader r(payload);r.magic("ANA-HLG-CONTEXT-CHECKPOINT-1");
+ std::vector<ContextRecord> contexts;const auto n=r.count();contexts.reserve(n);for(std::size_t i=0;i<n;++i)contexts.push_back(read_context(r));
+ std::vector<DerivedInvalidation> invalidations;const auto m=r.count();invalidations.reserve(m);for(std::size_t i=0;i<m;++i)invalidations.push_back(read_invalidation(r));
+ r.finish();return {std::move(contexts),std::move(invalidations)};
+}
+std::string serialize_trajectory_checkpoint(const std::vector<TrajectoryRecord>& trajectories) {
+ HlgBinaryWriter w;w.str("ANA-HLG-TRAJECTORY-CHECKPOINT-1");
+ w.vec<TrajectoryRecord>(trajectories,[&](const auto& v){write_trajectory(w,v);});
+ return std::move(w).take();
+}
+std::vector<TrajectoryRecord> parse_trajectory_checkpoint(const std::string& payload) {
+ HlgBinaryReader r(payload);r.magic("ANA-HLG-TRAJECTORY-CHECKPOINT-1");
+ std::vector<TrajectoryRecord> result;const auto n=r.count();result.reserve(n);for(std::size_t i=0;i<n;++i)result.push_back(read_trajectory(r));
+ r.finish();return result;
+}
+void ContextLedger::restore_checkpoint(std::vector<ContextRecord> contexts,
+                                       std::vector<TrajectoryRecord> trajectories,
+                                       std::vector<DerivedInvalidation> invalidations) {
+ if(!contexts_.empty()||!trajectories_.empty()||!invalidations_.empty())
+  throw std::logic_error("HLG checkpoint restore requires a fresh ContextLedger");
+ std::set<std::string> context_ids,trajectory_ids;
+ for(const auto& c:contexts) {
+  if(c.schema_version!=1||c.id.empty()||!same_world(c.world,graph_.identity())||c.content_digest.empty()||
+     !context_ids.insert(c.id).second)throw std::invalid_argument("HLG checkpoint context is invalid or belongs to another world");
+ }
+ for(const auto& t:trajectories) {
+  if(t.schema_version!=1||t.id.empty()||!same_world(t.world,graph_.identity())||t.content_digest.empty()||
+     !trajectory_ids.insert(t.id).second||!context_ids.count(t.context_id))
+   throw std::invalid_argument("HLG checkpoint trajectory is invalid or has unresolved context lineage");
+ }
+ std::set<std::string> invalidation_ids;
+ for(const auto& i:invalidations) {
+  const bool target=i.target_kind==DerivedRecordKind::Context?context_ids.count(i.derived_record_id)!=0:
+   trajectory_ids.count(i.derived_record_id)!=0;
+  if(i.id.empty()||!target||!i.observation_sequence||i.content_digest.empty()||
+     !invalidation_ids.insert(i.id).second)throw std::invalid_argument("HLG checkpoint invalidation is invalid or unresolved");
+ }
+ contexts_=std::move(contexts);trajectories_=std::move(trajectories);invalidations_=std::move(invalidations);
+}
+
+namespace {
+void write_optional_string(HlgBinaryWriter& w,const std::optional<std::string>& value){w.u8(value?1:0);if(value)w.str(*value);}
+std::optional<std::string> read_optional_string(HlgBinaryReader& r){const auto present=r.u8();if(present>1)throw std::invalid_argument("invalid HLG optional-string flag");if(!present)return std::nullopt;return r.str();}
+void write_object(HlgBinaryWriter& w,const ana::world::ObjectValue& value){
+ if(const auto* entity=std::get_if<ana::world::EntityReference>(&value)){w.u8(0);w.str(entity->entity_id);}
+ else {const auto& literal=std::get<ana::world::TypedLiteral>(value);w.u8(1);w.str(literal.datatype);w.str(literal.lexical_value);}
+}
+ana::world::ObjectValue read_object(HlgBinaryReader& r){
+ const auto tag=r.u8();if(tag==0)return ana::world::EntityReference{r.str()};
+ if(tag==1)return ana::world::TypedLiteral{r.str(),r.str()};
+ throw std::invalid_argument("invalid HLG world object tag");
+}
+void write_world_payload(HlgBinaryWriter& w,const ana::world::SyntheticWorld& world){
+ w.str(world.id());w.u64(world.root_seed());w.str(world.generator_version());w.u32(world.schema_version());w.str(world.fingerprint());
+ w.vec<ana::world::EntityRecord>(world.entities(),[&](const auto& x){w.str(x.id);w.str(x.type);write_optional_string(w,x.display_label);});
+ w.vec<ana::world::EvidenceRecord>(world.evidence(),[&](const auto& x){w.str(x.id);w.str(x.source_id);w.str(x.provenance);w.str(x.observed_content);w.str(x.availability_policy_id);});
+ w.vec<ana::world::FactRecord>(world.facts(),[&](const auto& x){
+  w.str(x.id);w.str(x.subject_id);w.str(x.predicate);write_object(w,x.object);w.str(x.evidence_id);
+  w.i64(x.event_time);w.i64(x.observed_time);w.u8(x.validity?1:0);
+  if(x.validity){w.i64(x.validity->valid_from);w.u8(x.validity->valid_until?1:0);if(x.validity->valid_until)w.i64(*x.validity->valid_until);}
+  write_optional_string(w,x.supersedes);
+ });
+ w.vec<ana::world::EventRecord>(world.events(),[&](const auto& x){
+  w.str(x.id);w.str(x.event_type);w.vec<ana::world::EventAttribute>(x.attributes,[&](const auto& a){w.str(a.name);write_object(w,a.value);});
+  w.i64(x.event_time);w.i64(x.observed_time);w.str(x.evidence_id);write_optional_string(w,x.supersedes);
+ });
+ w.vec<ana::world::RevisionRecord>(world.revisions(),[&](const auto& x){
+  w.str(x.id);w.u32(static_cast<std::uint32_t>(x.target_kind));w.str(x.target_id);
+  w.u32(static_cast<std::uint32_t>(x.operation));w.i64(x.observed_time);w.i64(x.effective_time);
+  w.str(x.evidence_id);write_optional_string(w,x.replacement_id);
+ });
+}
+ana::world::SyntheticWorld read_world_payload(HlgBinaryReader& r) {
+ const auto id=r.str();const auto seed=r.u64();const auto generator=r.str();const auto schema=r.u32();const auto expected_fingerprint=r.str();
+ ana::world::SyntheticWorld world(id,seed,generator,schema);
+ const auto entities=r.count();for(std::size_t i=0;i<entities;++i)world.add_entity({r.str(),r.str(),read_optional_string(r)});
+ const auto evidence=r.count();for(std::size_t i=0;i<evidence;++i)world.add_evidence({r.str(),r.str(),r.str(),r.str(),r.str()});
+ const auto facts=r.count();for(std::size_t i=0;i<facts;++i){
+  ana::world::FactRecord x;x.id=r.str();x.subject_id=r.str();x.predicate=r.str();x.object=read_object(r);x.evidence_id=r.str();
+  x.event_time=r.i64();x.observed_time=r.i64();const auto has_validity=r.u8();if(has_validity>1)throw std::invalid_argument("invalid HLG validity flag");
+  if(has_validity){ana::world::ValidityInterval v;v.valid_from=r.i64();const auto has_end=r.u8();if(has_end>1)throw std::invalid_argument("invalid HLG validity-end flag");if(has_end)v.valid_until=r.i64();x.validity=v;}
+  x.supersedes=read_optional_string(r);world.add_fact(x);
+ }
+ const auto events=r.count();for(std::size_t i=0;i<events;++i){
+  ana::world::EventRecord x;x.id=r.str();x.event_type=r.str();const auto attrs=r.count();x.attributes.reserve(attrs);
+  for(std::size_t j=0;j<attrs;++j)x.attributes.push_back({r.str(),read_object(r)});
+  x.event_time=r.i64();x.observed_time=r.i64();x.evidence_id=r.str();x.supersedes=read_optional_string(r);world.add_event(x);
+ }
+ const auto revisions=r.count();for(std::size_t i=0;i<revisions;++i){
+  ana::world::RevisionRecord x;x.id=r.str();const auto target=r.u32();if(target>1)throw std::invalid_argument("invalid HLG revision target");
+  x.target_kind=static_cast<ana::world::RevisionTargetKind>(target);x.target_id=r.str();const auto op=r.u32();if(op>3)throw std::invalid_argument("invalid HLG revision operation");
+  x.operation=static_cast<ana::world::RevisionOperation>(op);x.observed_time=r.i64();x.effective_time=r.i64();x.evidence_id=r.str();x.replacement_id=read_optional_string(r);world.add_revision(x);
+ }
+ world.validate();if(world.fingerprint()!=expected_fingerprint)throw std::invalid_argument("HLG source-world fingerprint changed during checkpoint restore");
+ return world;
+}
+}
+std::string serialize_evidence_graph_checkpoint(
+ const ana::world::SyntheticWorld& world,
+ const std::unordered_map<std::string,std::string>& access_classes,
+ const std::unordered_map<std::string,std::uint64_t>& observation_sequences) {
+ world.validate();
+ if(access_classes.size()!=world.evidence().size()||
+    observation_sequences.size()!=world.facts().size()+world.events().size()+world.revisions().size())
+  throw std::invalid_argument("HLG checkpoint trusted maps do not match the source world");
+ HlgBinaryWriter w;w.str("ANA-HLG-EVIDENCE-GRAPH-CHECKPOINT-1");write_world_payload(w,world);
+ std::map<std::string,std::string> ordered_access(access_classes.begin(),access_classes.end());
+ w.u64(ordered_access.size());for(const auto& item:ordered_access){w.str(item.first);w.str(item.second);}
+ std::map<std::string,std::uint64_t> ordered_sequences(observation_sequences.begin(),observation_sequences.end());
+ w.u64(ordered_sequences.size());for(const auto& item:ordered_sequences){w.str(item.first);w.u64(item.second);}
+ return std::move(w).take();
+}
+RestoredEvidenceGraphCheckpoint parse_evidence_graph_checkpoint(const std::string& payload) {
+ HlgBinaryReader r(payload);r.magic("ANA-HLG-EVIDENCE-GRAPH-CHECKPOINT-1");
+ auto world=std::make_unique<ana::world::SyntheticWorld>(read_world_payload(r));
+ std::unordered_map<std::string,std::string> access;const auto access_count=r.count();
+ for(std::size_t i=0;i<access_count;++i) {
+  auto key=r.str();auto value=r.str();
+  if(!access.emplace(std::move(key),std::move(value)).second)
+   throw std::invalid_argument("duplicate HLG trusted access-class key");
+ }
+ std::unordered_map<std::string,std::uint64_t> sequences;const auto sequence_count=r.count();
+ for(std::size_t i=0;i<sequence_count;++i){auto key=r.str();auto value=r.u64();if(!sequences.emplace(std::move(key),value).second)throw std::invalid_argument("duplicate HLG observation-sequence key");}
+ r.finish();
+ auto graph=std::make_unique<EvidenceGraph>(*world,std::move(access),std::move(sequences));
+ return {std::move(world),std::move(graph)};
+}
+
+std::string serialize_hlg_context_checkpoint(
+ const ana::world::SyntheticWorld& world,
+ const std::unordered_map<std::string,std::string>& access_classes,
+ const std::unordered_map<std::string,std::uint64_t>& observation_sequences,
+ const std::vector<ContextRecord>& contexts,
+ const std::vector<TrajectoryRecord>& trajectories,
+ const std::vector<DerivedInvalidation>& invalidations) {
+ HlgBinaryWriter w;w.str("ANA-HLG-CONTEXT-BUNDLE-2");
+ w.str(serialize_evidence_graph_checkpoint(world,access_classes,observation_sequences));
+ w.str(serialize_context_checkpoint(contexts,invalidations));
+ w.str(serialize_trajectory_checkpoint(trajectories));
+ return std::move(w).take();
+}
+RestoredHlgContextCheckpoint parse_hlg_context_checkpoint(const std::string& payload) {
+ HlgBinaryReader r(payload);r.magic("ANA-HLG-CONTEXT-BUNDLE-2");
+ auto graph=parse_evidence_graph_checkpoint(r.str());
+ auto derived=parse_context_checkpoint(r.str());
+ auto trajectories=parse_trajectory_checkpoint(r.str());r.finish();
+ return {std::move(graph),std::move(derived.first),std::move(trajectories),std::move(derived.second)};
 }
 
 } // namespace ana::hlg

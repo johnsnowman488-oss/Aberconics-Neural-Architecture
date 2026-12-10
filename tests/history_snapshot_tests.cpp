@@ -74,6 +74,24 @@ int main(){try{
  const auto receipt_path=root/"receipts"/"receipt-1.json";receipt.persist(receipt_path);receipt.verify_persisted(receipt_path);
  const auto manifest_path=root/"tails"/"tail-1.json";manifest.persist(manifest_path);manifest.verify_persisted(manifest_path);
  {std::ofstream out(manifest_path,std::ios::binary|std::ios::app);out.put(' ');}rejected=false;try{manifest.verify_persisted(manifest_path);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"persisted manifest mutation rejected");
+ index.pin_checkpoint("checkpoint-pin-test",{"snap-1"});
+ req(index.is_checkpoint_pinned("checkpoint-pin-test","snap-1")&&
+     index.resource_stats().checkpoint_pin_count==1&&
+     index.resource_stats().checkpoint_pinned_payload_bytes==ref.payload_bytes,
+     "checkpoint retention pin was not reflected in history index accounting");
+ ana::history::HistoryIndex pinned_reopen(root/"history-index.bin");
+ req(pinned_reopen.is_checkpoint_pinned("checkpoint-pin-test","snap-1"),
+     "checkpoint retention pin did not survive history-index restart");
+ rejected=false;try{index.tombstone("snap-1","retention expired","ana-wp16-retention-v1",1);}
+ catch(const std::invalid_argument&){rejected=true;}
+ req(rejected&&store.collect_garbage(index)==0&&index.is_payload_live(ref.digest_sha256),
+     "checkpoint-pinned SOE snapshot was tombstoned or garbage-collected");
+ index.release_checkpoint("checkpoint-pin-test","checkpoint-retirement-decision",
+                          "ana-wp20-checkpoint-retention-v1",1);
+ req(!index.is_checkpoint_pinned("checkpoint-pin-test","snap-1")&&
+     index.resource_stats().checkpoint_pin_count==0,
+     "audited checkpoint retirement did not release its WP-16 history pin");
+ index.verify_journal();
  auto corrupt_receipt=receipt;corrupt_receipt.bytes_inspected++;rejected=false;try{corrupt_receipt.verify();}catch(const std::invalid_argument&){rejected=true;}req(rejected,"receipt tampering rejected");
  auto corrupt_manifest=manifest;corrupt_manifest.last_sequence++;rejected=false;try{corrupt_manifest.verify();}catch(const std::invalid_argument&){rejected=true;}req(rejected,"tail manifest tampering rejected");
  auto no_budget=request;no_budget.max_work_units=0;rejected=false;try{(void)index.retrieve(no_budget);}catch(const std::invalid_argument&){rejected=true;}req(rejected,"unbounded retrieval request rejected");

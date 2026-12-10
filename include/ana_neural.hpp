@@ -55,6 +55,8 @@ public:
     virtual std::size_t input_dimension() const noexcept = 0;
     virtual std::size_t output_dimension() const noexcept = 0;
     virtual const std::string& parameter_version() const noexcept = 0;
+    // Empty means this processor does not expose a portable immutable parameter snapshot.
+    virtual std::string checkpoint_payload_json() const { return {}; }
     // Zero means this processor consumes only the legacy numeric channel.
     virtual std::size_t semantic_input_dimension() const noexcept { return 0; }
 };
@@ -72,6 +74,7 @@ public:
     std::size_t input_dimension() const noexcept override { return p_.input_dim; }
     std::size_t output_dimension() const noexcept override { return p_.output_dim; }
     const std::string& parameter_version() const noexcept override { return p_.version; }
+    std::string checkpoint_payload_json() const override;
 private:
     ResidualMlpParameters p_;
 };
@@ -93,9 +96,11 @@ public:
     std::size_t output_dimension() const noexcept override { return combined_.output_dimension(); }
     const std::string& parameter_version() const noexcept override { return combined_.parameter_version(); }
     std::size_t semantic_input_dimension() const noexcept override { return semantic_dim_; }
+    std::string checkpoint_payload_json() const override;
 private:
     std::size_t numeric_input_dimension_ = 0;
     std::size_t semantic_dim_ = 0;
+    SemanticAwareResidualMlpParameters parameters_;
     ResidualMlp combined_;
 };
 

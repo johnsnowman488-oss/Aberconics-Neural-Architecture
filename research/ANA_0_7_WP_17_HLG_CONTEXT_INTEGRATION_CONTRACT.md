@@ -1,7 +1,7 @@
 # ANA-0.7 WP-17 — HLG Evidence, Context and Trajectory Contract
 
 **Work package:** WP-17  
-**Status:** ACCEPTED ENGINEERING CONTRACT BASELINE — implementation governed by `research/ANA_0_7_WP_17_IMPLEMENTATION_PROTOCOL.md` (ANA-07-WP17-ENG-01 v1.0); runtime implementation and acceptance remain pending  
+**Status:** ACCEPTED ENGINEERING CONTRACT BASELINE — WP-17A and WP-17B have `IMPLEMENTATION_PASS` records and exact CI evidence; see `research/ANA_0_7_WP_17A_IMPLEMENTATION_RECORD.md`, `research/ANA_0_7_WP_17B_IMPLEMENTATION_RECORD.md` and `research/BRANCH_EVIDENCE_LEDGER.md`. The bounded engineering acceptance retains the limitations recorded in those artifacts and does not authorise neural learning or checkpoint activation.  
 **Depends on:** WP-18A core encounter/event identity; WP-16 reference and retention contract  
 **HLG source inspected:** `johnsnowman488-oss/relational-grassmannian-research` main at `2e484b162e00ca2d99a9352093c69ddcd136f5f3`
 

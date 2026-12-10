@@ -13,6 +13,7 @@
 
 namespace ana::experience {
 
+
 struct EncounterSequenceMapping {
     std::string mapping_id;
     std::uint32_t version = 1;
@@ -137,7 +138,11 @@ public:
                                 const ExperienceLedger& experience,
                                 const ana::history::HistoryIndex& history_index,
                                 const std::vector<ana::hlg::ContextRecord>& hlg_contexts,
-                                const std::vector<ana::hlg::TrajectoryRecord>& hlg_trajectories);
+                                const std::vector<ana::hlg::TrajectoryRecord>& hlg_trajectories,
+                                JournalOpenMode mode = JournalOpenMode::CreateNew);
+    ~ExperienceIntegrationLedger();
+    ExperienceIntegrationLedger(const ExperienceIntegrationLedger&) = delete;
+    ExperienceIntegrationLedger& operator=(const ExperienceIntegrationLedger&) = delete;
     IntegrationEvent commit_references(const ExperienceReferenceBundle& bundle,
                                        const std::string& event_id,
                                        const std::string& actor_id);
@@ -146,6 +151,7 @@ public:
                                        const std::string& actor_id);
     void verify_journal() const;
     static void verify_journal_file(const std::filesystem::path& journal_path);
+    static std::vector<IntegrationEvent> read_verified_journal(const std::filesystem::path& journal_path);
     const std::vector<IntegrationEvent>& events() const noexcept { return events_; }
 private:
     IntegrationEvent append(const std::string& event_id,
@@ -156,7 +162,9 @@ private:
                             const std::string& actor_id);
     const LifecycleEvent& find_experience_commit(const ExperienceReferenceBundle& bundle) const;
     void validate_source_references(const ExperienceReferenceBundle& bundle) const;
+    void restore_from_events(const std::vector<IntegrationEvent>& events);
     std::filesystem::path path_;
+    std::filesystem::path writer_lock_path_;
     const ExperienceLedger& experience_;
     const ana::history::HistoryIndex& history_index_;
     const std::vector<ana::hlg::ContextRecord>& hlg_contexts_;

@@ -440,13 +440,15 @@ HistoryIndex::HistoryIndex(std::filesystem::path path):journal_path_(std::move(p
  journal_size_bytes_=sizeof(IndexMagic)-1;
  sync_dir(journal_path_.has_parent_path()?journal_path_.parent_path():std::filesystem::path("."));
 }
-void HistoryIndex::append_journal_event(std::uint8_t operation,const HistoricalReference* reference,const std::string& id,const std::string& reason,const std::string& policy_id,std::uint32_t policy_version){
+void HistoryIndex::append_journal_event(std::uint8_t operation,const HistoricalReference* reference,const std::string& id,const std::string& reason,const std::string& policy_id,std::uint32_t policy_version,const std::vector<std::string>& checkpoint_record_ids){
  if(journal_path_.empty())return;
  if(poisoned_)throw std::logic_error("history index is poisoned after an uncertain journal write");
  poisoned_=true;
  std::string frame;put_u64(frame,next_journal_sequence_);put_u8(frame,operation);put_string(frame,previous_journal_digest_);
  if(operation==1){if(!reference)throw std::logic_error("history journal add event missing reference");encode_reference(frame,*reference);}
  else if(operation==2){put_string(frame,id);put_string(frame,reason);put_string(frame,policy_id);put_u32(frame,policy_version);}
+ else if(operation==3){put_string(frame,id);put_u64(frame,checkpoint_record_ids.size());for(const auto& record_id:checkpoint_record_ids)put_string(frame,record_id);}
+ else if(operation==4){put_string(frame,id);put_string(frame,reason);put_string(frame,policy_id);put_u32(frame,policy_version);}
  else throw std::logic_error("unknown history journal operation");
  const auto digest=ana::protocol::sha256_hex(frame);std::string encoded;put_string(encoded,frame);put_string(encoded,digest);
  if(encoded.size()>std::numeric_limits<std::uint64_t>::max()-journal_size_bytes_)throw std::overflow_error("history journal byte counter overflow");
@@ -463,7 +465,19 @@ void HistoryIndex::load_journal(){
   if(operation==1){
    auto reference=decode_reference(event);if(records_.count(reference.record_id))throw std::invalid_argument("duplicate historical record in append-only journal");const auto id=reference.record_id,stream=reference.stream_id,digest=reference.digest_sha256;index_ordered_reference(stream_order_,reference);records_.emplace(id,std::move(reference));increment_live_digest(live_digest_counts_,digest);
   }else if(operation==2){
-   const auto id=event.str(),reason=event.str(),policy=event.str();const auto version=event.u32();if(id.empty()||reason.empty()||policy.empty()||version==0||!records_.count(id)||tombstones_.count(id))throw std::invalid_argument("invalid history journal tombstone");tombstones_.emplace(id,TombstoneRecord{reason,policy,version});decrement_live_digest(live_digest_counts_,records_.at(id).digest_sha256);
+   const auto id=event.str(),reason=event.str(),policy=event.str();const auto version=event.u32();if(id.empty()||reason.empty()||policy.empty()||version==0||!records_.count(id)||tombstones_.count(id)||record_is_checkpoint_pinned(id))throw std::invalid_argument("invalid or checkpoint-pinned history tombstone");tombstones_.emplace(id,TombstoneRecord{reason,policy,version});decrement_live_digest(live_digest_counts_,records_.at(id).digest_sha256);
+  }else if(operation==3){
+   const auto checkpoint_id=event.str();const auto count=event.u64();
+   if(checkpoint_id.empty()||count==0||count>records_.size()||checkpoint_pins_.count(checkpoint_id))throw std::invalid_argument("invalid or duplicate checkpoint history pin");
+   std::vector<std::string> ids;std::set<std::string> unique;
+   for(std::uint64_t i=0;i<count;++i){auto record_id=event.str();if(record_id.empty()||!unique.insert(record_id).second||!records_.count(record_id)||tombstones_.count(record_id))throw std::invalid_argument("checkpoint history pin references an unavailable/duplicate record");ids.push_back(record_id);increment_live_digest(checkpoint_pinned_digest_counts_,records_.at(record_id).digest_sha256);}
+   checkpoint_pins_.emplace(checkpoint_id,std::move(ids));
+  }else if(operation==4){
+   const auto checkpoint_id=event.str(),reason=event.str(),policy=event.str();const auto version=event.u32();
+   auto pin=checkpoint_pins_.find(checkpoint_id);
+   if(checkpoint_id.empty()||reason.empty()||policy.empty()||version==0||pin==checkpoint_pins_.end())throw std::invalid_argument("invalid checkpoint history pin release");
+   for(const auto& record_id:pin->second)decrement_live_digest(checkpoint_pinned_digest_counts_,records_.at(record_id).digest_sha256);
+   checkpoint_pins_.erase(pin);
   }else throw std::invalid_argument("unknown history journal operation");
   event.finish();previous_journal_digest_=digest;++next_journal_sequence_;
  }
@@ -502,12 +516,19 @@ HistoryIndexResourceStats HistoryIndex::resource_stats()const{
  for(const auto& p:stream_order_)add_checked(estimate,static_cast<std::uint64_t>(p.first.capacity()+3*sizeof(void*)+p.second.capacity()*sizeof(std::pair<HistoryOrderKey,std::string>)),"history index memory estimate");
  for(const auto& p:tombstones_)add_checked(estimate,static_cast<std::uint64_t>(sizeof(p.second)+3*sizeof(void*)+p.first.capacity()+p.second.reason.capacity()+p.second.policy_id.capacity()),"history index memory estimate");
  for(const auto& p:live_digest_counts_)add_checked(estimate,static_cast<std::uint64_t>(sizeof(p.second)+3*sizeof(void*)+p.first.capacity()),"history index memory estimate");
+ std::set<std::string> pinned_digests;
+ for(const auto& pin:checkpoint_pins_){stats.checkpoint_pin_count+=static_cast<std::uint64_t>(pin.second.size());
+  add_checked(estimate,static_cast<std::uint64_t>(pin.first.capacity()+3*sizeof(void*)+pin.second.capacity()*sizeof(std::string)),"history checkpoint pin memory estimate");
+  for(const auto& id:pin.second){const auto& ref=records_.at(id);if(pinned_digests.insert(ref.digest_sha256).second)
+   add_checked(stats.checkpoint_pinned_payload_bytes,ref.payload_bytes,"checkpoint-pinned history payload bytes");}}
+ for(const auto& p:checkpoint_pinned_digest_counts_)add_checked(estimate,static_cast<std::uint64_t>(sizeof(p.second)+3*sizeof(void*)+p.first.capacity()),"history checkpoint digest-pin memory estimate");
  stats.estimated_index_bytes=estimate;return stats;
 }
 bool HistoryIndex::is_payload_live(const std::string& digest)const{
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
  if(!valid_digest(digest))throw std::invalid_argument("invalid payload digest query");
- const auto it=live_digest_counts_.find(digest);return it!=live_digest_counts_.end()&&it->second>0;
+ const auto it=live_digest_counts_.find(digest);if(it!=live_digest_counts_.end()&&it->second>0)return true;
+ const auto pinned=checkpoint_pinned_digest_counts_.find(digest);return pinned!=checkpoint_pinned_digest_counts_.end()&&pinned->second>0;
 }
 std::uint64_t SnapshotStore::collect_garbage(const HistoryIndex& index,HistoryOperationMetrics* metrics){
  const auto started=std::chrono::steady_clock::now();if(metrics)*metrics={};std::uint64_t examined=0;
@@ -549,6 +570,8 @@ void HistoryIndex::verify_journal()const{
  for(const auto& p:records_){auto it=verified.records_.find(p.first);if(it==verified.records_.end()||it->second.canonical_json()!=p.second.canonical_json())throw std::invalid_argument("history journal record differs from in-memory index");}
  for(const auto& p:tombstones_){auto it=verified.tombstones_.find(p.first);if(it==verified.tombstones_.end()||it->second.reason!=p.second.reason||it->second.policy_id!=p.second.policy_id||it->second.policy_version!=p.second.policy_version)throw std::invalid_argument("history journal tombstone differs from in-memory index");}
  if(verified.live_digest_counts_!=live_digest_counts_)throw std::invalid_argument("history journal live-payload reference counts differ from in-memory index");
+ if(verified.checkpoint_pins_!=checkpoint_pins_||verified.checkpoint_pinned_digest_counts_!=checkpoint_pinned_digest_counts_)
+  throw std::invalid_argument("history journal checkpoint retention pins differ from in-memory index");
 }
 void HistoryIndex::verify_journal_file(const std::filesystem::path& path){
  if(path.empty()||!std::filesystem::is_regular_file(path))throw std::invalid_argument("history index journal file is unavailable");
@@ -557,9 +580,43 @@ void HistoryIndex::verify_journal_file(const std::filesystem::path& path){
 void HistoryIndex::add(const HistoricalReference& r){
  r.validate();auto it=records_.find(r.record_id);if(it!=records_.end()){if(it->second.canonical_json()!=r.canonical_json())throw std::invalid_argument("historical record ID reused with different immutable content");return;}append_journal_event(1,&r,{},{},{},0);index_ordered_reference(stream_order_,r);records_.emplace(r.record_id,r);increment_live_digest(live_digest_counts_,r.digest_sha256);
 }
+bool HistoryIndex::record_is_checkpoint_pinned(const std::string& record_id)const{
+ for(const auto& pin:checkpoint_pins_)if(std::find(pin.second.begin(),pin.second.end(),record_id)!=pin.second.end())return true;
+ return false;
+}
+bool HistoryIndex::is_checkpoint_pinned(const std::string& checkpoint_id,const std::string& record_id)const{
+ if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
+ const auto it=checkpoint_pins_.find(checkpoint_id);
+ return it!=checkpoint_pins_.end()&&std::find(it->second.begin(),it->second.end(),record_id)!=it->second.end();
+}
+std::map<std::string,std::vector<std::string>> HistoryIndex::checkpoint_pins() const {
+ if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
+ return checkpoint_pins_;
+}
+void HistoryIndex::pin_checkpoint(const std::string& checkpoint_id,const std::vector<std::string>& record_ids){
+ if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
+ if(checkpoint_id.empty()||record_ids.empty())throw std::invalid_argument("checkpoint pin requires an ID and at least one history record");
+ auto ids=record_ids;std::sort(ids.begin(),ids.end());
+ if(std::adjacent_find(ids.begin(),ids.end())!=ids.end())throw std::invalid_argument("checkpoint pin contains duplicate record IDs");
+ for(const auto& id:ids)if(!records_.count(id)||tombstones_.count(id))throw std::invalid_argument("checkpoint pin references an unavailable history record");
+ auto existing=checkpoint_pins_.find(checkpoint_id);
+ if(existing!=checkpoint_pins_.end()){if(existing->second==ids)return;throw std::invalid_argument("checkpoint ID is already pinned to a different history set");}
+ append_journal_event(3,nullptr,checkpoint_id,{},{},0,ids);
+ checkpoint_pins_.emplace(checkpoint_id,ids);
+ for(const auto& id:ids)increment_live_digest(checkpoint_pinned_digest_counts_,records_.at(id).digest_sha256);
+}
+void HistoryIndex::release_checkpoint(const std::string& checkpoint_id,const std::string& decision_record_id,const std::string& policy,std::uint32_t version){
+ if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
+ if(checkpoint_id.empty()||decision_record_id.empty()||policy.empty()||version==0)throw std::invalid_argument("checkpoint pin release requires a decision record and versioned retention policy");
+ auto pin=checkpoint_pins_.find(checkpoint_id);if(pin==checkpoint_pins_.end())throw std::invalid_argument("checkpoint has no history retention pin");
+ append_journal_event(4,nullptr,checkpoint_id,decision_record_id,policy,version);
+ for(const auto& id:pin->second)decrement_live_digest(checkpoint_pinned_digest_counts_,records_.at(id).digest_sha256);
+ checkpoint_pins_.erase(pin);
+}
 void HistoryIndex::tombstone(const std::string& id,const std::string& reason,const std::string& policy,std::uint32_t version){
  if(id.empty()||reason.empty()||policy.empty()||version==0||records_.find(id)==records_.end())throw std::invalid_argument("tombstone requires an existing record, reason and versioned retention policy");
  auto it=tombstones_.find(id);if(it!=tombstones_.end()){if(it->second.reason!=reason||it->second.policy_id!=policy||it->second.policy_version!=version)throw std::invalid_argument("tombstone decision is immutable");return;}
+ if(record_is_checkpoint_pinned(id))throw std::invalid_argument("history record is pinned by a developmental checkpoint");
  append_journal_event(2,nullptr,id,reason,policy,version);tombstones_.emplace(id,TombstoneRecord{reason,policy,version});decrement_live_digest(live_digest_counts_,records_.at(id).digest_sha256);
 }
 RetrievalReceipt HistoryIndex::retrieve(const RetrievalRequest& q,HistoryOperationMetrics* metrics)const{return retrieve_impl(q,nullptr,metrics);}

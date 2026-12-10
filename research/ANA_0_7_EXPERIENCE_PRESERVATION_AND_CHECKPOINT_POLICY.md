@@ -1,7 +1,7 @@
 # ANA-0.7 Experience Preservation and Checkpoint Policy
 
 **Policy ID:** ANA-07-EXP-PRES-01  
-**Version:** 0.1  
+**Version:** 0.2  
 **Status:** PROPOSED — requires explicit approval at the ANA-0.7 entry gate  
 **Implementation status:** Not implemented by ANA-0.6
 
@@ -115,12 +115,18 @@ A lifecycle/checkpoint implementation pass is engineering evidence only. Claim-l
 2. **WP-16 — SOE historical retrieval:** define selected exact SOE-tail/snapshot references, temporal selection, bounded retention/eviction, retrieval receipts and resource limits.
 3. **WP-17 — HLG evidence/context integration:** define context/trajectory references, source evidence and revision lineage, temporal validity, ambiguity/abstention, novelty and correction semantics.
 4. **WP-18B — Experience integration:** implement append-only experience commit and eligibility review, associating the now-defined WP-16/WP-17 references without neural learning.
-5. Implement immutable checkpoint manifests, integrity, restore, fork and rollback (WP-20).
-6. Establish sequential curriculum and retention/forgetting tests (WP-21).
-7. Introduce one narrow batch-learning mechanism (WP-19), with WP-22 resource governance throughout.
+5. **WP-19A — Learning-entry protocol design:** freeze the learning unit, eligibility and feedback boundary, batch manifest, update/evaluation rules, reproducibility requirements, baselines, resource limits and rejection criteria. This is a design/freeze stage only; it does not authorise parameter updates.
+6. **WP-20 — Developmental checkpointing:** implement and validate immutable checkpoint manifests, payload integrity, restore, fork and rollback before any trainable candidate can be created or activated.
+7. **WP-21 — Curriculum/retention readiness:** establish sequential curriculum, delayed retrieval and retention/forgetting test protocols and baseline fixtures before enabling a learner. Learning-disabled/fixed-weight measurements remain the only active conditions at this stage.
+8. **WP-19B — Selective learner implementation:** introduce one narrow reproducible batch-learning mechanism only after WP-20 and WP-21 acceptance and separate explicit learning authorisation.
+9. **WP-22 — Resource governance:** operate throughout WP-19A/WP-20/WP-21/WP-19B; measure cumulative record storage, retrieval, update, training and inference cost.
 
 This tests preservation independently of learning and avoids conflating “stored” with “learned.”
 
-## 10. Approval and change control
+## 10. Change note for version 0.2
+
+Version 0.2 makes the WP-19 design/implementation split explicit and sequences the first learning implementation after checkpoint integrity and curriculum/retention readiness. This is a planning dependency clarification; it does not change the proposed status, grant approval, or authorise learning, optimiser updates or checkpoint activation.
+
+## 11. Approval and change control
 
 This is a proposed design contract, not implementation authorisation. Approval requires an explicit repository decision and alignment with a frozen ANA-0.7 experiment protocol. Material changes after protocol freeze require a new protocol version and run lineage. The accepted ANA-0.6 baseline remains unchanged.

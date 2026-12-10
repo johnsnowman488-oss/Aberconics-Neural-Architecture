@@ -543,3 +543,247 @@ The final run is associated only with tested commit `170d5832128703014626b2a3da2
 - **Learning boundary:** no neural learning, optimiser update, checkpoint activation, external dataset adoption or scientific claim promotion is authorised. ANA-0.6 remains the frozen learning-disabled baseline.
 
 These are accepted engineering limitations, not evidence of failure in the bounded WPs. Any attempt to remove them requires a separately scoped protocol, implementation, tests and exit review; do not silently broaden WP-18B or the D-0018 acceptance claim.
+
+
+---
+
+## 2026-12-09 — ANA-0.7 D-0019 / WP-20 bounded checkpoint store evidence
+
+**Decision:** D-0019 accepts the WP-19A learning-entry protocol design as the engineering input for WP-20 only. It does not approve learning, optimiser updates, production checkpoint activation, external datasets or scientific claim promotion.
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `c3b9fba89cb330f149a9e1582de166d3a83de5ac`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48282484230), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16273276764](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48282484230/artifacts/16273276764), SHA-256 `90ff586760922b92a02eca60215f8f3c750b883167ce89a55d54c59f915e3325`.
+
+### Bounded implementation evidence
+
+- Immutable canonical SHA-256 manifest and content-addressed payload objects; manifest publication is the commit marker.
+- Strict schema/duplicate-key parsing, object size/digest verification and immutable checkpoint IDs.
+- Parent-linked fork; unavailable required sections prevent restore.
+- Exact parameter snapshots and reconstruction for the current fixed ResidualMlp and SemanticAwareResidualMlp processors.
+- Runtime checkpoint capture/restore verifies neural parameter identity before restoring SOE/relational runtime state.
+- Separate active pointer requires explicit decision-record ID and validation receipt digest; incomplete candidates do not replace the active pointer. Rollback is restricted to an ancestor checkpoint and is tested.
+- Optimizer state is explicitly NOT_APPLICABLE in the learning-disabled baseline; no optimizer is fabricated or run.
+
+### Overall WP-20 exit remains open
+
+This sub-scope pass does not establish complete developmental checkpointing. Production WP-17 context/trajectory payloads remain in-memory and are not restart-rehydratable. WP-16 tail closure, WP-18A/WP-18B journal-head reconciliation, clean-process ANA-0.6 baseline restore, complete continuation metadata, and authenticated activation-governance integration remain open. Current test fixture payloads prove store mechanics, not production payload availability. WP-21 remains after WP-20 overall acceptance; WP-19B remains separately authorised only.
+
+No neural parameter update, optimiser execution, production checkpoint activation or scientific claim promotion occurred.
+
+
+### WP-20 HLG checkpoint codec validation — 2026-12-09
+
+- **Tested commit:** `27b484f1b02e1062b0c0cdb90fb99160a7e78964`
+- **CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48284139185), SUCCESS.
+- **Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**, including WP-20 store/restore and WP-17 HLG context derivation codec round-trip/rehydration.
+- **Artifact:** [16271429780](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48284139185/artifacts/16271429780), SHA-256 `237121194aac5d16aab5c97a8fe3f9c6300b465f96d842c3945db98bd7fbbbbd`.
+- **Bounded result:** HLG contexts, trajectories and correction invalidations serialize to versioned binary payloads and rehydrate into a fresh ContextLedger when supplied the same verified EvidenceGraph.
+- **Remaining boundary:** the underlying SyntheticWorld/EvidenceGraph and trusted host access-class/observation-sequence maps are not independently serialized by this codec. Clean-process reconstruction and the remaining WP-20 exit items in the protocol remain open. This does not close WP-20 overall.
+
+
+### WP-20 HLG source graph and complete derived bundle — 2026-12-09
+
+- **Tested commit:** `e0d2916b43cbecf0e6f8ab1357b7c6dc79fe6245`
+- **CI:** [WP-20 checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48407044995), SUCCESS.
+- **Validation:** C++17 Release build; complete CTest **34/34 PASS**.
+- **Artifact:** [16336715197](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48407044995/artifacts/16336715197), SHA-256 `93543897acd8336acc5dec0c7b8b7b54344dc5ce995c269d81d56cdf8bb31fc8`.
+- **Bounded result:** HLG bundle v2 serializes SyntheticWorld, trusted evidence access classes, observation-sequence map, contexts, trajectories and correction invalidations. A separate process reconstructs the EvidenceGraph and rehydrates the ContextLedger.
+- **Disposition:** HLG source-graph clean-process sub-gate passes for the exercised fixture. SOE history, experience journal, baseline and governance gates remain open; WP-20 overall is not closed.
+
+
+### WP-20 WP-16/WP-18 restart-lineage validation — 2026-12-09
+
+- **Tested commit:** `949321c18dec6c6e492db4458c1db3ef4b766345`
+- **CI:** [WP-20 checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48408483369), SUCCESS.
+- **Validation:** C++17 Release build; complete CTest **34/34 PASS**.
+- **Artifact:** [16337250919](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48408483369/artifacts/16337250919), SHA-256 `6996739606cf7580319e958f90f766a6e7fb47ae4586036fb5c075e34f1934d8`.
+- **WP-16 result:** exact HistoryIndex digest, retrieval receipt and tail manifest are bound into the checkpoint; a separate process reopened the history index and resolved the selected SOE snapshot from SnapshotStore.
+- **WP-18 result:** exact WP-18A/WP-18B journal bytes and SHA-256 values are bound into the checkpoint; a separate process restored and chain-verified both journals. WP-18B reference commit/review precedes WP-18A overall eligibility review.
+- **Limits:** WP-18 journals are read-only after restore (no non-empty writer resume); cross-journal atomicity is not implemented. Checkpoint-aware SOE retention/GC pinning remains open. WP-20 overall exit remains open.
+
+
+### WP-20 checkpoint-aware WP-16 retention validation — 2026-12-09
+
+- **Tested commit:** `afc50ac0d1aa3bb59e601ba766f1b39d88fcf1ea`
+- **CI:** [WP-20 checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48409272270), SUCCESS.
+- **Validation:** C++17 Release build; complete CTest **34/34 PASS**.
+- **Artifact:** [16338081434](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48409272270/artifacts/16338081434), SHA-256 `5b171aa8fec0f02af04599d339bc32be1502d4e3eab09408d925738bb5908fd2`.
+- **Result:** durable HistoryIndex checkpoint pins survive restart, reject tombstones, protect payloads from garbage collection and release only through a decision-record/policy reference. Pin count and pinned payload bytes are included in resource statistics.
+- **Boundary:** WP-16 pin and WP-20 manifest publication are separate journals. Pin-before-manifest is safe but can leave orphan pins after a crash; reconciliation remains open. WP-20 overall exit remains open.
+
+---
+
+## 2026-12-10 — WP-20 checkpoint-pin reconciliation and resource evidence
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `06783ee099f1f07b14fec7aa1adc97e7a16f3714`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48446176299), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16354077103](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48446176299/artifacts/16354077103), SHA-256 `635eceb9e543bf33f040c41f189b6ffcf974986da225e97df12a554e143920d1`.
+
+### Bounded result
+
+- Added read-only HistoryIndex checkpoint-pin inventory and validated checkpoint-manifest enumeration.
+- Added reconciliation classification for orphan pin IDs and checkpoint manifests without pins. Corrupt manifests fail closed during inventory.
+- Tested a committed manifest with its matching pin plus a separate orphan pin. The inventory isolated the orphan; explicit retirement using a decision-record ID and versioned retention policy removed only that pin. No automatic release or cross-journal transaction is implemented.
+- Added fixture-level checkpoint storage measurements: logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store elapsed time **4,802 μs**; restore-payload verification elapsed time **718 μs**.
+- These timings and byte counts describe one small deterministic fixture only. No production budget or per-operation peak RSS claim is made.
+
+### Remaining WP-20 boundary
+
+Automatic startup recovery, exact SOE-tail-to-pin record-set reconciliation, WP-16/WP-20 cross-journal atomicity, WP-18 writable journal resume and cross-journal commit recovery, complete production scheduler continuation, authenticated activation authority, schema/recovery hardening and production resource budgets remain open. ANA-0.6 remains the frozen learning-disabled baseline; no optimiser update or production checkpoint activation occurred. WP-20 overall exit remains open.
+
+---
+
+## 2026-12-10 — WP-20 typed WP-18 journal recovery
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `3f92f5c88d8cab2902d9d901e356a745128ffec8`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48447462406), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16354622974](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48447462406/artifacts/16354622974), SHA-256 `9df7fc9bcb05a42f63a733e19452ab253f48f9e9e79b084ee48b8a05d2bea96c`.
+
+### Bounded result
+
+- Added explicit read-only typed event readers for WP-18A LifecycleEvent and WP-18B IntegrationEvent journals.
+- Clean-process WP-20 restore reconstructs the typed event sequences and verifies event digests, contiguous sequence numbers, stream/encounter identity, previous-event chains, uniqueness and WP-18B commit-before-review ordering.
+- Verification-only `verify_journal_file` remains streaming; it does not retain the full event vector.
+- The existing exact journal byte digests remain bound to the checkpoint manifest.
+
+### Resource evidence
+
+- Logical payload bytes: **26,021**.
+- Unique content-addressed payload bytes: **26,021** across **9** objects.
+- Canonical manifest bytes: **2,325**.
+- Store time: **6,899 μs**.
+- Restore-payload verification time: **1,046 μs**.
+
+These are fixture-only measurements; no production performance or per-operation peak-memory claim is made.
+
+### Remaining boundary
+
+Typed read-only recovery is not writable journal resume or mutable projection reconstruction. WP-18A/WP-18B writers still reject non-empty journal resume; cross-journal commits remain non-atomic and fail closed. Exact SOE-tail-to-pin reconciliation, automatic orphan-pin recovery, authenticated activation authority, production scheduler continuation, compatibility/recovery hardening and production resource budgets remain open. WP-20 overall exit remains open.
+
+---
+
+## 2026-12-10 — WP-20 exact SOE-tail/pin reconciliation and restore gate
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `7426a915701cbef79953f423f7c8219d4df66965`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48448550617), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16355022567](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48448550617/artifacts/16355022567), SHA-256 `ef12fb0dd43f19a9e018e45352fd44b133eb8612dd41e80f9ef01ee5f12f5c96`.
+
+### Bounded result
+
+- Reconciliation parses the checkpoint-bound canonical SOE tail and retrieval receipt, validates both SHA-256 canonical digests and the receipt digest binding, and extracts exact tail member record IDs.
+- It compares exact tail record IDs with durable HistoryIndex pins and reports missing and extra IDs separately.
+- `restore_learning_disabled` now requires the reopened HistoryIndex and rejects missing/extra pins before applying the runtime snapshot.
+- Tests cover exact match, missing pin, extra pin, orphan pin, explicit orphan retirement and preservation of the committed pin.
+
+### Resource evidence
+
+Logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **4,614 μs**; restore-payload verification time **855 μs**. These are fixture-only measurements.
+
+### Remaining boundary
+
+Orphan review/retirement remains explicit and caller-driven; WP-16 and WP-20 still use separate journals with no atomic cross-journal transaction. WP-18 writable resume/mutable projection reconstruction, production scheduler continuation, authenticated activation authority, schema/interrupted-publication recovery hardening and production resource budgets remain open. WP-20 overall exit remains open.
+
+---
+
+## 2026-12-10 — WP-20 interrupted-publication orphan-object inventory
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `dea95cdc4bc3d4df44a10cb6e605e4e8c01f76ff`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449206506), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16354144478](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449206506/artifacts/16354144478), SHA-256 `4682275cdf7268c2d034c0d15c449ff96a75f2b729170fb6fe67cdbd88ace42d`.
+
+### Bounded result
+
+- Added a fail-closed inventory for unreferenced content-addressed checkpoint payload objects.
+- The inventory verifies all committed manifests and their referenced payloads before scanning objects; validates object path prefixes and content SHA-256; and reports only valid unreferenced object digests.
+- The test simulates an object written before its manifest, confirms orphan classification, corrupts the object to confirm digest mismatch rejection, and restores the original bytes.
+- The inventory is read-only. It does not delete orphan objects or temporary files.
+
+### Resource evidence
+
+Logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **6,487 μs**; restore-payload verification time **1,103 μs**. Fixture-only measurements.
+
+### Remaining boundary
+
+Object deletion/GC, temporary-file reconciliation, automatic interrupted-publication recovery, schema compatibility hardening, writable WP-18 resume, cross-journal atomicity, production scheduler continuation, authenticated activation authority and production resource budgets remain open. WP-20 overall exit remains open.
+
+---
+
+## 2026-12-10 — WP-20 temporary checkpoint-file inventory
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `2a102e860457ab528a94befea6db24a48b58d146`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7f7bd8b6f1fa33a34c27273667b56c0f704eeadb637`.
+
+### Bounded result
+
+- Added a separate temporary-file inventory returning relative path, byte size and content SHA-256 for temporary files under the checkpoint root.
+- The orphan content-addressed object inventory now excludes temporary-suffix files and handles them through the separate temporary-file inventory.
+- Tests simulate partial object, manifest and active-pointer files, and verify all three are reported separately. The content-verified orphan object remains independently classified.
+- No automatic cleanup or multi-file recovery is performed.
+
+### Resource evidence
+
+Logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **7,491 μs**; restore-payload verification time **992 μs**. Fixture-only measurements.
+
+### Remaining boundary
+
+Temporary-file cleanup, orphan-object garbage collection, atomic multi-file recovery, schema compatibility hardening, writable WP-18 resume, cross-journal atomicity, production scheduler continuation, authenticated activation authority and production resource budgets remain open. WP-20 overall exit remains open.
+
+
+## WP-20 bounded ANA-0.6 baseline restore — 2026-12-10
+
+The clean-process checkpoint test now exercises the accepted ANA-0.6 semantic-aware fixed-weight processor and learning-disabled runtime, rather than only a synthetic processor fixture. It captures the actual runtime/model state, persists the checkpoint and its required lineage payloads, launches a separate restore process, reconstructs the fixed processor and runtime components, reopens the WP-16 HistoryIndex, and verifies exact neural parameter identity plus restored SOE/orchestrator state. The test also verifies that an incompatible restore is rejected before the fresh runtime state is mutated.
+
+**Exact validation:** tested commit `2a102e860457ab528a94befea6db24a48b58d146`; WP-20 CI run [48449704246](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246) SUCCESS; C++17 Release build; complete CTest **34/34 PASS**; artifact [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7fbd8b6f1fa33a34c27273667b56c0f704eeadb637`.
+
+**Disposition:** the ANA-0.6 clean-process baseline-restore sub-gate is closed for this exercised configuration and fixture. This does not establish cross-version migration, every deployment configuration, learning capability, or permission to activate a developmental checkpoint. The broader WP-20 exit remains open.
+
+
+## WP-20 exit review disposition — 2026-12-10
+
+WP-20 EXIT NOT MET at branch head `987e7c59de12fe02ee72c2d3815a18e372ea4b01`. Nine PR workflows were green at that head, but CI does not establish writable WP-18A/WP-18B restart continuation or production scheduler continuation. The WP-18 writers reject non-empty journals; typed read-only readers do not rebuild mutable projections. The RECEIVED event omits some provenance fields, preventing lossless projection replay. Integration bundle/review projection deserialization is absent. The scheduler continuation payload is fixture-authored; no production ExperimentRunner/task-provider cursor API was found to consume it and dispatch the next task after restart.
+
+Correction: WP-18 verification helpers do not retain event vectors in verification-only mode, but they currently read the full journal into an `ostringstream`; they are not streaming-memory verification. Prior streaming-memory claims are withdrawn.
+
+Required next: versioned/lossless WP-18 event and projection codecs, explicit resume/replay with single-writer protection and fail-closed partial-commit handling; then a real scheduler cursor with clean-process next-task equivalence against uninterrupted execution. No learning or activation authority is granted. ANA-0.6 remains frozen and learning-disabled.
+
+
+## 2026-12-10 — WP-20 bounded developmental exit evidence
+
+**Tested code head:** `6b734e2db96dd441502b81c3459f43e98161e12d` on `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).
+
+**WP-20 full validation:** [workflow run 48538088653](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653), C++17 Release build, complete CTest **35/35 PASS**. Evidence artifact [16401322355](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653/artifacts/16401322355), SHA-256 `ec28d43aade7633a9f263ef4534bcc337f9e2f029250c1f03ab057ba8947d13f`.
+
+**WP-20 fixture measurements:** logical payload **26,279 bytes**; unique payload **26,279 bytes** across **9 objects**; canonical manifest **2,325 bytes**; store time **4,830 μs**; restore-payload verification **669 μs**. These are single-fixture measurements only, not production performance budgets or per-operation peak memory.
+
+### Functional continuation gates
+
+- **WP-18A:** explicit single-writer `JournalOpenMode::Resume` replays schema-v2 RECEIVED data, including full execution provenance, and reconstructs task/evidence, prediction, feedback, execution, completion/review and correction identity projections. Append is allowed only after the prior encounter is committed and eligibility-reviewed. Incomplete encounters fail closed; legacy schema-v1 records remain read-only. Tests cover reviewed-boundary append, reconstructed correction identity, competing writer exclusion, default CreateNew rejection and incomplete-restart rejection.
+- **WP-18B:** explicit single-writer Resume rebuilds canonical reference bundle/review projections and event indexes. Tests cover append-after-restart, duplicate identity rejection, competing writer exclusion and a bundle commit without review that is recovered and reviewed after restart.
+- **Production scheduler:** `ExperimentRunner::run_resumable` consumes the generated provider cursor and validates stream/provider/generator/dataset/split/source/config/condition identity before dispatch. The clean child-process test compares next task identity, input fingerprint and deterministic seed with the uninterrupted control. Prediction/evaluation records are synced before cursor advancement; continuation replacement uses a synced temporary file and atomic rename, preserving the prior cursor if replacement fails.
+
+### CI disposition
+
+- WP-18A full regression: [48538088688](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088688), SUCCESS.
+- WP-18B full regression: [48538088675](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088675), SUCCESS.
+- WP-16 full regression: [48538089163](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538089163), SUCCESS.
+- ANA-0.6/ANA-0.5 integrated, oracle, resource, and baseline workflows were run for the same tested code head; their final results are retained in the PR checks.
+
+### Bounded limitations retained
+
+No atomic transaction spans WP-16/WP-20 or WP-18A/WP-18B journals. Orphan pins, objects and temporary files are inventoried but not automatically cleaned. A WP-18B bundle committed before review can be resumed; a WP-18A encounter interrupted before eligibility review cannot be resumed under the same identity. Resumed scheduler work writes to a fresh output directory; output-segment aggregation is not implemented. Legacy WP-18A schema-v1 resume, cross-version migration, authenticated activation governance, production-scale resource budgets and per-operation peak RSS remain unsupported. ANA-0.6 remains frozen and learning-disabled; no optimizer update, training, learning activation or production checkpoint activation occurred.
+
+**Disposition:** WP-20 developmental implementation exit is accepted within this bounded scope. WP-19B remains gated behind WP-21 curriculum/retention readiness and separate explicit authorisation. This acceptance is not a production-readiness or learning-benefit claim.

@@ -57,6 +57,7 @@ public:
         throw std::runtime_error("fixture artifact sink failure");
     }
     void write_evaluation(const ana::experiment::Evaluation& e) override { sink_.write_evaluation(e); }
+    void write_continuation(const std::string& metadata) override { sink_.write_continuation(metadata); }
     void finish(const ana::experiment::ExperimentConfig& c, const ana::experiment::RunContext& x,
                 const ana::experiment::RunResult& r) override { sink_.finish(c, x, r); }
 private:

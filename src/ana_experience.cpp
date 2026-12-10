@@ -1,6 +1,7 @@
 #include "ana_experience.hpp"
 
 #include "ana_portable.hpp"
+#include "ana_json_internal.hpp"
 #include "ana_protocol.hpp"
 
 #include <fstream>
@@ -172,6 +173,93 @@ EventType event_type_from_name(const std::string& value) {
     throw std::invalid_argument("unknown journal event type");
 }
 
+ExecutionStatus execution_status_from_name(const std::string& value) {
+    for (const auto status : {ExecutionStatus::Pending, ExecutionStatus::PredictionCommitted,
+         ExecutionStatus::Completed, ExecutionStatus::FailedBeforePrediction,
+         ExecutionStatus::FailedAfterPrediction, ExecutionStatus::InterruptedBeforePrediction,
+         ExecutionStatus::InterruptedAfterPrediction, ExecutionStatus::Invalid})
+        if (value == execution_status_name(status)) return status;
+    throw std::invalid_argument("unknown execution status in experience journal");
+}
+ana::task::AnswerStatus answer_status_from_name(const std::string& value) {
+    for (const auto status : {ana::task::AnswerStatus::Resolved, ana::task::AnswerStatus::Ambiguous,
+         ana::task::AnswerStatus::Conflict, ana::task::AnswerStatus::InsufficientEvidence,
+         ana::task::AnswerStatus::NoMatch})
+        if (value == ana::task::answer_status_name(status)) return status;
+    throw std::invalid_argument("unknown prediction answer status in experience journal");
+}
+AccessEligibility access_from_name(const std::string& value) {
+    if (value == "ELIGIBLE") return AccessEligibility::Eligible;
+    if (value == "DEFERRED") return AccessEligibility::Deferred;
+    if (value == "EXCLUDED") return AccessEligibility::Excluded;
+    throw std::invalid_argument("unknown access eligibility in experience journal");
+}
+IntegrityEligibility integrity_from_name(const std::string& value) {
+    if (value == "VALID") return IntegrityEligibility::Valid;
+    if (value == "INVALID") return IntegrityEligibility::Invalid;
+    if (value == "INCOMPLETE") return IntegrityEligibility::Incomplete;
+    throw std::invalid_argument("unknown integrity eligibility in experience journal");
+}
+ExecutionProvenance parse_execution_provenance(const ana::detail::JsonValue& value) {
+    ExecutionProvenance out;
+    out.run_id=value.at("run_id").string();
+    out.condition_id=value.at("condition_id").string();
+    out.source_commit=value.at("source_commit").string();
+    out.compiler_id=value.at("compiler_id").string();
+    out.compiler_version=value.at("compiler_version").string();
+    out.cmake_version=value.at("cmake_version").string();
+    out.build_type=value.at("build_type").string();
+    out.platform=value.at("platform").string();
+    out.task_provider_id=value.at("task_provider_id").string();
+    out.evaluator_id=value.at("evaluator_id").string();
+    out.config_fingerprint=value.at("config_fingerprint").string();
+    out.dataset_fingerprint=value.at("dataset_fingerprint").string();
+    out.architecture_version=value.at("architecture_version").string();
+    out.parameter_version=value.at("parameter_version").string();
+    const auto* checkpoint=value.find("checkpoint_ref");
+    if (checkpoint && !checkpoint->is_null()) out.checkpoint_ref=checkpoint->string();
+    out.validate();
+    return out;
+}
+PredictionData parse_prediction_payload(const std::string& payload) {
+    const auto root=ana::detail::parse_json_value(payload);
+    PredictionData out;
+    out.prediction_id=root.at("prediction_id").string();
+    out.answer_status=answer_status_from_name(root.at("answer_status").string());
+    for (const auto& value : root.at("answers").array) {
+        out.answers.push_back({value.at("slot").string(),value.at("value").string()});
+    }
+    for (const auto& value : root.at("cited_witness_ids").array)
+        out.cited_witness_ids.push_back(value.string());
+    out.validate();
+    return out;
+}
+FeedbackItem parse_feedback_payload(const std::string& payload) {
+    const auto root=ana::detail::parse_json_value(payload);
+    FeedbackItem out;
+    out.feedback_id=root.at("feedback_id").string();
+    out.source_id=root.at("source_id").string();
+    out.content_json=root.at("content_json").string();
+    out.available_sequence=root.at("available_sequence").u64();
+    out.verification_status=root.at("verification_status").string();
+    out.policy_id=root.at("policy_id").string();
+    out.validate();
+    return out;
+}
+CorrectionItem parse_correction_payload(const std::string& payload,const std::string& policy_id) {
+    const auto root=ana::detail::parse_json_value(payload);
+    CorrectionItem out;
+    out.correction_id=root.at("correction_id").string();
+    out.target_event_id=root.at("target_event_id").string();
+    out.operation=root.at("operation").string();
+    out.source_id=root.at("source_id").string();
+    out.reason=root.at("reason").string();
+    out.content_json=root.at("content_json").string();
+    out.policy_id=policy_id;
+    out.validate();
+    return out;
+}
+
 }
 
 const char* event_type_name(EventType value) noexcept {
@@ -292,16 +380,186 @@ std::string LearnerProjection::canonical_json() const {
     return out.str();
 }
 
-ExperienceLedger::ExperienceLedger(std::filesystem::path path,std::string stream_id)
+ExperienceLedger::ExperienceLedger(std::filesystem::path path,std::string stream_id,JournalOpenMode mode)
     :path_(std::move(path)),stream_id_(std::move(stream_id)) {
     if(path_.empty()||stream_id_.empty())throw std::invalid_argument("experience journal path and stream identity are required");
     if(path_.has_parent_path())std::filesystem::create_directories(path_.parent_path());
-    if(std::filesystem::exists(path_)&&std::filesystem::file_size(path_)!=0)
-        throw std::invalid_argument("non-empty experience journal cannot be resumed in WP-18A");
-    std::ofstream create(path_,std::ios::binary|std::ios::app);
-    if(!create)throw std::runtime_error("cannot create experience journal");
-    create.close();if(!create)throw std::runtime_error("cannot close newly created experience journal");
-    durable_sync_file(path_);durable_sync_directory(path_);
+    writer_lock_path_=path_;writer_lock_path_ += ".writer-lock";
+    std::error_code lock_error;
+    if(!std::filesystem::create_directory(writer_lock_path_,lock_error))
+        throw std::runtime_error("experience journal writer lock is already held or could not be acquired");
+    try {
+        if(mode==JournalOpenMode::CreateNew) {
+            if(std::filesystem::exists(path_)&&std::filesystem::file_size(path_)!=0)
+                throw std::invalid_argument("non-empty experience journal requires explicit Resume mode");
+            std::ofstream create(path_,std::ios::binary|std::ios::app);
+            if(!create)throw std::runtime_error("cannot create experience journal");
+            create.close();if(!create)throw std::runtime_error("cannot close newly created experience journal");
+            durable_sync_file(path_);durable_sync_directory(path_);
+        } else {
+            if(!std::filesystem::exists(path_))
+                throw std::invalid_argument("cannot resume a missing experience journal");
+            const auto recovered=read_verified_journal(path_);
+            restore_from_events(recovered);
+        }
+    } catch(...) {
+        std::error_code cleanup_error;
+        std::filesystem::remove_all(writer_lock_path_,cleanup_error);
+        throw;
+    }
+}
+ExperienceLedger::~ExperienceLedger() {
+    if(!writer_lock_path_.empty()) {
+        std::error_code ignored;
+        std::filesystem::remove_all(writer_lock_path_,ignored);
+    }
+}
+
+
+void ExperienceLedger::restore_from_events(const std::vector<LifecycleEvent>& recovered) {
+    events_.clear();event_id_content_.clear();experience_id_content_.clear();
+    experience_sequence_.clear();event_owner_.clear();prediction_id_content_.clear();
+    feedback_id_content_.clear();correction_id_content_.clear();
+    active_=false;evidence_sealed_=false;experience_committed_=false;
+    std::uint64_t last_encounter=0;
+    for(const auto& event : recovered) {
+        event.verify();
+        const auto payload=ana::detail::parse_json_value(event.payload_json);
+        if(event.stream_id!=stream_id_)
+            throw std::invalid_argument("resumed experience journal stream ID does not match requested stream");
+        if(event.type==EventType::Received) {
+            if(active_)throw std::invalid_argument("journal begins a new encounter before prior eligibility review");
+            if(event.encounter_sequence!=last_encounter+1)
+                throw std::invalid_argument("resumed experience encounter sequence is not contiguous");
+            if(payload.at("encounter_schema_version").u64()!=2)
+                throw std::invalid_argument("legacy WP-18A encounter schema is read-only and cannot be resumed losslessly");
+            const auto task_json=payload.at("task_json").string();
+            const auto packet_json=payload.at("evidence_packet_json").string();
+            task_=ana::portable::import_task_instance(task_json);
+            const auto packet=ana::portable::import_evidence_packet(packet_json);
+            if(task_.id!=payload.at("task_instance_id").string() ||
+               task_.spec.id!=payload.at("task_spec_id").string() ||
+               task_.fingerprint()!=payload.at("task_fingerprint").string() ||
+               packet.fingerprint()!=payload.at("evidence_fingerprint").string() ||
+               task_.permitted_input.fingerprint()!=packet.fingerprint())
+                throw std::invalid_argument("WP-18A RECEIVED payload task/evidence identity is inconsistent");
+            execution_=parse_execution_provenance(payload.at("execution"));
+            evidence_fingerprint_=payload.at("evidence_fingerprint").string();
+            evidence_policy_id_=task_.spec.evidence_policy_id;
+            if(evidence_fingerprint_!=task_.permitted_input.fingerprint())
+                throw std::invalid_argument("WP-18A RECEIVED evidence fingerprint differs from task input");
+            experience_id_=event.experience_id;
+            encounter_sequence_=event.encounter_sequence;
+            if(experience_id_.empty()||experience_id_content_.count(experience_id_))
+                throw std::invalid_argument("resumed WP-18A encounter identity is empty or duplicated");
+            experience_id_content_.emplace(experience_id_,
+                task_.fingerprint()+"|"+execution_.condition_id+"|"+execution_.run_id);
+            experience_sequence_[experience_id_]=encounter_sequence_;
+            prediction_.reset();feedback_.clear();execution_status_=ExecutionStatus::Pending;
+            evidence_sealed_=false;experience_committed_=false;active_=true;
+            last_encounter=event.encounter_sequence;
+        } else if(event.type==EventType::CorrectionRecorded) {
+            const auto correction=parse_correction_payload(event.payload_json,event.policy_id);
+            const auto target=event_owner_.find(correction.target_event_id);
+            const auto sequence=experience_sequence_.find(event.experience_id);
+            if(target==event_owner_.end()||target->second!=event.experience_id||
+               sequence==experience_sequence_.end()||sequence->second!=event.encounter_sequence||
+               correction.policy_id!=event.policy_id||
+               correction_id_content_.count(correction.correction_id))
+                throw std::invalid_argument("WP-18A correction cannot be reconciled to its original encounter");
+            correction_id_content_.emplace(correction.correction_id,event.event_id);
+        } else {
+            if(!active_||event.experience_id!=experience_id_||
+               event.encounter_sequence!=encounter_sequence_)
+                throw std::invalid_argument("WP-18A event does not match the active encounter projection");
+            if(event.type==EventType::EvidenceSealed) {
+                if(evidence_sealed_||experience_committed_||
+                   payload.at("evidence_fingerprint").string()!=evidence_fingerprint_||
+                   payload.at("evidence_policy_id").string()!=evidence_policy_id_||
+                   payload.at("task_instance_id").string()!=task_.id)
+                    throw std::invalid_argument("WP-18A evidence seal cannot be replayed against current task projection");
+                evidence_sealed_=true;
+            } else if(event.type==EventType::PredictionCommitted) {
+                if(!evidence_sealed_||prediction_||experience_committed_||
+                   execution_status_!=ExecutionStatus::Pending)
+                    throw std::invalid_argument("WP-18A prediction violates lifecycle order during replay");
+                auto prediction=parse_prediction_payload(event.payload_json);
+                const auto prediction_json="{\"prediction_id\":"+quote(prediction.prediction_id)+
+                    ",\"answer_status\":"+quote(ana::task::answer_status_name(prediction.answer_status))+
+                    ",\"answers\":"+answers_json(prediction.answers)+
+                    ",\"cited_witness_ids\":"+strings_json(prediction.cited_witness_ids)+"}";
+                if(prediction_id_content_.count(prediction.prediction_id))
+                    throw std::invalid_argument("WP-18A prediction ID is duplicated during replay");
+                prediction_id_content_.emplace(prediction.prediction_id,prediction_json);
+                prediction_=std::move(prediction);
+                execution_status_=ExecutionStatus::PredictionCommitted;
+            } else if(event.type==EventType::FeedbackRecorded) {
+                if(!prediction_||experience_committed_||execution_status_!=ExecutionStatus::PredictionCommitted)
+                    throw std::invalid_argument("WP-18A feedback violates prediction/commit ordering during replay");
+                auto feedback=parse_feedback_payload(event.payload_json);
+                if(feedback.available_sequence<encounter_sequence_||feedback.policy_id!=event.policy_id||
+                   feedback_id_content_.count(feedback.feedback_id))
+                    throw std::invalid_argument("WP-18A feedback identity/availability/policy is invalid during replay");
+                feedback_id_content_.emplace(feedback.feedback_id,feedback_json(feedback));
+                feedback_.push_back(std::move(feedback));
+            } else if(event.type==EventType::ExecutionFailed) {
+                if(experience_committed_)throw std::invalid_argument("WP-18A failure follows committed experience");
+                const auto status=execution_status_from_name(payload.at("execution_status").string());
+                const auto reason=payload.at("reason").string();
+                const bool before=status==ExecutionStatus::FailedBeforePrediction||
+                                  status==ExecutionStatus::InterruptedBeforePrediction;
+                const bool after=status==ExecutionStatus::FailedAfterPrediction||
+                                 status==ExecutionStatus::InterruptedAfterPrediction;
+                if(reason.empty()||(!before&&!after)||(before&&prediction_)||(after&&!prediction_)||
+                   (execution_status_!=ExecutionStatus::Pending&&execution_status_!=ExecutionStatus::PredictionCommitted))
+                    throw std::invalid_argument("WP-18A failure state is inconsistent during replay");
+                execution_status_=status;
+            } else if(event.type==EventType::ExperienceCommitted) {
+                if(experience_committed_||!evidence_sealed_)
+                    throw std::invalid_argument("WP-18A experience commit is duplicated or lacks sealed evidence");
+                const bool prediction_present=payload.at("prediction_present").boolean();
+                if(prediction_present!=prediction_.has_value()||
+                   payload.at("feedback_count").u64()!=feedback_.size())
+                    throw std::invalid_argument("WP-18A experience commit payload differs from replayed projection");
+                const auto recorded=execution_status_from_name(payload.at("execution_status").string());
+                if(prediction_) {
+                    if(execution_status_==ExecutionStatus::PredictionCommitted)
+                        execution_status_=ExecutionStatus::Completed;
+                    else if(execution_status_!=ExecutionStatus::FailedAfterPrediction&&
+                            execution_status_!=ExecutionStatus::InterruptedAfterPrediction)
+                        throw std::invalid_argument("WP-18A committed prediction has invalid execution status");
+                } else if(execution_status_!=ExecutionStatus::FailedBeforePrediction&&
+                          execution_status_!=ExecutionStatus::InterruptedBeforePrediction)
+                    throw std::invalid_argument("WP-18A commit without prediction has no pre-prediction failure");
+                if(recorded!=execution_status_)
+                    throw std::invalid_argument("WP-18A commit status differs from reconstructed projection");
+                experience_committed_=true;
+            } else if(event.type==EventType::EligibilityReview) {
+                if(!experience_committed_||payload.at("reason").string().empty()||
+                   payload.at("policy_id").string().empty()||
+                   payload.at("policy_id").string()!=event.policy_id)
+                    throw std::invalid_argument("WP-18A eligibility review cannot be reconciled");
+                (void)integrity_from_name(payload.at("integrity").string());
+                (void)access_from_name(payload.at("retrieval").string());
+                const auto learning=access_from_name(payload.at("learning").string());
+                if(learning==AccessEligibility::Eligible)
+                    throw std::invalid_argument("WP-18A replay cannot authorize learning eligibility");
+                active_=false;
+            } else {
+                throw std::invalid_argument("unknown WP-18A event type during projection replay");
+            }
+        }
+        const auto signature=event_signature(event);
+        if(event_id_content_.count(event.event_id))
+            throw std::invalid_argument("WP-18A event ID is duplicated during projection replay");
+        event_id_content_.emplace(event.event_id,signature);
+        event_owner_[event.event_id]=event.experience_id;
+        events_.push_back(event);
+    }
+    if(active_)
+        throw std::invalid_argument("incomplete WP-18A encounter is read-only after restart; same-identity resume is forbidden by lifecycle policy");
+    next_event_sequence_=static_cast<std::uint64_t>(events_.size())+1;
+    encounter_sequence_=last_encounter;
 }
 
 void ExperienceLedger::require_active() const {
@@ -352,7 +610,7 @@ std::uint64_t ExperienceLedger::begin(const std::string& experience_id,const std
     prediction_.reset();feedback_.clear();execution_status_=ExecutionStatus::Pending;
     evidence_sealed_=false;experience_committed_=false;active_=true;
     ++encounter_sequence_;
-    const std::string payload="{\"task_instance_id\":"+quote(task.id)+
+    const std::string payload="{\"encounter_schema_version\":2,\"task_instance_id\":"+quote(task.id)+
        ",\"task_spec_id\":"+quote(task.spec.id)+
        ",\"task_fingerprint\":"+quote(task.fingerprint())+
        ",\"evidence_fingerprint\":"+quote(evidence_fingerprint_)+
@@ -367,7 +625,10 @@ std::uint64_t ExperienceLedger::begin(const std::string& experience_id,const std
        ",\"task_provider_id\":"+quote(execution.task_provider_id)+
        ",\"evaluator_id\":"+quote(execution.evaluator_id)+
        ",\"config_fingerprint\":"+quote(execution.config_fingerprint)+
-       ",\"dataset_fingerprint\":"+quote(execution.dataset_fingerprint)+"},\"task_json\":"+quote(task_json)+
+       ",\"dataset_fingerprint\":"+quote(execution.dataset_fingerprint)+
+       ",\"architecture_version\":"+quote(execution.architecture_version)+
+       ",\"parameter_version\":"+quote(execution.parameter_version)+
+       ",\"checkpoint_ref\":"+(execution.checkpoint_ref?quote(*execution.checkpoint_ref):"null")+"},\"task_json\":"+quote(task_json)+
        ",\"evidence_packet_json\":"+quote(packet_json)+"}";
     try { append(event_id,EventType::Received,payload,actor); }
     catch(...) { active_=false;--encounter_sequence_;throw; }
@@ -517,17 +778,18 @@ void ExperienceLedger::verify_journal() const {
     if(!in.eof()||index!=events_.size())throw std::invalid_argument("journal is truncated or incomplete");
 }
 
-void ExperienceLedger::verify_journal_file(const std::filesystem::path& path) {
-    std::ifstream in(path,std::ios::binary);
-    if(!in)throw std::runtime_error("cannot read experience journal file");
-    std::ostringstream bytes;bytes<<in.rdbuf();const auto content=bytes.str();
-    if(!content.empty()&&content.back()!='\n')
-        throw std::invalid_argument("experience journal has a truncated final line");
-    std::istringstream lines(content);std::string line,stream_id,previous_id;
+namespace {
+std::vector<LifecycleEvent> read_verified_experience_journal(
+    const std::filesystem::path& path,bool collect_events) {
+    std::ifstream lines(path,std::ios::binary);
+    if(!lines)throw std::runtime_error("cannot read experience journal file");
+    std::string line,stream_id,previous_id;
     std::map<std::string,std::uint64_t> encounter_sequences;
     std::set<std::string> event_ids;
     std::uint64_t expected_event_sequence=1,expected_encounter_sequence=1;
+    std::vector<LifecycleEvent> recovered;
     while(std::getline(lines,line)){
+        if(lines.eof())throw std::invalid_argument("experience journal has a truncated final line");
         if(line.empty())throw std::invalid_argument("experience journal contains a blank line");
         LifecycleEvent event;
         event.event_id=json_string_field(line,"event_id");
@@ -563,6 +825,16 @@ void ExperienceLedger::verify_journal_file(const std::filesystem::path& path) {
         if(event.canonical_json()!=line)
             throw std::invalid_argument("journal event is not in canonical schema form");
         previous_id=event.event_id;
+        if(collect_events)recovered.push_back(std::move(event));
     }
+    if(lines.bad())throw std::runtime_error("I/O error while reading experience journal");
+    return recovered;
+}
+}
+std::vector<LifecycleEvent> ExperienceLedger::read_verified_journal(const std::filesystem::path& path) {
+    return read_verified_experience_journal(path,true);
+}
+void ExperienceLedger::verify_journal_file(const std::filesystem::path& path) {
+    (void)read_verified_experience_journal(path,false);
 }
 } // namespace ana::experience

@@ -24,6 +24,7 @@ ana::experience::ExecutionProvenance provenance(const std::string& condition,con
 int main(){
  try{
     const auto root=std::filesystem::temp_directory_path()/"ana-wp18a-experience-tests";
+
     std::filesystem::remove_all(root);std::filesystem::create_directories(root);
     auto generated=ana::task::generators::make_f1_relational(771,"wp18a-test");
     const auto path=root/"stream.jsonl";
@@ -160,6 +161,69 @@ int main(){
     require(throws([&]{ledger.verify_journal();}),"truncated/extra journal content was silently accepted");
     require(throws([&]{ana::experience::ExperienceLedger::verify_journal_file(path);}),
             "read-only verifier accepted a truncated journal");
+    // WP-20: a clean process must rebuild identity indexes after a completed/reviewed
+    // boundary, append a new encounter, and fail closed if restart finds an incomplete one.
+    const auto resume_path=root/"resume.jsonl";
+    auto resume_provenance=provenance("resume-condition","resume-run");
+    resume_provenance.checkpoint_ref="checkpoint-reference-17";
+    {
+        ana::experience::ExperienceLedger first(resume_path,"resume-stream");
+        require(first.begin("resume-experience-1","resume-event-1",generated.instance,
+                            resume_provenance,"test-runner")==1,
+                "resumable encounter did not start at sequence one");
+        first.seal_evidence("resume-event-2","test-runner");
+        auto resume_prediction=prediction;resume_prediction.prediction_id="resume-prediction";
+        first.commit_prediction("resume-event-3",resume_prediction,"architecture-adapter");
+        auto resume_feedback=feedback;resume_feedback.feedback_id="resume-feedback";
+        resume_feedback.available_sequence=1;
+        first.append_feedback("resume-event-4",resume_feedback,true,"feedback-gateway");
+        first.commit_experience("resume-event-5","ledger");
+        ana::experience::EligibilityDecision resumed_eligibility;
+        resumed_eligibility.integrity=ana::experience::IntegrityEligibility::Valid;
+        resumed_eligibility.retrieval=ana::experience::AccessEligibility::Eligible;
+        resumed_eligibility.learning=ana::experience::AccessEligibility::Deferred;
+        resumed_eligibility.reason="resume integration fixture; learning remains gated";
+        resumed_eligibility.policy_id="resume-eligibility-v1";
+        first.review_eligibility("resume-event-6",resumed_eligibility,"policy-reviewer");
+        ana::experience::CorrectionItem correction_after_review;
+        correction_after_review.correction_id="resume-correction";
+        correction_after_review.target_event_id="resume-event-3";
+        correction_after_review.operation="correct";
+        correction_after_review.source_id="resume-correction-source";
+        correction_after_review.reason="verify correction identity index survives restart";
+        correction_after_review.content_json="{\"verified\":true}";
+        correction_after_review.policy_id="resume-correction-policy";
+        first.append_correction("resume-event-7",correction_after_review,"correction-gateway");
+        require(throws([&]{ana::experience::ExperienceLedger competing(
+                    resume_path,"resume-stream",ana::experience::JournalOpenMode::Resume);}),
+                "second writer acquired a journal lock while the first writer was alive");
+    }
+    {
+        ana::experience::ExperienceLedger resumed(
+            resume_path,"resume-stream",ana::experience::JournalOpenMode::Resume);
+        require(resumed.events().size()==7&&
+                resumed.events().back().type==ana::experience::EventType::CorrectionRecorded,
+                "WP-18A resume did not restore reviewed encounter and correction history");
+        ana::experience::CorrectionItem duplicate_correction;
+        duplicate_correction.correction_id="resume-correction";
+        duplicate_correction.target_event_id="resume-event-3";
+        duplicate_correction.operation="correct";
+        duplicate_correction.source_id="resume-correction-source";
+        duplicate_correction.reason="duplicate correction identity";
+        duplicate_correction.content_json="{\"verified\":true}";
+        duplicate_correction.policy_id="resume-correction-policy";
+        require(throws([&]{resumed.append_correction("resume-event-8",duplicate_correction,"correction-gateway");}),
+                "WP-18A correction identity index was not reconstructed");
+        require(resumed.begin("resume-experience-2","resume-event-8",generated.instance,
+                             provenance("resume-condition-2","resume-run-2"),"test-runner")==2,
+                "WP-18A next encounter sequence was not reconstructed after restart");
+    }
+    require(throws([&]{ana::experience::ExperienceLedger incomplete_resume(
+                resume_path,"resume-stream",ana::experience::JournalOpenMode::Resume);}),
+            "WP-18A resumed an incomplete encounter under the same identity contrary to lifecycle policy");
+    require(throws([&]{ana::experience::ExperienceLedger create_only(resume_path,"resume-stream");}),
+            "default CreateNew mode did not reject a non-empty journal after writer lock release");
+
     std::filesystem::remove_all(root);
     std::cout<<"ANA-0.7 WP-18A experience lifecycle tests passed\n";
     return 0;

@@ -23,6 +23,8 @@ struct HistoryIndexResourceStats {
     std::uint64_t tombstone_count=0;
     std::uint64_t journal_bytes=0;
     std::uint64_t estimated_index_bytes=0;
+    std::uint64_t checkpoint_pin_count=0;
+    std::uint64_t checkpoint_pinned_payload_bytes=0;
     std::map<RecordKind,std::uint64_t> records_by_kind;
     std::map<std::string,std::uint64_t> records_by_retention_class;
     std::map<std::string,std::uint64_t> indexed_payload_bytes_by_retention_class;
@@ -298,6 +300,13 @@ public:
     void add(const HistoricalReference& reference);
     void tombstone(const std::string& record_id, const std::string& reason,
                    const std::string& retention_policy_id, std::uint32_t retention_policy_version);
+    // A committed checkpoint pins exact WP-16 records until an explicit, audited release.
+    void pin_checkpoint(const std::string& checkpoint_id,
+                        const std::vector<std::string>& record_ids);
+    void release_checkpoint(const std::string& checkpoint_id, const std::string& decision_record_id,
+                            const std::string& retention_policy_id, std::uint32_t retention_policy_version);
+    bool is_checkpoint_pinned(const std::string& checkpoint_id, const std::string& record_id) const;
+    std::map<std::string,std::vector<std::string>> checkpoint_pins() const;
     RetrievalReceipt retrieve(const RetrievalRequest& request,
                               HistoryOperationMetrics* metrics=nullptr) const;
     RetrievalReceipt retrieve(const RetrievalRequest& request,
@@ -336,7 +345,9 @@ private:
                               const std::string& record_id,
                               const std::string& reason,
                               const std::string& policy_id,
-                              std::uint32_t policy_version);
+                              std::uint32_t policy_version,
+                              const std::vector<std::string>& checkpoint_record_ids = {});
+    bool record_is_checkpoint_pinned(const std::string& record_id) const;
     std::filesystem::path journal_path_;
     std::uint64_t next_journal_sequence_=1;
     std::uint64_t journal_size_bytes_=0;
@@ -347,6 +358,8 @@ private:
     std::map<std::string,std::vector<std::pair<HistoryOrderKey,std::string>>> stream_order_;
     struct TombstoneRecord { std::string reason; std::string policy_id; std::uint32_t policy_version=1; };
     std::map<std::string,TombstoneRecord> tombstones_;
+    std::map<std::string,std::vector<std::string>> checkpoint_pins_;
+    std::map<std::string,std::uint64_t> checkpoint_pinned_digest_counts_;
 };
 
 class HistoryCycleCaptureHook final : public runtime::CycleCaptureHook {

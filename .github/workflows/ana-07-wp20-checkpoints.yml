@@ -1,0 +1,81 @@
+name: ANA-0.7 WP-20 Developmental Checkpoints
+
+on:
+  push:
+    branches: [ana-0.7/wp-19a-learning-entry-protocol]
+    paths: &wp20_paths
+      - 'CMakeLists.txt'
+      - 'include/ana_checkpoint.hpp'
+      - 'include/ana_neural.hpp'
+      - 'include/ana_history.hpp'
+      - 'include/ana_experience.hpp'
+      - 'include/ana_experience_integration.hpp'
+      - 'include/ana_experiment.hpp'
+      - 'include/ana_experiment_scheduler.hpp'
+      - 'include/ana_hlg_derivation.hpp'
+      - 'include/ana_task.hpp'
+      - 'src/ana_checkpoint.cpp'
+      - 'src/ana_neural.cpp'
+      - 'src/ana_history.cpp'
+      - 'src/ana_experience.cpp'
+      - 'src/ana_experience_integration.cpp'
+      - 'src/ana_experiment.cpp'
+      - 'src/ana_experiment_config.cpp'
+      - 'src/ana_experiment_environment.cpp'
+      - 'src/ana_experiment_scheduler.cpp'
+      - 'src/ana_json_internal.hpp'
+      - 'src/ana_hlg_derivation.cpp'
+      - 'src/ana_task.cpp'
+      - 'src/ana_task_generators.cpp'
+      - 'src/ana_portable.cpp'
+      - 'src/ana_protocol.cpp'
+      - 'tests/experience_lifecycle_tests.cpp'
+      - 'tests/experience_integration_tests.cpp'
+      - 'tests/experiment_checkpoint_tests.cpp'
+      - 'tests/experiment_runner_tests.cpp'
+      - 'tests/history_snapshot_tests.cpp'
+      - 'tests/hlg_context_derivation_tests.cpp'
+      - 'tests/developmental_checkpoint_tests.cpp'
+      - '.github/workflows/ana-07-wp20-checkpoints.yml'
+  pull_request:
+    branches: [main]
+    paths: *wp20_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ana-07-wp20-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wp20:
+    name: C++17 Release build and full regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANA_GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 release build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build all targets
+        run: cmake --build build --parallel 2
+      - name: Run complete CTest suite
+        run: ctest --test-dir build --output-on-failure | tee build/wp20-full-ctest.log
+      - name: Emit WP-20 checkpoint resource measurements
+        run: ctest --test-dir build --verbose -R ANA_WP20_Developmental_Checkpoint_Store | tee build/wp20-resource-metrics.log
+      - name: Verify WP-20 checkpoint test registration
+        run: ctest --test-dir build -N | grep -E 'ANA_WP20_Developmental_Checkpoint_Store|ANA_Runtime_Contracts'
+      - name: Preserve build and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-07-wp20-build-and-test-evidence
+          path: |
+            build/Testing/Temporary/LastTest.log
+            build/CTestTestfile.cmake
+            build/wp20-full-ctest.log
+            build/wp20-resource-metrics.log
+          if-no-files-found: warn

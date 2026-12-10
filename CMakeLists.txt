@@ -220,6 +220,7 @@ add_executable(ana_history_snapshot_tests tests/history_snapshot_tests.cpp)
 target_link_libraries(ana_history_snapshot_tests PRIVATE ana_history)
 add_test(NAME ANA_WP16_Exact_SOE_Snapshots COMMAND ana_history_snapshot_tests)
 target_link_libraries(ana_runtime_tests PRIVATE ana_history)
+target_link_libraries(ana_checkpoint PUBLIC ana_history)
 install(TARGETS ana_history EXPORT ANAArchitectureTargets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(TARGETS ana_experience EXPORT ANAArchitectureTargets
@@ -243,6 +244,19 @@ target_include_directories(ana_protocol PUBLIC
   $<INSTALL_INTERFACE:include>)
 target_link_libraries(ana_protocol PUBLIC ana_task ana_portable)
 target_link_libraries(ana_runtime_tests PRIVATE ana_protocol)
+target_link_libraries(ana_checkpoint PUBLIC ana_protocol)
+target_sources(ana_experiment_runner PRIVATE src/ana_experiment_scheduler.cpp)
+target_link_libraries(ana_experiment_runner PUBLIC
+  ana_checkpoint ana_task_generators ana_portable ana_protocol)
+
+# ANA-0.7 WP-20: immutable SHA-256 developmental checkpoint manifests and payload store.
+add_executable(ana_developmental_checkpoint_tests tests/developmental_checkpoint_tests.cpp)
+target_link_libraries(ana_developmental_checkpoint_tests PRIVATE ana_checkpoint ana_protocol ana_history ana_experience_integration ana_task_generators)
+add_test(NAME ANA_WP20_Developmental_Checkpoint_Store COMMAND ana_developmental_checkpoint_tests ${CMAKE_BINARY_DIR}/wp20-checkpoint-test)
+add_executable(ana_experiment_checkpoint_tests tests/experiment_checkpoint_tests.cpp)
+target_link_libraries(ana_experiment_checkpoint_tests PRIVATE ana_experiment_runner)
+add_test(NAME ANA_WP20_Production_Scheduler_Continuation
+  COMMAND ana_experiment_checkpoint_tests ${CMAKE_BINARY_DIR}/wp20-scheduler-test)
 target_compile_options(ana_protocol PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(ana_protocol_layer_tests tests/protocol_layer_tests.cpp)
 target_link_libraries(ana_protocol_layer_tests PRIVATE ana_protocol ana_task_generators)

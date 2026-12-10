@@ -1,11 +1,49 @@
 #include "ana_neural.hpp"
 #include <cmath>
+#include <iomanip>
+#include <limits>
+#include <locale>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
 
 namespace ana::neural {
 namespace {
+std::string json_quote(const std::string& value) {
+    std::ostringstream out; out << '"';
+    for (unsigned char c : value) {
+        switch (c) {
+        case '"': out << "\\\""; break;
+        case '\\': out << "\\\\"; break;
+        case '\b': out << "\\b"; break;
+        case '\f': out << "\\f"; break;
+        case '\n': out << "\\n"; break;
+        case '\r': out << "\\r"; break;
+        case '\t': out << "\\t"; break;
+        default:
+            if (c < 0x20) {
+                const char* hex = "0123456789abcdef";
+                out << "\\u00" << hex[(c >> 4) & 15] << hex[c & 15];
+            } else out << static_cast<char>(c);
+        }
+    }
+    out << '"'; return out.str();
+}
+std::string json_number(double value) {
+    if (!std::isfinite(value)) throw std::invalid_argument("neural checkpoint contains non-finite value");
+    std::ostringstream out; out.imbue(std::locale::classic());
+    out << std::setprecision(std::numeric_limits<double>::max_digits10) << value;
+    return out.str();
+}
+void json_vector(std::ostringstream& out, const std::vector<double>& values) {
+    out << '[';
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        if (i) out << ',';
+        out << json_number(values[i]);
+    }
+    out << ']';
+}
 void check_finite(const std::vector<double>& values, const char* name) {
     for (double x : values)
         if (!std::isfinite(x)) throw std::invalid_argument(std::string(name) + " contains non-finite value");
@@ -63,6 +101,17 @@ ResidualMlp::ResidualMlp(ResidualMlpParameters parameters) : p_(std::move(parame
     check_size(p_.residual_projection, p_.output_dim*p_.input_dim, "residual_projection");
 }
 
+std::string ResidualMlp::checkpoint_payload_json() const {
+    std::ostringstream out; out.imbue(std::locale::classic());
+    out << "{\"kind\":\"ResidualMlp\",\"input_dim\":" << p_.input_dim
+        << ",\"hidden_dim\":" << p_.hidden_dim << ",\"output_dim\":" << p_.output_dim
+        << ",\"version\":" << json_quote(p_.version) << ",\"w1\":";
+    json_vector(out, p_.w1); out << ",\"b1\":"; json_vector(out, p_.b1);
+    out << ",\"w2\":"; json_vector(out, p_.w2); out << ",\"b2\":"; json_vector(out, p_.b2);
+    out << ",\"residual_projection\":"; json_vector(out, p_.residual_projection); out << '}';
+    return out.str();
+}
+
 NeuralOutput ResidualMlp::process(const NeuralInput& input) const {
     check_size(input.values, p_.input_dim, "neural input");
     if (!input.available.empty() && input.available.size() != p_.input_dim)
@@ -93,7 +142,25 @@ NeuralOutput ResidualMlp::process(const NeuralInput& input) const {
 SemanticAwareResidualMlp::SemanticAwareResidualMlp(SemanticAwareResidualMlpParameters parameters)
     : numeric_input_dimension_(parameters.numeric.input_dim),
       semantic_dim_(parameters.semantic_dim),
-      combined_(combine_parameters(parameters)) {}
+      parameters_(std::move(parameters)),
+      combined_(combine_parameters(parameters_)) {}
+
+std::string SemanticAwareResidualMlp::checkpoint_payload_json() const {
+    const auto& n = parameters_.numeric;
+    std::ostringstream out; out.imbue(std::locale::classic());
+    out << "{\"kind\":\"SemanticAwareResidualMlp\",\"numeric\":{\"input_dim\":"
+        << n.input_dim << ",\"hidden_dim\":" << n.hidden_dim << ",\"output_dim\":" << n.output_dim
+        << ",\"version\":" << json_quote(n.version) << ",\"w1\":";
+    json_vector(out, n.w1); out << ",\"b1\":"; json_vector(out, n.b1);
+    out << ",\"w2\":"; json_vector(out, n.w2); out << ",\"b2\":"; json_vector(out, n.b2);
+    out << ",\"residual_projection\":"; json_vector(out, n.residual_projection);
+    out << "},\"semantic_dim\":" << parameters_.semantic_dim
+        << ",\"semantic_version\":" << json_quote(parameters_.semantic_version)
+        << ",\"semantic_w1\":";
+    json_vector(out, parameters_.semantic_w1); out << ",\"semantic_residual_projection\":";
+    json_vector(out, parameters_.semantic_residual_projection); out << '}';
+    return out.str();
+}
 
 NeuralOutput SemanticAwareResidualMlp::process(const NeuralInput& input) const {
     if (input.semantic_projection.version != "ana-semantic-feature-hash-v1")
