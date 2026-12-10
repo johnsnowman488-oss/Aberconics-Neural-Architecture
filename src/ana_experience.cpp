@@ -242,11 +242,11 @@ FeedbackItem parse_feedback_payload(const std::string& payload) {
     out.content_json=root.at("content_json").string();
     out.available_sequence=root.at("available_sequence").u64();
     out.verification_status=root.at("verification_status").string();
-    out.policy_id=root.at("policy_id").string();
+    out.policy_id=policy_id;
     out.validate();
     return out;
 }
-CorrectionItem parse_correction_payload(const std::string& payload) {
+CorrectionItem parse_correction_payload(const std::string& payload,const std::string& policy_id) {
     const auto root=ana::detail::parse_json_value(payload);
     CorrectionItem out;
     out.correction_id=root.at("correction_id").string();
@@ -459,7 +459,7 @@ void ExperienceLedger::restore_from_events(const std::vector<LifecycleEvent>& re
             evidence_sealed_=false;experience_committed_=false;active_=true;
             last_encounter=event.encounter_sequence;
         } else if(event.type==EventType::CorrectionRecorded) {
-            const auto correction=parse_correction_payload(event.payload_json);
+            const auto correction=parse_correction_payload(event.payload_json,event.policy_id);
             const auto target=event_owner_.find(correction.target_event_id);
             const auto sequence=experience_sequence_.find(event.experience_id);
             if(target==event_owner_.end()||target->second!=event.experience_id||
