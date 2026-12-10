@@ -97,25 +97,27 @@ void exact_keys(const JsonValue& value,const std::set<std::string>& keys) {
 }
 std::string envelope_json(const std::string& readout,const ReadoutUpdateReceipt& update,
                           const std::string& parent_id,const std::string& parent_manifest_digest,
-                          const std::string& neural_digest) {
+                          const std::string& neural_digest,const ReadoutValidationReceipt& validation) {
     std::ostringstream out;
     out << "{\"schema_version\":2,\"kind\":\"ANA_WP19B_READOUT_CANDIDATE\","
         << "\"parent_checkpoint_id\":" << quote(parent_id)
         << ",\"parent_manifest_digest\":" << quote(parent_manifest_digest)
         << ",\"frozen_neural_payload_digest\":" << quote(neural_digest)
         << ",\"readout\":" << readout
-        << ",\"update_receipt\":" << update.canonical_json() << '}';
+        << ",\"update_receipt\":" << update.canonical_json()
+        << ",\"validation_receipt\":" << validation.canonical_json() << '}';
     return out.str();
 }
 struct ParsedEnvelope {
     std::string parent_id,parent_digest,neural_digest;
     ReadoutParameters parameters;
     ReadoutUpdateReceipt update;
+    ReadoutValidationReceipt validation;
 };
 ParsedEnvelope parse_envelope(const std::string& json) {
     const auto root=ana::detail::parse_json_value(json);
     exact_keys(root,{"schema_version","kind","parent_checkpoint_id","parent_manifest_digest",
-                     "frozen_neural_payload_digest","readout","update_receipt"});
+                     "frozen_neural_payload_digest","readout","update_receipt","validation_receipt"});
     if(root.at("schema_version").u64()!=2||root.at("kind").string()!="ANA_WP19B_READOUT_CANDIDATE")
         throw std::invalid_argument("unsupported WP-19B candidate optimizer-state schema");
     ParsedEnvelope result;
@@ -170,6 +172,7 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     result.update.experience_ids=parse_strings(receipt.at("experience_ids"));
     result.update.feedback_event_ids=parse_strings(receipt.at("feedback_event_ids"));
     result.update.validate();
+    result.validation=ReadoutValidationReceipt::parse(root.at("validation_receipt").canonical_json());
     if(!digest_shape(result.parent_digest)||!digest_shape(result.neural_digest))
         throw std::invalid_argument("candidate envelope parent/neural digest is malformed");
     return result;
@@ -418,14 +421,15 @@ void CandidateCheckpointReceipt::validate() const {
     if(parent_checkpoint_id.empty()||candidate_checkpoint_id.empty()||
        parent_checkpoint_id==candidate_checkpoint_id||!digest_shape(parent_manifest_digest)||
        !digest_shape(candidate_manifest_digest)||!digest_shape(frozen_neural_payload_digest)||
-       !digest_shape(readout_parameter_digest)||update_steps!=1)
+       !digest_shape(readout_parameter_digest)||!digest_shape(validation_receipt_digest)||update_steps!=1)
         throw std::invalid_argument("WP-19B candidate checkpoint receipt is incomplete");
 }
 CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
     const ana::runtime::DevelopmentalCheckpointStore& store,const std::string& parent_id,
     const std::string& candidate_id,const std::string& child_revision,
-    const TaskOutputReadout& readout,const ReadoutUpdateReceipt& update) {
-    update.validate();
+    const TaskOutputReadout& readout,const ReadoutUpdateReceipt& update,
+    const ReadoutValidationReceipt& validation) {
+    update.validate();validation.validate();
     if(update.update_steps!=1||readout.parameters().update_steps_applied!=1)
         throw std::invalid_argument("WP-19B candidate checkpoint requires exactly one applied update");
     if(update.training_batch_manifest_json.empty())
@@ -433,6 +437,10 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
     if(update.after_digest!=readout.parameter_digest())
         throw std::invalid_argument("update receipt does not bind the supplied candidate readout parameters");
     const auto parent=store.load_manifest(parent_id); store.verify(parent);
+    if(validation.parent_checkpoint_id!=parent_id||validation.parent_manifest_digest!=parent.integrity_sha256||
+       validation.candidate_checkpoint_id!=candidate_id||validation.readout_parameter_digest!=readout.parameter_digest()||
+       validation.training_batch_digest!=update.training_batch_digest)
+        throw std::invalid_argument("WP-19B Validation receipt does not bind the exact parent, candidate, readout and Development batch");
     if(parent.condition_id!="full_learning_disabled_ana")
         throw std::invalid_argument("WP-19B candidate parent must be the frozen full_learning_disabled_ana baseline");
     for(const auto& existing_id:store.checkpoint_ids()) {
@@ -456,7 +464,7 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
             ana::runtime::CheckpointSectionAvailability::Available,item.second});
     const auto neural_digest=ana::protocol::sha256_hex(parent_payloads.at("neural_parameters"));
     inputs.at("optimizer_state").payload=envelope_json(readout.parameters().canonical_json(),update,
-        parent_id,parent.integrity_sha256,neural_digest);
+        parent_id,parent.integrity_sha256,neural_digest,validation);
     auto continuation=ana::runtime::parse_checkpoint_continuation_json(inputs.at("rng_continuation").payload);
     continuation.source_revision=child_revision;
     continuation.condition_id=kReadoutCandidateCondition;
@@ -466,12 +474,12 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
     child.integrity_sha256.clear(); child.sections.clear();
     auto saved=store.commit(std::move(child),inputs);
     CandidateCheckpointReceipt receipt{parent_id,candidate_id,parent.integrity_sha256,
-        saved.integrity_sha256,neural_digest,readout.parameter_digest(),1};
+        saved.integrity_sha256,neural_digest,readout.parameter_digest(),validation.digest(),1};
     receipt.validate(); return receipt;
 }
 TaskOutputReadout ReadoutCandidateCheckpoint::restore(
     const ana::runtime::DevelopmentalCheckpointStore& store,const std::string& parent_id,
-    const std::string& candidate_id,CandidateCheckpointReceipt* receipt) {
+    const std::string& candidate_id,CandidateCheckpointReceipt* receipt,ReadoutValidationReceipt* validation) {
     const auto parent=store.load_manifest(parent_id); store.verify(parent);
     const auto candidate=store.load_manifest(candidate_id); store.verify(candidate);
     if(parent.condition_id!="full_learning_disabled_ana"||
@@ -487,12 +495,17 @@ TaskOutputReadout ReadoutCandidateCheckpoint::restore(
     if(parsed.parent_id!=parent_id||parsed.parent_digest!=parent.integrity_sha256||
        parsed.neural_digest!=neural_digest||parsed.parameters.base_parameter_version!=parent.parameter_version||
        parsed.update.after_digest!=parsed.parameters.digest()||parsed.update.update_steps!=1||
+        parsed.validation.parent_checkpoint_id!=parent_id||parsed.validation.parent_manifest_digest!=parent.integrity_sha256||
+        parsed.validation.candidate_checkpoint_id!=candidate_id||
+        parsed.validation.readout_parameter_digest!=parsed.parameters.digest()||
+        parsed.validation.training_batch_digest!=parsed.update.training_batch_digest||
        parsed.parameters.update_steps_applied!=parsed.update.update_steps)
         throw std::invalid_argument("candidate readout envelope is not bound to the verified frozen parent");
     CandidateCheckpointReceipt result{parent_id,candidate_id,parent.integrity_sha256,
-        candidate.integrity_sha256,neural_digest,parsed.parameters.digest(),parsed.update.update_steps};
+        candidate.integrity_sha256,neural_digest,parsed.parameters.digest(),parsed.validation.digest(),parsed.update.update_steps};
     result.validate();
     if(receipt)*receipt=result;
+    if(validation)*validation=parsed.validation;
     return TaskOutputReadout(parsed.parameters);
 }
 std::string ReadoutCandidateCheckpoint::rollback_to_parent(
