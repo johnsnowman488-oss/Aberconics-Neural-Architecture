@@ -549,7 +549,7 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
     for(const auto& item:captured) {
         if(item.disposition==SelectionDisposition::CandidateEligible) eligible.push_back(&item);
         else batch.dispositions.push_back({item.binding.experience_id,item.experience_commit_digest,
-            item.binding_digest,item.duplicate_key,item.disposition,item.reason});
+            item.duplicate_key,item.binding_digest,item.disposition,item.reason});
     }
     std::sort(eligible.begin(),eligible.end(),[](const auto* a,const auto* b){
         if(a->encounter_sequence!=b->encounter_sequence)return a->encounter_sequence<b->encounter_sequence;
@@ -562,7 +562,7 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
         else {
             const auto* canonical=found->second;
             batch.dispositions.push_back({item->binding.experience_id,item->experience_commit_digest,
-                item->binding_digest,item->duplicate_key,SelectionDisposition::Redundant,
+                item->duplicate_key,item->binding_digest,SelectionDisposition::Redundant,
                 "exact canonical duplicate; earliest encounter sequence/experience ID is representative"});
         }
     }
@@ -595,11 +595,11 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
     for(const auto* item:unique) {
         if(selected_ids.count(item->binding.experience_id))
             batch.dispositions.push_back({item->binding.experience_id,item->experience_commit_digest,
-                item->binding_digest,item->duplicate_key,SelectionDisposition::CandidateEligible,
+                item->duplicate_key,item->binding_digest,SelectionDisposition::CandidateEligible,
                 item->reason});
         else
             batch.dispositions.push_back({item->binding.experience_id,item->experience_commit_digest,
-                item->binding_digest,item->duplicate_key,SelectionDisposition::Deferred,
+                item->duplicate_key,item->binding_digest,SelectionDisposition::Deferred,
                 unique.size()>policy.maximum_batch_examples?"fixed batch maximum reached":
                 "batch requires at least two distinct verified target labels"});
     }
