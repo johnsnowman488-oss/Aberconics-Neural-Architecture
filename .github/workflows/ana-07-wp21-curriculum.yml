@@ -60,4 +60,5 @@ jobs:
             build/Testing/Temporary/LastTest.log
             build/CTestTestfile.cmake
             build/wp21-full-ctest.log
+            build/wp21_curriculum_manifest.json
           if-no-files-found: warn
