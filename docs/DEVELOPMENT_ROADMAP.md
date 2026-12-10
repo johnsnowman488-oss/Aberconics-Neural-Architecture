@@ -1,12 +1,12 @@
 # ANA Development Roadmap
 
 **Snapshot:** 2026-12-10  
-**Current stage:** ANA-0.6 remains the frozen learning-disabled baseline. ANA-0.7 WP-18A, WP-16, WP-17A/WP-17B and WP-18B engineering exits are accepted and integrated into `main` by PR #15; PR #16 reconciled the roadmap/evidence ledger. WP-19A design is accepted as the WP-20 engineering input (D-0019); WP-20 checkpoint implementation is in progress on PR #17. Learning and checkpoint activation remain separately gated.  
-**Mainline baseline:** `0a045bab9a23936d70a2151e33b00a8049ad074d` (PR #16 merge commit; includes PR #15's accepted WP-18A/WP-16/WP-17/WP-18B engineering sequence)
+**Current stage:** ANA-0.6 remains the frozen learning-disabled baseline. WP-18A/WP-16/WP-17A/WP-17B/WP-18B are accepted. WP-19A design v0.1 is accepted under D-0019; WP-20 bounded developmental checkpoint engineering exit is accepted on PR #17. WP-21 curriculum/retention readiness is the active stage on `ana-0.7/wp-21-curriculum-readiness`; WP-19A receives a cross-check against WP-21 before WP-19B. No learning, optimiser update or production checkpoint activation is authorised.  
+**Mainline baseline:** `9248bc712a8b119155a95474ab3489b688704ce2` (PR #17 merge commit; includes accepted WP-20 bounded engineering exit)
 
 Stage progression is evidence-gated. A valid negative or inconclusive result can complete a research stage when it resolves the predeclared question. Implementation acceptance and scientific capability claims remain separate.
 
-## Post-merge close-out — 2026-12-09
+## WP-20 post-merge close-out — 2026-12-10\n\nPR #17 ([WP-19A and bounded WP-20 exit](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17)) was merged to `main` at [`9248bc712a8b119155a95474ab3489b688704ce2`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/9248bc712a8b119155a95474ab3489b688704ce2). WP-20 is accepted within the bounded scope and limitations recorded in `research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md`. This does not authorise learning or checkpoint activation.\n\n## Historical roadmap reconciliation — 2026-12-09
 
 PR #16 ([docs: reconcile ANA-0.7 roadmap after WP-18B merge](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/16)) was merged to `main` at [`0a045bab9a23936d70a2151e33b00a8049ad074d`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/0a045bab9a23936d70a2151e33b00a8049ad074d). It reconciled the roadmap and branch evidence ledger after PR #15. This follow-up updates remaining stale PR #15 review-status statements and establishes the WP-19A protocol-design stage; it does not alter runtime code or authorise learning.
 
@@ -24,7 +24,7 @@ PR #15 (`ANA-0.7: integrate WP-16/WP-17 references into experience lifecycle (WP
 | ANA-0.4 | Mathematical/numerical audit and bounded stability/fitting investigations | Bounded engineering disposition complete; open mathematical questions remain in the numerical ledgers |
 | ANA-0.5 | C++ integrated learning-disabled runtime | Complete within bounded scope; merged to main |
 | ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task environment | **WP-09–WP-15 accepted within bounded scope; full resource evidence and final applicable CI audited at `cf6a83fbeac35a4094efe77445f84b1cf422873b`** |
-| ANA-0.7 | Developmental experience and selective learning | **Scoped engineering sequence complete:** WP-18A/WP-16/WP-17/WP-18B accepted. Learning and checkpoint activation remain separately gated |
+| ANA-0.7 | Developmental experience and selective learning | **WP-18A/WP-16/WP-17A/WP-17B/WP-18B accepted; WP-19A design accepted; WP-20 bounded engineering exit accepted; WP-21 readiness active. WP-19B remains gated.** |
 | ANA-0.8 | External data, transfer and generalisation | Planned; entry gated on ANA-0.7 evidence and per-dataset adoption review |
 | ANA-E1 | First confirmatory capability experiment | Not authorised; requires separate frozen protocol and explicit approval |
 
@@ -156,7 +156,7 @@ Contracts: [WP-18A](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.m
 | WP-19A | [Learning-entry protocol design](../research/ANA_0_7_WP_19A_LEARNING_ENTRY_PROTOCOL.md) | Freeze the learning unit, eligibility/feedback boundary, batch manifest, update/evaluation rules, reproducibility and candidate rejection criteria; design only, no parameter updates |
 | WP-19B | Selective online learning | Implement one bounded batch-learning mechanism only after WP-20 checkpoint acceptance and WP-21 curriculum/retention test readiness; retain learning-disabled/fixed-weight controls |
 | WP-20 | Developmental checkpointing | Immutable, content-verified checkpoints for weights, optimiser, SOE/tails, HLG contexts/trajectories, evidence/revisions, experience lineage and continuation metadata; restore/fork/rollback and gated activation |
-| WP-21 | Synthetic developmental curriculum | Establish sequential acquisition, delayed retrieval, retention, correction, composition, transfer and forgetting test protocols/fixtures before WP-19B; execute learning comparisons only after a learner is separately authorised |
+| WP-21 | [Synthetic developmental curriculum](../research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md) | Establish deterministic sequential curriculum, world-level splits, no-learning baselines, delayed retrieval, retention/forgetting, correction, composition and structural-transfer fixtures; readiness only, no learner updates |
 | WP-22 | Resource and retention governance | Measure cumulative record storage, selected-tail retention, retrieval, update, training and inference cost; deterministic bounded retention/eviction with auditable metadata |
 
 **Next ANA-0.7 sequence (design and engineering dependencies):**
