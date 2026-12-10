@@ -196,11 +196,11 @@ int main(int argc,char** argv) {
 
         execute(generated_a.instance,generated_a.source_world,curriculum.ordered_encounters[0],0,
             "wp19b-experience-a","wp19b-prediction-a",
-            "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"alice\"}],\"closed_world\":false}",
+            "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"alice\"}],\"closed_world\":false,\"closed_world_evidence_complete\":false}",
             {1.0,0.0});
         execute(generated_b.instance,generated_b.source_world,curriculum.ordered_encounters[1],1,
             "wp19b-experience-b","wp19b-prediction-b",
-            "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"bob\"}],\"closed_world\":false}",
+            "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"bob\"}],\"closed_world\":false,\"closed_world_evidence_complete\":false}",
             {0.0,1.0});
 
         const auto batch=ana::learning::DevelopmentBatchSelector::select(captured,policy);
