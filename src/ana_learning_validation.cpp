@@ -1,4 +1,5 @@
 #include "ana_learning.hpp"
+#include "ana_learning_selection.hpp"
 
 #include "ana_json_internal.hpp"
 #include "ana_protocol.hpp"
@@ -211,13 +212,29 @@ ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
     TaskOutputReadout& readout,const ana::task::DatasetManifest& dataset,
     const FrozenValidationManifest& manifest,const std::string& parent_id,
     const std::string& parent_digest,const std::string& candidate_id,
-    const ReadoutUpdateReceipt& update) {
-    update.validate();
+    const DevelopmentLearningBatch& batch,const ReadoutUpdateReceipt& update) {
+    update.validate();batch.validate();
     if(parent_id.empty()||candidate_id.empty()||parent_id==candidate_id||!digest_ok(parent_digest)||
        update.update_steps!=1||readout.update_steps_applied()!=1||readout.validation_passes_applied_!=0||
        update.after_digest!=readout.parameter_digest()||!digest_ok(update.training_batch_digest)||
-       update.training_batch_manifest_json.empty())
+       update.training_batch_manifest_json.empty()||
+       update.training_batch_digest!=batch.batch_digest||
+       update.training_batch_manifest_json!=batch.canonical_json()||
+       batch.dataset_manifest_id!=dataset.id||
+       batch.dataset_manifest_fingerprint!=dataset.fingerprint()||
+       batch.base_parameter_version!=readout.parameters().base_parameter_version||
+       batch.selected_experience_ids!=update.experience_ids)
         throw std::invalid_argument("WP-19B Validation requires the exact one-step candidate and verified Development batch");
+    if(batch.examples.size()!=update.experience_ids.size()||
+       batch.examples.size()!=update.feedback_event_ids.size()||
+       batch.examples.size()!=update.feedback_event_digests_sha256.size())
+        throw std::invalid_argument("WP-19B Validation batch and update receipt counts differ");
+    for(std::size_t i=0;i<batch.examples.size();++i) {
+        if(batch.examples[i].experience_id!=update.experience_ids[i]||
+           batch.examples[i].feedback_event_id!=update.feedback_event_ids[i]||
+           batch.examples[i].feedback_digest_sha256!=update.feedback_event_digests_sha256[i])
+            throw std::invalid_argument("WP-19B Validation batch and update receipt provenance differ");
+    }
     manifest.validate(dataset,readout.parameters().input_dim);
     const auto before=readout.parameter_digest();
     ReadoutValidationReceipt receipt;
