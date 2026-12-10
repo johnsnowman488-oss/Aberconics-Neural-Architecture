@@ -735,7 +735,7 @@ ReadoutUpdateReceipt DevelopmentBatchSelector::train_once(
     if(abstention.status!=ana::task::AnswerStatus::InsufficientEvidence||
        !abstention.slot.empty()||!abstention.value.empty())
         throw std::invalid_argument("WP-19B readout is missing its reserved abstention output class");
-    return readout.train_once(batch.examples,batch.batch_digest);
+    return readout.train_once(batch.examples,batch.batch_digest,batch.canonical_json());
 }
 
 } // namespace ana::learning
