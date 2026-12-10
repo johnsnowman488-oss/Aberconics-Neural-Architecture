@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <iomanip>
 #include <initializer_list>
+#include <iterator>
 #include <limits>
 #include <locale>
 #include <sstream>
