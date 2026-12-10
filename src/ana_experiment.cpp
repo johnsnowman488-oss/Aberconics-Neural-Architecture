@@ -1,4 +1,5 @@
 #include "ana_experiment.hpp"
+#include "ana_protocol.hpp"
 
 #include <chrono>
 #include <ctime>
@@ -116,7 +117,8 @@ void JsonlArtifactSink::begin(const ExperimentConfig& c,const RunContext& x) {
     std::filesystem::create_directories(output_directory_);
     if(std::filesystem::exists(output_directory_/"run_manifest.json") ||
        std::filesystem::exists(output_directory_/"predictions.jsonl") ||
-       std::filesystem::exists(output_directory_/"evaluations.jsonl"))
+       std::filesystem::exists(output_directory_/"evaluations.jsonl") ||
+       std::filesystem::exists(output_directory_/"scheduler_continuation.json"))
         throw std::runtime_error("run output already exists; use a fresh run_id/output directory (resume is unsupported)");
     predictions_.open(output_directory_/"predictions.jsonl",std::ios::binary|std::ios::trunc);
     evaluations_.open(output_directory_/"evaluations.jsonl",std::ios::binary|std::ios::trunc);
@@ -134,6 +136,26 @@ void JsonlArtifactSink::write_evaluation(const Evaluation& e) {
     if(!started_)throw std::logic_error("artifact sink has not begun");
     evaluations_<<"{\"instance_id\":"<<json_quote(e.instance_id)<<",\"payload\":"<<json_quote(e.payload)<<"}\n";
     evaluations_.flush(); if(!evaluations_)throw std::runtime_error("failed writing evaluation artifact");
+}
+void JsonlArtifactSink::write_continuation(const std::string& canonical_metadata) {
+    if(!started_)throw std::logic_error("artifact sink has not begun");
+    const auto parsed=ana::runtime::parse_checkpoint_continuation_json(canonical_metadata);
+    if(parsed.canonical_json()!=canonical_metadata)
+        throw std::invalid_argument("scheduler continuation metadata is not canonical");
+    const auto path=output_directory_/"scheduler_continuation.json";
+    const auto temporary=path.string()+".tmp";
+    {
+        std::ofstream out(temporary,std::ios::binary|std::ios::trunc);
+        if(!out)throw std::runtime_error("cannot open scheduler continuation artifact");
+        out<<canonical_metadata<<'\n';out.flush();
+        if(!out)throw std::runtime_error("failed writing scheduler continuation artifact");
+    }
+    std::error_code ec;std::filesystem::rename(temporary,path,ec);
+    if(ec) {
+        std::filesystem::remove(path,ec);ec.clear();
+        std::filesystem::rename(temporary,path,ec);
+    }
+    if(ec)throw std::runtime_error("cannot atomically replace scheduler continuation artifact: "+ec.message());
 }
 void JsonlArtifactSink::finish(const ExperimentConfig& c,const RunContext& x,const RunResult& r) {
     if (predictions_.is_open()) predictions_.close();
