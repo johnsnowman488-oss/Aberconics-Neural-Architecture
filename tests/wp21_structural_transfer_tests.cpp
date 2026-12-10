@@ -33,18 +33,18 @@ int main() {
             const auto employment = std::find_if(facts.begin(), facts.end(),
                 [](const auto& fact) { return fact.predicate == "employed_by"; });
             require(employment != facts.end(), "structural motif lacks employment edge");
-            const auto subsidiary = std::get<world::EntityReference>(employment->object).entity_id;
+            const auto subsidiary = std::get<ana::world::EntityReference>(employment->object).entity_id;
             const auto affiliation = std::find_if(facts.begin(), facts.end(),
                 [&](const auto& fact) {
                     return fact.subject_id == subsidiary && fact.predicate == "subsidiary_of";
                 });
             require(affiliation != facts.end(),
                     "held-out motif lacks the intermediate subsidiary-parent edge");
-            const auto parent = std::get<world::EntityReference>(affiliation->object).entity_id;
+            const auto parent = std::get<ana::world::EntityReference>(affiliation->object).entity_id;
             const auto ownership = std::find_if(facts.begin(), facts.end(),
                 [&](const auto& fact) {
                     return fact.predicate == "owned_by" &&
-                           std::get<world::EntityReference>(fact.object).entity_id == parent;
+                           std::get<ana::world::EntityReference>(fact.object).entity_id == parent;
                 });
             require(ownership != facts.end(), "structural motif lacks parent ownership edge");
 
@@ -79,9 +79,9 @@ int main() {
             ambiguous.add_evidence({evidence_id, "source-" + evidence_id, "test",
                                     "competing management evidence", "generator-visible-v1"});
             ambiguous.add_fact({"competing-management-" + std::to_string(seed), project,
-                                "managed_by", world::EntityReference{manager}, evidence_id,
+                                "managed_by", ana::world::EntityReference{manager}, evidence_id,
                                 query_time, query_time,
-                                world::ValidityInterval{query_time, std::nullopt}, std::nullopt});
+                                ana::world::ValidityInterval{query_time, std::nullopt}, std::nullopt});
             ambiguous.validate();
             require(oracle_f4_structural_transfer(ambiguous, person, query_time).status ==
                     AnswerStatus::Ambiguous,
