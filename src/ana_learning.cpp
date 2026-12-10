@@ -116,7 +116,7 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     const auto root=ana::detail::parse_json_value(json);
     exact_keys(root,{"schema_version","kind","parent_checkpoint_id","parent_manifest_digest",
                      "frozen_neural_payload_digest","readout","update_receipt"});
-    if(root.at("schema_version").u64()!=1||root.at("kind").string()!="ANA_WP19B_READOUT_CANDIDATE")
+    if(root.at("schema_version").u64()!=2||root.at("kind").string()!="ANA_WP19B_READOUT_CANDIDATE")
         throw std::invalid_argument("unsupported WP-19B candidate optimizer-state schema");
     ParsedEnvelope result;
     result.parent_id=root.at("parent_checkpoint_id").string();
@@ -219,7 +219,7 @@ std::string ReadoutParameters::digest() const { return ana::protocol::sha256_hex
 ReadoutParameters ReadoutParameters::parse(const std::string& json) {
     const auto root=ana::detail::parse_json_value(json);
     exact_keys(root,{"schema_version","input_dim","base_parameter_version","version","update_steps_applied","labels","weights","biases"});
-    if(root.at("schema_version").u64()!=1) throw std::invalid_argument("unsupported task readout schema");
+    if(root.at("schema_version").u64()!=2) throw std::invalid_argument("unsupported task readout schema");
     ReadoutParameters result;
     result.input_dim=as_size(root.at("input_dim"));
     result.base_parameter_version=root.at("base_parameter_version").string();
