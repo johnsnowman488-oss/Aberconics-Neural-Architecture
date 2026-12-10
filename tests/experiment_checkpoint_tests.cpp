@@ -121,12 +121,12 @@ int main(int argc,char** argv) {
         std::filesystem::remove_all(root);
         std::filesystem::create_directories(root);
         constexpr std::uint64_t master_seed=93017;
+        const auto requests=schedule();
         auto manifest=make_manifest(master_seed,requests);
         const auto manifest_digest=ana::protocol::sha256_hex(
             ana::portable::export_dataset_manifest(manifest));
         auto config=make_config(root/"first-run");
         const auto context=ana::experiment::RunContext::capture(config,manifest_digest);
-        const auto requests=schedule();
 
         ana::experiment::GeneratedTaskProvider interrupted_provider(
             "wp20-scheduler-stream",context.source_revision,master_seed,manifest,
