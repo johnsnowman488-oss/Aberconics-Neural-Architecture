@@ -4,6 +4,7 @@
 #include <map>
 #include <sstream>
 #include <stdexcept>
+#include <tuple>
 #include <unordered_map>
 
 namespace ana::curriculum {
@@ -60,9 +61,13 @@ void Manifest::validate() const {
     std::unordered_map<std::string, std::size_t> encounter_positions;
     std::map<std::string, std::pair<ana::task::Split, std::string>> world_splits;
     std::map<std::string, ana::task::Split> fingerprint_splits;
-    std::map<std::string, std::pair<std::string, std::string>> task_identities;
+    std::map<std::string, std::tuple<std::string, std::string, std::string>> task_identities;
+    int previous_phase = -1;
     for (std::size_t i = 0; i < ordered_encounters.size(); ++i) {
         const auto& entry = ordered_encounters[i];
+        const auto current_phase = static_cast<int>(entry.phase);
+        require(current_phase >= previous_phase, "curriculum phases are not in declared order");
+        previous_phase = current_phase;
         require(!entry.encounter_id.empty() && !entry.task_id.empty() &&
                 !entry.world_id.empty(), "curriculum encounter identity is incomplete");
         require(!entry.world_fingerprint.empty() && !entry.task_fingerprint.empty() &&
@@ -80,9 +85,10 @@ void Manifest::validate() const {
         require(fingerprint_split.second || fingerprint_split.first->second == entry.split,
                 "one canonical world fingerprint appears in multiple splits");
         const auto task_identity = task_identities.emplace(entry.task_id,
-            std::make_pair(entry.world_id, entry.task_fingerprint));
-        require(task_identity.second || (task_identity.first->second.first == entry.world_id &&
-                task_identity.first->second.second == entry.task_fingerprint),
+            std::make_tuple(entry.world_id, entry.task_fingerprint, entry.evaluator_fingerprint));
+        require(task_identity.second || (std::get<0>(task_identity.first->second) == entry.world_id &&
+                std::get<1>(task_identity.first->second) == entry.task_fingerprint &&
+                std::get<2>(task_identity.first->second) == entry.evaluator_fingerprint),
                 "one task ID changed world or task fingerprint");
 
         if (entry.revisit_of) {
