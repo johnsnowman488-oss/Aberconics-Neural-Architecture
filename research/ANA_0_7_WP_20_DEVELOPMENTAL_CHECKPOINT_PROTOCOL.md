@@ -263,14 +263,11 @@ Manual orphan-pin retirement, no automatic orphan/temp cleanup, no atomic transa
 
 ### Exact validation
 
-- Tested code head: `6b734e2db96dd441502b81c3459f43e98161e12d`.
-- WP-20 CI: [run 48538088653](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653), C++17 Release build and complete CTest **35/35 PASS**.
-- WP-20 evidence artifact: [16401322355](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653/artifacts/16401322355), artifact SHA-256 `ec28d43aade7633a9f263ef4534bcc337f9e2f029250c1f03ab057ba8947d13f`.
-- WP-20 fixture metrics: logical payload **26,279 bytes**; unique payload **26,279 bytes** across **9 objects**; manifest **2,325 bytes**; store **4,830 μs**; restore-payload verification **669 μs**. These are fixture-only measurements, not production budgets.
-- WP-18A full regression: [run 48538088688](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088688), SUCCESS.
-- WP-18B full regression: [run 48538088675](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088675), SUCCESS.
-- WP-16 full regression: [run 48538089163](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538089163), SUCCESS.
-- The remaining ANA-0.6/ANA-0.5 PR workflows for this code head are recorded in the PR checks; the final disposition is not to be issued until all applicable workflows complete successfully.
+- Tested source/test code head: `6b734e2db96dd441502b81c3459f43e98161e12d`. The final PR head `d1ce88451d954cae86e898737b43fef8347fa780` adds documentation/PR-record updates only; no source or test code changed after the tested code head.
+- WP-20 full validation at the final PR head: [run 48538744797](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744797), C++17 Release build and complete CTest **35/35 PASS**.
+- WP-20 evidence artifact: [16402843010](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744797/artifacts/16402843010), artifact SHA-256 `2c8ffa9fb5f49bdfb7d987f2e44a6334f9f99b1caf1c7999f418d90207dc0287`.
+- WP-20 fixture metrics: logical payload **26,279 bytes**; unique payload **26,279 bytes** across **9 objects**; manifest **2,325 bytes**; store **6,440 μs**; restore-payload verification **1,046 μs**. These are fixture-only measurements, not production budgets.
+- All **10/10 PR workflows** completed successfully at final PR head `d1ce88451d954cae86e898737b43fef8347fa780`: WP-20 [48538744797](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744797), WP-18A [48538744815](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744815), WP-18B [48538744905](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744905), WP-16 [48538744832](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744832), ANA-0.6 hardening [48538744805](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744805), ANA-0.5 contracts/runtime [48538744880](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744880), ANA-0.6 experimental infrastructure [48538744782](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744782), ground truth/oracle [48538744870](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744870), WP-14 resource campaign [48538744808](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744808), and WP-11–WP-13 integrated protocol [48538744985](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538744985). All concluded SUCCESS.
 
 ### Final disposition
 
