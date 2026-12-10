@@ -13,7 +13,6 @@
 
 namespace ana::experience {
 
-enum class JournalOpenMode;
 
 struct EncounterSequenceMapping {
     std::string mapping_id;
