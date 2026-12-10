@@ -139,7 +139,7 @@ int main(int argc,char** argv) {
             ana::protocol::sha256_hex("validation-task"),ana::protocol::sha256_hex("validation-evidence"),
             {1.0,0.0},{ana::task::AnswerStatus::Resolved,"person","alice"}});
         const auto validation_receipt=ana::learning::ReadoutValidationEvaluator::evaluate_once(
-            store,readout,validation_dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
+            readout,validation_dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
             "wp19b-candidate",batch,receipt);
         const auto candidate_receipt=ana::learning::ReadoutCandidateCheckpoint::commit(
             store,parent.checkpoint_id,"wp19b-candidate","wp19b-candidate-source",readout,receipt,batch,validation_receipt);
