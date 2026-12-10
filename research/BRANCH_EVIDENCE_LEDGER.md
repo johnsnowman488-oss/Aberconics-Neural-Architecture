@@ -635,3 +635,34 @@ No neural parameter update, optimiser execution, production checkpoint activatio
 ### Remaining WP-20 boundary
 
 Automatic startup recovery, exact SOE-tail-to-pin record-set reconciliation, WP-16/WP-20 cross-journal atomicity, WP-18 writable journal resume and cross-journal commit recovery, complete production scheduler continuation, authenticated activation authority, schema/recovery hardening and production resource budgets remain open. ANA-0.6 remains the frozen learning-disabled baseline; no optimiser update or production checkpoint activation occurred. WP-20 overall exit remains open.
+
+---
+
+## 2026-12-10 — WP-20 typed WP-18 journal recovery
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `3f92f5c88d8cab2902d9d901e356a745128ffec8`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48447462406), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16354622974](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48447462406/artifacts/16354622974), SHA-256 `9df7fc9bcb05a42f63a733e19452ab253f48f9e9e79b084ee48b8a05d2bea96c`.
+
+### Bounded result
+
+- Added explicit read-only typed event readers for WP-18A LifecycleEvent and WP-18B IntegrationEvent journals.
+- Clean-process WP-20 restore reconstructs the typed event sequences and verifies event digests, contiguous sequence numbers, stream/encounter identity, previous-event chains, uniqueness and WP-18B commit-before-review ordering.
+- Verification-only `verify_journal_file` remains streaming; it does not retain the full event vector.
+- The existing exact journal byte digests remain bound to the checkpoint manifest.
+
+### Resource evidence
+
+- Logical payload bytes: **26,021**.
+- Unique content-addressed payload bytes: **26,021** across **9** objects.
+- Canonical manifest bytes: **2,325**.
+- Store time: **6,899 μs**.
+- Restore-payload verification time: **1,046 μs**.
+
+These are fixture-only measurements; no production performance or per-operation peak-memory claim is made.
+
+### Remaining boundary
+
+Typed read-only recovery is not writable journal resume or mutable projection reconstruction. WP-18A/WP-18B writers still reject non-empty journal resume; cross-journal commits remain non-atomic and fail closed. Exact SOE-tail-to-pin reconciliation, automatic orphan-pin recovery, authenticated activation authority, production scheduler continuation, compatibility/recovery hardening and production resource budgets remain open. WP-20 overall exit remains open.
