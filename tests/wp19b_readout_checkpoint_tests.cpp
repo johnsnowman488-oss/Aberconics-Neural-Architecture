@@ -1,0 +1,154 @@
+#include "ana_learning.hpp"
+#include "ana_protocol.hpp"
+
+#include <cmath>
+#include <filesystem>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+void require(bool value,const char* message) { if(!value) throw std::runtime_error(message); }
+ana::runtime::DevelopmentalCheckpointManifest make_manifest(const std::string& id,const std::string& revision) {
+    ana::runtime::DevelopmentalCheckpointManifest m;
+    m.checkpoint_id=id; m.source_revision=revision; m.architecture_version="ana-0.6-frozen";
+    m.parameter_version="ana06-parameter-version-locked"; m.config_fingerprint="wp19b-config-fingerprint";
+    m.condition_id="full_learning_disabled_ana";
+    m.experience_ledger_digest=ana::protocol::sha256_hex("experience-ledger");
+    m.integration_ledger_digest=ana::protocol::sha256_hex("integration-ledger");
+    m.history_index_digest=ana::protocol::sha256_hex("history-index");
+    m.hlg_source_revision="hlg-source-pin";
+    return m;
+}
+ana::runtime::CheckpointContinuationMetadata make_continuation(const std::string& revision) {
+    ana::runtime::CheckpointContinuationMetadata c;
+    c.experiment_id="wp19b-experiment"; c.stream_id="wp19b-stream"; c.next_encounter_sequence=2;
+    c.task_provider_id="wp19b-fixture-provider"; c.generator_version="fixture-generator-v1";
+    c.dataset_manifest_digest=ana::protocol::sha256_hex("dataset");
+    c.split_manifest_digest=ana::protocol::sha256_hex("split");
+    c.source_revision=revision; c.config_fingerprint="wp19b-config-fingerprint";
+    c.condition_id="full_learning_disabled_ana"; c.global_rng_not_applicable_reason="deterministic per-encounter seeds";
+    c.encounter_seeds={{1,"task-one",11}};
+    c.scheduler_state_payload="{\"next_encounter_sequence\":2}";
+    c.scheduler_state_digest=ana::protocol::sha256_hex(c.scheduler_state_payload);
+    return c;
+}
+std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> parent_sections(
+    const std::string& revision,const std::string& neural_payload) {
+    using A=ana::runtime::CheckpointSectionAvailability;
+    std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> sections;
+    for(const auto& name:ana::runtime::DevelopmentalCheckpointStore::required_sections())
+        sections.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{A::Available,"fixture:"+name});
+    sections["neural_parameters"].payload=neural_payload;
+    sections["optimizer_state"]={A::NotApplicable,"{\"status\":\"NOT_PRESENT_LEARNING_DISABLED\"}"};
+    sections["rng_continuation"].payload=make_continuation(revision).canonical_json();
+    return sections;
+}
+ana::learning::ReadoutParameters initial_parameters() {
+    ana::learning::ReadoutParameters p;
+    p.input_dim=2; p.base_parameter_version="ana06-parameter-version-locked";
+    p.version="task-output-readout-v1";
+    p.labels={{ana::task::AnswerStatus::Resolved,"person","alice"},
+              {ana::task::AnswerStatus::Resolved,"person","bob"}};
+    p.weights.assign(4,0.0); p.biases.assign(2,0.0);
+    return p;
+}
+}
+
+int main(int argc,char** argv) {
+    try {
+        if(argc!=2) throw std::invalid_argument("expected checkpoint test directory");
+        const std::filesystem::path root(argv[1]); std::filesystem::remove_all(root);
+        ana::runtime::DevelopmentalCheckpointStore store(root);
+        const std::string revision="wp19b-test-source";
+        const std::string neural_payload="{\"kind\":\"frozen-ana06-fixture\",\"weights\":[0.25,-0.5]}";
+        const auto parent=store.commit(make_manifest("wp19b-parent",revision),
+                                       parent_sections(revision,neural_payload));
+        const auto parent_optimizer=store.read_payload(parent,"optimizer_state");
+        const auto parent_neural=store.read_payload(parent,"neural_parameters");
+
+        ana::learning::TaskOutputReadout readout(initial_parameters());
+        const auto before_digest=readout.parameter_digest();
+        const std::vector<ana::learning::ReadoutTrainingExample> examples={
+            {{1.0,0.0},0,"experience-1","feedback-event-1",ana::protocol::sha256_hex("feedback-1")},
+            {{-1.0,0.0},1,"experience-2","feedback-event-2",ana::protocol::sha256_hex("feedback-2")},
+            {{0.8,0.2},0,"experience-3","feedback-event-3",ana::protocol::sha256_hex("feedback-3")},
+            {{-0.8,-0.2},1,"experience-4","feedback-event-4",ana::protocol::sha256_hex("feedback-4")}
+        };
+        const auto receipt=readout.train_once(examples);
+        require(receipt.update_steps==1&&receipt.examples==4,"readout did not execute exactly one bounded batch step");
+        require(receipt.before_digest==before_digest&&receipt.after_digest==readout.parameter_digest(),
+                "readout update receipt does not bind the actual parameter change");
+        require(receipt.parameter_delta_l2>0.0&&receipt.parameter_delta_l2<=0.001+1e-12,
+                "readout parameter delta exceeded the fixed update budget");
+        require(receipt.gradient_l2_after_clip<=1.0+1e-12,"readout gradient clipping failed");
+
+        ana::neural::NeuralOutput neural_output; neural_output.parameter_version="ana06-parameter-version-locked";
+        neural_output.representation={1.0,0.0};
+        const auto prediction=readout.predict(neural_output,"prediction-after-update");
+        prediction.validate();
+        require(prediction.answer_status==ana::task::AnswerStatus::Resolved&&prediction.answers.size()==1,
+                "trainable readout did not produce WP-18A-compatible PredictionData");
+        require(prediction.cited_witness_ids.empty(),"v0.1 readout must not fabricate witness references");
+
+        const auto candidate_receipt=ana::learning::ReadoutCandidateCheckpoint::commit(
+            store,parent.checkpoint_id,"wp19b-candidate","wp19b-candidate-source",readout,receipt);
+        candidate_receipt.validate();
+        require(store.read_payload(parent,"neural_parameters")==parent_neural&&
+                store.read_payload(parent,"optimizer_state")==parent_optimizer,
+                "candidate update mutated immutable parent payloads");
+        const auto candidate=store.load_manifest("wp19b-candidate");
+        require(candidate.parent_checkpoint_id==parent.checkpoint_id&&
+                candidate.parameter_version==parent.parameter_version,
+                "candidate checkpoint lost parent lineage or changed frozen base parameter version");
+        const auto child_payloads=store.restore_payloads(candidate);
+        require(child_payloads.at("neural_parameters")==parent_neural,
+                "candidate checkpoint changed ANA-0.6 neural parameter bytes");
+        const auto optimizer_section=std::find_if(candidate.sections.begin(),candidate.sections.end(),
+            [](const auto& s){return s.name=="optimizer_state";});
+        require(optimizer_section!=candidate.sections.end()&&
+                optimizer_section->availability==ana::runtime::CheckpointSectionAvailability::Available,
+                "candidate checkpoint did not persist the actual readout update state");
+
+        ana::learning::CandidateCheckpointReceipt restored_receipt;
+        const auto restored=ana::learning::ReadoutCandidateCheckpoint::restore(
+            store,parent.checkpoint_id,candidate.checkpoint_id,&restored_receipt);
+        require(restored.parameter_digest()==readout.parameter_digest()&&
+                restored_receipt.candidate_manifest_digest==candidate.integrity_sha256,
+                "candidate readout did not survive verified checkpoint restore");
+        const auto restored_prediction=restored.predict(neural_output,"prediction-restored");
+        require(restored_prediction.answers==prediction.answers,
+                "restored readout changed its task-output prediction");
+
+        require(ana::learning::ReadoutCandidateCheckpoint::rollback_to_parent(
+                    store,parent.checkpoint_id,candidate.checkpoint_id)==parent.checkpoint_id,
+                "rollback did not select the verified parent checkpoint");
+        require(store.active_checkpoint_id().empty(),
+                "WP-19B candidate integration must never change the active checkpoint pointer");
+
+        bool oversized_rejected=false;
+        auto oversized=examples; oversized.push_back(examples.front());
+        oversized.back().experience_id="experience-9";
+        oversized.back().feedback_event_id="feedback-event-9";
+        try { (void)readout.train_once(oversized); } catch(const std::invalid_argument&) { oversized_rejected=true; }
+        require(oversized_rejected,"readout accepted a batch larger than eight examples");
+        bool duplicate_rejected=false;
+        auto duplicate=examples; duplicate[1].experience_id=duplicate[0].experience_id;
+        try { (void)readout.train_once(duplicate); } catch(const std::invalid_argument&) { duplicate_rejected=true; }
+        require(duplicate_rejected,"readout accepted duplicate experience identities");
+        bool version_rejected=false;
+        auto wrong_output=neural_output; wrong_output.parameter_version="mutated-base-version";
+        try { (void)readout.predict(wrong_output,"bad-prediction"); } catch(const std::invalid_argument&) { version_rejected=true; }
+        require(version_rejected,"readout accepted a representation from a different base parameter version");
+
+        std::cout<<"WP19B_READOUT_UPDATE examples="<<receipt.examples
+                 <<" gradient_l2="<<receipt.gradient_l2_before_clip
+                 <<" delta_l2="<<receipt.parameter_delta_l2
+                 <<" before="<<receipt.before_digest<<" after="<<receipt.after_digest<<"\n";
+        std::cout<<"WP19B trainable readout and isolated candidate checkpoint tests passed\n";
+        return 0;
+    } catch(const std::exception& error) {
+        std::cerr<<error.what()<<'\n'; return 1;
+    }
+}
