@@ -271,5 +271,5 @@ Freeze the exact curriculum sequence, split identities, seeds, metrics, acceptan
 
 ### Version 0.2 amendment — 2026-12-10
 
-Adds canonical DatasetManifest binding and world-fingerprint/split validation, a distinct four-hop F4 structural-transfer generator/oracle fixture, and an ANA-0.6 fixed-weight identity check in the learning-disabled runtime probe. This is a readiness-fixture expansion only; all gaps in section 10 remain open and no learning/activation authority is created.
+Adds canonical DatasetManifest binding and world-fingerprint/split validation; the five-axis ANA-07-WP21-DIFFICULTY-01 task-complexity vector; exact matched-condition manifest validation; a distinct four-hop F4 structural-transfer generator/oracle fixture; paired semantic-aware and numeric-only fixed-weight runtime controls; and real WP-18A/WP-18B lifecycle journal fixtures. This is a readiness-fixture expansion only; the task-answer/evaluator artifact, combined curriculum-to-experience binding campaign, broader leakage checks and resource-budget gaps remain open. No learning/activation authority is created.
 
