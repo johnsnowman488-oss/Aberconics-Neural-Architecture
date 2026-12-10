@@ -1,8 +1,8 @@
 # ANA-0.7 WP-19A — Learning-Entry Protocol Design
 
 **Protocol ID:** ANA-07-WP19A-DESIGN-01  
-**Version:** 0.2  
-**Status:** v0.1 accepted by D-0019 for WP-20 engineering only; v0.2 cross-check amendment PROPOSED for review before WP-19B — no learning, optimiser update or checkpoint activation authority  
+**Version:** 0.3  
+**Status:** v0.1 accepted historically under D-0019 for WP-20 engineering; v0.2 superseded by scoped v0.3 accepted under D-0021 for WP-19B prototype implementation  
 **Scope:** protocol contract and acceptance criteria; no learner implementation, neural parameter update, optimiser execution or checkpoint activation
 
 ## 1. Purpose and boundary
@@ -253,3 +253,18 @@ This amendment is based on direct inspection of the accepted WP-18A/WP-18B sourc
 - task-level PredictionData must come from a frozen adapter that consumes permitted inputs only; the current runtime diagnostic is not an answer-producing adapter.
 
 **Proposed decision D-0020:** accept v0.2 as the corrected WP-19A protocol design baseline for WP-19B planning, while keeping the separate learning-entry authorisation, numeric experiment budgets, optimiser execution, candidate activation and confirmatory execution closed. This proposed decision is not yet accepted. No WP-19B implementation or learning execution may begin until the user accepts the v0.2 design and separately authorises the learning-entry experiment.
+
+
+## 15. Scoped prototype amendment — 2026-12-10
+
+**Version:** ANA-07-WP19A-DESIGN-01 v0.3.  
+**Status:** ACCEPTED under D-0021 for the bounded WP-19B prototype only. The historical D-0019 acceptance of v0.1 for WP-20 engineering remains unchanged. The v0.2/D-0020 cross-check is retained as historical design evidence and is superseded where this section states otherwise.
+
+This amendment preserves the source-axis, feedback-order, duplicate, exclusion, split and candidate-lineage corrections introduced in v0.2. It narrows two implementation prerequisites to avoid duplicating mechanisms or blocking a prototype on future durability work:
+
+1. **Historical projection access:** a durable read-only historical projection enumerator is deferred for WP-19B v0.1. The prototype must capture the current encounter's WP-18A learner projection, verified lifecycle event IDs/digests and corresponding WP-18B bundle/review (or explicit no-reference declaration) from the live in-process ledgers before advancing to the next encounter. It must fail closed on partial, missing or unresolved associations. It must not parse raw journal bytes, bypass verification, or train from a reconstructed unverified payload. Cross-process/resumed historical batch selection remains out of scope.
+2. **Task prediction adapter:** the adapter is part of the WP-19B trainable readout, not a separate frozen non-learning component. It maps only the current permitted NeuralOutput representation to WP-18A PredictionData using a frozen decoder schema and a Development-only label vocabulary derived from explicitly authorised post-prediction feedback. The readout weights are the only trainable parameters in v0.1. The base ANA-0.6 representation processor remains fixed. The adapter must not access GroundTruth, hidden witnesses, split labels, generator internals, future observations or WP-18B eligibility/review metadata. Unknown output labels must abstain; witness prediction is out of scope in v0.1.
+
+The WP-19B protocol freezes the one-candidate update budget, Development-only training, single frozen Validation pass, HeldOut exclusion, bounded gradient/parameter deltas, immutable child checkpoint and rollback behavior before execution. The user has explicitly authorised actual bounded parameter updates only within this isolated experimental scope. No ANA-0.6 mutation, candidate activation, production deployment, confirmatory campaign or broad scientific claim is authorised.
+
+These amendments supersede WP-19A v0.2 items 7 and 8 of section 5.3, criterion 9 of section 11, and any statement that the historical enumerator or a separate non-learning adapter must exist before WP-19B v0.1 can begin. All other v0.2 selector and information-boundary rules remain in force.
