@@ -125,6 +125,7 @@ private:
 class ReadoutValidationEvaluator {
 public:
     static ReadoutValidationReceipt evaluate_once(
+        const ana::runtime::DevelopmentalCheckpointStore& store,
         TaskOutputReadout& readout, const ana::task::DatasetManifest& dataset,
         const FrozenValidationManifest& manifest, const std::string& parent_checkpoint_id,
         const std::string& parent_manifest_digest, const std::string& candidate_checkpoint_id,
