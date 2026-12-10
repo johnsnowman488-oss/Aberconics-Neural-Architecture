@@ -6,6 +6,15 @@
 #include <filesystem>
 #include <stdexcept>
 #include <utility>
+#include <cerrno>
+#include <cstring>
+#if defined(__unix__) || defined(__APPLE__)
+#include <fcntl.h>
+#include <unistd.h>
+#elif defined(_WIN32)
+#include <fcntl.h>
+#include <io.h>
+#endif
 #if defined(__unix__) || defined(__APPLE__)
 #include <sys/resource.h>
 #endif
@@ -38,6 +47,33 @@ std::string json_quote(const std::string& value) {
 }
 void require_nonempty(const std::string& value, const char* field) {
     if(value.empty()) throw std::invalid_argument(std::string("experiment config missing ")+field);
+}
+void durable_sync_continuation_file(const std::filesystem::path& path) {
+#if defined(__unix__) || defined(__APPLE__)
+    const int fd=::open(path.c_str(),O_WRONLY);
+    if(fd<0)throw std::runtime_error("cannot open scheduler continuation for fsync");
+    const int result=::fsync(fd);const int saved_errno=errno;::close(fd);
+    if(result!=0)throw std::runtime_error("scheduler continuation fsync failed: "+std::string(std::strerror(saved_errno)));
+#elif defined(_WIN32)
+    const int fd=::_open(path.string().c_str(),_O_WRONLY|_O_BINARY);
+    if(fd<0)throw std::runtime_error("cannot open scheduler continuation for durable commit");
+    const int result=::_commit(fd);const int saved_errno=errno;::_close(fd);
+    if(result!=0)throw std::runtime_error("scheduler continuation durable commit failed: "+std::string(std::strerror(saved_errno)));
+#else
+    (void)path;
+    throw std::runtime_error("durable scheduler continuation commit is unsupported on this platform");
+#endif
+}
+void durable_sync_continuation_directory(const std::filesystem::path& path) {
+#if defined(__unix__) || defined(__APPLE__)
+    const auto directory=path.has_parent_path()?path.parent_path():std::filesystem::path(".");
+    const int fd=::open(directory.c_str(),O_RDONLY);
+    if(fd<0)throw std::runtime_error("cannot open scheduler continuation directory for fsync");
+    const int result=::fsync(fd);const int saved_errno=errno;::close(fd);
+    if(result!=0)throw std::runtime_error("scheduler continuation directory fsync failed: "+std::string(std::strerror(saved_errno)));
+#else
+    (void)path;
+#endif
 }
 std::uint64_t process_peak_rss_bytes() {
 #if defined(__unix__) || defined(__APPLE__)
@@ -150,12 +186,14 @@ void JsonlArtifactSink::write_continuation(const std::string& canonical_metadata
         out<<canonical_metadata<<'\n';out.flush();
         if(!out)throw std::runtime_error("failed writing scheduler continuation artifact");
     }
+    durable_sync_continuation_file(temporary);
     std::error_code ec;std::filesystem::rename(temporary,path,ec);
     if(ec) {
         std::filesystem::remove(path,ec);ec.clear();
         std::filesystem::rename(temporary,path,ec);
     }
     if(ec)throw std::runtime_error("cannot atomically replace scheduler continuation artifact: "+ec.message());
+    durable_sync_continuation_directory(path);
 }
 void JsonlArtifactSink::finish(const ExperimentConfig& c,const RunContext& x,const RunResult& r) {
     if (predictions_.is_open()) predictions_.close();
