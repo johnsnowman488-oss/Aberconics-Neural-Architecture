@@ -176,28 +176,37 @@ int main(int argc,char** argv) {
                 restored_next.dispatch_seed==control_next.dispatch_seed,
                 "clean-process scheduler restore diverged from uninterrupted task/input/seed");
 
-        // The real runner, not a fixture-authored metadata parser, consumes the continuation.
-        config=make_config(root/"resumed-run");
-        const auto resumed_context=ana::experiment::RunContext::capture(config,manifest_digest);
-        ana::experiment::GeneratedTaskProvider resumed_provider(
-            "wp20-scheduler-stream",resumed_context.source_revision,master_seed,manifest,
-            ana::task::Split::Development,requests);
-        ana::experiment::JsonlArtifactSink resumed_sink(config.output_directory);
-        const auto completed=ana::experiment::ExperimentRunner{}.run_resumable(
-            config,resumed_context,resumed_provider,architecture,evaluator,resumed_sink,continuation);
-        require(completed.status==ana::experiment::RunStatus::Completed&&
-                completed.examples_completed==2&&completed.predictions_written==1&&
-                completed.evaluations_written==1&&resumed_provider.next_dispatch_index()==2,
-                "production ExperimentRunner did not resume and complete the remaining task");
-        const auto final_state=ana::runtime::parse_checkpoint_continuation_json(
-            completed.continuation_metadata_json);
+        // Persist the checkpoint and launch a distinct process. The child creates a fresh
+        // production provider and asks ExperimentRunner itself to restore and dispatch.
+        {
+            std::ofstream state_file(root/"continuation.json",std::ios::binary|std::ios::trunc);
+            state_file<<interrupted.continuation_metadata_json;
+            state_file.close();
+            require(static_cast<bool>(state_file),"could not persist continuation metadata for child process");
+        }
+        const auto executable=std::filesystem::absolute(argv[0]).string();
+        const auto child_root=std::filesystem::absolute(root).string();
+        const std::string child_command="\""+executable+"\" --resume-child \""+child_root+"\"";
+        require(std::system(child_command.c_str())==0,
+                "clean child process failed to restore and run production scheduler continuation");
+        std::ifstream report(root/"child-result.txt",std::ios::binary);
+        std::string child_status,examples_text,predictions_text,evaluations_text,cursor_text;
+        std::getline(report,child_status);std::getline(report,examples_text);
+        std::getline(report,predictions_text);std::getline(report,evaluations_text);
+        std::getline(report,cursor_text);
+        require(report.good()||report.eof(),"could not read clean-process continuation report");
+        require(child_status=="completed"&&examples_text=="2"&&predictions_text=="1"&&
+                evaluations_text=="1"&&cursor_text=="2",
+                "clean child process did not complete exactly the remaining scheduled task");
+        const auto child_predictions=read_all(root/"child-resumed-run"/"predictions.jsonl");
+        require(child_predictions.find(control_next.instance_id)!=std::string::npos&&
+                child_predictions.find(control_next.input_fingerprint)!=std::string::npos&&
+                child_predictions.find(std::to_string(control_next.dispatch_seed))!=std::string::npos,
+                "child-process dispatch differs from uninterrupted task identity/input fingerprint/seed");
+        const auto final_file=read_all(root/"child-resumed-run"/"scheduler_continuation.json");
+        const auto final_state=ana::runtime::parse_checkpoint_continuation_json(final_file);
         require(final_state.next_encounter_sequence==3&&final_state.encounter_seeds.size()==2,
-                "completed runner checkpoint does not describe the terminal provider cursor");
-        const auto final_file=read_all(root/"resumed-run"/"scheduler_continuation.json");
-        std::string final_file_content=final_file;
-        if(!final_file_content.empty()&&final_file_content.back()=='\n')final_file_content.pop_back();
-        require(final_file_content==completed.continuation_metadata_json,
-                "resumed run did not persist its final continuation state");
+                "completed child-process checkpoint does not describe the terminal provider cursor");
 
         // A source/split mismatch is rejected before artifacts begin and before task dispatch.
         auto incompatible=continuation;
