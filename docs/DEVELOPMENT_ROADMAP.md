@@ -1,6 +1,6 @@
 # ANA Development Roadmap
 
-**Snapshot:** 2026-12-09  
+**Snapshot:** 2026-12-10  
 **Current stage:** ANA-0.6 remains the frozen learning-disabled baseline. ANA-0.7 WP-18A, WP-16, WP-17A/WP-17B and WP-18B engineering exits are accepted and integrated into `main` by PR #15; PR #16 reconciled the roadmap/evidence ledger. WP-19A design is accepted as the WP-20 engineering input (D-0019); WP-20 checkpoint implementation is in progress on PR #17. Learning and checkpoint activation remain separately gated.  
 **Mainline baseline:** `0a045bab9a23936d70a2151e33b00a8049ad074d` (PR #16 merge commit; includes PR #15's accepted WP-18A/WP-16/WP-17/WP-18B engineering sequence)
 
@@ -308,3 +308,13 @@ WP-20 checkpoint lineage update: tested against the real WP-16 HistoryIndex/Snap
 
 
 WP-20 SOE retention update: WP-16 HistoryIndex now records checkpoint pin/release events. Pinned record IDs cannot be tombstoned, and snapshot/history payload garbage collection treats pinned digests as live. Pin count and pinned bytes are included in index resource statistics. A clean-process test confirms pin persistence, tombstone rejection and GC protection; explicit retirement releases the pin. Validation: commit afc50ac0d1aa3bb59e601ba766f1b39d88fcf1ea, CI 48409272270, C++17 Release, 34/34 CTest; artifact 16338081434 (SHA-256 5b171aa8fec0f02af04599d339bc32be1502d4e3eab09408d925738bb5908fd2). Pin and checkpoint manifest remain separate journals, so crash reconciliation of orphan pins remains open.
+
+## WP-20 continuation — 2026-12-10
+
+WP-20 now includes read-only reconciliation inventory across WP-20 manifest IDs and WP-16 checkpoint-pin IDs. The inventory classifies orphan pins and manifests lacking pins; corrupt manifests fail closed. The test confirms an orphan can be retired only with an explicit decision-record ID and versioned retention policy, without disturbing the committed checkpoint's pin. This is not automatic crash recovery or cross-journal atomicity.
+
+Fixture-level resource instrumentation records 26,021 logical payload bytes, 26,021 unique payload bytes across 9 objects, a 2,325-byte canonical manifest, 4,802 μs store time and 718 μs restore-payload verification time. These measurements are specific to the exercised fixture and are not production performance budgets or peak-memory measurements.
+
+Validation: tested commit `06783ee099f1f07b14fec7aa1adc97e7a16f3714`, CI run [48446176299](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48446176299), C++17 Release and complete CTest **34/34 PASS**, artifact [16354077103](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48446176299/artifacts/16354077103), SHA-256 `635eceb9e543bf33f040c41f189b6ffcf974986da225e97df12a554e143920d1`.
+
+WP-20 overall exit remains open. Exact SOE-tail-to-pin set reconciliation, automatic orphan-pin recovery, WP-16/WP-20 atomicity, WP-18 writable resume/cross-journal recovery, complete production scheduler continuation, authenticated activation authority, schema/recovery hardening and production resource budgets remain exit items. WP-21 and WP-19B remain gated behind WP-20 acceptance and separate authorisation.
