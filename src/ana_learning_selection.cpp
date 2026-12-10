@@ -698,7 +698,7 @@ ReadoutParameters DevelopmentBatchSelector::initialize_readout(
     parameters.base_parameter_version=base_parameter_version;
     parameters.version=readout_version;
     parameters.labels=batch.label_vocabulary;
-    parameters.labels.push_back({ana::task::AnswerStatus::InsufficientEvidence,\"\",\"\"});
+    parameters.labels.push_back({ana::task::AnswerStatus::InsufficientEvidence,"",""});
     parameters.weights.assign(parameters.input_dim*parameters.labels.size(),0.0);
     parameters.biases.assign(parameters.labels.size(),0.0);
     parameters.validate();
