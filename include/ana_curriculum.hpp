@@ -51,6 +51,7 @@ struct Manifest {
     std::vector<Encounter> ordered_encounters;
 
     void validate() const;
+    std::string canonical_json() const;
     std::string fingerprint() const; // Reproducibility fingerprint, not a cryptographic digest.
 };
 
