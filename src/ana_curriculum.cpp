@@ -12,13 +12,6 @@ namespace {
 void require(bool condition, const char* message) {
     if (!condition) throw std::invalid_argument(message);
 }
-void append_field(std::ostringstream& out, const std::string& value) {
-    out << value.size() << ':' << value << '|';
-}
-template <typename T>
-void append_number(std::ostringstream& out, T value) {
-    out << value << '|';
-}
 std::string reproducibility_hash(const std::string& value) {
     std::uint64_t hash = 14695981039346656037ull;
     for (const unsigned char byte : value) {
