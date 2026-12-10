@@ -556,6 +556,8 @@ void ExperienceLedger::restore_from_events(const std::vector<LifecycleEvent>& re
         event_owner_[event.event_id]=event.experience_id;
         events_.push_back(event);
     }
+    if(active_)
+        throw std::invalid_argument("incomplete WP-18A encounter is read-only after restart; same-identity resume is forbidden by lifecycle policy");
     next_event_sequence_=static_cast<std::uint64_t>(events_.size())+1;
     encounter_sequence_=last_encounter;
 }
