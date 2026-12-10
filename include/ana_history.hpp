@@ -306,6 +306,7 @@ public:
     void release_checkpoint(const std::string& checkpoint_id, const std::string& decision_record_id,
                             const std::string& retention_policy_id, std::uint32_t retention_policy_version);
     bool is_checkpoint_pinned(const std::string& checkpoint_id, const std::string& record_id) const;
+    std::map<std::string,std::vector<std::string>> checkpoint_pins() const;
     RetrievalReceipt retrieve(const RetrievalRequest& request,
                               HistoryOperationMetrics* metrics=nullptr) const;
     RetrievalReceipt retrieve(const RetrievalRequest& request,
