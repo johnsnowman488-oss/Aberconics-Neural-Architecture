@@ -122,7 +122,7 @@ int main() {
         std::ofstream manifest_artifact("wp21_curriculum_manifest.json", std::ios::binary);
         require(static_cast<bool>(manifest_artifact), "cannot create curriculum manifest artifact");
         manifest_artifact << "{\"manifest\":" << canonical_manifest
-                          << ",\"reproducibility_fingerprint\":\"" << fingerprint << "\"}\\n";
+                          << ",\"reproducibility_fingerprint\":\"" << fingerprint << "\"}\n";
         manifest_artifact.flush();
         require(static_cast<bool>(manifest_artifact), "curriculum manifest artifact write failed");
         auto reordered = manifest;
