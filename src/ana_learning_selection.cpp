@@ -188,7 +188,7 @@ void EncounterExperienceBinding::validate() const {
     if(schema_version!=1||binding_id.empty()||curriculum_manifest_id.empty()||
        curriculum_manifest_fingerprint.empty()||encounter_id.empty()||task_id.empty()||
        world_id.empty()||world_fingerprint.empty()||task_fingerprint.empty()||
-       evidence_fingerprint.empty()||std::string(ana::task::split_name(split))==\"unknown\"||adapter_fingerprint.empty()||prediction_adapter_id.empty()||
+       evidence_fingerprint.empty()||std::string(ana::task::split_name(split))=="unknown"||adapter_fingerprint.empty()||prediction_adapter_id.empty()||
        prediction_adapter_version.empty()||decoder_schema_version.empty()||
        configuration_digest.empty()||source_revision.empty()||stream_id.empty()||
        experience_id.empty()||encounter_sequence==0||prediction_id.empty()||base_parameter_version.empty()||
