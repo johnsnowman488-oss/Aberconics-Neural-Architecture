@@ -68,6 +68,20 @@ ana::neural::SemanticAwareResidualMlp make_processor() {
     return ana::neural::SemanticAwareResidualMlp(std::move(p));
 }
 
+ana::neural::ResidualMlp make_numeric_control() {
+    ana::neural::ResidualMlpParameters p;
+    p.input_dim = 4;
+    p.hidden_dim = 3;
+    p.output_dim = 2;
+    p.version = "numeric-residual-fixed-v1";
+    p.w1.assign(12, 0.0);
+    p.b1.assign(3, 0.0);
+    p.w2 = {0.7, -0.2, 0.3, -0.4, 0.8, 0.1};
+    p.b2 = {0.0, 0.0};
+    p.residual_projection.assign(8, 0.0);
+    return ana::neural::ResidualMlp(std::move(p));
+}
+
 ana::relational::StoreSnapshot permitted_store_snapshot(
     const ana::task::TaskInstance& task) {
     ana::relational::Store staged;
@@ -120,6 +134,8 @@ ana::curriculum::Encounter make_encounter(
 }
 
 struct SequenceResult {
+    std::string condition_id;
+    std::string adapter_fingerprint;
     std::vector<std::vector<double>> outputs;
     std::vector<std::string> encounter_records;
     std::string final_checkpoint;
@@ -127,21 +143,24 @@ struct SequenceResult {
     std::string manifest_fingerprint;
 };
 
+template <typename Processor>
 SequenceResult run_sequence(
     const ana::curriculum::Manifest& manifest,
-    const std::map<std::string, const ana::task::generators::GeneratedTask*>& tasks) {
+    const std::map<std::string, const ana::task::generators::GeneratedTask*>& tasks,
+    Processor processor) {
     manifest.validate();
     ana::Config config{1, 1, 0.01, 0.2, ana::Mode::InputDriven};
     ana::Kernel kernel{{2.0}, {0.5}};
     ana::State state{{0.0}, {0.0}, 0.0};
     ana::temporal::SoeTemporalAdapter memory(config, kernel, state);
     ana::relational::Store relations;
-    auto processor = make_processor();
     const auto parameter_payload = processor.checkpoint_payload_json();
     const auto parameter_version = processor.parameter_version();
     ana::runtime::LearningDisabledOrchestrator runtime(memory, relations, processor, 1);
 
     SequenceResult result;
+    result.condition_id = manifest.condition_id;
+    result.adapter_fingerprint = manifest.adapter_fingerprint;
     result.fixed_parameter_payload = parameter_payload;
     result.manifest_fingerprint = manifest.fingerprint();
     for (std::size_t i = 0; i < manifest.ordered_encounters.size(); ++i) {
@@ -195,7 +214,9 @@ SequenceResult run_sequence(
         result.outputs.push_back(cycle.neural_output.representation);
 
         std::ostringstream record;
-        record << "{\"encounter_id\":" << json_quote(encounter.encounter_id)
+        record << "{\"condition_id\":" << json_quote(manifest.condition_id)
+               << ",\"adapter_fingerprint\":" << json_quote(manifest.adapter_fingerprint)
+               << ",\"encounter_id\":" << json_quote(encounter.encounter_id)
                << ",\"task_id\":" << json_quote(encounter.task_id)
                << ",\"task_fingerprint\":" << json_quote(encounter.task_fingerprint)
                << ",\"evidence_fingerprint\":" << json_quote(encounter.evidence_fingerprint)
@@ -219,10 +240,12 @@ SequenceResult run_sequence(
     return result;
 }
 
-void write_sequence_artifact(const SequenceResult& result) {
-    std::ofstream out("wp21_learning_disabled_sequence.json", std::ios::binary);
+void write_sequence_artifact(const SequenceResult& result, const std::string& path) {
+    std::ofstream out(path, std::ios::binary);
     require(static_cast<bool>(out), "cannot create WP-21 runtime sequence artifact");
-    out << "{\"scope\":\"diagnostic runtime plumbing only; not task-answer scoring\""
+    out << "{\"scope\":\"matched fixed-weight runtime diagnostic only; not task-answer scoring\""
+        << ",\"condition_id\":" << json_quote(result.condition_id)
+        << ",\"adapter_fingerprint\":" << json_quote(result.adapter_fingerprint)
         << ",\"curriculum_manifest_fingerprint\":" << json_quote(result.manifest_fingerprint)
         << ",\"fixed_parameter_payload\":" << json_quote(result.fixed_parameter_payload)
         << ",\"final_runtime_checkpoint\":" << json_quote(result.final_checkpoint)
@@ -304,8 +327,8 @@ int main() {
             {"delayed-f1", &f1}, {"correction-f3", &correction},
             {"compose-f4", &f4}, {"post-retention-f2", &f2}
         };
-        const auto first = run_sequence(manifest, tasks);
-        const auto replay = run_sequence(manifest, tasks);
+        const auto first = run_sequence(manifest, tasks, make_processor());
+        const auto replay = run_sequence(manifest, tasks, make_processor());
         require(first.outputs == replay.outputs,
                 "fixed-weight sequential baseline is not deterministic");
         require(first.encounter_records == replay.encounter_records,
@@ -314,8 +337,28 @@ int main() {
                 "fixed-weight sequential baseline checkpoint is not reproducible");
         require(first.fixed_parameter_payload == replay.fixed_parameter_payload,
                 "fixed-weight baseline parameter snapshot is not stable");
-        write_sequence_artifact(first);
-        std::cout << "ANA-0.7 WP-21 learning-disabled manifest-driven fixed-weight sequence passed ("
+
+        auto control_manifest = manifest;
+        control_manifest.condition_id = "ana06-numeric-fixed-control";
+        control_manifest.adapter_fingerprint = "numeric-residual-fixed-v1";
+        ana::curriculum::validate_matched_pair(manifest, control_manifest);
+        const auto control = run_sequence(control_manifest, tasks, make_numeric_control());
+        const auto control_replay = run_sequence(control_manifest, tasks, make_numeric_control());
+        require(control.outputs == control_replay.outputs &&
+                control.encounter_records == control_replay.encounter_records &&
+                control.final_checkpoint == control_replay.final_checkpoint &&
+                control.fixed_parameter_payload == control_replay.fixed_parameter_payload,
+                "numeric fixed-weight matched control is not deterministic");
+        require(first.outputs.size() == control.outputs.size(),
+                "matched fixed-weight conditions produced different encounter counts");
+        bool adapter_influence_observed = false;
+        for (std::size_t i = 0; i < first.outputs.size(); ++i)
+            adapter_influence_observed = adapter_influence_observed || first.outputs[i] != control.outputs[i];
+        require(adapter_influence_observed,
+                "semantic-aware and numeric-only fixed-weight adapters produced identical outputs");
+        write_sequence_artifact(first, "wp21_learning_disabled_sequence.json");
+        write_sequence_artifact(control, "wp21_numeric_fixed_control_sequence.json");
+        std::cout << "ANA-0.7 WP-21 matched learning-disabled/fixed-weight sequences passed ("
                   << manifest.ordered_encounters.size() << " encounters)\n";
         return 0;
     } catch (const std::exception& error) {
