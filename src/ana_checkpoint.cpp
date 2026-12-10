@@ -608,12 +608,18 @@ std::vector<std::string> DevelopmentalCheckpointStore::orphan_payload_object_dig
   if(entry.is_regular_file(error)) {
    if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint object file",entry.path(),error);
    const auto digest=entry.path().filename().string();
-   if(!checkpoint_digest_shape(digest)||entry.path().parent_path().filename().string()!=digest.substr(0,2))
+   if(digest.size()>=4&&digest.compare(digest.size()-4,4,".tmp")==0) {
+    // Temporary files are inventoried separately; they are never treated as committed objects.
+   } else if(!checkpoint_digest_shape(digest)||entry.path().parent_path().filename().string()!=digest.substr(0,2))
     throw std::invalid_argument("checkpoint object path does not match its content digest");
-   const auto bytes=read_checkpoint_file(entry.path(),512u*1024u*1024u);
-   if(ana::protocol::sha256_hex(bytes)!=digest)
-    throw std::runtime_error("checkpoint object inventory found a content-address mismatch");
-   if(!referenced.count(digest))orphans.push_back(digest);
+   if(digest.size()>=4&&digest.compare(digest.size()-4,4,".tmp")==0) {
+    // The separate temporary-file inventory owns this path.
+   } else {
+    const auto bytes=read_checkpoint_file(entry.path(),512u*1024u*1024u);
+    if(ana::protocol::sha256_hex(bytes)!=digest)
+     throw std::runtime_error("checkpoint object inventory found a content-address mismatch");
+    if(!referenced.count(digest))orphans.push_back(digest);
+   }
   } else if(error) {
    throw std::filesystem::filesystem_error("cannot inspect checkpoint object entry",entry.path(),error);
   }
@@ -622,6 +628,41 @@ std::vector<std::string> DevelopmentalCheckpointStore::orphan_payload_object_dig
  }
  std::sort(orphans.begin(),orphans.end());
  return orphans;
+}
+std::vector<CheckpointTemporaryFileRecord> DevelopmentalCheckpointStore::temporary_checkpoint_files() const {
+ std::error_code error;
+ if(!std::filesystem::exists(root_,error)) {
+  if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint root",root_,error);
+  return {};
+ }
+ std::vector<CheckpointTemporaryFileRecord> temporary;
+ std::filesystem::recursive_directory_iterator iterator(root_,error),last;
+ if(error)throw std::filesystem::filesystem_error("cannot enumerate checkpoint root",root_,error);
+ while(iterator!=last) {
+  const auto entry=*iterator;
+  if(entry.is_symlink(error)) {
+   if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint entry",entry.path(),error);
+   throw std::invalid_argument("checkpoint temporary inventory refuses symlink entries");
+  }
+  if(entry.is_regular_file(error)) {
+   if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint file",entry.path(),error);
+   const auto name=entry.path().filename().string();
+   if(name.size()>=4&&name.compare(name.size()-4,4,".tmp")==0) {
+    const auto bytes=read_checkpoint_file(entry.path(),512u*1024u*1024u);
+    temporary.push_back({entry.path().lexically_relative(root_).generic_string(),
+                         static_cast<std::uint64_t>(bytes.size()),
+                         ana::protocol::sha256_hex(bytes)});
+   }
+  } else if(error) {
+   throw std::filesystem::filesystem_error("cannot inspect checkpoint entry",entry.path(),error);
+  }
+  iterator.increment(error);
+  if(error)throw std::filesystem::filesystem_error("checkpoint temporary enumeration failed",root_,error);
+ }
+ std::sort(temporary.begin(),temporary.end(),[](const auto& a,const auto& b){
+  return a.relative_path<b.relative_path;
+ });
+ return temporary;
 }
 
 namespace {
