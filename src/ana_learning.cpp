@@ -150,7 +150,7 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     const auto& receipt=root.at("update_receipt");
     exact_keys(receipt,{"examples","update_steps","gradient_l2_before_clip","gradient_l2_after_clip",
                         "parameter_delta_l2","learning_rate","gradient_l2_cap","parameter_delta_l2_cap",
-                        "training_batch_digest","training_examples_digest_sha256","feedback_digests_sha256","before_digest","after_digest",
+                        "training_batch_digest","training_examples_digest_sha256","feedback_event_digests_sha256","before_digest","after_digest",
                         "experience_ids","feedback_event_ids"});
     result.update.examples=as_size(receipt.at("examples"));
     result.update.update_steps=as_size(receipt.at("update_steps"));
@@ -162,7 +162,7 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     result.update.parameter_delta_l2_cap=as_double(receipt.at("parameter_delta_l2_cap"));
     result.update.training_batch_digest=receipt.at("training_batch_digest").string();
     result.update.training_examples_digest_sha256=receipt.at("training_examples_digest_sha256").string();
-    result.update.feedback_digests_sha256=parse_strings(receipt.at("feedback_digests_sha256"));
+    result.update.feedback_event_digests_sha256=parse_strings(receipt.at("feedback_event_digests_sha256"));
     result.update.before_digest=receipt.at("before_digest").string();
     result.update.after_digest=receipt.at("after_digest").string();
     result.update.experience_ids=parse_strings(receipt.at("experience_ids"));
@@ -246,7 +246,7 @@ void ReadoutUpdateReceipt::validate() const {
        parameter_delta_l2<=0.0||parameter_delta_l2>TaskOutputReadout::MaximumParameterDeltaL2+1e-12||
        learning_rate!=TaskOutputReadout::LearningRate||gradient_l2_cap!=TaskOutputReadout::MaximumGradientL2||
        parameter_delta_l2_cap!=TaskOutputReadout::MaximumParameterDeltaL2||
-       !digest_shape(training_batch_digest)||!digest_shape(training_examples_digest_sha256)||feedback_digests_sha256.size()!=examples||
+       !digest_shape(training_batch_digest)||!digest_shape(training_examples_digest_sha256)||feedback_event_digests_sha256.size()!=examples||
        !digest_shape(before_digest)||!digest_shape(after_digest)||before_digest==after_digest||
        experience_ids.size()!=examples||feedback_event_ids.size()!=examples)
         throw std::invalid_argument("readout update receipt violates the WP-19B bounded update contract");
@@ -254,7 +254,7 @@ void ReadoutUpdateReceipt::validate() const {
     std::set<std::string> events(feedback_event_ids.begin(),feedback_event_ids.end());
     if(exp.size()!=examples||events.size()!=examples)
         throw std::invalid_argument("readout update receipt contains duplicate experience/feedback identity");
-    for(const auto& digest:feedback_digests_sha256) if(!digest_shape(digest))
+    for(const auto& digest:feedback_event_digests_sha256) if(!digest_shape(digest))
         throw std::invalid_argument("readout update receipt contains malformed feedback digest");
 }
 std::string ReadoutUpdateReceipt::canonical_json() const {
@@ -269,8 +269,8 @@ std::string ReadoutUpdateReceipt::canonical_json() const {
         << ",\"parameter_delta_l2_cap\":" << number(parameter_delta_l2_cap)
         << ",\"training_batch_digest\":" << quote(training_batch_digest)
         << ",\"training_examples_digest_sha256\":" << quote(training_examples_digest_sha256)
-        << ",\"feedback_digests_sha256\":[";
-    for(std::size_t i=0;i<feedback_digests_sha256.size();++i) { if(i)out << ','; out << quote(feedback_digests_sha256[i]); }
+        << ",\"feedback_event_digests_sha256\":[";
+    for(std::size_t i=0;i<feedback_event_digests_sha256.size();++i) { if(i)out << ','; out << quote(feedback_event_digests_sha256[i]); }
     out << "],\"before_digest\":" << quote(before_digest)
         << ",\"after_digest\":" << quote(after_digest) << ",\"experience_ids\":[";
     for(std::size_t i=0;i<experience_ids.size();++i) { if(i)out << ','; out << quote(experience_ids[i]); }
@@ -397,7 +397,7 @@ ReadoutUpdateReceipt TaskOutputReadout::train_once(const std::vector<ReadoutTrai
     for(const auto& example:examples) {
         receipt.experience_ids.push_back(example.experience_id);
         receipt.feedback_event_ids.push_back(example.feedback_event_id);
-        receipt.feedback_digests_sha256.push_back(example.feedback_digest_sha256);
+        receipt.feedback_event_digests_sha256.push_back(example.feedback_digest_sha256);
     }
     receipt.validate(); return receipt;
 }
