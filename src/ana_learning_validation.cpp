@@ -46,7 +46,7 @@ bool same_label(const ReadoutLabel& a,const ReadoutLabel& b) {
 }
 std::string label_json(const ReadoutLabel& label) {
     label.validate();
-    return "{\\"status\\":"+q(status(label))+",\\"slot\\":"+q(label.slot)+",\\"value\\":"+q(label.value)+"}";
+    return "{\"status\":"+q(status(label))+",\"slot\":"+q(label.slot)+",\"value\":"+q(label.value)+"}";
 }
 ReadoutLabel parse_label(const JsonValue& value) {
     if(value.type!=JsonValue::Type::Object||value.object.size()!=3||
@@ -73,27 +73,16 @@ std::string vector_json(const std::vector<double>& values) {
     out << ']'; return out.str();
 }
 std::string probe_json(const FrozenValidationProbe& p) {
-    return "{\\"probe_id\\":"+q(p.probe_id)+",\\"world_id\\":"+q(p.world_id)+
-        ",\\"world_fingerprint\\":"+q(p.world_fingerprint)+",\\"task_id\\":"+q(p.task_id)+
-        ",\\"task_fingerprint\\":"+q(p.task_fingerprint)+",\\"evidence_fingerprint\\":"+q(p.evidence_fingerprint)+
-        ",\\"representation\\":"+vector_json(p.representation)+",\\"evaluator_target\\":"+label_json(p.evaluator_target)+"}";
-}
-std::vector<double> parse_vector(const JsonValue& v) {
-    if(v.type!=JsonValue::Type::Array) throw std::invalid_argument("WP-19B Validation representation is not an array");
-    std::vector<double> out;
-    for(const auto& x:v.array) {
-        if(x.type!=JsonValue::Type::Number) throw std::invalid_argument("WP-19B Validation representation contains non-number");
-        std::size_t used=0; const auto n=std::stod(x.scalar,&used);
-        if(used!=x.scalar.size()||!std::isfinite(n)) throw std::invalid_argument("WP-19B Validation representation is invalid");
-        out.push_back(n);
-    }
-    return out;
+    return "{\"probe_id\":"+q(p.probe_id)+",\"world_id\":"+q(p.world_id)+
+        ",\"world_fingerprint\":"+q(p.world_fingerprint)+",\"task_id\":"+q(p.task_id)+
+        ",\"task_fingerprint\":"+q(p.task_fingerprint)+",\"evidence_fingerprint\":"+q(p.evidence_fingerprint)+
+        ",\"representation\":"+vector_json(p.representation)+",\"evaluator_target\":"+label_json(p.evaluator_target)+"}";
 }
 std::string result_json(const ReadoutValidationProbeResult& r) {
-    return "{\\"probe_id\\":"+q(r.probe_id)+",\\"prediction_id\\":"+q(r.prediction_id)+
-        ",\\"evaluator_target\\":"+label_json(r.evaluator_target)+
-        ",\\"prediction\\":"+label_json(r.prediction)+
-        ",\\"correct\\":"+(r.correct?"true":"false")+"}";
+    return "{\"probe_id\":"+q(r.probe_id)+",\"prediction_id\":"+q(r.prediction_id)+
+        ",\"evaluator_target\":"+label_json(r.evaluator_target)+
+        ",\"prediction\":"+label_json(r.prediction)+
+        ",\"correct\":"+(r.correct?"true":"false")+"}";
 }
 }
 
@@ -126,11 +115,11 @@ std::string FrozenValidationManifest::canonical_json() const {
        dataset_manifest_id.empty()||!digest_ok(dataset_manifest_fingerprint)||probes.empty())
         throw std::invalid_argument("WP-19B frozen Validation manifest is incomplete");
     std::ostringstream out;
-    out << "{\\"schema_version\\":1,\\"manifest_id\\":" << q(manifest_id)
-        << ",\\"protocol_id\\":" << q(protocol_id) << ",\\"protocol_version\\":" << q(protocol_version)
-        << ",\\"dataset_manifest_id\\":" << q(dataset_manifest_id)
-        << ",\\"dataset_manifest_fingerprint\\":" << q(dataset_manifest_fingerprint)
-        << ",\\"probes\\":[";
+    out << "{\"schema_version\":1,\"manifest_id\":" << q(manifest_id)
+        << ",\"protocol_id\":" << q(protocol_id) << ",\"protocol_version\":" << q(protocol_version)
+        << ",\"dataset_manifest_id\":" << q(dataset_manifest_id)
+        << ",\"dataset_manifest_fingerprint\":" << q(dataset_manifest_fingerprint)
+        << ",\"probes\":[";
     for(std::size_t i=0;i<probes.size();++i){if(i)out<<',';out<<probe_json(probes[i]);}
     out << "]}"; return out.str();
 }
@@ -159,19 +148,19 @@ void ReadoutValidationReceipt::validate() const {
 std::string ReadoutValidationReceipt::canonical_json() const {
     validate();
     std::ostringstream out;
-    out << "{\\"schema_version\\":1,\\"protocol_id\\":" << q(protocol_id)
-        << ",\\"protocol_version\\":" << q(protocol_version)
-        << ",\\"parent_checkpoint_id\\":" << q(parent_checkpoint_id)
-        << ",\\"parent_manifest_digest\\":" << q(parent_manifest_digest)
-        << ",\\"candidate_checkpoint_id\\":" << q(candidate_checkpoint_id)
-        << ",\\"readout_parameter_digest\\":" << q(readout_parameter_digest)
-        << ",\\"training_batch_digest\\":" << q(training_batch_digest)
-        << ",\\"dataset_manifest_id\\":" << q(dataset_manifest_id)
-        << ",\\"dataset_manifest_fingerprint\\":" << q(dataset_manifest_fingerprint)
-        << ",\\"validation_manifest_id\\":" << q(validation_manifest_id)
-        << ",\\"validation_manifest_digest\\":" << q(validation_manifest_digest)
-        << ",\\"probe_count\\":" << probe_count << ",\\"correct_count\\":" << correct_count
-        << ",\\"results\\":[";
+    out << "{\"schema_version\":1,\"protocol_id\":" << q(protocol_id)
+        << ",\"protocol_version\":" << q(protocol_version)
+        << ",\"parent_checkpoint_id\":" << q(parent_checkpoint_id)
+        << ",\"parent_manifest_digest\":" << q(parent_manifest_digest)
+        << ",\"candidate_checkpoint_id\":" << q(candidate_checkpoint_id)
+        << ",\"readout_parameter_digest\":" << q(readout_parameter_digest)
+        << ",\"training_batch_digest\":" << q(training_batch_digest)
+        << ",\"dataset_manifest_id\":" << q(dataset_manifest_id)
+        << ",\"dataset_manifest_fingerprint\":" << q(dataset_manifest_fingerprint)
+        << ",\"validation_manifest_id\":" << q(validation_manifest_id)
+        << ",\"validation_manifest_digest\":" << q(validation_manifest_digest)
+        << ",\"probe_count\":" << probe_count << ",\"correct_count\":" << correct_count
+        << ",\"results\":[";
     for(std::size_t i=0;i<results.size();++i){if(i)out<<',';out<<result_json(results[i]);}
     out << "]}"; return out.str();
 }
