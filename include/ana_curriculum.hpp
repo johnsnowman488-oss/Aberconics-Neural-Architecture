@@ -62,6 +62,8 @@ struct Manifest {
     std::uint32_t schema_version = 1;
     std::string protocol_id;
     std::string protocol_version;
+    std::string condition_id;
+    std::string adapter_fingerprint;
     std::string source_revision;
     std::string generator_version;
     std::string difficulty_schema_id = "ANA-07-WP21-DIFFICULTY-01";
@@ -94,6 +96,8 @@ struct ScoreSummary {
     double abstention_accuracy = 0.0;
     double false_witness_rate = 0.0;
 };
+
+void validate_matched_pair(const Manifest& reference, const Manifest& comparator);
 
 ScoreSummary summarize(const std::vector<ScoreObservation>& observations);
 
