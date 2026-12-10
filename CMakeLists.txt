@@ -202,6 +202,10 @@ install(TARGETS ana_curriculum EXPORT ANAArchitectureTargets
 add_executable(ana_developmental_curriculum_tests tests/developmental_curriculum_tests.cpp)
 target_link_libraries(ana_developmental_curriculum_tests PRIVATE ana_curriculum ana_task_generators)
 add_test(NAME ANA_WP21_Curriculum_Readiness COMMAND ana_developmental_curriculum_tests)
+add_executable(ana_wp21_learning_disabled_sequence_tests tests/wp21_learning_disabled_sequence_tests.cpp)
+target_link_libraries(ana_wp21_learning_disabled_sequence_tests PRIVATE
+  ana_checkpoint ana_task_generators ana_semantic)
+add_test(NAME ANA_WP21_LearningDisabled_Sequence COMMAND ana_wp21_learning_disabled_sequence_tests)
 
 # ANA-0.6 WP-10-D: combined temporal-relational-revision F4 generator and oracle.
 add_executable(ana_task_f4_generator_tests tests/task_f4_generator_tests.cpp)
