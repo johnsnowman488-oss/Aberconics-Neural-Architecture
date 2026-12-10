@@ -149,8 +149,10 @@ const ana::experience::IntegrationEvent& require_integration_event(
     return *found;
 }
 std::string duplicate_tuple(const ana::experience::LearnerProjection& projection,
-                            const ana::task::TaskInstance& task,
-                            const ParsedTarget& target,const std::string& feedback_policy) {
+                            const ana::task::TaskInstance& task,const ParsedTarget& target,
+                            const std::string& feedback_policy,
+                            const EncounterExperienceBinding& binding,
+                            const LearningSelectorPolicy& selector_policy) {
     std::ostringstream out;
     out << "{\"schema_version\":1,\"task_spec_fingerprint\":" << quote(task.spec.fingerprint())
         << ",\"evidence_fingerprint\":" << quote(projection.evidence_fingerprint)
@@ -169,7 +171,15 @@ std::string duplicate_tuple(const ana::experience::LearnerProjection& projection
         << ",\"checkpoint_ref\":"
         << (projection.execution.checkpoint_ref?quote(*projection.execution.checkpoint_ref):"null")
         << ",\"evidence_policy_id\":" << quote(projection.evidence_policy_id)
-        << ",\"feedback_policy_id\":" << quote(feedback_policy) << '}';
+        << ",\"feedback_policy_id\":" << quote(feedback_policy)
+        << ",\"selector_policy_id\":" << quote(selector_policy.policy_id)
+        << ",\"selector_policy_version\":" << selector_policy.policy_version
+        << ",\"adapter_fingerprint\":" << quote(binding.adapter_fingerprint)
+        << ",\"prediction_adapter_id\":" << quote(binding.prediction_adapter_id)
+        << ",\"prediction_adapter_version\":" << quote(binding.prediction_adapter_version)
+        << ",\"decoder_schema_version\":" << quote(binding.decoder_schema_version)
+        << ",\"readout_parameter_digest\":" << quote(binding.readout_parameter_digest)
+        << ",\"representation_digest\":" << quote(binding.representation_digest) << '}';
     return out.str();
 }
 } // namespace
@@ -483,7 +493,7 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
     result.target=target.label;result.target_canonical=target.canonical;
     result.representation=neural_output.representation;
     result.duplicate_key=ana::protocol::sha256_hex(
-        duplicate_tuple(projection,task,target,feedback.policy_id));
+        duplicate_tuple(projection,task,target,feedback.policy_id,binding,policy));
     result.disposition=SelectionDisposition::CandidateEligible;
     result.reason="all WP-18A, WP-18B, Development split, binding, feedback and prediction-order gates passed";
     return result;
