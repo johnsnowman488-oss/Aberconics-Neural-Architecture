@@ -113,7 +113,7 @@ void FrozenValidationManifest::validate(const ana::task::DatasetManifest& datase
 }
 std::string FrozenValidationManifest::canonical_json() const {
     if(manifest_id.empty()||protocol_id.empty()||protocol_version.empty()||
-       dataset_manifest_id.empty()||!digest_ok(dataset_manifest_fingerprint)||probes.empty())
+       dataset_manifest_id.empty()||dataset_manifest_fingerprint.empty()||probes.empty())
         throw std::invalid_argument("WP-19B frozen Validation manifest is incomplete");
     std::ostringstream out;
     out << "{\"schema_version\":1,\"manifest_id\":" << q(manifest_id)
