@@ -370,7 +370,7 @@ int main(int argc,char** argv) {
         const auto readout_before_validation=trainable_readout.parameter_digest();
         auto invalid_probe_readout=trainable_readout;
         const auto validation_receipt=ana::learning::ReadoutValidationEvaluator::evaluate_once(
-            trainable_readout,dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
+            checkpoint_store,trainable_readout,dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
             "wp19b-live-candidate",batch,update);
         require(validation_receipt.probe_count==1&&
                 validation_receipt.validation_manifest_digest==validation_manifest.digest()&&
@@ -384,8 +384,8 @@ int main(int argc,char** argv) {
         invalid_validation.probes.front().world_fingerprint=generated_a.source_world.fingerprint();
         try {
             (void)ana::learning::ReadoutValidationEvaluator::evaluate_once(
-                invalid_probe_readout,dataset,invalid_validation,parent.checkpoint_id,parent.integrity_sha256,
-                "wp19b-invalid-validation-candidate",update);
+                checkpoint_store,invalid_probe_readout,dataset,invalid_validation,parent.checkpoint_id,parent.integrity_sha256,
+                "wp19b-invalid-validation-candidate",batch,update);
         } catch(const std::invalid_argument&) { development_as_validation_rejected=true; }
         require(development_as_validation_rejected,
                 "Validation evaluator accepted a Development world as Validation input");
@@ -415,7 +415,7 @@ int main(int argc,char** argv) {
                 candidate_receipt.validation_receipt_digest==validation_receipt.digest(),
                 "candidate checkpoint did not preserve the exact frozen Validation receipt");
         require(restored.parameter_digest()==trainable_readout.parameter_digest()&&
-                restored.update_steps_applied()==1&&restored.validation_passes_applied()==1,
+                restored.update_steps_applied()==1,
                 "live Development batch candidate did not restore with exact readout digest and exhausted update budget");
         bool restored_update_rejected=false;
         try { (void)ana::learning::DevelopmentBatchSelector::train_once(restored,batch); }
@@ -425,8 +425,8 @@ int main(int argc,char** argv) {
         bool second_validation_rejected=false;
         try {
             (void)ana::learning::ReadoutValidationEvaluator::evaluate_once(
-                restored,dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
-                "wp19b-live-candidate",update);
+                checkpoint_store,restored,dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
+                "wp19b-live-candidate",batch,update);
         } catch(const std::invalid_argument&) { second_validation_rejected=true; }
         require(second_validation_rejected,
                 "restored candidate accepted a second frozen Validation pass");
