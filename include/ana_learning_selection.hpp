@@ -86,6 +86,7 @@ struct SelectionDispositionRecord {
     std::string experience_id;
     std::string experience_commit_digest;
     std::string duplicate_key;
+    std::string binding_digest;
     SelectionDisposition disposition = SelectionDisposition::Deferred;
     std::string reason;
 };
@@ -119,6 +120,7 @@ public:
         const ana::curriculum::Manifest& curriculum_manifest,
         const ana::curriculum::Encounter& curriculum_encounter,
         const EncounterExperienceBinding& binding,
+        const TaskOutputReadout& readout,
         const ana::neural::NeuralOutput& pre_feedback_representation,
         const LearningSelectorPolicy& policy);
 
