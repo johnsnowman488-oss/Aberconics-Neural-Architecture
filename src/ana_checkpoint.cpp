@@ -590,14 +590,28 @@ std::vector<std::string> checkpoint_soe_tail_member_ids(
  const auto separator=bytes.find('\n');
  if(separator==std::string::npos||bytes.find('\n',separator+1)!=std::string::npos||separator==0||separator+1>=bytes.size())
   throw std::invalid_argument("checkpoint SOE tail section must contain one canonical tail and one receipt");
- const auto tail=CheckpointJsonParser(bytes.substr(0,separator)).parse();
+ const auto tail_json=bytes.substr(0,separator);
+ const auto receipt_json=bytes.substr(separator+1);
+ const auto tail=CheckpointJsonParser(tail_json).parse();
+ const auto receipt=CheckpointJsonParser(receipt_json).parse();
  exact_keys(tail,{"tail_id","stream_id","first_sequence","last_sequence","members","tombstones","gaps","source_receipt_digest","digest_sha256"});
+ exact_keys(receipt,{"request_id","stream_id","current_experience_id","current_sequence","first_sequence","last_sequence","query_identity","access_policy_id","access_policy_version","max_candidates","max_reference_bytes","max_work_units","retrieval_policy_id","retrieval_policy_version","candidate_manifest_sha256","candidate_count","future_excluded_count","candidates_inspected","uninspected_candidates","candidate_manifest_complete","gaps_complete","selected","selection_decisions","excluded","gaps","bytes_inspected","reference_bytes_returned","payload_bytes_referenced","work_units","truncated","digest_sha256"});
+ const auto tail_digest=tail.at("digest_sha256").string();
+ const auto receipt_digest=receipt.at("digest_sha256").string();
+ const auto verify_digest_suffix=[](const std::string& json,const std::string& digest,const char* label) {
+  const auto key=json.rfind(",\\"digest_sha256\\":");
+  if(key==std::string::npos||json.empty()||json.back()!='}'||
+     ana::protocol::sha256_hex(json.substr(0,key)+"}")!=digest)
+   throw std::invalid_argument(std::string("checkpoint SOE ")+label+" canonical digest mismatch");
+ };
+ verify_digest_suffix(tail_json,tail_digest,"tail");
+ verify_digest_suffix(receipt_json,receipt_digest,"receipt");
  if(tail.at("tail_id").string().empty()||tail.at("stream_id").string().empty()||
     tail.at("first_sequence").uint()==0||tail.at("last_sequence").uint()<tail.at("first_sequence").uint()||
     !checkpoint_digest_shape(tail.at("source_receipt_digest").string())||
-    !checkpoint_digest_shape(tail.at("digest_sha256").string()))
-  throw std::invalid_argument("checkpoint SOE tail identity/digest is incomplete");
- (void)CheckpointJsonParser(bytes.substr(separator+1)).parse();
+    !checkpoint_digest_shape(tail_digest)||!checkpoint_digest_shape(receipt_digest)||
+    tail.at("source_receipt_digest").string()!=receipt_digest)
+  throw std::invalid_argument("checkpoint SOE tail/receipt identity or digest binding is incomplete");
  std::vector<std::string> ids;
  std::set<std::string> unique;
  for(const auto& member:tail.at("members").array()) {
