@@ -2,6 +2,7 @@
 
 #include "ana_protocol.hpp"
 #include "ana_json_internal.hpp"
+#include "ana_learning_selection.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -448,18 +449,34 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
     const ana::runtime::DevelopmentalCheckpointStore& store,const std::string& parent_id,
     const std::string& candidate_id,const std::string& child_revision,
     const TaskOutputReadout& readout,const ReadoutUpdateReceipt& update,
-    const ReadoutValidationReceipt& validation) {
-    update.validate();validation.validate();
+    const DevelopmentLearningBatch& batch,const ReadoutValidationReceipt& validation) {
+    update.validate();batch.validate();validation.validate();
     if(update.update_steps!=1||readout.parameters().update_steps_applied!=1||readout.validation_passes_applied()!=1)
         throw std::invalid_argument("WP-19B candidate checkpoint requires exactly one applied update");
-    if(update.training_batch_manifest_json.empty())
-        throw std::invalid_argument("WP-19B candidate checkpoint requires the complete frozen batch manifest");
+    if(update.training_batch_manifest_json.empty()||
+       update.training_batch_digest!=batch.batch_digest||
+       update.training_batch_manifest_json!=batch.canonical_json()||
+       batch.base_parameter_version!=readout.parameters().base_parameter_version||
+       batch.selected_experience_ids!=update.experience_ids)
+        throw std::invalid_argument("WP-19B candidate checkpoint requires the exact validated DevelopmentLearningBatch used by the update");
+    if(batch.examples.size()!=update.experience_ids.size()||
+       batch.examples.size()!=update.feedback_event_ids.size()||
+       batch.examples.size()!=update.feedback_event_digests_sha256.size())
+        throw std::invalid_argument("WP-19B candidate batch and update receipt counts differ");
+    for(std::size_t i=0;i<batch.examples.size();++i) {
+        if(batch.examples[i].experience_id!=update.experience_ids[i]||
+           batch.examples[i].feedback_event_id!=update.feedback_event_ids[i]||
+           batch.examples[i].feedback_digest_sha256!=update.feedback_event_digests_sha256[i])
+            throw std::invalid_argument("WP-19B candidate batch and update receipt provenance differ");
+    }
     if(update.after_digest!=readout.parameter_digest())
         throw std::invalid_argument("update receipt does not bind the supplied candidate readout parameters");
     const auto parent=store.load_manifest(parent_id); store.verify(parent);
     if(validation.parent_checkpoint_id!=parent_id||validation.parent_manifest_digest!=parent.integrity_sha256||
        validation.candidate_checkpoint_id!=candidate_id||validation.readout_parameter_digest!=readout.parameter_digest()||
-       validation.training_batch_digest!=update.training_batch_digest)
+       validation.training_batch_digest!=update.training_batch_digest||
+       validation.dataset_manifest_id!=batch.dataset_manifest_id||
+       validation.dataset_manifest_fingerprint!=batch.dataset_manifest_fingerprint)
         throw std::invalid_argument("WP-19B Validation receipt does not bind the exact parent, candidate, readout and Development batch");
     if(parent.condition_id!="full_learning_disabled_ana")
         throw std::invalid_argument("WP-19B candidate parent must be the frozen full_learning_disabled_ana baseline");
