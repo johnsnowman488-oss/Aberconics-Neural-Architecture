@@ -22,6 +22,23 @@ enum class Phase {
 
 const char* phase_name(Phase phase) noexcept;
 
+// Exact, host-side task-complexity descriptors. These are reproducibility features,
+// not empirically calibrated difficulty scores or learner-visible inputs.
+struct DifficultyVector {
+    std::uint32_t max_reasoning_depth = 0;
+    std::uint32_t permitted_fact_count = 0;
+    std::uint32_t temporal_fact_count = 0;
+    std::uint32_t revision_count = 0;
+    std::uint32_t permitted_evidence_count = 0;
+    bool operator==(const DifficultyVector& other) const noexcept {
+        return max_reasoning_depth == other.max_reasoning_depth &&
+               permitted_fact_count == other.permitted_fact_count &&
+               temporal_fact_count == other.temporal_fact_count &&
+               revision_count == other.revision_count &&
+               permitted_evidence_count == other.permitted_evidence_count;
+    }
+};
+
 // Evaluator-side manifest entry. This structure is never passed to the architecture adapter.
 struct Encounter {
     std::string encounter_id;
@@ -37,6 +54,7 @@ struct Encounter {
     std::string evaluator_fingerprint;
     std::optional<std::string> revisit_of;
     std::uint64_t intervening_encounters = 0;
+    DifficultyVector difficulty;
 };
 
 struct Manifest {
@@ -46,6 +64,7 @@ struct Manifest {
     std::string protocol_version;
     std::string source_revision;
     std::string generator_version;
+    std::string difficulty_schema_id = "ANA-07-WP21-DIFFICULTY-01";
     std::string dataset_manifest_fingerprint;
     ana::task::DatasetManifest dataset_manifest;
     std::vector<Encounter> ordered_encounters;
