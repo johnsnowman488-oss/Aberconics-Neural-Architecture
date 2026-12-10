@@ -21,8 +21,8 @@ std::string quote(const std::string& value) {
     std::ostringstream out; out << '"';
     for (unsigned char c : value) {
         switch (c) {
-        case '"': out << "\\\""; break;
-        case '\\': out << "\\\\"; break;
+        case '"': out << "\""; break;
+        case '\\': out << "\\"; break;
         case '\b': out << "\\b"; break;
         case '\f': out << "\\f"; break;
         case '\n': out << "\\n"; break;
@@ -125,24 +125,24 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     const auto& readout=root.at("readout");
     exact_keys(readout,{"schema_version","input_dim","base_parameter_version","version","labels","weights","biases"});
     std::ostringstream raw;
-    raw << "{\\\"schema_version\\\":" << readout.at("schema_version").u64()
-        << ",\\\"input_dim\\\":" << readout.at("input_dim").u64()
-        << ",\\\"base_parameter_version\\\":" << quote(readout.at("base_parameter_version").string())
-        << ",\\\"version\\\":" << quote(readout.at("version").string()) << ",\\\"labels\\\":[";
+    raw << "{\"schema_version\":" << readout.at("schema_version").u64()
+        << ",\"input_dim\":" << readout.at("input_dim").u64()
+        << ",\"base_parameter_version\":" << quote(readout.at("base_parameter_version").string())
+        << ",\"version\":" << quote(readout.at("version").string()) << ",\"labels\":[";
     const auto& labels=readout.at("labels");
     if(labels.type!=JsonValue::Type::Array) throw std::invalid_argument("candidate readout labels are malformed");
     for(std::size_t i=0;i<labels.array.size();++i) {
         if(i)raw << ',';
         const auto& label=labels.array[i];
         exact_keys(label,{"status","slot","value"});
-        raw << "{\\\"status\\\":" << quote(label.at("status").string())
-            << ",\\\"slot\\\":" << quote(label.at("slot").string())
-            << ",\\\"value\\\":" << quote(label.at("value").string()) << '}';
+        raw << "{\"status\":" << quote(label.at("status").string())
+            << ",\"slot\":" << quote(label.at("slot").string())
+            << ",\"value\":" << quote(label.at("value").string()) << '}';
     }
-    raw << "],\\\"weights\\\":[";
+    raw << "],\"weights\":[";
     const auto weights=parse_doubles(readout.at("weights"));
     for(std::size_t i=0;i<weights.size();++i) { if(i)raw << ','; raw << number(weights[i]); }
-    raw << "],\\\"biases\\\":[";
+    raw << "],\"biases\":[";
     const auto biases=parse_doubles(readout.at("biases"));
     for(std::size_t i=0;i<biases.size();++i) { if(i)raw << ','; raw << number(biases[i]); }
     raw << "]}";
