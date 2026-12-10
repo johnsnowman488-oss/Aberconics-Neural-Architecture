@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <iostream>
 #include <stdexcept>
@@ -372,6 +373,16 @@ int main(int argc,char** argv) {
         const auto validation_receipt=ana::learning::ReadoutValidationEvaluator::evaluate_once(
             checkpoint_store,trainable_readout,dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
             "wp19b-live-candidate",batch,update);
+        const auto write_evidence=[&](const std::string& name,const std::string& payload) {
+            std::ofstream output(root/name,std::ios::binary);
+            if(!output)throw std::runtime_error("cannot create WP-19B evidence file: "+name);
+            output << payload << '\\n';
+            if(!output)throw std::runtime_error("cannot write WP-19B evidence file: "+name);
+        };
+        write_evidence("development_batch_manifest.json",batch.canonical_json());
+        write_evidence("readout_update_receipt.json",update.canonical_json());
+        write_evidence("validation_manifest.json",validation_manifest.canonical_json());
+        write_evidence("validation_receipt.json",validation_receipt.canonical_json());
         require(validation_receipt.probe_count==1&&
                 validation_receipt.validation_manifest_digest==validation_manifest.digest()&&
                 validation_receipt.readout_parameter_digest==readout_before_validation&&
