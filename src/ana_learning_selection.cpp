@@ -707,6 +707,7 @@ ReadoutParameters DevelopmentBatchSelector::initialize_readout(
 ReadoutUpdateReceipt DevelopmentBatchSelector::train_once(
     TaskOutputReadout& readout,const DevelopmentLearningBatch& batch) {
     batch.validate();
+    if(batch.examples.empty()) throw std::invalid_argument("WP-19B cannot update from a deferred/empty Development batch");
     const auto& parameters=readout.parameters();
     if(parameters.base_parameter_version!=batch.base_parameter_version||
        parameters.input_dim!=batch.examples.front().representation.size()||
