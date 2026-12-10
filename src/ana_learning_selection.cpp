@@ -366,8 +366,21 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
        projection.execution.parameter_version!=binding.base_parameter_version||
        projection.execution.parameter_version!=readout.parameters().base_parameter_version||
        readout.parameter_digest()!=binding.readout_parameter_digest||
-       ana::protocol::sha256_hex(representation_json(neural_output.representation))!=binding.representation_digest)
-        return finish(SelectionDisposition::Invalid,"live WP-18A projection, readout, representation or provenance mismatch");
+       ana::protocol::sha256_hex(representation_json(neural_output.representation))!=binding.representation_digest) {
+        std::ostringstream diagnostic;
+        diagnostic << "live WP-18A projection/readout binding mismatch: experience="
+                   << (projection.experience_id==binding.experience_id)
+                   << ",stream=" << (projection.stream_id==binding.stream_id)
+                   << ",sequence=" << (projection.encounter_sequence==binding.encounter_sequence)
+                   << ",config=" << (projection.execution.config_fingerprint==binding.configuration_digest)
+                   << ",source=" << (projection.execution.source_commit==binding.source_revision)
+                   << ",output_version=" << (projection.execution.parameter_version==neural_output.parameter_version)
+                   << ",binding_version=" << (projection.execution.parameter_version==binding.base_parameter_version)
+                   << ",readout_version=" << (projection.execution.parameter_version==readout.parameters().base_parameter_version)
+                   << ",readout_digest=" << (readout.parameter_digest()==binding.readout_parameter_digest)
+                   << ",representation=" << (ana::protocol::sha256_hex(representation_json(neural_output.representation))==binding.representation_digest);
+        return finish(SelectionDisposition::Invalid,diagnostic.str());
+    }
     if(projection.execution_status!=ana::experience::ExecutionStatus::Completed||!projection.prediction)
         return finish(SelectionDisposition::Deferred,"encounter did not complete with a committed prediction");
     if(projection.prediction->prediction_id!=binding.prediction_id)
