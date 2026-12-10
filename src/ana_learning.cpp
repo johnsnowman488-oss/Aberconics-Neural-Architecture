@@ -202,7 +202,8 @@ std::string ReadoutParameters::canonical_json() const {
     std::ostringstream out; out.imbue(std::locale::classic());
     out << "{\"schema_version\":1,\"input_dim\":" << input_dim
         << ",\"base_parameter_version\":" << quote(base_parameter_version)
-        << ",\"version\":" << quote(version) << ",\"labels\":[";
+        << ",\"version\":" << quote(version)
+        << ",\"update_steps_applied\":" << update_steps_applied << ",\"labels\":[";
     for(std::size_t i=0;i<labels.size();++i) {
         if(i)out << ',';
         out << "{\"status\":" << quote(status_name(labels[i].status))
