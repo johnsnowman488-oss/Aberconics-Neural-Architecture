@@ -1,6 +1,7 @@
 #include "ana_experience_integration.hpp"
 
 #include "ana_protocol.hpp"
+#include "ana_json_internal.hpp"
 
 #include <algorithm>
 #include <cerrno>
@@ -155,6 +156,150 @@ std::uint64_t json_u64_field(const std::string& json,const std::string& key) {
     if(used!=end-p)throw std::invalid_argument("malformed WP-18B journal number: "+key);
     return value;
 }
+
+const ana::detail::JsonValue& object_field(const ana::detail::JsonValue& value,const char* key) {
+    return value.at(key);
+}
+std::string json_string(const ana::detail::JsonValue& value) { return value.string(); }
+std::uint64_t json_integer(const ana::detail::JsonValue& value) { return value.u64(); }
+std::vector<std::string> json_strings(const ana::detail::JsonValue& value) {
+    if(value.type!=ana::detail::JsonValue::Type::Array)
+        throw std::invalid_argument("WP-18B JSON field is not an array");
+    std::vector<std::string> out;
+    out.reserve(value.array.size());
+    for(const auto& item:value.array)out.push_back(item.string());
+    return out;
+}
+ana::history::RecordKind record_kind_from_name(const std::string& value) {
+    if(value=="SOE_STATE_SNAPSHOT")return ana::history::RecordKind::SoeStateSnapshot;
+    if(value=="SOE_CYCLE_TRACE")return ana::history::RecordKind::SoeCycleTrace;
+    if(value=="EXPERIENCE_EVENT")return ana::history::RecordKind::ExperienceEvent;
+    throw std::invalid_argument("unknown historical reference kind in WP-18B bundle");
+}
+ana::history::HistoricalReference parse_historical_reference(const ana::detail::JsonValue& value) {
+    ana::history::HistoricalReference out;
+    out.schema_version=static_cast<std::uint32_t>(json_integer(object_field(value,"schema_version")));
+    out.kind=record_kind_from_name(json_string(object_field(value,"kind")));
+    out.record_id=json_string(object_field(value,"record_id"));
+    out.stream_id=json_string(object_field(value,"stream_id"));
+    out.experience_id=json_string(object_field(value,"experience_id"));
+    out.encounter_sequence=json_integer(object_field(value,"encounter_sequence"));
+    out.item_sequence=json_integer(object_field(value,"item_sequence"));
+    out.cycle_id=json_string(object_field(value,"cycle_id"));
+    out.capture_point=json_string(object_field(value,"capture_point"));
+    out.source_commit=json_string(object_field(value,"source_commit"));
+    out.config_fingerprint=json_string(object_field(value,"config_fingerprint"));
+    out.digest_sha256=json_string(object_field(value,"digest_sha256"));
+    out.payload_bytes=json_integer(object_field(value,"payload_bytes"));
+    out.access_policy_id=json_string(object_field(value,"access_policy_id"));
+    out.retention_class=json_string(object_field(value,"retention_class"));
+    out.validate();return out;
+}
+EncounterSequenceMapping parse_sequence_mapping(const ana::detail::JsonValue& value) {
+    EncounterSequenceMapping out;
+    out.mapping_id=json_string(object_field(value,"mapping_id"));
+    out.version=static_cast<std::uint32_t>(json_integer(object_field(value,"version")));
+    out.experience_stream_id=json_string(object_field(value,"experience_stream_id"));
+    out.experience_sequence=json_integer(object_field(value,"experience_sequence"));
+    out.hlg_stream_id=json_string(object_field(value,"hlg_stream_id"));
+    out.hlg_as_of_sequence=json_integer(object_field(value,"hlg_as_of_sequence"));
+    out.validate();return out;
+}
+HlgContextReference parse_hlg_context_reference(const ana::detail::JsonValue& value) {
+    HlgContextReference out;
+    out.context_id=json_string(object_field(value,"context_id"));
+    out.hlg_stream_id=json_string(object_field(value,"hlg_stream_id"));
+    out.world_id=json_string(object_field(value,"world_id"));
+    out.world_schema_version=static_cast<std::uint32_t>(json_integer(object_field(value,"world_schema_version")));
+    out.world_fingerprint=json_string(object_field(value,"world_fingerprint"));
+    out.as_of_sequence=json_integer(object_field(value,"as_of_sequence"));
+    out.content_digest=json_string(object_field(value,"content_digest"));
+    out.decision=json_string(object_field(value,"decision"));
+    out.policy_id=json_string(object_field(value,"policy_id"));
+    out.policy_version=json_string(object_field(value,"policy_version"));
+    out.source_revision=json_string(object_field(value,"source_revision"));
+    out.hlg_source_pin=json_string(object_field(value,"hlg_source_pin"));
+    out.sequence_mapping_id=json_string(object_field(value,"sequence_mapping_id"));
+    out.assertion_lineage_ids=json_strings(object_field(value,"assertion_lineage_ids"));
+    out.revision_lineage_ids=json_strings(object_field(value,"revision_lineage_ids"));
+    out.evidence_ids=json_strings(object_field(value,"evidence_ids"));
+    out.validate();return out;
+}
+HlgTrajectoryReference parse_hlg_trajectory_reference(const ana::detail::JsonValue& value) {
+    HlgTrajectoryReference out;
+    out.trajectory_id=json_string(object_field(value,"trajectory_id"));
+    out.hlg_stream_id=json_string(object_field(value,"hlg_stream_id"));
+    out.world_id=json_string(object_field(value,"world_id"));
+    out.world_schema_version=static_cast<std::uint32_t>(json_integer(object_field(value,"world_schema_version")));
+    out.world_fingerprint=json_string(object_field(value,"world_fingerprint"));
+    out.as_of_sequence=json_integer(object_field(value,"as_of_sequence"));
+    out.content_digest=json_string(object_field(value,"content_digest"));
+    out.decision=json_string(object_field(value,"decision"));
+    out.policy_id=json_string(object_field(value,"policy_id"));
+    out.policy_version=json_string(object_field(value,"policy_version"));
+    out.source_revision=json_string(object_field(value,"source_revision"));
+    out.hlg_source_pin=json_string(object_field(value,"hlg_source_pin"));
+    out.sequence_mapping_id=json_string(object_field(value,"sequence_mapping_id"));
+    out.assertion_lineage_ids=json_strings(object_field(value,"assertion_lineage_ids"));
+    out.revision_lineage_ids=json_strings(object_field(value,"revision_lineage_ids"));
+    out.evidence_ids=json_strings(object_field(value,"evidence_ids"));
+    out.validate();return out;
+}
+ExperienceReferenceBundle parse_reference_bundle(const std::string& payload) {
+    const auto root=ana::detail::parse_json_value(payload);
+    ExperienceReferenceBundle out;
+    out.schema_version=static_cast<std::uint32_t>(json_integer(object_field(root,"schema_version")));
+    out.bundle_id=json_string(object_field(root,"bundle_id"));
+    out.experience_id=json_string(object_field(root,"experience_id"));
+    out.stream_id=json_string(object_field(root,"stream_id"));
+    out.encounter_sequence=json_integer(object_field(root,"encounter_sequence"));
+    out.experience_commit_event_id=json_string(object_field(root,"experience_commit_event_id"));
+    out.experience_commit_digest_sha256=json_string(object_field(root,"experience_commit_digest_sha256"));
+    out.producer_id=json_string(object_field(root,"producer_id"));
+    out.source_revision=json_string(object_field(root,"source_revision"));
+    out.bundle_policy_id=json_string(object_field(root,"bundle_policy_id"));
+    out.bundle_policy_version=static_cast<std::uint32_t>(json_integer(object_field(root,"bundle_policy_version")));
+    out.absence_reason=json_string(object_field(root,"absence_reason"));
+    const auto& soe=object_field(root,"soe_references");
+    if(soe.type!=ana::detail::JsonValue::Type::Array)throw std::invalid_argument("WP-18B SOE references is not an array");
+    for(const auto& item:soe.array)out.soe_references.push_back(parse_historical_reference(item));
+    const auto& mappings=object_field(root,"sequence_mappings");
+    if(mappings.type!=ana::detail::JsonValue::Type::Array)throw std::invalid_argument("WP-18B sequence mappings is not an array");
+    for(const auto& item:mappings.array)out.sequence_mappings.push_back(parse_sequence_mapping(item));
+    const auto& contexts=object_field(root,"hlg_contexts");
+    if(contexts.type!=ana::detail::JsonValue::Type::Array)throw std::invalid_argument("WP-18B HLG contexts is not an array");
+    for(const auto& item:contexts.array)out.hlg_contexts.push_back(parse_hlg_context_reference(item));
+    const auto& trajectories=object_field(root,"hlg_trajectories");
+    if(trajectories.type!=ana::detail::JsonValue::Type::Array)throw std::invalid_argument("WP-18B HLG trajectories is not an array");
+    for(const auto& item:trajectories.array)out.hlg_trajectories.push_back(parse_hlg_trajectory_reference(item));
+    if(out.canonical_json()!=payload)
+        throw std::invalid_argument("WP-18B reference bundle payload is not canonical");
+    return out;
+}
+ReferenceEligibilityReview parse_reference_review(const std::string& payload) {
+    const auto root=ana::detail::parse_json_value(payload);
+    ReferenceEligibilityReview out;
+    out.review_id=json_string(object_field(root,"review_id"));
+    out.bundle_id=json_string(object_field(root,"bundle_id"));
+    const auto integrity=json_string(object_field(root,"integrity"));
+    if(integrity=="VALID")out.integrity=ReferenceIntegrity::Valid;
+    else if(integrity=="INCOMPLETE")out.integrity=ReferenceIntegrity::Incomplete;
+    else throw std::invalid_argument("unknown WP-18B reference integrity value");
+    const auto retrieval=json_string(object_field(root,"retrieval"));
+    const auto learning=json_string(object_field(root,"learning"));
+    const auto parse_access=[](const std::string& v) {
+        if(v=="ELIGIBLE")return AccessEligibility::Eligible;
+        if(v=="DEFERRED")return AccessEligibility::Deferred;
+        if(v=="EXCLUDED")return AccessEligibility::Excluded;
+        throw std::invalid_argument("unknown WP-18B access eligibility");
+    };
+    out.retrieval=parse_access(retrieval);out.learning=parse_access(learning);
+    out.reason=json_string(object_field(root,"reason"));
+    out.policy_id=json_string(object_field(root,"policy_id"));
+    out.policy_version=static_cast<std::uint32_t>(json_integer(object_field(root,"policy_version")));
+    return out;
+}
+
 }
 
 void EncounterSequenceMapping::validate() const {
@@ -394,17 +539,92 @@ void IntegrationEvent::verify() const {
 ExperienceIntegrationLedger::ExperienceIntegrationLedger(std::filesystem::path path,
     const ExperienceLedger& experience,const ana::history::HistoryIndex& history_index,
     const std::vector<ana::hlg::ContextRecord>& hlg_contexts,
-    const std::vector<ana::hlg::TrajectoryRecord>& hlg_trajectories)
+    const std::vector<ana::hlg::TrajectoryRecord>& hlg_trajectories,JournalOpenMode mode)
     :path_(std::move(path)),experience_(experience),history_index_(history_index),
      hlg_contexts_(hlg_contexts),hlg_trajectories_(hlg_trajectories) {
     if(path_.empty())throw std::invalid_argument("WP-18B journal path is required");
     if(path_.has_parent_path())std::filesystem::create_directories(path_.parent_path());
-    if(std::filesystem::exists(path_)&&std::filesystem::file_size(path_)!=0)
-        throw std::invalid_argument("non-empty WP-18B journal cannot be resumed; use read-only verification");
-    std::ofstream create(path_,std::ios::binary|std::ios::app);
-    if(!create)throw std::runtime_error("cannot create WP-18B reference journal");
-    create.close();if(!create)throw std::runtime_error("cannot close WP-18B reference journal");
-    durable_sync_file(path_);durable_sync_directory(path_);
+    writer_lock_path_=path_;writer_lock_path_ += ".writer-lock";
+    std::error_code lock_error;
+    if(!std::filesystem::create_directory(writer_lock_path_,lock_error))
+        throw std::runtime_error("WP-18B journal writer lock is already held or could not be acquired");
+    try {
+        if(mode==JournalOpenMode::CreateNew) {
+            if(std::filesystem::exists(path_)&&std::filesystem::file_size(path_)!=0)
+                throw std::invalid_argument("non-empty WP-18B journal requires explicit Resume mode");
+            std::ofstream create(path_,std::ios::binary|std::ios::app);
+            if(!create)throw std::runtime_error("cannot create WP-18B reference journal");
+            create.close();if(!create)throw std::runtime_error("cannot close WP-18B reference journal");
+            durable_sync_file(path_);durable_sync_directory(path_);
+        } else {
+            if(!std::filesystem::exists(path_))
+                throw std::invalid_argument("cannot resume a missing WP-18B journal");
+            restore_from_events(read_verified_journal(path_));
+        }
+    } catch(...) {
+        std::error_code cleanup_error;std::filesystem::remove_all(writer_lock_path_,cleanup_error);
+        throw;
+    }
+}
+ExperienceIntegrationLedger::~ExperienceIntegrationLedger() {
+    if(!writer_lock_path_.empty()) {
+        std::error_code ignored;std::filesystem::remove_all(writer_lock_path_,ignored);
+    }
+}
+void ExperienceIntegrationLedger::restore_from_events(const std::vector<IntegrationEvent>& recovered) {
+    events_.clear();bundles_.clear();reviews_.clear();event_ids_.clear();
+    for(const auto& event:recovered) {
+        event.verify();
+        const auto bundle=event.event_type=="REFERENCE_BUNDLE_COMMITTED"
+            ?parse_reference_bundle(event.payload_json):ExperienceReferenceBundle{};
+        if(event.event_type=="REFERENCE_BUNDLE_COMMITTED") {
+            if(event.bundle_id!=bundle.bundle_id||event.experience_id!=bundle.experience_id||
+               event.stream_id!=bundle.stream_id||event.encounter_sequence!=bundle.encounter_sequence||
+               event.experience_commit_event_id!=bundle.experience_commit_event_id||
+               event.experience_commit_digest_sha256!=bundle.experience_commit_digest_sha256||
+               event.policy_id!=bundle.bundle_policy_id)
+                throw std::invalid_argument("WP-18B bundle event envelope differs from canonical bundle payload");
+            const LifecycleEvent* committed=nullptr;
+            for(const auto& base:experience_.events()) {
+                if(base.event_id==bundle.experience_commit_event_id) {
+                    if(committed)throw std::invalid_argument("duplicate WP-18A commit identity during WP-18B replay");
+                    committed=&base;
+                }
+            }
+            if(!committed)throw std::invalid_argument("WP-18B replay cannot resolve exact WP-18A experience commit");
+            bundle.validate(*committed);validate_source_references(bundle);
+            if(bundles_.count(bundle.bundle_id))
+                throw std::invalid_argument("duplicate WP-18B bundle identity during replay");
+            for(const auto& existing:bundles_)
+                if(existing.second.experience_id==bundle.experience_id)
+                    throw std::invalid_argument("multiple WP-18B bundles target one encounter during replay");
+            bundles_.emplace(bundle.bundle_id,bundle);
+        } else if(event.event_type=="REFERENCE_ELIGIBILITY_REVIEWED") {
+            auto review=parse_reference_review(event.payload_json);
+            const auto found=bundles_.find(review.bundle_id);
+            if(found==bundles_.end()||event.bundle_id!=review.bundle_id||
+               event.experience_id!=found->second.experience_id||
+               event.stream_id!=found->second.stream_id||
+               event.encounter_sequence!=found->second.encounter_sequence||
+               event.experience_commit_event_id!=found->second.experience_commit_event_id||
+               event.experience_commit_digest_sha256!=found->second.experience_commit_digest_sha256||
+               event.policy_id!=review.policy_id||reviews_.count(review.bundle_id))
+                throw std::invalid_argument("WP-18B review envelope or ordering is inconsistent during replay");
+            found->second.validate([&]() -> const LifecycleEvent& {
+                for(const auto& base:experience_.events())
+                    if(base.event_id==found->second.experience_commit_event_id)return base;
+                throw std::invalid_argument("WP-18B reviewed bundle has no WP-18A commit event");
+            }());
+            validate_source_references(found->second);review.validate(found->second);
+            reviews_.emplace(review.bundle_id,std::move(review));
+        } else {
+            throw std::invalid_argument("unknown WP-18B event during projection replay");
+        }
+        if(event_ids_.count(event.event_id))
+            throw std::invalid_argument("duplicate WP-18B event ID during projection replay");
+        event_ids_.emplace(event.event_id,event.digest_sha256);
+        events_.push_back(event);
+    }
 }
 void ExperienceIntegrationLedger::validate_source_references(const ExperienceReferenceBundle& bundle) const {
     for(const auto& reference:bundle.soe_references)
