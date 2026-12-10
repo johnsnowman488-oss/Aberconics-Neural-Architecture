@@ -450,7 +450,7 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
     const TaskOutputReadout& readout,const ReadoutUpdateReceipt& update,
     const ReadoutValidationReceipt& validation) {
     update.validate();validation.validate();
-    if(update.update_steps!=1||readout.parameters().update_steps_applied!=1)
+    if(update.update_steps!=1||readout.parameters().update_steps_applied!=1||readout.validation_passes_applied()!=1)
         throw std::invalid_argument("WP-19B candidate checkpoint requires exactly one applied update");
     if(update.training_batch_manifest_json.empty())
         throw std::invalid_argument("WP-19B candidate checkpoint requires the complete frozen batch manifest");
