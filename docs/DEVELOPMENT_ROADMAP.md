@@ -342,3 +342,11 @@ The checkpoint store now inventories content-verified orphan payload objects tha
 Validation: tested commit `dea95cdc4bc3d4df44a10cb6e605e4e8c01f76ff`, CI run [48449206506](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449206506), C++17 Release, complete CTest **34/34 PASS**, artifact [16354144478](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449206506/artifacts/16354144478), SHA-256 `4682275cdf7268c2d034c0d15c449ff96a75f2b729170fb6fe67cdbd88ace42d`.
 
 WP-20 overall exit remains open. Object cleanup/GC, writable WP-18 resume, cross-journal recovery, production scheduler continuation, authenticated activation, schema compatibility and production resource budgets remain outstanding.
+
+## WP-20 temporary-file recovery inventory — 2026-12-10
+
+A separate checkpoint-root inventory now records temporary files by relative path, size and SHA-256, while the orphan-object inventory excludes temporary files and checks content-addressed objects independently. Tests cover partial object, manifest and active-pointer files. This provides visibility into interrupted writes but does not delete temporary files or perform automatic recovery.
+
+Validation: tested commit `2a102e860457ab528a94befea6db24a48b58d146`, CI run [48449704246](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246), C++17 Release, complete CTest **34/34 PASS**, artifact [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7f7bd8b6f1fa33a34c27273667b56c0f704eeadb637`.
+
+WP-20 overall exit remains open. Temporary-file cleanup, orphan-object GC, atomic multi-file recovery, writable WP-18 resume, cross-journal recovery, production scheduler continuation, authenticated activation and production resource budgets remain outstanding.
