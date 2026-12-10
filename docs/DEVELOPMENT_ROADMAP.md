@@ -369,3 +369,17 @@ WP-20 remains **IMPLEMENTATION IN PROGRESS — EXIT NOT MET**. All nine PR workf
 - Production scheduler continuation: current scheduler metadata is manually constructed by the fixture; no production task-provider/ExperimentRunner cursor consumes it to restore and dispatch the next task.
 
 The WP-18 verification helpers buffer complete JSONL files in memory; they do not retain event vectors in verification-only mode, but they are not streaming-memory verification. See section 20 of the WP-20 protocol for the full exit review and required tests. Keep PR #17 open and WP-19B gated; no learning or activation is authorised.
+
+
+## WP-20 developmental exit accepted — 2026-12-10
+
+WP-20 has passed its bounded developmental implementation exit on PR #17. The prior “WP-20 overall exit remains open” notes above are historical snapshots and are superseded by this entry and the final review in [the WP-20 protocol](../research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md).
+
+The two continuation gates are implemented and CI-validated:
+- WP-18A explicit schema-v2 Resume rebuilds the lifecycle projection and identity indexes under a single-writer lock; it appends only after a committed/reviewed boundary and rejects incomplete encounters. Legacy schema-v1 journals remain read-only.
+- WP-18B explicit Resume reconstructs canonical reference-bundle and review projections; it supports append-after-restart and recovery of a committed bundle whose review was interrupted.
+- The production ExperimentRunner consumes the generated task-provider cursor and validates provider/generator/dataset/split/source/config/condition identity before dispatch. A clean child process restores and dispatches the next task, matching an uninterrupted control's task identity, input fingerprint and deterministic seed.
+- WP-20 full C++17 Release build and CTest **35/35 PASS** at tested code head `6b734e2db96dd441502b81c3459f43e98161e12d` ([CI 48538088653](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653), [artifact 16401322355](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653/artifacts/16401322355)).
+- WP-18A, WP-18B and WP-16 full regression workflows passed at the same code head.
+
+The exit is bounded. WP-16/WP-20 and WP-18A/WP-18B journals are not one atomic transaction; orphan pins/objects/temp files are inventoried but not automatically cleaned; interrupted WP-18A encounters cannot resume under the same identity; resumed scheduler segments use a fresh output directory and are not automatically aggregated; schema migration, authenticated activation governance, production-scale resource budgets and per-operation peak RSS remain unsupported. ANA-0.6 remains the frozen learning-disabled baseline. No training, optimizer update or production checkpoint activation is authorised. WP-19B remains gated behind WP-21 curriculum/retention readiness and separate explicit authorisation.
