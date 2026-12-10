@@ -181,9 +181,11 @@ void ReadoutLabel::validate() const {
     }
 }
 void ReadoutParameters::validate() const {
-    if(input_dim==0||base_parameter_version.empty()||version.empty()||labels.size()<2||
+    if(input_dim==0||base_parameter_version.empty()||version.empty()||labels.empty()||
        weights.size()!=input_dim*labels.size()||biases.size()!=labels.size())
         throw std::invalid_argument("readout parameter identity or tensor shape is invalid");
+    if(labels.size()==1&&labels.front().status!=ana::task::AnswerStatus::InsufficientEvidence)
+        throw std::invalid_argument("single-class WP-19B bootstrap readout must abstain");
     std::set<std::string> identities;
     for(const auto& label:labels) {
         label.validate();
@@ -276,6 +278,17 @@ std::string ReadoutUpdateReceipt::canonical_json() const {
 }
 TaskOutputReadout::TaskOutputReadout(ReadoutParameters parameters):parameters_(std::move(parameters)) {
     parameters_.validate();
+}
+TaskOutputReadout TaskOutputReadout::abstention_only(
+    std::size_t input_dim,const std::string& base_parameter_version,const std::string& readout_version) {
+    ReadoutParameters parameters;
+    parameters.input_dim=input_dim;
+    parameters.base_parameter_version=base_parameter_version;
+    parameters.version=readout_version;
+    parameters.labels={{ana::task::AnswerStatus::InsufficientEvidence,"",""}};
+    parameters.weights.assign(input_dim,0.0);
+    parameters.biases.assign(1,0.0);
+    return TaskOutputReadout(std::move(parameters));
 }
 ana::experience::PredictionData TaskOutputReadout::predict(
     const ana::neural::NeuralOutput& output,const std::string& prediction_id) const {
