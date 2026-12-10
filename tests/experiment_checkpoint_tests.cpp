@@ -39,22 +39,28 @@ std::vector<ana::experiment::GeneratedTaskScheduleEntry> schedule() {
         {ana::task::TaskFamily::F2Temporal,"scheduler-world-2"}
     };
 }
-ana::task::DatasetManifest make_manifest(std::uint64_t master_seed) {
-    const auto first_seed=ana::experiment::GeneratedTaskProvider::derive_encounter_seed(
-        master_seed,1,ana::task::TaskFamily::F1Relational,"scheduler-world-1",
-        ana::world::RevisionOperation::Correct);
-    const auto second_seed=ana::experiment::GeneratedTaskProvider::derive_encounter_seed(
-        master_seed,2,ana::task::TaskFamily::F2Temporal,"scheduler-world-2",
-        ana::world::RevisionOperation::Correct);
-    const auto first=ana::task::generators::make_f1_relational(first_seed,"scheduler-world-1");
-    const auto second=ana::task::generators::make_f2_temporal(second_seed,"scheduler-world-2");
+ana::task::DatasetManifest make_manifest(std::uint64_t master_seed,
+    const std::vector<ana::experiment::GeneratedTaskScheduleEntry>& requests) {
     ana::task::DatasetManifest manifest;
     manifest.id="wp20-scheduler-dataset";
     manifest.dataset_version="1";
-    manifest.development={
-        {first.source_world.id(),first.source_world.fingerprint()},
-        {second.source_world.id(),second.source_world.fingerprint()}
-    };
+    for(std::size_t index=0;index<requests.size();++index) {
+        const auto& request=requests[index];
+        const auto seed=ana::experiment::GeneratedTaskProvider::derive_encounter_seed(
+            master_seed,index+1,request.family,request.world_id,request.revision_scenario);
+        std::string fingerprint;
+        switch(request.family) {
+        case ana::task::TaskFamily::F1Relational:
+            fingerprint=ana::task::generators::make_f1_relational(seed,request.world_id).source_world.fingerprint();break;
+        case ana::task::TaskFamily::F2Temporal:
+            fingerprint=ana::task::generators::make_f2_temporal(seed,request.world_id).source_world.fingerprint();break;
+        case ana::task::TaskFamily::F3Revision:
+            fingerprint=ana::task::generators::make_f3_revision(seed,request.world_id,request.revision_scenario).source_world.fingerprint();break;
+        case ana::task::TaskFamily::F4Combined:
+            fingerprint=ana::task::generators::make_f4_combined(seed,request.world_id).source_world.fingerprint();break;
+        }
+        manifest.development.push_back({request.world_id,fingerprint});
+    }
     std::sort(manifest.development.begin(),manifest.development.end(),
         [](const auto& a,const auto& b){return a.world_id<b.world_id;});
     manifest.validate();
@@ -79,7 +85,7 @@ int main(int argc,char** argv) {
         std::filesystem::remove_all(root);
         std::filesystem::create_directories(root);
         constexpr std::uint64_t master_seed=93017;
-        auto manifest=make_manifest(master_seed);
+        auto manifest=make_manifest(master_seed,requests);
         const auto manifest_digest=ana::protocol::sha256_hex(
             ana::portable::export_dataset_manifest(manifest));
         auto config=make_config(root/"first-run");
@@ -177,13 +183,28 @@ int main(int argc,char** argv) {
         // A different ordered schedule must be rejected even with the same dataset and split.
         auto changed_requests=requests;
         std::swap(changed_requests[0].family,changed_requests[1].family);
+        auto changed_manifest=make_manifest(master_seed,changed_requests);
+        const auto changed_manifest_digest=ana::protocol::sha256_hex(
+            ana::portable::export_dataset_manifest(changed_manifest));
         ana::experiment::GeneratedTaskProvider wrong_schedule(
-            "wp20-scheduler-stream",context.source_revision,master_seed,manifest,
+            "wp20-scheduler-stream",context.source_revision,master_seed,changed_manifest,
             ana::task::Split::Development,changed_requests);
+        auto changed_state=continuation;
+        changed_state.dataset_manifest_digest=changed_manifest_digest;
+        changed_state.split_manifest_digest=ana::protocol::sha256_hex(
+            "ANA_SPLIT_MANIFEST_V1\\nDEVELOPMENT\\n"+
+            changed_manifest.development[0].world_id+"\\t"+
+            changed_manifest.development[0].world_fingerprint+"\\n"+
+            changed_manifest.development[1].world_id+"\\t"+
+            changed_manifest.development[1].world_fingerprint+"\\n");
+        // Keep the original scheduler payload/digest: its ordered schedule fingerprint
+        // must fail closed even when the outer dataset/split identity fields are replaced.
+        changed_state.scheduler_state_digest=ana::protocol::sha256_hex(changed_state.scheduler_state_payload);
         ana::experiment::JsonlArtifactSink wrong_schedule_sink(root/"wrong-schedule");
+        auto changed_context=ana::experiment::RunContext::capture(rejected_config,changed_manifest_digest);
         const auto wrong_schedule_result=ana::experiment::ExperimentRunner{}.run_resumable(
-            rejected_config,rejected_context,wrong_schedule,architecture,evaluator,
-            wrong_schedule_sink,continuation);
+            rejected_config,changed_context,wrong_schedule,architecture,evaluator,
+            wrong_schedule_sink,changed_state);
         require(wrong_schedule_result.status==ana::experiment::RunStatus::Failed&&
                 wrong_schedule.next_dispatch_index()==0,
                 "scheduler accepted a different ordered task schedule on restore");
