@@ -309,10 +309,11 @@ int main(){
     require(throws([&]{ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"broken-chain.jsonl");}),
             "read-only WP-18B verifier accepted a broken event chain");
 
-    auto duplicate_event=ana::experience::ExperienceIntegrationLedger::read_verified_journal(root/"references.jsonl").back();
-    duplicate_event.event_id=integration.events().front().event_id;
-    duplicate_event.event_sequence=integration.events().size()+1;
-    duplicate_event.previous_event_id=integration.events().back().event_id;
+    const auto verified_events=ana::experience::ExperienceIntegrationLedger::read_verified_journal(root/"references.jsonl");
+    auto duplicate_event=verified_events.back();
+    duplicate_event.event_id=verified_events.front().event_id;
+    duplicate_event.event_sequence=verified_events.size()+1;
+    duplicate_event.previous_event_id=verified_events.back().event_id;
     duplicate_event.seal();
     {std::ofstream out(root/"duplicate-event.jsonl",std::ios::binary);
      out<<integration_original<<duplicate_event.canonical_json()<<'\n';}
