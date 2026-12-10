@@ -49,6 +49,18 @@ ana::curriculum::Encounter make_encounter(const ana::task::TaskInstance& task,
     e.difficulty.permitted_evidence_count=static_cast<std::uint32_t>(task.permitted_input.evidence.size());
     return e;
 }
+ana::history::HistoricalReference make_history(
+    const std::string& experience_id,std::uint64_t sequence,const std::string& suffix) {
+    ana::history::HistoricalReference h;
+    h.schema_version=1;h.kind=ana::history::RecordKind::SoeStateSnapshot;
+    h.record_id="wp19b-snapshot-"+suffix;h.stream_id="wp19b-live-stream";
+    h.experience_id=experience_id;h.encounter_sequence=sequence;
+    h.item_sequence=0;h.cycle_id="wp19b-cycle-"+suffix;h.capture_point="AFTER_CYCLE";
+    h.source_commit="wp19b-live-source";h.config_fingerprint="wp19b-live-config";
+    h.digest_sha256=ana::protocol::sha256_hex("wp19b-snapshot-payload-"+suffix);
+    h.payload_bytes=64;h.access_policy_id="wp19b-history-access-v1";
+    h.retention_class="development";h.validate();return h;
+}
 ana::learning::EncounterExperienceBinding make_binding(
     const ana::curriculum::Manifest& curriculum,const ana::curriculum::Encounter& encounter,
     std::size_t order,const ana::task::TaskInstance& task,
@@ -116,6 +128,9 @@ int main(int argc,char** argv) {
 
         ana::experience::ExperienceLedger experience(root/"experience.jsonl","wp19b-live-stream");
         ana::history::HistoryIndex history;
+        const auto history_a=make_history("wp19b-experience-a",1,"a");
+        const auto history_b=make_history("wp19b-experience-b",2,"b");
+        history.add(history_a);history.add(history_b);
         const std::vector<ana::hlg::ContextRecord> contexts;
         const std::vector<ana::hlg::TrajectoryRecord> trajectories;
         ana::experience::ExperienceIntegrationLedger integration(
@@ -127,7 +142,7 @@ int main(int argc,char** argv) {
                                const ana::curriculum::Encounter& encounter,
                                std::size_t order,const std::string& experience_id,
                                const std::string& prediction_id,const std::string& target,
-                               const std::vector<double>& representation) {
+                               const std::vector<double>& representation,bool include_references) {
             const auto p=provenance(dataset);
             const auto sequence=experience.begin(experience_id,experience_id+"-received",task,p,"fixture-runner");
             experience.seal_evidence(experience_id+"-sealed","fixture-runner");
@@ -159,6 +174,28 @@ int main(int argc,char** argv) {
             feedback.policy_id="wp19b-authorised-feedback-v1";
             experience.append_feedback(experience_id+"-feedback-event",feedback,true,"feedback-gateway");
             experience.commit_experience(experience_id+"-commit","experience-ledger");
+            const auto committed_event=experience.events().back();
+            if(include_references) {
+                ana::experience::ExperienceReferenceBundle bundle;
+                bundle.bundle_id="wp19b-bundle-"+experience_id;
+                bundle.experience_id=experience_id;bundle.stream_id="wp19b-live-stream";
+                bundle.encounter_sequence=sequence;
+                bundle.experience_commit_event_id=committed_event.event_id;
+                bundle.experience_commit_digest_sha256=committed_event.digest_sha256;
+                bundle.producer_id="wp19b-reference-adapter";bundle.source_revision="wp19b-live-source";
+                bundle.bundle_policy_id="wp19b-reference-bundle-policy";
+                bundle.soe_references.push_back(experience_id=="wp19b-experience-a"?history_a:history_b);
+                integration.commit_references(bundle,experience_id+"-bundle-event","wp19b-reference-adapter");
+                ana::experience::ReferenceEligibilityReview reference_review;
+                reference_review.review_id="wp19b-reference-review-"+experience_id;
+                reference_review.bundle_id=bundle.bundle_id;
+                reference_review.integrity=ana::experience::ReferenceIntegrity::Valid;
+                reference_review.retrieval=ana::experience::AccessEligibility::Eligible;
+                reference_review.learning=ana::experience::AccessEligibility::Deferred;
+                reference_review.reason="SOE reference verified; WP-18B learning axis remains non-authorising";
+                reference_review.policy_id="wp19b-reference-review-policy";
+                integration.review_references(reference_review,experience_id+"-review-event","wp19b-reviewer");
+            }
             ana::experience::EligibilityDecision eligibility;
             eligibility.integrity=ana::experience::IntegrityEligibility::Valid;
             eligibility.retrieval=ana::experience::AccessEligibility::Eligible;
@@ -171,6 +208,12 @@ int main(int argc,char** argv) {
             require(committed.type==ana::experience::EventType::ExperienceCommitted,
                     "expected exact WP-18A commit before eligibility review");
             auto binding=make_binding(curriculum,encounter,order,task,committed,p,readout,output,prediction_id);
+            if(include_references) {
+                binding.no_references_required=false;
+                binding.no_references_reason.clear();binding.no_references_policy_id.clear();
+                binding.no_references_policy_version=0;
+                binding.reference_bundle_id="wp19b-bundle-"+experience_id;
+            }
             for(const auto& event:experience.events()) if(event.experience_id==experience_id) {
                 switch(event.type) {
                 case ana::experience::EventType::Received:
@@ -182,6 +225,16 @@ int main(int argc,char** argv) {
                 case ana::experience::EventType::EligibilityReview:
                     binding.eligibility_event_id=event.event_id;binding.eligibility_event_digest=event.digest_sha256;break;
                 default: break;
+                }
+            }
+            if(include_references) for(const auto& event:integration.events()) {
+                if(event.experience_id!=experience_id)continue;
+                if(event.event_type=="REFERENCE_BUNDLE_COMMITTED") {
+                    binding.reference_bundle_event_id=event.event_id;
+                    binding.reference_bundle_event_digest=event.digest_sha256;
+                } else if(event.event_type=="REFERENCE_ELIGIBILITY_REVIEWED") {
+                    binding.reference_review_event_id=event.event_id;
+                    binding.reference_review_event_digest=event.digest_sha256;
                 }
             }
             auto unit=ana::learning::DevelopmentBatchSelector::capture(
@@ -197,11 +250,11 @@ int main(int argc,char** argv) {
         execute(generated_a.instance,generated_a.source_world,curriculum.ordered_encounters[0],0,
             "wp19b-experience-a","wp19b-prediction-a",
             "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"alice\"}],\"closed_world\":false,\"closed_world_evidence_complete\":false}",
-            {1.0,0.0});
+            {1.0,0.0},false);
         execute(generated_b.instance,generated_b.source_world,curriculum.ordered_encounters[1],1,
             "wp19b-experience-b","wp19b-prediction-b",
             "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"bob\"}],\"closed_world\":false,\"closed_world_evidence_complete\":false}",
-            {0.0,1.0});
+            {0.0,1.0},true);
 
         const auto batch=ana::learning::DevelopmentBatchSelector::select(captured,policy);
         batch.validate();
