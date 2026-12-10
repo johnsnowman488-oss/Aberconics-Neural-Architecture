@@ -297,6 +297,11 @@ int main(){
         ana::experience::ExperienceIntegrationLedger partial(
             root/"partial-references.jsonl",experience,history_index,hlg_contexts,hlg_trajectories);
         partial.commit_references(bundle,"partial-bundle-commit","integration-adapter");
+        require(throws([&]{
+            ana::experience::ExperienceIntegrationLedger competing(
+                root/"partial-references.jsonl",experience,history_index,hlg_contexts,hlg_trajectories,
+                ana::experience::JournalOpenMode::Resume);
+        }),"WP-18B allowed a second writer while the first writer lock was held");
     }
     {
         ana::experience::ExperienceIntegrationLedger partial_resumed(
