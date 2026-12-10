@@ -22,6 +22,7 @@ struct EncounterExperienceBinding {
     std::string world_fingerprint;
     std::string task_fingerprint;
     std::string evidence_fingerprint;
+    ana::task::Split split = ana::task::Split::Development;
     std::string adapter_fingerprint;
     std::string prediction_adapter_id;
     std::string prediction_adapter_version;
