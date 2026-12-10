@@ -75,21 +75,21 @@ int main() {
         delayed.encounter_id = "enc-f1-delayed";
         delayed.phase = Phase::DelayedRevisit;
         delayed.revisit_of = "enc-f1-entry";
-        delayed.intervening_encounters = 5;
+        delayed.intervening_encounters = 4;
         manifest.ordered_encounters.push_back(delayed);
         manifest.ordered_encounters.push_back(entry("enc-f3-correct", Phase::Correction,
                                                     f3_retract, Split::Development, 15));
         manifest.ordered_encounters.push_back(entry("enc-f4-compose", Phase::CompositionTransfer,
                                                     f4, Split::Development, 14));
+        manifest.ordered_encounters.push_back(entry("enc-f1-heldout-instance",
+                                                    Phase::CompositionTransfer,
+                                                    heldout_f1, Split::HeldOut, 111));
         auto post = manifest.ordered_encounters[1];
         post.encounter_id = "enc-f2-post-retention";
         post.phase = Phase::PostSequenceRetention;
         post.revisit_of = "enc-f2-entry";
-        post.intervening_encounters = 6;
+        post.intervening_encounters = 7;
         manifest.ordered_encounters.push_back(post);
-        manifest.ordered_encounters.push_back(entry("enc-f1-heldout-instance",
-                                                    Phase::CompositionTransfer,
-                                                    heldout_f1, Split::HeldOut, 111));
 
         manifest.validate();
         const auto fingerprint = manifest.fingerprint();
@@ -100,15 +100,15 @@ int main() {
                         "reordered curriculum accepted a delayed reference with invalid order");
 
         auto wrong_delay = manifest;
-        wrong_delay.ordered_encounters[6].intervening_encounters = 4;
+        wrong_delay.ordered_encounters[5].intervening_encounters = 3;
         require_invalid([&] { wrong_delay.validate(); },
                         "incorrect delayed-revisit distance was accepted");
         auto changed_revisit = manifest;
-        changed_revisit.ordered_encounters[6].evidence_fingerprint = "changed-evidence";
+        changed_revisit.ordered_encounters[5].evidence_fingerprint = "changed-evidence";
         require_invalid([&] { changed_revisit.validate(); },
                         "delayed revisit with changed evidence was accepted");
         auto split_leak = manifest;
-        split_leak.ordered_encounters[6].split = Split::HeldOut;
+        split_leak.ordered_encounters[5].split = Split::HeldOut;
         require_invalid([&] { split_leak.validate(); },
                         "one world assigned to multiple splits was accepted");
         auto duplicate_id = manifest;
@@ -116,7 +116,7 @@ int main() {
         require_invalid([&] { duplicate_id.validate(); },
                         "duplicate encounter identity was accepted");
         auto missing_revisit = manifest;
-        missing_revisit.ordered_encounters[6].revisit_of.reset();
+        missing_revisit.ordered_encounters[5].revisit_of.reset();
         require_invalid([&] { missing_revisit.validate(); },
                         "delayed revisit without source identity was accepted");
 
