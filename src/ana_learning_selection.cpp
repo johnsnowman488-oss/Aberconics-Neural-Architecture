@@ -117,6 +117,14 @@ const ana::experience::LifecycleEvent& require_one_event(
 std::string event_payload_string(const ana::experience::LifecycleEvent& event,const std::string& field) {
     return ana::detail::parse_json_value(event.payload_json).at(field).string();
 }
+std::string feedback_payload(const ana::experience::FeedbackItem& feedback) {
+    return "{\\\"feedback_id\\\":"+quote(feedback.feedback_id)+
+      ",\\\"source_id\\\":"+quote(feedback.source_id)+
+      ",\\\"content_json\\\":"+quote(feedback.content_json)+
+      ",\\\"available_sequence\\\":"+std::to_string(feedback.available_sequence)+
+      ",\\\"verification_status\\\":"+quote(feedback.verification_status)+
+      ",\\\"policy_id\\\":"+quote(feedback.policy_id)+"}";
+}
 std::pair<std::string,std::string> parse_overall_eligibility(
     const ana::experience::LifecycleEvent& event,std::string& retrieval) {
     const auto payload=ana::detail::parse_json_value(event.payload_json);
@@ -292,6 +300,9 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
     if(partition==dataset_manifest.development.end()||partition->world_fingerprint!=binding.world_fingerprint)
         return finish(SelectionDisposition::Invalid,"Development world fingerprint does not match the frozen dataset manifest");
     if(binding.adapter_fingerprint!=curriculum_manifest.adapter_fingerprint||
+       binding.prediction_adapter_id!="ANA-WP19B-TaskOutputReadout"||
+       binding.prediction_adapter_version!=readout.parameters().version||
+       binding.decoder_schema_version!="WP18A-PredictionData-v1"||
        binding.configuration_digest.empty())
         return finish(SelectionDisposition::Invalid,"prediction adapter/configuration provenance differs from curriculum manifest");
 
@@ -347,6 +358,7 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
     feedback.validate();
     const auto& feedback_event=*feedback_events.front();
     if(feedback_id_from_event(feedback_event)!=feedback.feedback_id||
+       feedback_event.payload_json!=feedback_payload(feedback)||
        feedback_event.policy_id!=feedback.policy_id||
        feedback.available_sequence<binding.encounter_sequence)
         return finish(SelectionDisposition::Invalid,"feedback event identity, policy or availability sequence is inconsistent");
@@ -388,6 +400,15 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
                                                             "REFERENCE_ELIGIBILITY_REVIEWED");
         if(bundle_event.digest_sha256!=binding.reference_bundle_event_digest||
            review_event.digest_sha256!=binding.reference_review_event_digest||
+           bundle_event.bundle_id!=bundle->bundle_id||
+           bundle_event.experience_id!=binding.experience_id||
+           bundle_event.stream_id!=binding.stream_id||
+           bundle_event.encounter_sequence!=binding.encounter_sequence||
+           bundle_event.experience_commit_event_id!=committed.event_id||
+           bundle_event.experience_commit_digest_sha256!=committed.digest_sha256||
+           review_event.experience_id!=binding.experience_id||
+           review_event.stream_id!=binding.stream_id||
+           review_event.encounter_sequence!=binding.encounter_sequence||
            review_event.bundle_id!=bundle->bundle_id||
            review->bundle_id!=bundle->bundle_id||
            review->integrity!=ana::experience::ReferenceIntegrity::Valid)
