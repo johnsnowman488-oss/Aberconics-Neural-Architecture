@@ -589,6 +589,10 @@ bool HistoryIndex::is_checkpoint_pinned(const std::string& checkpoint_id,const s
  const auto it=checkpoint_pins_.find(checkpoint_id);
  return it!=checkpoint_pins_.end()&&std::find(it->second.begin(),it->second.end(),record_id)!=it->second.end();
 }
+std::map<std::string,std::vector<std::string>> HistoryIndex::checkpoint_pins() const {
+ if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
+ return checkpoint_pins_;
+}
 void HistoryIndex::pin_checkpoint(const std::string& checkpoint_id,const std::vector<std::string>& record_ids){
  if(poisoned_)throw std::logic_error("history index is poisoned; reopen and verify its journal");
  if(checkpoint_id.empty()||record_ids.empty())throw std::invalid_argument("checkpoint pin requires an ID and at least one history record");
