@@ -1,6 +1,7 @@
 #include "ana_curriculum.hpp"
 #include "ana_task_generators.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -35,6 +36,16 @@ ana::curriculum::Encounter entry(const std::string& id,
     result.task_fingerprint = task.instance.fingerprint();
     result.evidence_fingerprint = task.instance.permitted_input.fingerprint();
     result.evaluator_fingerprint = task.ground_truth.fingerprint();
+    result.difficulty.max_reasoning_depth = task.instance.spec.max_reasoning_depth;
+    result.difficulty.permitted_fact_count =
+        static_cast<std::uint32_t>(task.instance.permitted_input.facts.size());
+    result.difficulty.temporal_fact_count = static_cast<std::uint32_t>(std::count_if(
+        task.instance.permitted_input.facts.begin(), task.instance.permitted_input.facts.end(),
+        [](const auto& fact) { return fact.validity.has_value(); }));
+    result.difficulty.revision_count =
+        static_cast<std::uint32_t>(task.instance.permitted_input.revisions.size());
+    result.difficulty.permitted_evidence_count =
+        static_cast<std::uint32_t>(task.instance.permitted_input.evidence.size());
     return result;
 }
 void require_near(double actual, double expected, const char* message) {
@@ -117,7 +128,9 @@ int main() {
         const auto canonical_manifest = manifest.canonical_json();
         require(canonical_manifest.find("\"ordered_encounters\":[") != std::string::npos &&
                 canonical_manifest.find("\"dataset_manifest\":{") != std::string::npos &&
-                canonical_manifest.find("\"held_out\":[") != std::string::npos,
+                canonical_manifest.find("\"held_out\":[") != std::string::npos &&
+                canonical_manifest.find("\"difficulty_schema_id\":") != std::string::npos &&
+                canonical_manifest.find("\"difficulty\":{") != std::string::npos,
                 "canonical curriculum manifest omitted ordered encounters or split assignments");
         std::ofstream manifest_artifact("wp21_curriculum_manifest.json", std::ios::binary);
         require(static_cast<bool>(manifest_artifact), "cannot create curriculum manifest artifact");
@@ -154,6 +167,10 @@ int main() {
         wrong_dataset_fingerprint.dataset_manifest.development.front().world_fingerprint = "tampered-world";
         require_invalid([&] { wrong_dataset_fingerprint.validate(); },
                         "curriculum accepted a world fingerprint outside its frozen dataset manifest");
+        auto wrong_difficulty = manifest;
+        wrong_difficulty.ordered_encounters[5].difficulty.max_reasoning_depth += 1;
+        require_invalid([&] { wrong_difficulty.validate(); },
+                        "delayed revisit with altered difficulty vector was accepted");
         auto wrong_dataset_digest = manifest;
         wrong_dataset_digest.dataset_manifest_fingerprint = "tampered-dataset-digest";
         require_invalid([&] { wrong_dataset_digest.validate(); },
