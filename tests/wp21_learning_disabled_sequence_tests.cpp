@@ -3,6 +3,7 @@
 #include "ana_orchestrator.hpp"
 #include "ana_task_generators.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -105,6 +106,16 @@ ana::curriculum::Encounter make_encounter(
     result.task_fingerprint = task.instance.fingerprint();
     result.evidence_fingerprint = task.instance.permitted_input.fingerprint();
     result.evaluator_fingerprint = task.ground_truth.fingerprint();
+    result.difficulty.max_reasoning_depth = task.instance.spec.max_reasoning_depth;
+    result.difficulty.permitted_fact_count =
+        static_cast<std::uint32_t>(task.instance.permitted_input.facts.size());
+    result.difficulty.temporal_fact_count = static_cast<std::uint32_t>(std::count_if(
+        task.instance.permitted_input.facts.begin(), task.instance.permitted_input.facts.end(),
+        [](const auto& fact) { return fact.validity.has_value(); }));
+    result.difficulty.revision_count =
+        static_cast<std::uint32_t>(task.instance.permitted_input.revisions.size());
+    result.difficulty.permitted_evidence_count =
+        static_cast<std::uint32_t>(task.instance.permitted_input.evidence.size());
     return result;
 }
 
