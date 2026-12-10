@@ -268,6 +268,7 @@ std::string ReadoutUpdateReceipt::canonical_json() const {
         << ",\"gradient_l2_cap\":" << number(gradient_l2_cap)
         << ",\"parameter_delta_l2_cap\":" << number(parameter_delta_l2_cap)
         << ",\"training_batch_digest\":" << quote(training_batch_digest)
+        << ",\"training_examples_digest_sha256\":" << quote(training_examples_digest_sha256)
         << ",\"feedback_digests_sha256\":[";
     for(std::size_t i=0;i<feedback_digests_sha256.size();++i) { if(i)out << ','; out << quote(feedback_digests_sha256[i]); }
     out << "],\"before_digest\":" << quote(before_digest)
