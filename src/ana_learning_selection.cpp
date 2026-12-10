@@ -414,7 +414,7 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
     const auto& feedback=projection.authorised_feedback.front();
     feedback.validate();
     const auto& feedback_event=*feedback_events.front();
-    if(feedback_id_from_event(feedback_event)!=feedback.feedback_id||
+    if(event_payload_string(feedback_event,"feedback_id")!=feedback.feedback_id||
        feedback_event.payload_json!=feedback_payload(feedback)||
        feedback_event.policy_id!=feedback.policy_id)
         return finish(SelectionDisposition::Invalid,"feedback event identity or policy is inconsistent");
