@@ -291,6 +291,27 @@ int main(){
         resumed.verify_journal();
     }
 
+    // A crash after the immutable bundle commit but before its review is recoverable:
+    // Resume reconstructs the pending bundle and permits only its matching review.
+    {
+        ana::experience::ExperienceIntegrationLedger partial(
+            root/"partial-references.jsonl",experience,history_index,hlg_contexts,hlg_trajectories);
+        partial.commit_references(bundle,"partial-bundle-commit","integration-adapter");
+    }
+    {
+        ana::experience::ExperienceIntegrationLedger partial_resumed(
+            root/"partial-references.jsonl",experience,history_index,hlg_contexts,hlg_trajectories,
+            ana::experience::JournalOpenMode::Resume);
+        require(partial_resumed.events().size()==1,
+                "WP-18B restart did not reconstruct the committed-but-unreviewed bundle");
+        auto partial_review=review;
+        partial_review.review_id="partial-reference-review";
+        partial_resumed.review_references(partial_review,"partial-review-event","eligibility-reviewer");
+        require(partial_resumed.events().size()==2,
+                "WP-18B restart could not complete the pending review after a partial commit");
+        partial_resumed.verify_journal();
+    }
+
     std::ifstream input(root/"references.jsonl",std::ios::binary);
     integration_original.assign((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
     auto altered=integration_original;
