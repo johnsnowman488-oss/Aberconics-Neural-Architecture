@@ -334,6 +334,12 @@ int main(int argc,char**argv){try{
  const auto orphan_objects=store.orphan_payload_object_digests();
  require(orphan_objects==std::vector<std::string>{interrupted_digest},
          "checkpoint storage inventory did not isolate an unreferenced content-verified payload object");
+ write_binary_file(interrupted_path,"corrupted orphan object bytes");
+ bool corrupt_orphan_rejected=false;
+ try{(void)store.orphan_payload_object_digests();}
+ catch(const std::runtime_error&){corrupt_orphan_rejected=true;}
+ require(corrupt_orphan_rejected,"checkpoint orphan inventory did not fail closed on a content-address mismatch");
+ write_binary_file(interrupted_path,interrupted_payload);
  store.verify(committed);
  const auto loaded=store.load_manifest("checkpoint-parent");
  require(loaded.integrity_sha256==committed.integrity_sha256,"manifest did not survive disk round-trip");
