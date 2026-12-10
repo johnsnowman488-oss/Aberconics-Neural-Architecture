@@ -173,6 +173,19 @@ int main(int argc,char** argv) {
             require(committed.type==ana::experience::EventType::ExperienceCommitted,
                     "expected exact WP-18A commit before eligibility review");
             auto binding=make_binding(curriculum,encounter,order,task,committed,p,readout,output,prediction_id);
+            for(const auto& event:experience.events()) if(event.experience_id==experience_id) {
+                switch(event.type) {
+                case ana::experience::EventType::Received:
+                    binding.received_event_id=event.event_id;binding.received_event_digest=event.digest_sha256;break;
+                case ana::experience::EventType::EvidenceSealed:
+                    binding.evidence_sealed_event_id=event.event_id;binding.evidence_sealed_event_digest=event.digest_sha256;break;
+                case ana::experience::EventType::PredictionCommitted:
+                    binding.prediction_event_id=event.event_id;binding.prediction_event_digest=event.digest_sha256;break;
+                case ana::experience::EventType::EligibilityReview:
+                    binding.eligibility_event_id=event.event_id;binding.eligibility_event_digest=event.digest_sha256;break;
+                default: break;
+                }
+            }
             auto unit=ana::learning::DevelopmentBatchSelector::capture(
                 experience,integration,dataset,curriculum,encounter,binding,readout,output,policy);
             require(unit.disposition==ana::learning::SelectionDisposition::CandidateEligible,
