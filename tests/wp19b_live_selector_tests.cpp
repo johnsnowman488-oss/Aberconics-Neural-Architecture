@@ -306,6 +306,9 @@ int main(int argc,char** argv) {
 
         const auto trainable_parameters=ana::learning::DevelopmentBatchSelector::initialize_readout(
             batch,batch.base_parameter_version,"task-output-readout-v1");
+        require(trainable_parameters.labels.size()==3&&
+                trainable_parameters.labels.back().status==ana::task::AnswerStatus::InsufficientEvidence,
+                \"Development vocabulary must retain an explicit abstention output class\");
         ana::learning::TaskOutputReadout trainable_readout(trainable_parameters);
         const auto update=trainable_readout.train_once(batch.examples);
         require(update.examples==2&&update.update_steps==1&&
