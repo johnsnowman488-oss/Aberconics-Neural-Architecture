@@ -82,6 +82,11 @@ struct DevelopmentalCheckpointSectionInput {
     CheckpointSectionAvailability availability = CheckpointSectionAvailability::Available;
     std::string payload;
 };
+struct CheckpointTemporaryFileRecord {
+    std::string relative_path;
+    std::uint64_t payload_bytes = 0;
+    std::string content_sha256;
+};
 struct DevelopmentalCheckpointResourceStats {
     std::uint64_t section_count = 0;
     std::uint64_t logical_payload_bytes = 0;
@@ -108,6 +113,7 @@ public:
     DevelopmentalCheckpointResourceStats resource_stats(const DevelopmentalCheckpointManifest& manifest) const;
     std::vector<std::string> checkpoint_ids() const;
     std::vector<std::string> orphan_payload_object_digests() const;
+    std::vector<CheckpointTemporaryFileRecord> temporary_checkpoint_files() const;
     void activate(const std::string& checkpoint_id, const std::string& approval_record_id,
                   const std::string& validation_receipt_sha256) const;
     void rollback_to(const std::string& checkpoint_id, const std::string& rollback_record_id,
