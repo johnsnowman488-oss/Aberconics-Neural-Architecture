@@ -565,17 +565,19 @@ std::vector<std::string> DevelopmentalCheckpointStore::checkpoint_ids() const {
  std::vector<std::string> ids;
  std::filesystem::directory_iterator iterator(directory,error),last;
  if(error)throw std::filesystem::filesystem_error("cannot enumerate checkpoint manifests",directory,error);
- for(;iterator!=last;iterator.increment(error)) {
-  if(error)throw std::filesystem::filesystem_error("checkpoint manifest enumeration failed",directory,error);
-  const auto& entry=*iterator;
-  if(entry.path().extension()!=".json")continue;
-  if(!entry.is_regular_file(error)) {
-   if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint manifest entry",entry.path(),error);
-   continue;
+ while(iterator!=last) {
+  const auto entry=*iterator;
+  if(entry.path().extension()==".json") {
+   if(!entry.is_regular_file(error)) {
+    if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint manifest entry",entry.path(),error);
+   } else {
+    const auto id=entry.path().stem().string();
+    (void)load_manifest(id); // A corrupt manifest blocks reconciliation; it is never treated as absent.
+    ids.push_back(id);
+   }
   }
-  const auto id=entry.path().stem().string();
-  (void)load_manifest(id); // A corrupt manifest blocks reconciliation; it is never treated as absent.
-  ids.push_back(id);
+  iterator.increment(error);
+  if(error)throw std::filesystem::filesystem_error("checkpoint manifest enumeration failed",directory,error);
  }
  std::sort(ids.begin(),ids.end());
  return ids;
