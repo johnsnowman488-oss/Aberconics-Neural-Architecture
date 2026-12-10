@@ -4,6 +4,7 @@
 #include "ana_protocol.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -79,7 +80,42 @@ ana::experiment::ExperimentConfig make_config(const std::filesystem::path& outpu
 }
 }
 
+int resume_child(const std::filesystem::path& root) {
+    try {
+        const auto continuation=ana::runtime::parse_checkpoint_continuation_json(
+            read_all(root/"continuation.json"));
+        constexpr std::uint64_t master_seed=93017;
+        const auto requests=schedule();
+        const auto manifest=make_manifest(master_seed,requests);
+        const auto manifest_digest=ana::protocol::sha256_hex(
+            ana::portable::export_dataset_manifest(manifest));
+        auto config=make_config(root/"child-resumed-run");
+        const auto context=ana::experiment::RunContext::capture(config,manifest_digest);
+        ana::experiment::GeneratedTaskProvider provider(
+            "wp20-scheduler-stream",context.source_revision,master_seed,manifest,
+            ana::task::Split::Development,requests);
+        EchoArchitecture architecture;
+        FixtureEvaluator evaluator;
+        ana::experiment::JsonlArtifactSink sink(config.output_directory);
+        const auto result=ana::experiment::ExperimentRunner{}.run_resumable(
+            config,context,provider,architecture,evaluator,sink,continuation);
+        std::ofstream report(root/"child-result.txt",std::ios::binary|std::ios::trunc);
+        if(!report)throw std::runtime_error("cannot write child continuation report");
+        report<<ana::experiment::run_status_name(result.status)<<'\n'
+              <<result.examples_completed<<'\n'<<result.predictions_written<<'\n'
+              <<result.evaluations_written<<'\n'<<provider.next_dispatch_index()<<'\n';
+        report.close();
+        if(!report)throw std::runtime_error("failed writing child continuation report");
+        return result.status==ana::experiment::RunStatus::Completed?0:1;
+    } catch(const std::exception& error) {
+        std::cerr<<"scheduler child process: "<<error.what()<<'\n';
+        return 1;
+    }
+}
+
 int main(int argc,char** argv) {
+    if(argc==3&&std::string(argv[1])=="--resume-child")
+        return resume_child(std::filesystem::path(argv[2]));
     try {
         const std::filesystem::path root=argc>1?argv[1]:"wp20-scheduler-test";
         std::filesystem::remove_all(root);
