@@ -84,7 +84,10 @@ int main(int argc,char** argv) {
                 "readout update receipt does not bind the actual parameter change");
         require(receipt.parameter_delta_l2>0.0&&receipt.parameter_delta_l2<=0.001+1e-12,
                 "readout parameter delta exceeded the fixed update budget");
-        require(receipt.gradient_l2_after_clip<=1.0+1e-12,"readout gradient clipping failed");
+        require(receipt.gradient_l2_after_clip<=1.0+1e-12&&receipt.learning_rate==0.001&&
+                receipt.gradient_l2_cap==1.0&&receipt.parameter_delta_l2_cap==0.001&&
+                receipt.feedback_digests_sha256.size()==examples.size()&&
+                receipt.training_batch_digest.size()==64,"readout gradient/configuration/provenance receipt failed");
 
         ana::neural::NeuralOutput neural_output; neural_output.parameter_version="ana06-parameter-version-locked";
         neural_output.representation={1.0,0.0};
