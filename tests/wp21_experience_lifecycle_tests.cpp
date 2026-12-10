@@ -177,6 +177,8 @@ int main() {
                 "read-only WP-18B journal verifier lost integration events");
         require(committed_ids.size() == 4 && prediction_sequences.size() == 4,
                 "WP-21 lifecycle fixture did not cover all four task families");
+        require(throws([&] { (void)experience.learner_projection(); }),
+                "WP-18A historical learner projection unexpectedly became available after review");
 
         for (const auto& id : committed_ids) {
             bool bundle_committed = false;
@@ -189,6 +191,46 @@ int main() {
             require(bundle_committed && reference_reviewed,
                     "WP-21 encounter lacks a complete WP-18B bundle/review association");
         }
+
+        // A bundle committed without its review is a recoverable partial state,
+        // but is not a complete learning-unit association.
+        const auto interrupted_path = root / "interrupted-experience.jsonl";
+        ExperienceLedger interrupted(interrupted_path, "wp21-interrupted-stream");
+        interrupted.begin("wp21-interrupted-experience", "interrupted-received",
+                          tasks.front().instance, provenance("interrupted"), "wp21-runner");
+        interrupted.seal_evidence("interrupted-evidence", "wp21-runner");
+        PredictionData interrupted_prediction;
+        interrupted_prediction.prediction_id = "interrupted-prediction";
+        interrupted_prediction.answer_status = AnswerStatus::InsufficientEvidence;
+        interrupted.commit_prediction("interrupted-prediction-event", interrupted_prediction, "architecture");
+        interrupted.commit_experience("interrupted-experience-commit", "ledger");
+        const auto interrupted_commit = interrupted.events().back();
+        ana::history::HistoryIndex interrupted_history;
+        ExperienceIntegrationLedger interrupted_integration(
+            root / "interrupted-references.jsonl", interrupted, interrupted_history, contexts, trajectories);
+        ExperienceReferenceBundle interrupted_bundle;
+        interrupted_bundle.bundle_id = "interrupted-bundle";
+        interrupted_bundle.experience_id = "wp21-interrupted-experience";
+        interrupted_bundle.stream_id = "wp21-interrupted-stream";
+        interrupted_bundle.encounter_sequence = 1;
+        interrupted_bundle.experience_commit_event_id = interrupted_commit.event_id;
+        interrupted_bundle.experience_commit_digest_sha256 = interrupted_commit.digest_sha256;
+        interrupted_bundle.producer_id = "wp21-reference-adapter";
+        interrupted_bundle.source_revision = "wp21-lifecycle-source";
+        interrupted_bundle.bundle_policy_id = "wp21-no-reference-fixture-v1";
+        interrupted_bundle.absence_reason = "explicit no-reference fixture";
+        interrupted_integration.commit_references(
+            interrupted_bundle, "interrupted-bundle-commit", "adapter");
+        const auto partial_reference_events =
+            ExperienceIntegrationLedger::read_verified_journal(root / "interrupted-references.jsonl");
+        require(partial_reference_events.size() == 1 &&
+                partial_reference_events.front().event_type == "REFERENCE_BUNDLE_COMMITTED",
+                "interrupted bundle fixture did not preserve its unreviewed partial state");
+        bool partial_has_review = false;
+        for (const auto& event : partial_reference_events)
+            partial_has_review = partial_has_review || event.event_type == "REFERENCE_ELIGIBILITY_REVIEWED";
+        require(!partial_has_review,
+                "unreviewed WP-18B bundle was incorrectly treated as a complete association");
 
         // A completed WP-18A encounter reviewed before WP-18B association cannot
         // be retroactively integrated; the independent journals fail closed.
@@ -242,7 +284,7 @@ int main() {
                  << ana::protocol::sha256_hex(read_file(experience_path)) << "\""
                  << ",\"wp18b_journal_sha256\":\""
                  << ana::protocol::sha256_hex(read_file(integration_path)) << "\""
-                 << ",\"partial_cross_journal_association_rejected\":true}\n";
+                 << ",\"partial_cross_journal_association_rejected\":true,\"unreviewed_bundle_remains_partial\":true,\"historical_projection_api_missing\":true}\n";
         artifact.flush();
         require(static_cast<bool>(artifact), "WP-21 lifecycle artifact write failed");
 
