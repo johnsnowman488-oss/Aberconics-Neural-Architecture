@@ -154,20 +154,21 @@ Contracts: [WP-18A](../research/ANA_0_7_WP_18A_CORE_EXPERIENCE_RECORD_CONTRACT.m
 | WP-18A | Core experience record contract | Encounter/task identity, prediction-before-feedback barrier, learner/audit separation, provenance and immutable lifecycle events; no SOE/HLG payload formats |
 | WP-18B | Experience lifecycle integration | Append-only experience commit and eligibility review integrating WP-16/WP-17 references; no neural learning |
 | WP-19A | [Learning-entry protocol design](../research/ANA_0_7_WP_19A_LEARNING_ENTRY_PROTOCOL.md) | Freeze the learning unit, eligibility/feedback boundary, batch manifest, update/evaluation rules, reproducibility and candidate rejection criteria; design only, no parameter updates |
-| WP-19B | Selective online learning | Implement one bounded batch-learning mechanism only after WP-20 checkpoint acceptance and WP-21 curriculum/retention test readiness; retain learning-disabled/fixed-weight controls |
+| WP-19B | Selective online learning | Implement one bounded batch-learning mechanism only after WP-20 acceptance, WP-21 READINESS_PASS, WP-19A cross-check acceptance and separate explicit learning-entry authorisation; retain learning-disabled/fixed-weight controls |
 | WP-20 | Developmental checkpointing | Immutable, content-verified checkpoints for weights, optimiser, SOE/tails, HLG contexts/trajectories, evidence/revisions, experience lineage and continuation metadata; restore/fork/rollback and gated activation |
 | WP-21 | [Synthetic developmental curriculum](../research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md) | Establish deterministic sequential curriculum, world-level splits, no-learning baselines, delayed retrieval, retention/forgetting, correction, composition and structural-transfer fixtures; readiness only, no learner updates |
 | WP-22 | Resource and retention governance | Measure cumulative record storage, selected-tail retention, retrieval, update, training and inference cost; deterministic bounded retention/eviction with auditable metadata |
 
-**Next ANA-0.7 sequence (design and engineering dependencies):**
+**Next ANA-0.7 sequence (current state and dependencies):**
 
-1. **WP-19A — Learning-entry protocol design:** freeze the learning-entry contract and acceptance criteria without executing updates.
-2. **WP-20 — Developmental checkpointing:** implement and validate immutable manifests, payload integrity, restore, fork and rollback before any trainable candidate can be created or activated.
-3. **WP-21 — Curriculum/retention test readiness:** freeze sequential task order, split boundaries, delayed retrieval, retention/forgetting measures and baseline fixtures. Learning-enabled comparisons remain disabled at this stage.
-4. **WP-19B — Selective learner implementation:** only after WP-20 and WP-21 readiness gates pass and a separate explicit learning authorisation is recorded; begin with reproducible bounded batch updates.
-5. **WP-22 — Resource governance:** measure and govern cumulative storage, retrieval, update/training and inference costs throughout; no unmeasured retention quotas are assumed.
+1. **WP-20 — Developmental checkpointing:** bounded engineering exit accepted on PR #17; retain the limitations in its exit review.
+2. **WP-21 — Curriculum/retention readiness:** establish and validate the deterministic sequence, world-level split boundaries, no-learning baselines, delayed retrieval, retention/forgetting, correction and composition/transfer fixtures. This is the active work package.
+3. **WP-19A — Learning-entry protocol cross-check:** audit the accepted v0.1 design against WP-21's actual manifest, metrics and fixtures; version and record any necessary clarifications before WP-19B.
+4. **Separate learning-entry decision:** explicitly approve the frozen learning-enabled experiment protocol, permitted feedback, update policy, compute budget and rollback criteria.
+5. **WP-19B — Selective learner implementation:** only after WP-20 acceptance, WP-21 READINESS_PASS, WP-19A cross-check acceptance and separate explicit learning authorisation; begin with reproducible bounded batch updates.
+6. **WP-22 — Resource governance:** measure cumulative storage, retrieval, update/training and inference costs throughout; do not invent unmeasured retention quotas.
 
-This stages the WP-19 protocol before checkpoint design while preserving the policy dependency that checkpoint integrity and curriculum/retention controls precede the first learner implementation.
+WP-21 readiness runs remain learning-disabled and do not authorise candidate updates or checkpoint activation.
 
 **ANA-0.7 entry gate:**
 1. ANA-0.6 exit gate is satisfied at one identifiable commit, including WP-09–WP-15, CI-10–CI-16, validated F1–F4 generator/oracle contracts, evaluator isolation, portable artifacts/replay and resource evidence.
