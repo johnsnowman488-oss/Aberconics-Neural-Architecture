@@ -1,9 +1,9 @@
 # ANA-0.7 WP-21 — Synthetic Developmental Curriculum and Retention Readiness
 
 **Protocol ID:** ANA-07-WP21-CURRICULUM-01  
-**Version:** 0.2  
-**Status:** DRAFT — design baseline for review; not an execution authorisation  
-**Scope:** deterministic sequential curriculum, split isolation, no-learning baselines, delayed-retrieval/retention/correction/composition fixtures, metrics and readiness evidence  
+**Version:** 0.3  
+**Status:** ACCEPTED SCOPED PROTOTYPE-READINESS BASELINE under D-0021  
+**Scope:** deterministic sequential curriculum, split isolation, learning-disabled baselines and the minimum readiness evidence for a bounded WP-19B prototype; confirmatory retention/transfer validation remains separately gated  
 **Dependencies:** accepted ANA-0.6 task/world/evaluator contracts; WP-16/17/18 experience interfaces; WP-19A design v0.1; WP-20 bounded checkpoint implementation
 
 ## 1. Purpose and claim boundary
@@ -282,3 +282,25 @@ Adds canonical DatasetManifest binding and world-fingerprint/split validation; t
 - All 11 applicable PR workflows passed at the same head.
 - Evidence artifact [16410630037](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48554133568/artifacts/16410630037), SHA-256 `141f205b28ebeaf5a783886dc01ddef81fca8e541b7b8f80c631191e60992722`.
 - This is bounded implementation/CI evidence only. It does not close the remaining section 10 gaps or constitute READINESS_PASS.
+
+
+## 15. Version 0.3 scoped prototype-readiness amendment — 2026-12-10
+
+**Decision:** D-0021 accepts WP-21 as prototype-entry readiness, not as confirmatory scientific readiness. This amendment supersedes the v0.2 interpretation that every section 10/11 research-validation item blocks any WP-19B implementation.
+
+The following are the minimum WP-19B entry foundations and are evidenced by the reviewed implementation and accepted earlier work packages:
+- canonical ordered curriculum manifest and exact DatasetManifest/world-split binding;
+- validated F1-F4 generator/oracle regression baseline;
+- runnable learning-disabled/fixed-weight controls with parameter identity checks;
+- WP-18A prediction-before-feedback and explicit feedback authorisation;
+- WP-18B reference association/review and fail-closed partial-state handling;
+- WP-20 immutable checkpoint, fork, restore and rollback implementation;
+- full C++17 Release build, complete CTest and applicable PR workflows at one reviewed head.
+
+The following v0.2 items are **deferred from prototype entry** and remain prerequisites for confirmatory or broader claims: full manifest-to-journal campaign across all phases; durable read-only historical projection enumeration; exhaustive adversarial shortcut/leakage suite; blinded structural holdout; independent recomputation of broad answer/witness/retention metrics; production resource budgets and per-operation peak memory.
+
+For the first WP-19B implementation, the learner must capture each committed Development projection and its verified WP-18B review association from the live event streams in-process before the next encounter. It must not parse raw journal files or infer missing associations. Cross-process historical batch enumeration is deferred. The trainable task-output readout and PredictionData adapter are implemented and tested as part of WP-19B, not as a separate non-learning WP-21 blocker.
+
+The initial WP-19B run is exploratory/diagnostic, Development-only, one candidate, one bounded update, one frozen Validation pass at most, and no HeldOut access. The existing representation processor remains fixed; only the isolated task-output readout is trainable. No activation or scientific claim promotion follows.
+
+This v0.3 amendment narrows the engineering entry gate without erasing the v0.2 findings or changing their evidence status. The earlier v0.2 exit review remains in Git history; the current scoped disposition is recorded in ANA_0_7_WP_21_EXIT_REVIEW.md.
