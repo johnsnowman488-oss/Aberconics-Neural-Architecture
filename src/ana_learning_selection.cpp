@@ -276,6 +276,24 @@ void LearningSelectorPolicy::validate() const {
        ids.count("")||statuses.count(""))
         throw std::invalid_argument("WP-19B selector policy contains duplicate or empty allow-list entries");
 }
+std::string LearningSelectorPolicy::canonical_json() const {
+    validate();
+    auto policies=authorised_feedback_policy_ids;
+    auto statuses=accepted_feedback_verification_statuses;
+    std::sort(policies.begin(),policies.end());std::sort(statuses.begin(),statuses.end());
+    std::ostringstream out;
+    out << "{\"policy_id\":" << quote(policy_id)
+        << ",\"policy_version\":" << policy_version
+        << ",\"maximum_batch_examples\":" << maximum_batch_examples
+        << ",\"authorised_feedback_policy_ids\":[";
+    for(std::size_t i=0;i<policies.size();++i) { if(i)out << ',';out << quote(policies[i]); }
+    out << "],\"accepted_feedback_verification_statuses\":[";
+    for(std::size_t i=0;i<statuses.size();++i) { if(i)out << ',';out << quote(statuses[i]); }
+    out << "]}";return out.str();
+}
+std::string LearningSelectorPolicy::digest() const {
+    return ana::protocol::sha256_hex(canonical_json());
+}
 const char* selection_disposition_name(SelectionDisposition value) noexcept {
     switch(value) {
     case SelectionDisposition::CandidateEligible:return "CANDIDATE_ELIGIBLE";
@@ -505,6 +523,8 @@ std::string DevelopmentLearningBatch::canonical_json() const {
     std::ostringstream out;
     out << "{\"schema_version\":1,\"selector_policy_id\":" << quote(selector_policy_id)
         << ",\"selector_policy_version\":" << selector_policy_version
+        << ",\"selector_policy_digest\":" << quote(selector_policy_digest)
+        << ",\"selector_policy\":" << selector_policy_json
         << ",\"curriculum_manifest_id\":" << quote(curriculum_manifest_id)
         << ",\"curriculum_manifest_fingerprint\":" << quote(curriculum_manifest_fingerprint)
         << ",\"dataset_manifest_id\":" << quote(dataset_manifest_id)
@@ -549,7 +569,8 @@ std::string DevelopmentLearningBatch::canonical_json() const {
     return out.str();
 }
 void DevelopmentLearningBatch::validate() const {
-    if(selector_policy_id.empty()||selector_policy_version==0||curriculum_manifest_id.empty()||
+    if(selector_policy_id.empty()||selector_policy_version==0||!digest_shape(selector_policy_digest)||selector_policy_json.empty()||
+       ana::protocol::sha256_hex(selector_policy_json)!=selector_policy_digest||curriculum_manifest_id.empty()||
        curriculum_manifest_fingerprint.empty()||dataset_manifest_id.empty()||
        dataset_manifest_fingerprint.empty()||base_parameter_version.empty()||!digest_shape(batch_digest)||
        examples.size()!=selected_experience_ids.size()||
@@ -600,6 +621,7 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
     if(captured.empty()) throw std::invalid_argument("WP-19B batch selection requires captured Development encounters");
     DevelopmentLearningBatch batch;
     batch.selector_policy_id=policy.policy_id;batch.selector_policy_version=policy.policy_version;
+    batch.selector_policy_json=policy.canonical_json();batch.selector_policy_digest=policy.digest();
     batch.curriculum_manifest_id=captured.front().binding.curriculum_manifest_id;
     batch.curriculum_manifest_fingerprint=captured.front().binding.curriculum_manifest_fingerprint;
     // Dataset identity is copied from the exact host-side binding's curriculum manifest fingerprint
