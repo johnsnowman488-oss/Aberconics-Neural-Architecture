@@ -1,7 +1,7 @@
 # ANA-0.7 WP-21 — Synthetic Developmental Curriculum and Retention Readiness
 
 **Protocol ID:** ANA-07-WP21-CURRICULUM-01  
-**Version:** 0.1  
+**Version:** 0.2  
 **Status:** DRAFT — design baseline for review; not an execution authorisation  
 **Scope:** deterministic sequential curriculum, split isolation, no-learning baselines, delayed-retrieval/retention/correction/composition fixtures, metrics and readiness evidence  
 **Dependencies:** accepted ANA-0.6 task/world/evaluator contracts; WP-16/17/18 experience interfaces; WP-19A design v0.1; WP-20 bounded checkpoint implementation
@@ -202,17 +202,22 @@ A summary without raw per-encounter records and enough evaluator-side data to re
 
 ## 10. Current implementation audit and open readiness gaps
 
-The first WP-21 implementation increment adds an evaluator-side ordered curriculum manifest, world/task/evaluator identity checks, delayed/post-sequence revisit identity checks, phase-order validation, score aggregation and descriptive retention-delta functions. Its deterministic fixture uses the existing F1/F2/F3/F4 generators and checks metric arithmetic.
+The WP-21 implementation now includes:
+- an evaluator-side ordered curriculum manifest with task/world/evaluator fingerprints, phase ordering and delayed/post-sequence revisit identity checks;
+- an embedded canonical ANA-0.6 DatasetManifest; the curriculum validator verifies its fingerprint, each encounter's world ID and world fingerprint, and exact development/validation/held-out assignment;
+- score aggregation and descriptive entry/post retention deltas with denominator and invalid-count checks;
+- a separate F4 structural-transfer generator using a four-edge employment → subsidiary-parent → corrected ownership → management motif, plus an independent direct-world oracle and deterministic 128-seed fixture covering witness lineage, temporal boundary and ambiguity;
+- a seven-encounter learning-disabled orchestrator stability probe using the exact fixed-weight parameter/version identity from the accepted ANA-0.6 semantic runtime fixture; it verifies unchanged parameter payload/version and deterministic outputs/final checkpoint over replay.
 
-This increment is **not yet WP-21 readiness evidence**. The following gaps remain open and must not be papered over:
+These are **bounded engineering fixtures, not a WP-21 readiness pass or scientific transfer evidence**. The following gaps remain open:
+- The learning-disabled runtime probe is not yet dispatched from the exact curriculum manifest and does not yet preserve a complete per-encounter prediction/evaluator artifact set. It checks runtime plumbing and fixed-weight immutability, not task-answer capability or learning benefit.
+- WP-18A/WP-18B lifecycle orchestration across the curriculum is not yet exercised end-to-end. In particular, prediction-before-feedback, complete cross-journal association, reference-review gates and fail-closed handling of incomplete/partial encounters need executable WP-21 coverage using the real journals.
+- The new structural motif is a deterministic synthetic fixture in the repository, not a blinded confirmatory holdout. It demonstrates that the fixture/oracle contract can express a distinct graph structure; it does not establish generalisation or transfer by ANA.
+- Current score observations are aggregate booleans/counts. A production campaign still needs raw per-encounter prediction, status, answer-element, alternative-witness and evaluator records sufficient to recompute all declared metrics independently.
+- The validator binds encounter split labels to the canonical dataset manifest, but broader adversarial leakage tests (ID/position shortcuts, evidence-order shortcuts and forbidden metadata exposure) remain to be completed.
+- No production-scale resource budget or per-operation peak-memory evidence is established. Existing WP-16/WP-17 measurement limitations remain binding.
 
-- The current `make_f4_combined` generator emits one canonical employment → corrected ownership → management motif with seed-dependent opaque identities. A new seed or renamed entity is instance variation, not structural generalisation. At least one materially different held-out composition motif and an independently validated oracle/fixture are required before structural-transfer readiness can pass.
-- A separate bounded baseline fixture now executes the accepted ANA-0.6 `LearningDisabledOrchestrator` with a semantic-aware fixed-weight processor across seven F1/F2/F3/F4/correction/revisit encounters. It verifies unchanged parameter payload/version and deterministic outputs/final checkpoint across two identical runs. This is runtime-plumbing and fixed-weight stability evidence only: it does not score task answers, consume the exact curriculum manifest as its dispatch source, or preserve the complete per-encounter prediction/evaluator artifact set.
-- Exact WP-18A/WP-18B experience lifecycle orchestration across the curriculum, including permitted feedback ordering and exclusion of partial cross-journal associations, is not yet exercised by this WP-21 fixture.
-- The initial held-out fixture is an F1 instance probe, not a held-out structural-composition probe.
-- No production-scale resource budget or per-operation peak-memory evidence is established by the current fixture.
-
-The WP-21 gate remains open until these items are implemented or explicitly scoped out by a versioned protocol amendment before a readiness campaign. A protocol checklist or synthetic placeholder adapter is not a substitute for exercising the production learning-disabled runtime where the criterion requires it.
+The WP-21 gate remains open until these items are implemented or addressed by a versioned, justified protocol amendment before the readiness campaign. A protocol checklist or synthetic placeholder adapter is not a substitute for exercising the production learning-disabled runtime and actual WP-18 journals where the criterion requires it.
 
 ## 11. WP-21 implementation acceptance and exit criteria
 
@@ -263,3 +268,8 @@ This protocol does not authorise:
 ## 14. Change control
 
 Freeze the exact curriculum sequence, split identities, seeds, metrics, acceptance criteria, resource budget and analysis plan before the readiness campaign. A material change creates a new protocol version and run lineage. Do not retrospectively alter thresholds, delay definitions, split membership or metric formulas to accommodate observed results.
+
+### Version 0.2 amendment — 2026-12-10
+
+Adds canonical DatasetManifest binding and world-fingerprint/split validation, a distinct four-hop F4 structural-transfer generator/oracle fixture, and an ANA-0.6 fixed-weight identity check in the learning-disabled runtime probe. This is a readiness-fixture expansion only; all gaps in section 10 remain open and no learning/activation authority is created.
+
