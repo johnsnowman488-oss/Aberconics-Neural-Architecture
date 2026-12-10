@@ -2,7 +2,9 @@
 #include "ana_task_generators.hpp"
 #include "ana_protocol.hpp"
 
+#include <cstdint>
 #include <filesystem>
+#include <map>
 #include <iostream>
 #include <stdexcept>
 #include <string>
