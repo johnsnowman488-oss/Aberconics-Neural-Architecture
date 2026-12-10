@@ -54,8 +54,12 @@ int main() {
                 generated.source_world, person, query_time);
             require(oracle.status == AnswerStatus::Resolved,
                     "independent structural-transfer oracle did not resolve");
-            require(oracle.answers == generated.ground_truth.required_answers,
-                    "structural-transfer oracle answers disagree with generated ground truth");
+            require(oracle.answers.size() == generated.ground_truth.required_answers.size(),
+                    "structural-transfer oracle answer count disagrees with generated ground truth");
+            for (std::size_t i = 0; i < oracle.answers.size(); ++i)
+                require(oracle.answers[i].slot == generated.ground_truth.required_answers[i].slot &&
+                        oracle.answers[i].value == generated.ground_truth.required_answers[i].value,
+                        "structural-transfer oracle answer disagrees with generated ground truth");
             require(oracle.acceptable_witness_sets ==
                     generated.ground_truth.acceptable_witness_sets,
                     "structural-transfer oracle witnesses disagree with generated ground truth");
