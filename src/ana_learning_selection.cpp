@@ -264,6 +264,8 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
     const LearningSelectorPolicy& policy) {
     policy.validate();binding.validate();dataset_manifest.validate();curriculum_manifest.validate();
     CapturedLearningUnit result;result.binding=binding;result.binding_digest=binding.digest();
+    result.dataset_manifest_id=dataset_manifest.id;
+    result.dataset_manifest_fingerprint=dataset_manifest.fingerprint();
     result.encounter_sequence=binding.encounter_sequence;
     const auto finish=[&](SelectionDisposition disposition,const std::string& reason) {
         result.disposition=disposition;result.reason=reason;return result;
@@ -532,11 +534,15 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
     batch.curriculum_manifest_fingerprint=captured.front().binding.curriculum_manifest_fingerprint;
     // Dataset identity is copied from the exact host-side binding's curriculum manifest fingerprint
     // only after every captured unit proves the same manifest lineage.
-    batch.dataset_manifest_id="DATASET_MANIFEST_BOUND_BY_CURRICULUM";
-    batch.dataset_manifest_fingerprint="DATASET_FINGERPRINT_BOUND_BY_CURRICULUM";
+    batch.dataset_manifest_id=captured.front().dataset_manifest_id;
+    batch.dataset_manifest_fingerprint=captured.front().dataset_manifest_fingerprint;
+    if(batch.dataset_manifest_id.empty()||batch.dataset_manifest_fingerprint.empty())
+        throw std::invalid_argument("captured WP-19B unit is missing exact dataset manifest lineage");
     for(const auto& item:captured) {
         if(item.binding.curriculum_manifest_id!=batch.curriculum_manifest_id||
-           item.binding.curriculum_manifest_fingerprint!=batch.curriculum_manifest_fingerprint)
+           item.binding.curriculum_manifest_fingerprint!=batch.curriculum_manifest_fingerprint||
+           item.dataset_manifest_id!=batch.dataset_manifest_id||
+           item.dataset_manifest_fingerprint!=batch.dataset_manifest_fingerprint)
             throw std::invalid_argument("WP-19B captured units mix curriculum manifests");
     }
     std::vector<const CapturedLearningUnit*> eligible;
