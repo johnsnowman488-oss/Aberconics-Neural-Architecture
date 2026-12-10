@@ -613,3 +613,25 @@ No neural parameter update, optimiser execution, production checkpoint activatio
 - **Artifact:** [16338081434](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48409272270/artifacts/16338081434), SHA-256 `5b171aa8fec0f02af04599d339bc32be1502d4e3eab09408d925738bb5908fd2`.
 - **Result:** durable HistoryIndex checkpoint pins survive restart, reject tombstones, protect payloads from garbage collection and release only through a decision-record/policy reference. Pin count and pinned payload bytes are included in resource statistics.
 - **Boundary:** WP-16 pin and WP-20 manifest publication are separate journals. Pin-before-manifest is safe but can leave orphan pins after a crash; reconciliation remains open. WP-20 overall exit remains open.
+
+---
+
+## 2026-12-10 — WP-20 checkpoint-pin reconciliation and resource evidence
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `06783ee099f1f07b14fec7aa1adc97e7a16f3714`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48446176299), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16354077103](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48446176299/artifacts/16354077103), SHA-256 `635eceb9e543bf33f040c41f189b6ffcf974986da225e97df12a554e143920d1`.
+
+### Bounded result
+
+- Added read-only HistoryIndex checkpoint-pin inventory and validated checkpoint-manifest enumeration.
+- Added reconciliation classification for orphan pin IDs and checkpoint manifests without pins. Corrupt manifests fail closed during inventory.
+- Tested a committed manifest with its matching pin plus a separate orphan pin. The inventory isolated the orphan; explicit retirement using a decision-record ID and versioned retention policy removed only that pin. No automatic release or cross-journal transaction is implemented.
+- Added fixture-level checkpoint storage measurements: logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store elapsed time **4,802 μs**; restore-payload verification elapsed time **718 μs**.
+- These timings and byte counts describe one small deterministic fixture only. No production budget or per-operation peak RSS claim is made.
+
+### Remaining WP-20 boundary
+
+Automatic startup recovery, exact SOE-tail-to-pin record-set reconciliation, WP-16/WP-20 cross-journal atomicity, WP-18 writable journal resume and cross-journal commit recovery, complete production scheduler continuation, authenticated activation authority, schema/recovery hardening and production resource budgets remain open. ANA-0.6 remains the frozen learning-disabled baseline; no optimiser update or production checkpoint activation occurred. WP-20 overall exit remains open.
