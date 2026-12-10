@@ -334,3 +334,11 @@ The checkpoint store now validates canonical SOE-tail and retrieval-receipt dige
 Validation: tested commit `7426a915701cbef79953f423f7c8219d4df66965`, CI run [48448550617](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48448550617), C++17 Release, complete CTest **34/34 PASS**, artifact [16355022567](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48448550617/artifacts/16355022567), SHA-256 `ef12fb0dd43f19a9e018e45352fd44b133eb8612dd41e80f9ef01ee5f12f5c96`.
 
 WP-20 overall exit remains open; writable WP-18 resume, cross-journal recovery, production scheduler continuation, authenticated activation, interrupted-publication recovery and production resource budgets remain outstanding.
+
+## WP-20 interrupted-publication inventory — 2026-12-10
+
+The checkpoint store now inventories content-verified orphan payload objects that can remain when a payload is written but its manifest is not published. It verifies every committed manifest and referenced payload first, then validates orphan object path prefixes and SHA-256 contents. The test confirms an unreferenced object is reported and corrupted bytes are rejected. This is read-only inventory; no object deletion, temporary-file cleanup or automatic recovery is claimed.
+
+Validation: tested commit `dea95cdc4bc3d4df44a10cb6e605e4e8c01f76ff`, CI run [48449206506](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449206506), C++17 Release, complete CTest **34/34 PASS**, artifact [16354144478](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449206506/artifacts/16354144478), SHA-256 `4682275cdf7268c2d034c0d15c449ff96a75f2b729170fb6fe67cdbd88ace42d`.
+
+WP-20 overall exit remains open. Object cleanup/GC, writable WP-18 resume, cross-journal recovery, production scheduler continuation, authenticated activation, schema compatibility and production resource budgets remain outstanding.
