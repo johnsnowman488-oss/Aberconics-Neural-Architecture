@@ -370,7 +370,7 @@ int main(int argc,char** argv) {
         const auto readout_before_validation=trainable_readout.parameter_digest();
         const auto validation_receipt=ana::learning::ReadoutValidationEvaluator::evaluate_once(
             trainable_readout,dataset,validation_manifest,parent.checkpoint_id,parent.integrity_sha256,
-            "wp19b-live-candidate",update);
+            "wp19b-live-candidate",batch,update);
         require(validation_receipt.probe_count==1&&
                 validation_receipt.validation_manifest_digest==validation_manifest.digest()&&
                 validation_receipt.readout_parameter_digest==readout_before_validation&&
@@ -390,7 +390,7 @@ int main(int argc,char** argv) {
                 "Validation evaluator accepted a Development world as Validation input");
         const auto candidate_receipt=ana::learning::ReadoutCandidateCheckpoint::commit(
             checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate",
-            "wp19b-live-candidate-source",trainable_readout,update,validation_receipt);
+            "wp19b-live-candidate-source",trainable_readout,update,batch,validation_receipt);
         candidate_receipt.validate();
         bool second_candidate_rejected=false;
         try {
