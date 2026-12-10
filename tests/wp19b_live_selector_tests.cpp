@@ -20,6 +20,40 @@ std::string representation_json(const std::vector<double>& values) {
     }
     return out+"]";
 }
+ana::runtime::DevelopmentalCheckpointManifest parent_manifest() {
+    ana::runtime::DevelopmentalCheckpointManifest m;
+    m.checkpoint_id="wp19b-live-parent";m.source_revision="wp19b-live-source";
+    m.architecture_version="ana-0.6-fixed";m.parameter_version="ana06-fixed-parameter-version";
+    m.config_fingerprint="wp19b-live-config";m.condition_id="full_learning_disabled_ana";
+    m.experience_ledger_digest=ana::protocol::sha256_hex("wp19b-experience-ledger");
+    m.integration_ledger_digest=ana::protocol::sha256_hex("wp19b-integration-ledger");
+    m.history_index_digest=ana::protocol::sha256_hex("wp19b-history-index");
+    m.hlg_source_revision="wp19b-hlg-source-pin";return m;
+}
+ana::runtime::CheckpointContinuationMetadata parent_continuation() {
+    ana::runtime::CheckpointContinuationMetadata c;
+    c.experiment_id="wp19b-live-experiment";c.stream_id="wp19b-live-stream";
+    c.next_encounter_sequence=3;c.task_provider_id="wp19b-live-fixture";
+    c.generator_version=ana::task::generators::GeneratorVersion;
+    c.dataset_manifest_digest=ana::protocol::sha256_hex("wp19b-live-dataset");
+    c.split_manifest_digest=ana::protocol::sha256_hex("wp19b-live-splits");
+    c.source_revision="wp19b-live-source";c.config_fingerprint="wp19b-live-config";
+    c.condition_id="full_learning_disabled_ana";
+    c.global_rng_not_applicable_reason="deterministic per-encounter seeds";
+    c.encounter_seeds={{1,"wp19b-experience-a",901},{2,"wp19b-experience-b",902}};
+    c.scheduler_state_payload="{\\"next_encounter_sequence\\":3}";
+    c.scheduler_state_digest=ana::protocol::sha256_hex(c.scheduler_state_payload);return c;
+}
+std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> parent_sections() {
+    using A=ana::runtime::CheckpointSectionAvailability;
+    std::map<std::string,ana::runtime::DevelopmentalCheckpointSectionInput> sections;
+    for(const auto& name:ana::runtime::DevelopmentalCheckpointStore::required_sections())
+        sections.emplace(name,ana::runtime::DevelopmentalCheckpointSectionInput{A::Available,"fixture:"+name});
+    sections["neural_parameters"].payload="{\\"kind\\":\\"frozen-ana06\\",\\"weights\\":[0.25,-0.5]}";
+    sections["optimizer_state"]={A::NotApplicable,"{\\"status\\":\\"NOT_PRESENT_LEARNING_DISABLED\\"}"};
+    sections["rng_continuation"].payload=parent_continuation().canonical_json();
+    return sections;
+}
 ana::experience::ExecutionProvenance provenance(const ana::task::DatasetManifest& dataset) {
     ana::experience::ExecutionProvenance p;
     p.run_id="wp19b-live-run";p.condition_id="wp19b-development-learning";
@@ -278,6 +312,24 @@ int main(int argc,char** argv) {
                 update.before_digest!=update.after_digest&&
                 update.after_digest==trainable_readout.parameter_digest(),
                 "verified live Development batch did not drive one bounded readout parameter update");
+
+        ana::runtime::DevelopmentalCheckpointStore checkpoint_store(root/"candidate-checkpoints");
+        const auto parent=checkpoint_store.commit(parent_manifest(),parent_sections());
+        const auto parent_neural=checkpoint_store.read_payload(parent,"neural_parameters");
+        const auto candidate_receipt=ana::learning::ReadoutCandidateCheckpoint::commit(
+            checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate",
+            "wp19b-live-candidate-source",trainable_readout,update);
+        candidate_receipt.validate();
+        require(checkpoint_store.read_payload(parent,"neural_parameters")==parent_neural,
+                "live-batch candidate update mutated frozen parent neural payload");
+        const auto restored=ana::learning::ReadoutCandidateCheckpoint::restore(
+            checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate");
+        require(restored.parameter_digest()==trainable_readout.parameter_digest(),
+                "live Development batch candidate did not restore with exact readout digest");
+        require(ana::learning::ReadoutCandidateCheckpoint::rollback_to_parent(
+            checkpoint_store,parent.checkpoint_id,"wp19b-live-candidate")==parent.checkpoint_id&&
+            checkpoint_store.active_checkpoint_id().empty(),
+            "live-batch candidate rollback changed active checkpoint or failed to select parent");
 
         auto heldout=curriculum.ordered_encounters.front();
         heldout.split=ana::task::Split::HeldOut;
