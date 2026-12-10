@@ -350,3 +350,12 @@ A separate checkpoint-root inventory now records temporary files by relative pat
 Validation: tested commit `2a102e860457ab528a94befea6db24a48b58d146`, CI run [48449704246](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246), C++17 Release, complete CTest **34/34 PASS**, artifact [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7f7bd8b6f1fa33a34c27273667b56c0f704eeadb637`.
 
 WP-20 overall exit remains open. Temporary-file cleanup, orphan-object GC, atomic multi-file recovery, writable WP-18 resume, cross-journal recovery, production scheduler continuation, authenticated activation and production resource budgets remain outstanding.
+
+
+## WP-20 baseline restore evidence update — 2026-12-10
+
+The clean-process checkpoint test now restores the accepted ANA-0.6 semantic-aware fixed-weight processor and learning-disabled runtime. It reconstructs the processor/runtime in a separate process, reopens the WP-16 HistoryIndex, verifies exact parameter identity and SOE/orchestrator state, and rejects incompatible restore before mutating runtime state.
+
+Validation: tested commit `2a102e860457ab528a94befea6db24a48b58d146`; WP-20 CI [48449704246](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246) SUCCESS; C++17 Release; complete CTest **34/34 PASS**; artifact [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7fbd8b6f1fa33a34c27273667b56c0f704eeadb637`.
+
+This closes the baseline-restore sub-gate for the exercised ANA-0.6 configuration only. WP-20 remains open; writable WP-18 journal continuation and production scheduler continuation are the next functional blockers. Learning and checkpoint activation remain separately gated.
