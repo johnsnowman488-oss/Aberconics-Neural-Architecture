@@ -138,7 +138,6 @@ int main(int argc,char** argv) {
         std::vector<ana::learning::CapturedLearningUnit> captured;
 
         const auto execute=[&](const ana::task::TaskInstance& task,
-                               const ana::world::SyntheticWorld& world,
                                const ana::curriculum::Encounter& encounter,
                                std::size_t order,const std::string& experience_id,
                                const std::string& prediction_id,const std::string& target,
@@ -148,7 +147,7 @@ int main(int argc,char** argv) {
             experience.seal_evidence(experience_id+"-sealed","fixture-runner");
             ana::neural::NeuralOutput output{representation,p.parameter_version};
             bool evaluator_called=false;
-            const auto prediction=experience.execute_prediction_barrier(
+            experience.execute_prediction_barrier(
                 experience_id+"-prediction","wp19b-readout",
                 [&](const ana::task::TaskInstance& permitted) {
                     require(permitted.fingerprint()==task.fingerprint(),
@@ -247,11 +246,11 @@ int main(int argc,char** argv) {
             captured.push_back(std::move(unit));
         };
 
-        execute(generated_a.instance,generated_a.source_world,curriculum.ordered_encounters[0],0,
+        execute(generated_a.instance,curriculum.ordered_encounters[0],0,
             "wp19b-experience-a","wp19b-prediction-a",
             "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"alice\"}],\"closed_world\":false,\"closed_world_evidence_complete\":false}",
             {1.0,0.0},false);
-        execute(generated_b.instance,generated_b.source_world,curriculum.ordered_encounters[1],1,
+        execute(generated_b.instance,curriculum.ordered_encounters[1],1,
             "wp19b-experience-b","wp19b-prediction-b",
             "{\"schema_version\":1,\"kind\":\"ANA_WP19B_VERIFIED_TARGET\",\"answer_status\":\"resolved\",\"answers\":[{\"slot\":\"person\",\"value\":\"bob\"}],\"closed_world\":false,\"closed_world_evidence_complete\":false}",
             {0.0,1.0},true);
