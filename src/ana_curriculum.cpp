@@ -86,6 +86,11 @@ void Manifest::validate() const {
     for (std::size_t i = 0; i < ordered_encounters.size(); ++i) {
         const auto& entry = ordered_encounters[i];
         const auto current_phase = static_cast<int>(entry.phase);
+        require(std::string(phase_name(entry.phase)) != "unknown",
+                "curriculum encounter has an unknown phase");
+        require(std::string(ana::task::task_family_name(entry.family)) != "unknown" &&
+                std::string(ana::task::split_name(entry.split)) != "unknown",
+                "curriculum encounter has an unknown task family or split");
         require(current_phase >= previous_phase, "curriculum phases are not in declared order");
         previous_phase = current_phase;
         require(!entry.encounter_id.empty() && !entry.task_id.empty() &&
