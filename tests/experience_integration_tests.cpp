@@ -160,6 +160,8 @@ int main(){
     require(throws([&]{recursive.validate(committed);}),
             "recursive WP-16 experience-event reference was accepted");
 
+    std::string integration_original;
+    {
     ana::experience::ExperienceIntegrationLedger integration(
         root/"references.jsonl",experience,history_index,hlg_contexts,hlg_trajectories);
     auto forged=bundle;
@@ -242,10 +244,55 @@ int main(){
     integration.verify_journal();
     ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"references.jsonl");
     require(integration.events().size()==4,"expected two reference commits and two reviews");
+    }
+    {
+        ana::experience::ExperienceIntegrationLedger resumed(
+            root/"references.jsonl",experience,history_index,hlg_contexts,hlg_trajectories,
+            ana::experience::JournalOpenMode::Resume);
+        require(resumed.events().size()==4,
+                "WP-18B resume did not restore committed bundle and review event projections");
+        require(throws([&]{resumed.commit_references(bundle,"references-duplicate-after-restart","integration-adapter");}),
+                "WP-18B resumed bundle identity index did not reject a duplicate bundle");
+        require(throws([&]{resumed.review_references(review,"review-duplicate-after-restart","eligibility-reviewer");}),
+                "WP-18B resumed review projection did not reject a duplicate review");
+        const auto generated3=ana::task::generators::make_f1_relational(820,"wp18b-world-3");
+        experience.begin("experience-3","experience-received-3",generated3.instance,provenance(),"test");
+        experience.seal_evidence("experience-evidence-3","test");
+        ana::experience::PredictionData prediction3;
+        prediction3.prediction_id="prediction-3";
+        prediction3.answer_status=ana::task::AnswerStatus::Resolved;
+        prediction3.answers={{"answer","entity-3"}};
+        experience.commit_prediction("experience-prediction-3",prediction3,"architecture");
+        experience.commit_experience("experience-commit-3","experience-ledger");
+        const auto committed3=experience.events().back();
+        ana::experience::ExperienceReferenceBundle bundle3;
+        bundle3.bundle_id="bundle-3";bundle3.experience_id="experience-3";
+        bundle3.stream_id="development-stream";bundle3.encounter_sequence=3;
+        bundle3.experience_commit_event_id=committed3.event_id;
+        bundle3.experience_commit_digest_sha256=committed3.digest_sha256;
+        bundle3.producer_id="wp18b-adapter";bundle3.source_revision="source-revision";
+        bundle3.bundle_policy_id="reference-bundle-policy";
+        const auto event3=resumed.commit_references(bundle3,"references-commit-3","integration-adapter");
+        require(event3.event_sequence==5&&event3.previous_event_id=="references-review-2",
+                "WP-18B append after restart did not continue the journal event chain");
+        auto review3=review;
+        review3.review_id="reference-review-3";review3.bundle_id="bundle-3";
+        resumed.review_references(review3,"references-review-3","eligibility-reviewer");
+        require(resumed.events().size()==6,
+                "WP-18B append-after-restart did not update bundle/review projections");
+        ana::experience::EligibilityDecision overall3;
+        overall3.integrity=ana::experience::IntegrityEligibility::Valid;
+        overall3.retrieval=ana::experience::AccessEligibility::Eligible;
+        overall3.learning=ana::experience::AccessEligibility::Deferred;
+        overall3.reason="WP-18B restored and extended; learning remains gated";
+        overall3.policy_id="overall-eligibility-v1";
+        experience.review_eligibility("experience-eligibility-3",overall3,"eligibility-reviewer");
+        resumed.verify_journal();
+    }
 
     std::ifstream input(root/"references.jsonl",std::ios::binary);
-    const std::string original((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
-    auto altered=original;
+    integration_original.assign((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
+    auto altered=integration_original;
     const auto altered_at=altered.find("context-abstain");
     require(altered_at!=std::string::npos,"test fixture could not find nested HLG payload");
     altered.replace(altered_at,std::string("context-abstain").size(),"context-corrupt");
@@ -253,7 +300,7 @@ int main(){
     require(throws([&]{ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"altered.jsonl");}),
             "read-only WP-18B verifier accepted an altered payload");
 
-    auto broken_chain=original;
+    auto broken_chain=integration_original;
     const auto chain_at=broken_chain.find("\"previous_event_id\":\"references-commit\"");
     require(chain_at!=std::string::npos,"test fixture could not find reference event chain");
     broken_chain.replace(chain_at,std::string("\"previous_event_id\":\"references-commit\"").size(),
@@ -262,13 +309,13 @@ int main(){
     require(throws([&]{ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"broken-chain.jsonl");}),
             "read-only WP-18B verifier accepted a broken event chain");
 
-    auto duplicate_event=integration.events().back();
+    auto duplicate_event=ana::experience::ExperienceIntegrationLedger::read_verified_journal(root/"references.jsonl").back();
     duplicate_event.event_id=integration.events().front().event_id;
     duplicate_event.event_sequence=integration.events().size()+1;
     duplicate_event.previous_event_id=integration.events().back().event_id;
     duplicate_event.seal();
     {std::ofstream out(root/"duplicate-event.jsonl",std::ios::binary);
-     out<<original<<duplicate_event.canonical_json()<<'\n';}
+     out<<integration_original<<duplicate_event.canonical_json()<<'\n';}
     require(throws([&]{ana::experience::ExperienceIntegrationLedger::verify_journal_file(root/"duplicate-event.jsonl");}),
             "read-only WP-18B verifier accepted a duplicate event ID");
 
