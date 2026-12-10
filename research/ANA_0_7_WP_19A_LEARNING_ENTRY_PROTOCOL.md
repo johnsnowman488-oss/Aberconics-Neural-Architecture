@@ -100,8 +100,9 @@ A record may be CANDIDATE_ELIGIBLE only if all of the following are true:
 5. Every required WP-18B bundle is committed and reviewed; its exact experience-commit ID/digest and encounter identity match WP-18A; reference integrity is VALID; every WP-16/WP-17 reference actually included in the learner projection has retrieval access ELIGIBLE and resolves under its access policy; WP-18B learning access is not EXCLUDED. WP-18B DEFERRED remains non-authorising and does not override any WP-18A or WP-19 selector gate. A required reference with retrieval DEFERRED is not selected until resolved; retrieval EXCLUDED is a hard exclusion.
 6. If the encounter genuinely requires no WP-16/WP-17 references, the WP-19 selection record must contain an explicit NO_REFERENCES_REQUIRED declaration with reason and policy version. Missing bundle/review without that declaration is unresolved and fails closed.
 7. WP-19B must consume committed historical experiences through a read-only, verified projection interface. The current WP-18A learner_projection() is available only while an encounter is active; read_verified_journal() returns verified events but not a structured historical learner-projection enumerator. WP-18B exposes verified events but no public typed historical bundle/review lookup. Before batch selection, WP-19B must add/test a read-only enumerator (or equivalent canonical export) that verifies both journal chains, reconstructs complete encounter projections and bundle/review associations, preserves learner/evaluator separation, and rejects partial cross-journal state. It must not use writable Resume as a read path or parse unverified journal bytes ad hoc.
-8. Task, dataset, generator, evaluator, architecture, configuration, parent checkpoint, source revision and all required content digests are complete and compatible with the frozen experiment.
-9. The task has a verified target under the frozen feedback policy. RESOLVED targets may be candidates. NO_MATCH is a candidate only for a task explicitly declared ClosedWorld with a complete evidence policy. AMBIGUOUS, CONFLICT and INSUFFICIENT_EVIDENCE targets are not supervised targets by default. No target is inferred when feedback is absent.
+8. A frozen, versioned task-prediction adapter maps only permitted TaskInstance/EvidencePacket inputs and the architecture's NeuralOutput to the WP-18A PredictionData schema (status, answer elements and witness references). It must not read GroundTruth, hidden witnesses, split membership, generator internals, future observations or WP-18B eligibility/review metadata. Its adapter ID/version, decoder/output-schema version, configuration digest and implementation revision are recorded in provenance, EncounterExperienceBinding and the batch manifest. The current WP-21 runtime probe records NeuralOutput diagnostics only; it does not produce task-level PredictionData. Until this adapter contract and a non-learning baseline fixture exist, answer-level supervised batch selection and answer-retention claims are blocked.
+9. Task, dataset, generator, evaluator, architecture, configuration, parent checkpoint, source revision and all required content digests are complete and compatible with the frozen experiment.
+10. The task has a verified target under the frozen feedback policy. RESOLVED targets may be candidates. NO_MATCH is a candidate only for a task explicitly declared ClosedWorld with a complete evidence policy. AMBIGUOUS, CONFLICT and INSUFFICIENT_EVIDENCE targets are not supervised targets by default. No target is inferred when feedback is absent.
 
 A separate, explicit learning-entry authorisation is still mandatory before any WP-19B training execution. The historical-projection interface in item 7 is an implementation prerequisite; without it the selector cannot safely reconstruct committed experiences and WP-19B must not begin. WP-18A learning=ELIGIBLE and WP-18B learning=DEFERRED are source gates, not that authorisation. WP-18B learning=EXCLUDED is a hard exclusion.
 
@@ -121,6 +122,7 @@ For every WP-21 encounter, the runner must write exactly one host-side Encounter
 - binding schema ID/version and binding policy ID/version;
 - WP-21 protocol ID/version, curriculum manifest ID/fingerprint, condition ID, adapter fingerprint and exact encounter_id/order index;
 - task_id, world_id/world fingerprint, task fingerprint, permitted-evidence fingerprint, evaluator fingerprint, split and difficulty schema/vector;
+- prediction-adapter ID/version, decoder/output-schema version and configuration digest;
 - WP-18A stream_id, unique experience_id, encounter_sequence, EXPERIENCE_COMMITTED event ID and digest;
 - either the exact WP-18B bundle ID and REFERENCE_BUNDLE_COMMITTED / REFERENCE_ELIGIBILITY_REVIEWED event IDs and digests, or an explicit NO_REFERENCES_REQUIRED declaration with reason and policy version;
 - the binding record digest and source revision.
@@ -143,7 +145,7 @@ The versioned batch manifest must identify:
 - exact WP-21 EncounterExperienceBinding IDs/digests for every selected encounter, with unique WP-18A experience/sequence and matching WP-18B bundle/review or no-reference declaration;
 - feedback policy/version, feedback IDs/digests, source, availability sequence, verification status and prediction/feedback event IDs/order;
 - sampling method, deterministic ordering/weighting and all seeds;
-- parent checkpoint ID/digest, architecture/schema compatibility, implementation commit, configuration and optimiser definition;
+- parent checkpoint ID/digest, architecture/schema compatibility, task-prediction adapter ID/version and decoder configuration digest, implementation commit, configuration and optimiser definition;
 - deterministic execution settings, compute/resource budget and stop conditions;
 - frozen evaluation protocol ID/version, acceptance/rejection criteria and candidate disposition.
 
@@ -245,7 +247,8 @@ This amendment is based on direct inspection of the accepted WP-18A/WP-18B sourc
 - DEFERRED records are never auto-promoted; ambiguity, contradiction, invalidity and exclusion fail closed;
 - Development alone supplies training records; Validation is a frozen one-candidate pass/fail acceptance role only; HeldOut/confirmatory records are sealed and not used for tuning or selection;
 - prediction-before-feedback is checked against the append-only WP-18A event sequence as well as the feedback availability sequence;
-- a complete batch manifest records every selected and non-selected record, source digest, reference association, split, feedback and checkpoint lineage;
-- the missing read-only historical projection/enumeration API is an explicit WP-19B implementation prerequisite, not an assumed WP-18 capability.
+- a complete batch manifest records every selected and non-selected record, source digest, reference association, split, feedback, task-prediction adapter and checkpoint lineage;
+- the missing read-only historical projection/enumeration API is an explicit WP-19B implementation prerequisite, not an assumed WP-18 capability;
+- task-level PredictionData must come from a frozen adapter that consumes permitted inputs only; the current runtime diagnostic is not an answer-producing adapter.
 
 **Proposed decision D-0020:** accept v0.2 as the corrected WP-19A protocol design baseline for WP-19B planning, while keeping the separate learning-entry authorisation, numeric experiment budgets, optimiser execution, candidate activation and confirmatory execution closed. This proposed decision is not yet accepted. No WP-19B implementation or learning execution may begin until the user accepts the v0.2 design and separately authorises the learning-entry experiment.

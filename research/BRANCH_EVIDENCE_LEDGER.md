@@ -815,3 +815,10 @@ No atomic transaction spans WP-16/WP-20 or WP-18A/WP-18B journals. Orphan pins, 
 **Current disposition:** PARTIAL — **no WP-21 READINESS_PASS and no merge approval**. The runtime probes preserve diagnostic representations and fixed-weight state; they do not produce task-level answer predictions or a complete evaluator scoring campaign. The structural motif is a deterministic synthetic fixture, not a blinded confirmatory holdout. The lifecycle fixture is separate from the manifest-driven runtime campaign; the WP-18 historical read-only learner-projection/bundle-review enumeration API remains missing. Broader adversarial leakage tests, production resource budgets and per-operation peak-memory evidence remain open.
 
 **WP-19A cross-check:** proposed v0.2/D-0020 now defines source-axis preservation, separate selector dispositions, deterministic duplicate/deferred/conflict rules, Development/Validation/HeldOut roles, exact WP-21 encounter-to-WP-18 experience binding, and the read-only historical projection API prerequisite. D-0019 remains historical acceptance of v0.1 for WP-20 engineering only. D-0020 is proposed, not accepted. No learning, optimiser update, candidate activation or confirmatory execution is authorised.
+
+
+## 2026-12-10 — WP-21 formal exit review
+
+The WP-21 v0.2 implementation has a successful exact-head C++17 Release build and CTest 39/39, with all 11 applicable PR workflows green at documentation head `9efef2663cb04f0f87f2cae14216d8e603ea9eea`. The source/test head is `08c4ca147ee53bf48206b2b0cc87ec8d1226dd92`; the later commit is documentation-only. Full evidence and artifact identities are recorded above and in the research register.
+
+**Formal disposition:** NOT PASSED / PARTIAL IMPLEMENTATION. See [WP-21 Exit Review](ANA_0_7_WP_21_EXIT_REVIEW.md). The remaining blockers are task-level PredictionData adapter and answer scoring, joined curriculum-to-experience binding, historical WP-18 read-only projections, adversarial leakage/blinded holdout controls, and production resource/peak-memory evidence. WP-19A v0.2/D-0020 remains proposed; no WP-19B training or activation authority exists.

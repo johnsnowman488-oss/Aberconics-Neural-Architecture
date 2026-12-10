@@ -599,3 +599,12 @@ The former section titled “WP-20 exit review — EXIT NOT MET” is historical
 - **Current status:** engineering CI is green at the exact tested head, but WP-21 remains PARTIAL / not READINESS_PASS. Open gaps are task-level answer/evaluator scoring artifacts, a combined manifest-to-WP-18 experience campaign, a blinded structural holdout, broader leakage checks, and production resource/peak-memory evidence.
 - **WP-19A cross-check:** v0.2 proposed amendment resolves WP-18 source-axis versus WP-19 selector-disposition semantics; deterministic duplicate/deferred/conflict rules; prediction/feedback event ordering; Development/Validation/HeldOut roles; exact WP-21 encounter-to-WP-18 experience binding; batch-manifest completeness; and the missing read-only historical projection/enumeration API required to select committed WP-18A/WP-18B experiences safely.
 - **Decision boundary:** D-0019 remains historical acceptance of WP-19A v0.1 for WP-20 engineering only. Proposed D-0020 would accept v0.2 as a corrected design baseline, not authorise WP-19B training, optimiser execution, candidate activation or confirmatory learning claims. Separate explicit learning-entry authorisation remains mandatory.
+
+
+## WP-21 exit review — 2026-12-10
+
+- **Review:** [ANA-0.7 WP-21 Exit Review](ANA_0_7_WP_21_EXIT_REVIEW.md), disposition NOT PASSED / PARTIAL IMPLEMENTATION.
+- **Evidence:** source/test head `08c4ca147ee53bf48206b2b0cc87ec8d1226dd92`; documentation-only head `9efef2663cb04f0f87f2cae14216d8e603ea9eea`; WP-21 CTest 39/39 and 11/11 applicable PR workflows green.
+- **Remaining blockers:** no task-level PredictionData adapter; no combined curriculum-to-experience binding campaign; no WP-18 historical read-only projection enumerator; incomplete adversarial leakage/structural holdout controls; no production resource budgets/per-operation peak RSS.
+- **WP-19A:** v0.2/D-0020 remains proposed. It now includes the prediction-adapter boundary and historical projection prerequisite. D-0019 remains the historical acceptance of v0.1 for WP-20 engineering only.
+- **Decision boundary:** WP-19B remains blocked. No learning or checkpoint activation is authorised.
