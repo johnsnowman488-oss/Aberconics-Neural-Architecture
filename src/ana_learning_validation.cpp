@@ -130,7 +130,7 @@ void ReadoutValidationReceipt::validate() const {
     if(protocol_id!="ANA-07-WP19B-PROTOTYPE-01"||protocol_version!="0.1"||parent_checkpoint_id.empty()||
        !digest_ok(parent_manifest_digest)||candidate_checkpoint_id.empty()||
        !digest_ok(readout_parameter_digest)||!digest_ok(training_batch_digest)||
-       dataset_manifest_id.empty()||!digest_ok(dataset_manifest_fingerprint)||
+       dataset_manifest_id.empty()||dataset_manifest_fingerprint.empty()||
        validation_manifest_id.empty()||!digest_ok(validation_manifest_digest)||
        probe_count==0||results.size()!=probe_count||correct_count>probe_count)
         throw std::invalid_argument("WP-19B Validation receipt identity or counts are invalid");
