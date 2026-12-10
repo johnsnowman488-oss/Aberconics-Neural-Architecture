@@ -29,6 +29,28 @@ std::string reproducibility_hash(const std::string& value) {
     out << std::hex << std::setfill('0') << std::setw(16) << hash;
     return out.str();
 }
+std::string json_quote(const std::string& value) {
+    std::ostringstream out;
+    out << '"';
+    for (const unsigned char ch : value) {
+        switch (ch) {
+        case '"': out << "\\\""; break;
+        case '\\': out << "\\\\"; break;
+        case '\b': out << "\\b"; break;
+        case '\f': out << "\\f"; break;
+        case '\n': out << "\\n"; break;
+        case '\r': out << "\\r"; break;
+        case '\t': out << "\\t"; break;
+        default:
+            if (ch < 0x20u) {
+                out << "\\u00" << std::hex << std::setfill('0') << std::setw(2)
+                    << static_cast<unsigned>(ch) << std::dec;
+            } else out << static_cast<char>(ch);
+        }
+    }
+    out << '"';
+    return out.str();
+}
 double mean_count(std::size_t count, std::size_t total) {
     return total == 0 ? 0.0 : static_cast<double>(count) / static_cast<double>(total);
 }
@@ -144,34 +166,64 @@ void Manifest::validate() const {
     }
 }
 
-std::string Manifest::fingerprint() const {
+std::string Manifest::canonical_json() const {
     validate();
     std::ostringstream out;
-    append_field(out, id);
-    append_number(out, schema_version);
-    append_field(out, protocol_id);
-    append_field(out, protocol_version);
-    append_field(out, source_revision);
-    append_field(out, generator_version);
-    append_field(out, dataset_manifest_fingerprint);
-    append_field(out, dataset_manifest.fingerprint());
-    append_number(out, ordered_encounters.size());
-    for (const auto& entry : ordered_encounters) {
-        append_field(out, entry.encounter_id);
-        append_number(out, static_cast<unsigned>(entry.phase));
-        append_field(out, entry.task_id);
-        append_field(out, entry.world_id);
-        append_field(out, entry.world_fingerprint);
-        append_number(out, static_cast<unsigned>(entry.family));
-        append_number(out, static_cast<unsigned>(entry.split));
-        append_number(out, entry.seed);
-        append_field(out, entry.task_fingerprint);
-        append_field(out, entry.evidence_fingerprint);
-        append_field(out, entry.evaluator_fingerprint);
-        append_field(out, entry.revisit_of.value_or(""));
-        append_number(out, entry.intervening_encounters);
+    const auto append_partitions = [&](const char* name,
+                                       const std::vector<ana::task::WorldPartition>& source) {
+        auto records = source;
+        std::sort(records.begin(), records.end(), [](const auto& a, const auto& b) {
+            return a.world_id < b.world_id;
+        });
+        out << json_quote(name) << ":[";
+        for (std::size_t i = 0; i < records.size(); ++i) {
+            if (i) out << ',';
+            out << "{\"world_id\":" << json_quote(records[i].world_id)
+                << ",\"world_fingerprint\":" << json_quote(records[i].world_fingerprint) << '}';
+        }
+        out << ']';
+    };
+    out << "{\"id\":" << json_quote(id)
+        << ",\"schema_version\":" << schema_version
+        << ",\"protocol_id\":" << json_quote(protocol_id)
+        << ",\"protocol_version\":" << json_quote(protocol_version)
+        << ",\"source_revision\":" << json_quote(source_revision)
+        << ",\"generator_version\":" << json_quote(generator_version)
+        << ",\"dataset_manifest_fingerprint\":" << json_quote(dataset_manifest_fingerprint)
+        << ",\"dataset_manifest\":{\"id\":" << json_quote(dataset_manifest.id)
+        << ",\"schema_version\":" << dataset_manifest.schema_version
+        << ",\"dataset_version\":" << json_quote(dataset_manifest.dataset_version) << ',';
+    append_partitions("development", dataset_manifest.development);
+    out << ',';
+    append_partitions("validation", dataset_manifest.validation);
+    out << ',';
+    append_partitions("held_out", dataset_manifest.held_out);
+    out << "},\"ordered_encounters\":[";
+    for (std::size_t i = 0; i < ordered_encounters.size(); ++i) {
+        if (i) out << ',';
+        const auto& entry = ordered_encounters[i];
+        out << "{\"encounter_id\":" << json_quote(entry.encounter_id)
+            << ",\"phase\":" << json_quote(phase_name(entry.phase))
+            << ",\"task_id\":" << json_quote(entry.task_id)
+            << ",\"world_id\":" << json_quote(entry.world_id)
+            << ",\"world_fingerprint\":" << json_quote(entry.world_fingerprint)
+            << ",\"family\":" << json_quote(ana::task::task_family_name(entry.family))
+            << ",\"split\":" << json_quote(ana::task::split_name(entry.split))
+            << ",\"seed\":" << entry.seed
+            << ",\"task_fingerprint\":" << json_quote(entry.task_fingerprint)
+            << ",\"evidence_fingerprint\":" << json_quote(entry.evidence_fingerprint)
+            << ",\"evaluator_fingerprint\":" << json_quote(entry.evaluator_fingerprint)
+            << ",\"revisit_of\":";
+        if (entry.revisit_of) out << json_quote(*entry.revisit_of);
+        else out << "null";
+        out << ",\"intervening_encounters\":" << entry.intervening_encounters << '}';
     }
-    return reproducibility_hash(out.str());
+    out << "]}";
+    return out.str();
+}
+
+std::string Manifest::fingerprint() const {
+    return reproducibility_hash(canonical_json());
 }
 
 void ScoreObservation::validate() const {
