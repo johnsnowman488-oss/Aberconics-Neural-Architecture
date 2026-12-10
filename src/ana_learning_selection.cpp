@@ -101,7 +101,9 @@ ParsedTarget parse_target(const std::string& json) {
               << quote(status) << ",\"answers\":[";
     if(result.label.status==ana::task::AnswerStatus::Resolved)
         canonical << "{\"slot\":" << quote(result.label.slot) << ",\"value\":" << quote(result.label.value) << '}';
-    canonical << "],\"closed_world\":" << (result.closed_world?"true":"false") << '}';
+    canonical << "],\"closed_world\":" << (result.closed_world?"true":"false")
+              << ",\"closed_world_evidence_complete\":"
+              << (result.closed_world_evidence_complete?"true":"false") << '}';
     result.canonical=canonical.str();
     if(result.canonical!=json) throw std::invalid_argument("WP-19B feedback target is not canonical JSON");
     return result;
