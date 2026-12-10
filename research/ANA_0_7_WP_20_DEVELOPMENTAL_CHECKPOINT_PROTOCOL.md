@@ -1,7 +1,7 @@
 # ANA-0.7 WP-20 — Developmental Checkpoint Protocol
 
 **Protocol ID:** ANA-07-WP20-CKPT-01  
-**Version:** 0.5  
+**Version:** 0.6  
 **Status:** IMPLEMENTATION IN PROGRESS — bounded storage/API tests exist; full lifecycle exit is not yet accepted  
 **Scope:** immutable checkpoint manifest, content-addressed payload storage, fixed-weight parameter snapshots, runtime capture/restore verification and fork lineage
 
@@ -47,7 +47,7 @@ AVAILABLE, NOT_APPLICABLE and UNAVAILABLE are distinct. NOT_APPLICABLE is permit
 - Every payload is re-read and digest/size checked before it can be returned.
 - Canonical manifest JSON is itself SHA-256 sealed.
 - Payload objects are written first. The manifest is published last via temporary-file write, flush, file sync where supported, atomic rename and parent-directory sync where supported. The manifest is the commit marker; an orphaned object without a manifest is not a committed checkpoint.
-- The checkpoint store is a serialized single-writer store. A fail-closed orphan-object inventory now verifies every committed manifest and referenced payload, then reports content-verified unreferenced payload objects left by manifest-last interrupted publication. It does not delete objects or treat temporary files as safe garbage; object cleanup remains an explicit future gate. The WP-16 HistoryIndex supports durable checkpoint pins: pin exact record IDs before publishing the checkpoint manifest; tombstoning a pinned record is rejected and payload liveness includes pinned references. The WP-20 reconciliation inventory compares validated checkpoint manifest IDs with journal-recovered pin IDs and classifies orphan pins and manifests without pins. It is inspection-only and never releases a pin automatically. Explicit retirement releases a pin with a decision-record ID and versioned retention policy. Pin/index and checkpoint-manifest publication are not one atomic transaction; a crash after pinning but before manifest publication can leave a safe orphan pin.
+- The checkpoint store is a serialized single-writer store. A fail-closed orphan-object inventory verifies every committed manifest and referenced payload, then reports content-verified unreferenced payload objects left by manifest-last interrupted publication. A separate temporary-file inventory records relative path, size and SHA-256 for `.tmp` files across the checkpoint root. Neither inventory deletes files; object/temp cleanup remains an explicit future gate. The WP-16 HistoryIndex supports durable checkpoint pins: pin exact record IDs before publishing the checkpoint manifest; tombstoning a pinned record is rejected and payload liveness includes pinned references. The WP-20 reconciliation inventory compares validated checkpoint manifest IDs with journal-recovered pin IDs and classifies orphan pins and manifests without pins. It is inspection-only and never releases a pin automatically. Explicit retirement releases a pin with a decision-record ID and versioned retention policy. Pin/index and checkpoint-manifest publication are not one atomic transaction; a crash after pinning but before manifest publication can leave a safe orphan pin.
 - The active-checkpoint pointer is separate from immutable manifests and is not moved by commit, fork or restore. The current API provides explicit activate/ancestor-rollback operations requiring a caller-supplied decision-record ID and validation-receipt SHA-256. These IDs are trusted references, not cryptographically authenticated approvals; no production checkpoint was activated.
 
 ## 5. Capture, restore and fork
@@ -183,10 +183,20 @@ The exact tail-to-pin comparison and fail-closed restore sub-gate are evidenced.
 
 ## 17. Interrupted manifest-last publication inventory — 2026-12-10
 
-The checkpoint store now exposes `orphan_payload_object_digests()`. Before classifying any object, it enumerates and verifies every committed manifest and every referenced payload. It then recursively scans the content-addressed object tree, validates each object's path prefix and SHA-256 content digest, and reports only valid objects not referenced by any committed manifest. Corrupt objects, invalid object paths, symlinks and unexpected temporary files fail closed. The method is inventory-only and does not delete objects. A deterministic test simulates an object written before its manifest, confirms it is reported as orphaned, corrupts its bytes to confirm the inventory rejects the mismatch, and restores the correct content.
+The checkpoint store exposes `orphan_payload_object_digests()` and `temporary_checkpoint_files()`. Before classifying payload objects, it enumerates and verifies every committed manifest and every referenced payload. It then recursively scans the content-addressed object tree, validates each object's path prefix and SHA-256 content digest, and reports only valid objects not referenced by any committed manifest. `.tmp` files are excluded from the committed-object scan and are separately reported with relative path, size and SHA-256. Corrupt objects, invalid object paths and symlinks fail closed. Both methods are inventory-only and do not delete files. Tests simulate an object written before its manifest, corrupt its bytes to confirm digest mismatch rejection, restore the correct content, and create partial object/manifest/active-pointer temporary files to confirm separate classification.
 
 Exact validation: tested commit `dea95cdc4bc3d4df44a10cb6e605e4e8c01f76ff`; CI run `48449206506` SUCCESS; C++17 Release build and complete CTest **34/34 PASS**; artifact `16354144478`, SHA-256 `4682275cdf7268c2d034c0d15c449ff96a75f2b729170fb6fe67cdbd88ace42d`.
 
 Fixture resource measurements: logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **6,487 μs**; restore-payload verification time **1,103 μs**. Fixture-only; no production resource budget or per-operation peak-memory claim.
 
 This closes orphan-object identification and content-integrity checking for the exercised interrupted-publication case. Object cleanup, temporary-file reconciliation, automatic recovery, schema compatibility and WP-20 overall exit remain open.
+
+## 18. Temporary-file recovery inventory — 2026-12-10
+
+A separate `temporary_checkpoint_files()` inventory now lists `.tmp` files anywhere under the checkpoint root with their relative path, byte size and content SHA-256. The orphan payload-object inventory ignores these temporary files rather than confusing them with committed content-addressed objects. The regression fixture creates partial object, manifest and active-pointer temporary files and verifies all three are reported separately; it also confirms the content-verified orphan object remains independently classified. No automatic deletion or publication recovery is performed.
+
+Exact validation: tested commit `2a102e860457ab528a94befea6db24a48b58d146`; CI run `48449704246` SUCCESS; C++17 Release build and complete CTest **34/34 PASS**; artifact `16355884841`, SHA-256 `1c992eaf87c16607f8ffe7f7bd8b6f1fa33a34c27273667b56c0f704eeadb637`.
+
+Fixture resource measurements: logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **7,491 μs**; restore-payload verification time **992 μs**. Fixture-only.
+
+Temporary-file inventory is now evidenced. Automatic cleanup, atomic multi-file recovery, schema compatibility, writable WP-18 resume and WP-20 overall exit remain open.
