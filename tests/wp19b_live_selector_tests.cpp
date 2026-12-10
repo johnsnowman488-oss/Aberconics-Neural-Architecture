@@ -312,8 +312,10 @@ int main(int argc,char** argv) {
                 trainable_parameters.labels.back().status==ana::task::AnswerStatus::InsufficientEvidence,
                 "Development vocabulary must retain an explicit abstention output class");
         ana::learning::TaskOutputReadout trainable_readout(trainable_parameters);
-        const auto update=trainable_readout.train_once(batch.examples);
+        const auto update=trainable_readout.train_once(batch.examples,batch.batch_digest);
         require(update.examples==2&&update.update_steps==1&&
+                update.training_batch_digest==batch.batch_digest&&
+                update.training_examples_digest_sha256.size()==64&&
                 update.before_digest!=update.after_digest&&
                 update.after_digest==trainable_readout.parameter_digest(),
                 "verified live Development batch did not drive one bounded readout parameter update");
