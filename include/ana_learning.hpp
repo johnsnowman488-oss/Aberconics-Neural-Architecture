@@ -19,6 +19,7 @@ struct ReadoutLabel {
 
 struct ReadoutParameters {
     std::size_t input_dim = 0;
+    std::string base_parameter_version;
     std::vector<ReadoutLabel> labels;
     std::vector<double> weights; // row-major [label][representation feature]
     std::vector<double> biases;
