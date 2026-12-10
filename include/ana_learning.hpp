@@ -122,8 +122,7 @@ public:
         const TaskOutputReadout& readout, const ana::task::DatasetManifest& dataset,
         const FrozenValidationManifest& manifest, const std::string& parent_checkpoint_id,
         const std::string& parent_manifest_digest, const std::string& candidate_checkpoint_id,
-        const ReadoutUpdateReceipt& update,
-        const ReadoutValidationReceipt& validation);
+        const ReadoutUpdateReceipt& update);
 };
 
 struct CandidateCheckpointReceipt {
@@ -146,7 +145,8 @@ public:
         const std::string& candidate_checkpoint_id,
         const std::string& child_source_revision,
         const TaskOutputReadout& readout,
-        const ReadoutUpdateReceipt& update);
+        const ReadoutUpdateReceipt& update,
+        const ReadoutValidationReceipt& validation);
     static TaskOutputReadout restore(
         const ana::runtime::DevelopmentalCheckpointStore& store,
         const std::string& parent_checkpoint_id,
