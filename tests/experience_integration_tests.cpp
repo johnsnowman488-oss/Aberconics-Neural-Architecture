@@ -160,6 +160,14 @@ int main(){
     require(throws([&]{recursive.validate(committed);}),
             "recursive WP-16 experience-event reference was accepted");
 
+    ana::experience::ReferenceEligibilityReview review;
+    review.review_id="reference-review-1";review.bundle_id="bundle-1";
+    review.integrity=ana::experience::ReferenceIntegrity::Valid;
+    review.retrieval=ana::experience::AccessEligibility::Eligible;
+    review.learning=ana::experience::AccessEligibility::Deferred;
+    review.reason="all supplied WP-16/WP-17 references verified; learning remains gated";
+    review.policy_id="reference-review-policy";review.policy_version=1;
+
     std::string integration_original;
     {
     ana::experience::ExperienceIntegrationLedger integration(
@@ -182,13 +190,6 @@ int main(){
     require(throws([&]{integration.commit_references(bundle,"references-duplicate","integration-adapter");}),
             "duplicate reference bundle was accepted");
 
-    ana::experience::ReferenceEligibilityReview review;
-    review.review_id="reference-review-1";review.bundle_id="bundle-1";
-    review.integrity=ana::experience::ReferenceIntegrity::Valid;
-    review.retrieval=ana::experience::AccessEligibility::Eligible;
-    review.learning=ana::experience::AccessEligibility::Deferred;
-    review.reason="all supplied WP-16/WP-17 references verified; learning remains gated";
-    review.policy_id="reference-review-policy";review.policy_version=1;
     require(throws([&]{
         auto forbidden=review;forbidden.learning=ana::experience::AccessEligibility::Eligible;
         forbidden.validate(bundle);
