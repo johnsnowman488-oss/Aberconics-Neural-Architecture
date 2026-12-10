@@ -741,3 +741,12 @@ Logical payload bytes **26,021**; unique content-addressed bytes **26,021** acro
 ### Remaining boundary
 
 Temporary-file cleanup, orphan-object garbage collection, atomic multi-file recovery, schema compatibility hardening, writable WP-18 resume, cross-journal atomicity, production scheduler continuation, authenticated activation authority and production resource budgets remain open. WP-20 overall exit remains open.
+
+
+## WP-20 bounded ANA-0.6 baseline restore — 2026-12-10
+
+The clean-process checkpoint test now exercises the accepted ANA-0.6 semantic-aware fixed-weight processor and learning-disabled runtime, rather than only a synthetic processor fixture. It captures the actual runtime/model state, persists the checkpoint and its required lineage payloads, launches a separate restore process, reconstructs the fixed processor and runtime components, reopens the WP-16 HistoryIndex, and verifies exact neural parameter identity plus restored SOE/orchestrator state. The test also verifies that an incompatible restore is rejected before the fresh runtime state is mutated.
+
+**Exact validation:** tested commit `2a102e860457ab528a94befea6db24a48b58d146`; WP-20 CI run [48449704246](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246) SUCCESS; C++17 Release build; complete CTest **34/34 PASS**; artifact [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7fbd8b6f1fa33a34c27273667b56c0f704eeadb637`.
+
+**Disposition:** the ANA-0.6 clean-process baseline-restore sub-gate is closed for this exercised configuration and fixture. This does not establish cross-version migration, every deployment configuration, learning capability, or permission to activate a developmental checkpoint. The broader WP-20 exit remains open.
