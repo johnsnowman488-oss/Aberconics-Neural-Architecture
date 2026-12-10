@@ -178,7 +178,11 @@ void EncounterExperienceBinding::validate() const {
        configuration_digest.empty()||source_revision.empty()||stream_id.empty()||
        experience_id.empty()||encounter_sequence==0||prediction_id.empty()||
        !digest_shape(readout_parameter_digest)||!digest_shape(representation_digest)||
-       experience_commit_event_id.empty()||!digest_shape(experience_commit_digest_sha256))
+       received_event_id.empty()||!digest_shape(received_event_digest)||
+       evidence_sealed_event_id.empty()||!digest_shape(evidence_sealed_event_digest)||
+       prediction_event_id.empty()||!digest_shape(prediction_event_digest)||
+       experience_commit_event_id.empty()||!digest_shape(experience_commit_digest_sha256)||
+       eligibility_event_id.empty()||!digest_shape(eligibility_event_digest))
         throw std::invalid_argument("WP-19B encounter-to-experience binding is incomplete");
     const bool any_reference=!reference_bundle_id.empty()||!reference_bundle_event_id.empty()||
         !reference_bundle_event_digest.empty()||!reference_review_event_id.empty()||
@@ -336,8 +340,14 @@ CapturedLearningUnit DevelopmentBatchSelector::capture(
     const auto& eligibility=require_one_event(events,binding.experience_id,ana::experience::EventType::EligibilityReview);
     if(received.event_sequence>=sealed.event_sequence||sealed.event_sequence>=prediction_event.event_sequence||
        prediction_event.event_sequence>=committed.event_sequence||committed.event_sequence>=eligibility.event_sequence||
+       received.event_id!=binding.received_event_id||received.digest_sha256!=binding.received_event_digest||
+       sealed.event_id!=binding.evidence_sealed_event_id||sealed.digest_sha256!=binding.evidence_sealed_event_digest||
+       prediction_event.event_id!=binding.prediction_event_id||
+       prediction_event.digest_sha256!=binding.prediction_event_digest||
        committed.event_id!=binding.experience_commit_event_id||
        committed.digest_sha256!=binding.experience_commit_digest_sha256||
+       eligibility.event_id!=binding.eligibility_event_id||
+       eligibility.digest_sha256!=binding.eligibility_event_digest||
        event_payload_string(prediction_event,"prediction_id")!=binding.prediction_id)
         return finish(SelectionDisposition::Invalid,"WP-18A lifecycle order or exact commit/prediction binding failed");
 
@@ -517,10 +527,14 @@ void DevelopmentLearningBatch::validate() const {
             throw std::invalid_argument("WP-19B batch selected experience IDs are empty or duplicated");
     std::set<std::string> disposition_ids;
     for(const auto& item:dispositions) {
-        if(item.experience_id.empty()||item.reason.empty()||!disposition_ids.insert(item.experience_id).second)
-            throw std::invalid_argument("WP-19B batch disposition ledger has incomplete or duplicate entries");
+        if(item.experience_id.empty()||item.reason.empty()||!disposition_ids.insert(item.experience_id).second||
+           !digest_shape(item.binding_digest)||item.binding_json.empty()||
+           ana::protocol::sha256_hex(item.binding_json)!=item.binding_digest)
+            throw std::invalid_argument("WP-19B batch disposition ledger has incomplete or duplicate binding entries");
         if(item.disposition==SelectionDisposition::CandidateEligible&&
-           (!digest_shape(item.experience_commit_digest)||!digest_shape(item.binding_digest)||!digest_shape(item.duplicate_key)))
+           (!digest_shape(item.experience_commit_digest)||!digest_shape(item.duplicate_key)||
+            item.feedback_event_id.empty()||!digest_shape(item.feedback_event_digest)||
+            !digest_shape(item.feedback_payload_digest)))
             throw std::invalid_argument("eligible WP-19B disposition lacks exact source/binding/duplicate digests");
     }
     if(!examples.empty()) {
@@ -570,7 +584,8 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
     for(const auto& item:captured) {
         if(item.disposition==SelectionDisposition::CandidateEligible) eligible.push_back(&item);
         else batch.dispositions.push_back({item.binding.experience_id,item.experience_commit_digest,
-            item.duplicate_key,item.binding_digest,item.disposition,item.reason});
+            item.duplicate_key,item.binding_digest,item.binding.canonical_json(),
+            item.feedback_event_id,item.feedback_event_digest,item.feedback_digest,item.disposition,item.reason});
     }
     std::sort(eligible.begin(),eligible.end(),[](const auto* a,const auto* b){
         if(a->encounter_sequence!=b->encounter_sequence)return a->encounter_sequence<b->encounter_sequence;
@@ -583,7 +598,8 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
         else {
             const auto* canonical=found->second;
             batch.dispositions.push_back({item->binding.experience_id,item->experience_commit_digest,
-                item->duplicate_key,item->binding_digest,SelectionDisposition::Redundant,
+                item->duplicate_key,item->binding_digest,item->binding.canonical_json(),
+                item->feedback_event_id,item->feedback_event_digest,item->feedback_digest,SelectionDisposition::Redundant,
                 "exact canonical duplicate; earliest encounter sequence/experience ID is representative"});
         }
     }
@@ -616,11 +632,13 @@ DevelopmentLearningBatch DevelopmentBatchSelector::select(
     for(const auto* item:unique) {
         if(selected_ids.count(item->binding.experience_id))
             batch.dispositions.push_back({item->binding.experience_id,item->experience_commit_digest,
-                item->duplicate_key,item->binding_digest,SelectionDisposition::CandidateEligible,
+                item->duplicate_key,item->binding_digest,item->binding.canonical_json(),
+                item->feedback_event_id,item->feedback_event_digest,item->feedback_digest,SelectionDisposition::CandidateEligible,
                 item->reason});
         else
             batch.dispositions.push_back({item->binding.experience_id,item->experience_commit_digest,
-                item->duplicate_key,item->binding_digest,SelectionDisposition::Deferred,
+                item->duplicate_key,item->binding_digest,item->binding.canonical_json(),
+                item->feedback_event_id,item->feedback_event_digest,item->feedback_digest,SelectionDisposition::Deferred,
                 unique.size()>policy.maximum_batch_examples?"fixed batch maximum reached":
                 "batch requires at least two distinct verified target labels"});
     }
