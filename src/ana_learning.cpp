@@ -16,6 +16,7 @@
 
 namespace ana::learning {
 namespace {
+const char* kReadoutCandidateCondition = "ana-0.7-wp19b-readout-candidate";
 using ana::detail::JsonValue;
 std::string quote(const std::string& value) {
     std::ostringstream out; out << '"';
@@ -432,6 +433,12 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
     if(update.after_digest!=readout.parameter_digest())
         throw std::invalid_argument("update receipt does not bind the supplied candidate readout parameters");
     const auto parent=store.load_manifest(parent_id); store.verify(parent);
+    for(const auto& existing_id:store.checkpoint_ids()) {
+        if(existing_id==parent_id)continue;
+        const auto existing=store.load_manifest(existing_id);
+        if(existing.parent_checkpoint_id==parent_id&&existing.condition_id==kReadoutCandidateCondition)
+            throw std::invalid_argument("WP-19B frozen parent already has its single authorised readout candidate child");
+    }
     const auto parent_payloads=store.restore_payloads(parent);
     const auto optimizer_section=std::find_if(parent.sections.begin(),parent.sections.end(),
         [](const auto& section){return section.name=="optimizer_state";});
@@ -450,9 +457,11 @@ CandidateCheckpointReceipt ReadoutCandidateCheckpoint::commit(
         parent_id,parent.integrity_sha256,neural_digest);
     auto continuation=ana::runtime::parse_checkpoint_continuation_json(inputs.at("rng_continuation").payload);
     continuation.source_revision=child_revision;
+    continuation.condition_id=kReadoutCandidateCondition;
     inputs.at("rng_continuation").payload=continuation.canonical_json();
     auto child=parent; child.checkpoint_id=candidate_id; child.parent_checkpoint_id=parent_id;
-    child.source_revision=child_revision; child.integrity_sha256.clear(); child.sections.clear();
+    child.source_revision=child_revision; child.condition_id=kReadoutCandidateCondition;
+    child.integrity_sha256.clear(); child.sections.clear();
     auto saved=store.commit(std::move(child),inputs);
     CandidateCheckpointReceipt receipt{parent_id,candidate_id,parent.integrity_sha256,
         saved.integrity_sha256,neural_digest,readout.parameter_digest(),1};
@@ -463,8 +472,8 @@ TaskOutputReadout ReadoutCandidateCheckpoint::restore(
     const std::string& candidate_id,CandidateCheckpointReceipt* receipt) {
     const auto parent=store.load_manifest(parent_id); store.verify(parent);
     const auto candidate=store.load_manifest(candidate_id); store.verify(candidate);
-    if(candidate.parent_checkpoint_id!=parent_id)
-        throw std::invalid_argument("candidate checkpoint exact parent lineage mismatch");
+    if(candidate.parent_checkpoint_id!=parent_id||candidate.condition_id!=kReadoutCandidateCondition)
+        throw std::invalid_argument("candidate checkpoint exact parent lineage/experimental condition mismatch");
     const auto parent_payloads=store.restore_payloads(parent);
     const auto child_payloads=store.restore_payloads(candidate);
     if(parent_payloads.at("neural_parameters")!=child_payloads.at("neural_parameters")||
