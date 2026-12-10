@@ -265,6 +265,8 @@ ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
         if(prediction.answer_status==ana::task::AnswerStatus::Resolved) {
             if(prediction.answers.size()!=1) throw std::runtime_error("WP-19B Validation readout emitted an invalid answer shape");
             predicted.slot=prediction.answers.front().slot;predicted.value=prediction.answers.front().value;
+        } else if(!prediction.answers.empty()) {
+            throw std::runtime_error("WP-19B non-resolved Validation prediction contains answer elements");
         }
         predicted.validate();
         const bool correct=same_label(predicted,probe.evaluator_target);
