@@ -1,10 +1,16 @@
 #include "ana_checkpoint.hpp"
+#include "ana_curriculum.hpp"
 #include "ana_orchestrator.hpp"
 #include "ana_task_generators.hpp"
 
 #include <cmath>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
 #include <iostream>
+#include <map>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -14,6 +20,29 @@
 namespace {
 void require(bool value, const char* message) {
     if (!value) throw std::runtime_error(message);
+}
+
+std::string json_quote(const std::string& value) {
+    std::ostringstream out;
+    out << '"';
+    for (const unsigned char ch : value) {
+        switch (ch) {
+        case '"': out << "\\\""; break;
+        case '\\': out << "\\\\"; break;
+        case '\b': out << "\\b"; break;
+        case '\f': out << "\\f"; break;
+        case '\n': out << "\\n"; break;
+        case '\r': out << "\\r"; break;
+        case '\t': out << "\\t"; break;
+        default:
+            if (ch < 0x20u) {
+                out << "\\u00" << std::hex << std::setfill('0') << std::setw(2)
+                    << static_cast<unsigned>(ch) << std::dec;
+            } else out << static_cast<char>(ch);
+        }
+    }
+    out << '"';
+    return out.str();
 }
 
 ana::neural::SemanticAwareResidualMlp make_processor() {
@@ -60,13 +89,37 @@ ana::relational::StoreSnapshot permitted_store_snapshot(
     return staged.snapshot();
 }
 
+ana::curriculum::Encounter make_encounter(
+    const std::string& id, ana::curriculum::Phase phase,
+    const ana::task::generators::GeneratedTask& task,
+    ana::task::Split split, std::uint64_t seed) {
+    ana::curriculum::Encounter result;
+    result.encounter_id = id;
+    result.phase = phase;
+    result.task_id = task.instance.id;
+    result.world_id = task.source_world.id();
+    result.world_fingerprint = task.source_world.fingerprint();
+    result.family = task.instance.spec.family;
+    result.split = split;
+    result.seed = seed;
+    result.task_fingerprint = task.instance.fingerprint();
+    result.evidence_fingerprint = task.instance.permitted_input.fingerprint();
+    result.evaluator_fingerprint = task.ground_truth.fingerprint();
+    return result;
+}
+
 struct SequenceResult {
     std::vector<std::vector<double>> outputs;
+    std::vector<std::string> encounter_records;
     std::string final_checkpoint;
     std::string fixed_parameter_payload;
+    std::string manifest_fingerprint;
 };
 
-SequenceResult run_sequence(const std::vector<const ana::task::generators::GeneratedTask*>& tasks) {
+SequenceResult run_sequence(
+    const ana::curriculum::Manifest& manifest,
+    const std::map<std::string, const ana::task::generators::GeneratedTask*>& tasks) {
+    manifest.validate();
     ana::Config config{1, 1, 0.01, 0.2, ana::Mode::InputDriven};
     ana::Kernel kernel{{2.0}, {0.5}};
     ana::State state{{0.0}, {0.0}, 0.0};
@@ -79,9 +132,21 @@ SequenceResult run_sequence(const std::vector<const ana::task::generators::Gener
 
     SequenceResult result;
     result.fixed_parameter_payload = parameter_payload;
-    for (std::size_t i = 0; i < tasks.size(); ++i) {
-        const auto& task = tasks[i]->instance;
-        task.validate_against(tasks[i]->source_world);
+    result.manifest_fingerprint = manifest.fingerprint();
+    for (std::size_t i = 0; i < manifest.ordered_encounters.size(); ++i) {
+        const auto& encounter = manifest.ordered_encounters[i];
+        const auto found = tasks.find(encounter.encounter_id);
+        require(found != tasks.end(), "curriculum manifest encounter has no task provider entry");
+        const auto& generated = *found->second;
+        const auto& task = generated.instance;
+        task.validate_against(generated.source_world);
+        require(task.id == encounter.task_id &&
+                generated.source_world.id() == encounter.world_id &&
+                generated.source_world.fingerprint() == encounter.world_fingerprint &&
+                task.fingerprint() == encounter.task_fingerprint &&
+                task.permitted_input.fingerprint() == encounter.evidence_fingerprint &&
+                generated.ground_truth.fingerprint() == encounter.evaluator_fingerprint,
+                "task provider entry differs from exact curriculum manifest identity");
         relations.restore(permitted_store_snapshot(task));
 
         require(!task.permitted_input.facts.empty(),
@@ -117,37 +182,128 @@ SequenceResult run_sequence(const std::vector<const ana::task::generators::Gener
         require(checkpoint.neural_parameter_version == parameter_version,
                 "runtime checkpoint lost fixed neural parameter identity");
         result.outputs.push_back(cycle.neural_output.representation);
+
+        std::ostringstream record;
+        record << "{\"encounter_id\":" << json_quote(encounter.encounter_id)
+               << ",\"task_id\":" << json_quote(encounter.task_id)
+               << ",\"task_fingerprint\":" << json_quote(encounter.task_fingerprint)
+               << ",\"evidence_fingerprint\":" << json_quote(encounter.evidence_fingerprint)
+               << ",\"evaluator_fingerprint\":" << json_quote(encounter.evaluator_fingerprint)
+               << ",\"cycle_id\":" << json_quote(cycle.trace.cycle_id)
+               << ",\"retrieval_status_code\":" << static_cast<unsigned>(cycle.retrieval_status)
+               << ",\"neural_parameter_version\":" << json_quote(cycle.neural_output.parameter_version)
+               << ",\"checkpoint_fingerprint_noncryptographic\":"
+               << json_quote(ana::runtime::checkpoint_hash(checkpoint))
+               << ",\"neural_diagnostic_output\":[";
+        for (std::size_t k = 0; k < cycle.neural_output.representation.size(); ++k) {
+            if (k) record << ',';
+            record << std::setprecision(17) << cycle.neural_output.representation[k];
+        }
+        record << "]}";
+        result.encounter_records.push_back(record.str());
     }
     result.final_checkpoint = ana::runtime::canonical_checkpoint(runtime.checkpoint());
     require(processor.checkpoint_payload_json() == result.fixed_parameter_payload,
             "fixed neural parameter payload changed after the complete sequence");
     return result;
 }
+
+void write_sequence_artifact(const SequenceResult& result) {
+    std::ofstream out("wp21_learning_disabled_sequence.json", std::ios::binary);
+    require(static_cast<bool>(out), "cannot create WP-21 runtime sequence artifact");
+    out << "{\"scope\":\"diagnostic runtime plumbing only; not task-answer scoring\""
+        << ",\"curriculum_manifest_fingerprint\":" << json_quote(result.manifest_fingerprint)
+        << ",\"fixed_parameter_payload\":" << json_quote(result.fixed_parameter_payload)
+        << ",\"final_runtime_checkpoint\":" << json_quote(result.final_checkpoint)
+        << ",\"encounters\":[";
+    for (std::size_t i = 0; i < result.encounter_records.size(); ++i) {
+        if (i) out << ',';
+        out << result.encounter_records[i];
+    }
+    out << "]}\n";
+    out.flush();
+    require(static_cast<bool>(out), "WP-21 runtime sequence artifact write failed");
+}
 }
 
 int main() {
     try {
         using namespace ana::task::generators;
+        using ana::curriculum::Phase;
+        using ana::task::Split;
+
         auto f1 = make_f1_relational(11, "wp21-runtime-f1");
         auto f2 = make_f2_temporal(12, "wp21-runtime-f2");
         auto f3 = make_f3_revision(13, "wp21-runtime-f3");
         auto f4 = make_f4_combined(14, "wp21-runtime-f4");
+        auto f1_acquire = make_f1_relational(16, "wp21-runtime-f1-acquire");
+        auto f2_interleave = make_f2_temporal(17, "wp21-runtime-f2-interleave");
         auto correction = make_f3_revision(15, "wp21-runtime-correction",
                                            ana::world::RevisionOperation::Retract);
-        std::vector<const GeneratedTask*> sequence{
-            &f1, &f2, &f3, &f4, &correction, &f1, &f2
-        };
 
-        const auto first = run_sequence(sequence);
-        const auto replay = run_sequence(sequence);
+        ana::curriculum::Manifest manifest;
+        manifest.id = "ana-07-wp21-learning-disabled-sequence-v2";
+        manifest.protocol_id = "ANA-07-WP21-CURRICULUM-01";
+        manifest.protocol_version = "0.2";
+        const char* source = std::getenv("ANA_GIT_SHA");
+        manifest.source_revision = source && *source ? source : "local-fixture-source";
+        manifest.generator_version = GeneratorVersion;
+        manifest.dataset_manifest.id = "wp21-learning-disabled-dataset-v2";
+        manifest.dataset_manifest.dataset_version = "wp21-runtime-fixture-0.2";
+        manifest.dataset_manifest.development = {
+            {f1.source_world.id(), f1.source_world.fingerprint()},
+            {f2.source_world.id(), f2.source_world.fingerprint()},
+            {f3.source_world.id(), f3.source_world.fingerprint()},
+            {f4.source_world.id(), f4.source_world.fingerprint()},
+            {f1_acquire.source_world.id(), f1_acquire.source_world.fingerprint()},
+            {f2_interleave.source_world.id(), f2_interleave.source_world.fingerprint()},
+            {correction.source_world.id(), correction.source_world.fingerprint()}
+        };
+        manifest.dataset_manifest_fingerprint = manifest.dataset_manifest.fingerprint();
+        manifest.ordered_encounters = {
+            make_encounter("entry-f1", Phase::EntryBaseline, f1, Split::Development, 11),
+            make_encounter("entry-f2", Phase::EntryBaseline, f2, Split::Development, 12),
+            make_encounter("entry-f3", Phase::EntryBaseline, f3, Split::Development, 13),
+            make_encounter("acquire-f1", Phase::FamilyAcquisition, f1_acquire, Split::Development, 16),
+            make_encounter("interleave-f2", Phase::Interleaved, f2_interleave, Split::Development, 17)
+        };
+        auto delayed = manifest.ordered_encounters.front();
+        delayed.encounter_id = "delayed-f1";
+        delayed.phase = Phase::DelayedRevisit;
+        delayed.revisit_of = "entry-f1";
+        delayed.intervening_encounters = 4;
+        manifest.ordered_encounters.push_back(delayed);
+        manifest.ordered_encounters.push_back(
+            make_encounter("correction-f3", Phase::Correction, correction, Split::Development, 15));
+        manifest.ordered_encounters.push_back(
+            make_encounter("compose-f4", Phase::CompositionTransfer, f4, Split::Development, 14));
+        auto post = manifest.ordered_encounters[1];
+        post.encounter_id = "post-retention-f2";
+        post.phase = Phase::PostSequenceRetention;
+        post.revisit_of = "entry-f2";
+        post.intervening_encounters = 6;
+        manifest.ordered_encounters.push_back(post);
+        manifest.validate();
+
+        const std::map<std::string, const GeneratedTask*> tasks{
+            {"entry-f1", &f1}, {"entry-f2", &f2}, {"entry-f3", &f3},
+            {"acquire-f1", &f1_acquire}, {"interleave-f2", &f2_interleave},
+            {"delayed-f1", &f1}, {"correction-f3", &correction},
+            {"compose-f4", &f4}, {"post-retention-f2", &f2}
+        };
+        const auto first = run_sequence(manifest, tasks);
+        const auto replay = run_sequence(manifest, tasks);
         require(first.outputs == replay.outputs,
                 "fixed-weight sequential baseline is not deterministic");
+        require(first.encounter_records == replay.encounter_records,
+                "per-encounter runtime diagnostic artifacts are not reproducible");
         require(first.final_checkpoint == replay.final_checkpoint,
                 "fixed-weight sequential baseline checkpoint is not reproducible");
         require(first.fixed_parameter_payload == replay.fixed_parameter_payload,
                 "fixed-weight baseline parameter snapshot is not stable");
-        std::cout << "ANA-0.7 WP-21 learning-disabled fixed-weight sequence passed ("
-                  << sequence.size() << " encounters)\n";
+        write_sequence_artifact(first);
+        std::cout << "ANA-0.7 WP-21 learning-disabled manifest-driven fixed-weight sequence passed ("
+                  << manifest.ordered_encounters.size() << " encounters)\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
