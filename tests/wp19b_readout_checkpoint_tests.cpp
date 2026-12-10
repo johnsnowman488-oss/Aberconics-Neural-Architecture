@@ -168,6 +168,7 @@ int main(int argc,char** argv) {
                 restored_receipt.validation_receipt_digest==validation_receipt.digest(),
                 "candidate checkpoint did not restore the frozen Validation receipt");
         require(restored.parameter_digest()==readout.parameter_digest()&&
+                restored.validation_passes_applied()==1&&
                 restored_receipt.candidate_manifest_digest==candidate.integrity_sha256,
                 "candidate readout did not survive verified checkpoint restore");
         const auto restored_prediction=restored.predict(neural_output,"prediction-restored");
