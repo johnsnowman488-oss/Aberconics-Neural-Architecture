@@ -128,8 +128,9 @@ public:
     ExperienceLedger(const ExperienceLedger&) = delete;
     ExperienceLedger& operator=(const ExperienceLedger&) = delete;
 
-    // One ledger instance owns one fresh stream journal. Existing non-empty journals
-    // are rejected; silent resume is deliberately unsupported in WP-18A.
+    // CreateNew remains the default and rejects non-empty journals. Resume is explicit:
+    // it verifies and losslessly reconstructs a schema-v2 projection under a single-writer lock.
+    // Legacy RECEIVED schema-v1 journals remain read-only because provenance is incomplete.
     std::uint64_t begin(const std::string& experience_id,
                        const std::string& received_event_id,
                        const ana::task::TaskInstance& task,
