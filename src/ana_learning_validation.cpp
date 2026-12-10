@@ -209,7 +209,7 @@ ReadoutValidationReceipt ReadoutValidationReceipt::parse(const std::string& json
 }
 
 ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
-    TaskOutputReadout& readout,const ana::task::DatasetManifest& dataset,
+    const ana::runtime::DevelopmentalCheckpointStore& store,TaskOutputReadout& readout,const ana::task::DatasetManifest& dataset,
     const FrozenValidationManifest& manifest,const std::string& parent_id,
     const std::string& parent_digest,const std::string& candidate_id,
     const DevelopmentLearningBatch& batch,const ReadoutUpdateReceipt& update) {
@@ -271,6 +271,8 @@ ReadoutValidationReceipt ReadoutValidationEvaluator::evaluate_once(
     receipt.probe_count=receipt.results.size();
     if(readout.parameter_digest()!=before)
         throw std::logic_error("WP-19B Validation pass mutated candidate readout parameters");
-    receipt.validate(); return receipt;
+    receipt.validate();
+    readout.validation_passes_applied_=1;
+    return receipt;
 }
 } // namespace ana::learning
