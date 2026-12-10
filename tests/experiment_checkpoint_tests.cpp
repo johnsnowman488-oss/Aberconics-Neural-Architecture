@@ -192,11 +192,11 @@ int main(int argc,char** argv) {
         auto changed_state=continuation;
         changed_state.dataset_manifest_digest=changed_manifest_digest;
         changed_state.split_manifest_digest=ana::protocol::sha256_hex(
-            "ANA_SPLIT_MANIFEST_V1\\ndevelopment\\n"+
-            changed_manifest.development[0].world_id+"\\t"+
-            changed_manifest.development[0].world_fingerprint+"\\n"+
-            changed_manifest.development[1].world_id+"\\t"+
-            changed_manifest.development[1].world_fingerprint+"\\n");
+            "ANA_SPLIT_MANIFEST_V1\ndevelopment\n"+
+            changed_manifest.development[0].world_id+"\t"+
+            changed_manifest.development[0].world_fingerprint+"\n"+
+            changed_manifest.development[1].world_id+"\t"+
+            changed_manifest.development[1].world_fingerprint+"\n");
         // Keep the original scheduler payload/digest: its ordered schedule fingerprint
         // must fail closed even when the outer dataset/split identity fields are replaced.
         changed_state.scheduler_state_digest=ana::protocol::sha256_hex(changed_state.scheduler_state_payload);
