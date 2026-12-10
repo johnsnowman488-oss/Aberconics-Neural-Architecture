@@ -7,6 +7,11 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <iomanip>
+#include <limits>
+#include <locale>
+#include <sstream>
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -18,12 +23,14 @@ void require(bool value,const std::string& message) {
     if(!value) throw std::runtime_error(message);
 }
 std::string representation_json(const std::vector<double>& values) {
-    std::string out="[";
+    std::ostringstream out;out.imbue(std::locale::classic());
+    out << '[' << std::setprecision(std::numeric_limits<double>::max_digits10);
     for(std::size_t i=0;i<values.size();++i) {
-        if(i)out+=",";
-        out+=values[i]==1.0?"1":(values[i]==0.0?"0":std::to_string(values[i]));
+        if(i)out << ',';
+        if(!std::isfinite(values[i]))throw std::invalid_argument("test representation is non-finite");
+        out << values[i];
     }
-    return out+"]";
+    out << ']';return out.str();
 }
 ana::runtime::DevelopmentalCheckpointManifest parent_manifest() {
     ana::runtime::DevelopmentalCheckpointManifest m;
