@@ -1,7 +1,7 @@
 # ANA-0.7 WP-20 — Developmental Checkpoint Protocol
 
 **Protocol ID:** ANA-07-WP20-CKPT-01  
-**Version:** 0.3  
+**Version:** 0.4  
 **Status:** IMPLEMENTATION IN PROGRESS — bounded storage/API tests exist; full lifecycle exit is not yet accepted  
 **Scope:** immutable checkpoint manifest, content-addressed payload storage, fixed-weight parameter snapshots, runtime capture/restore verification and fork lineage
 
@@ -82,7 +82,7 @@ The current test evidence must be read against its exact tested commit and CI ar
 
 The following are explicit remaining gates, not assumed capabilities:
 
-1. **Pin/manifest crash reconciliation:** durable WP-16 pins protect exact checkpoint-referenced records from tombstone and GC, including after restart. The read-only reconciliation inventory and fixture test classify orphan pins versus manifest IDs without pins; an orphan is released only through the explicit decision-record/versioned-policy API. Still open: no automatic startup reconciliation, no cross-journal atomicity, and no record-ID-level comparison between each manifest's SOE tail and its pin set. The caller must pin before publishing the checkpoint manifest; a crash between the journals can leave safe over-retention.
+1. **Pin/manifest crash reconciliation:** durable WP-16 pins protect checkpoint-referenced records from tombstone and GC. The read-only inventory now validates canonical tail/receipt digests, compares exact SOE-tail member IDs with each checkpoint's pin set, and the restore API rejects missing/extra pins before applying runtime state. Orphan pins are identified and released only through the explicit decision-record/versioned-policy API. Still open: no automatic startup cleanup and no atomic transaction across the WP-16 index and WP-20 manifest; a crash between the ordered commits can leave safe over-retention.
 2. **Experience journal continuation:** WP-18A/WP-18B journal bytes and exact digests are checkpointed; clean-process restore now reconstructs typed read-only LifecycleEvent/IntegrationEvent sequences and verifies their chains. The verification-only path remains streaming. Writers still reject non-empty journal resume; no append/resume API or mutable learner/integration projection is claimed. Partial cross-journal commits remain non-atomic and must fail closed.
 3. **Continuation completeness:** identify all RNG and runtime continuation state. Existing per-task seeds are not evidence of a global RNG state; preserve exact experiment/task scheduler position and any future optimizer state when applicable.
 4. **Activation authority:** the pointer/rollback mechanics and failure-preservation behavior are implemented and tested, but decision IDs are trusted caller inputs rather than authenticated governance records. No production checkpoint has been activated. Connect activation to the approved repository decision/validation ledger before production use.
@@ -153,7 +153,7 @@ The tests verify pin persistence after process restart, tombstone rejection, gar
 
 ## 14. Checkpoint-pin reconciliation and resource measurement — 2026-12-10
 
-The HistoryIndex exposes a read-only snapshot of its recovered checkpoint-pin inventory. The checkpoint store enumerates manifest IDs and validates each manifest before including it; a corrupt manifest blocks inventory rather than being misclassified as absent. The inspection function reports orphan pin IDs and checkpoint manifests lacking a history pin. It performs no automatic release. The regression fixture creates a committed manifest, its matching WP-16 pin and an orphan pin, verifies that only the orphan is classified, then retires that orphan through an explicit decision-record ID and versioned retention policy while preserving the committed pin.
+The HistoryIndex exposes a read-only snapshot of its recovered checkpoint-pin inventory. The checkpoint store enumerates manifest IDs and validates each manifest before including it; a corrupt manifest blocks inventory rather than being misclassified as absent. The inspection function verifies the canonical tail and retrieval-receipt digests, reports orphan pin IDs and manifests lacking pins, and compares each manifest's exact SOE-tail member IDs with its HistoryIndex pin set. The learning-disabled restore API requires the reopened HistoryIndex and fails closed before applying runtime state if the record sets differ. The inspection function performs no automatic release. The regression fixture creates a committed manifest, its matching WP-16 pin and an orphan pin, verifies that only the orphan is classified, then retires that orphan through an explicit decision-record ID and versioned retention policy while preserving the committed pin.
 
 Exact validation: tested commit `06783ee099f1f07b14fec7aa1adc97e7a16f3714`; CI run `48446176299` SUCCESS; C++17 Release build and complete CTest **34/34 PASS**; artifact `16354077103`, SHA-256 `635eceb9e543bf33f040c41f189b6ffcf974986da225e97df12a554e143920d1`.
 
@@ -170,3 +170,13 @@ Exact validation: tested commit `3f92f5c88d8cab2902d9d901e356a745128ffec8`; CI r
 Fixture resource measurements on this run: logical payload bytes **26,021**; unique content-addressed payload bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **6,899 μs**; restore-payload verification time **1,046 μs**. These remain fixture-only measurements and do not represent production-scale throughput or per-operation peak RSS.
 
 This closes typed read-only WP-18 event reconstruction for the exercised fixture. Writable journal resume, mutable projection recovery, cross-journal transaction/reconciliation and WP-20 overall exit remain open.
+
+## 16. Exact SOE-tail/pin reconciliation and restore gate — 2026-12-10
+
+Checkpoint pin reconciliation now parses the checkpoint-bound canonical SOE tail and retrieval receipt, verifies both canonical SHA-256 digests and the receipt digest binding, and extracts the exact tail member record IDs. It compares those IDs against the durable HistoryIndex pin set and reports missing and extra IDs separately. `restore_learning_disabled` now requires the reopened HistoryIndex and runs this exact comparison before applying the runtime snapshot. Missing or extra pins reject restore. The regression fixture exercises a correct pin set, a missing pin, an extra pin, an orphan checkpoint pin and explicit orphan retirement; the committed checkpoint pin remains intact.
+
+Exact validation: tested commit `7426a915701cbef79953f423f7c8219d4df66965`; CI run `48448550617` SUCCESS; C++17 Release build and complete CTest **34/34 PASS**; artifact `16355022567`, SHA-256 `ef12fb0dd43f19a9e018e45352fd44b133eb8612dd41e80f9ef01ee5f12f5c96`.
+
+Fixture resource measurements: logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **4,614 μs**; restore-payload verification time **855 μs**. Fixture-only; no production budget or per-operation peak-memory claim.
+
+The exact tail-to-pin comparison and fail-closed restore sub-gate are evidenced. Manual orphan review/retirement and cross-journal atomicity remain explicit limitations; WP-20 overall exit remains open.
