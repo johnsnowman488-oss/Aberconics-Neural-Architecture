@@ -99,7 +99,7 @@ std::string envelope_json(const std::string& readout,const ReadoutUpdateReceipt&
                           const std::string& parent_id,const std::string& parent_manifest_digest,
                           const std::string& neural_digest,const ReadoutValidationReceipt& validation) {
     std::ostringstream out;
-    out << "{\"schema_version\":2,\"kind\":\"ANA_WP19B_READOUT_CANDIDATE\","
+    out << "{\"schema_version\":3,\"kind\":\"ANA_WP19B_READOUT_CANDIDATE\","
         << "\"parent_checkpoint_id\":" << quote(parent_id)
         << ",\"parent_manifest_digest\":" << quote(parent_manifest_digest)
         << ",\"frozen_neural_payload_digest\":" << quote(neural_digest)
@@ -138,7 +138,7 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     const auto root=ana::detail::parse_json_value(json);
     exact_keys(root,{"schema_version","kind","parent_checkpoint_id","parent_manifest_digest",
                      "frozen_neural_payload_digest","readout","update_receipt","validation_receipt"});
-    if(root.at("schema_version").u64()!=2||root.at("kind").string()!="ANA_WP19B_READOUT_CANDIDATE")
+    if(root.at("schema_version").u64()!=3||root.at("kind").string()!="ANA_WP19B_READOUT_CANDIDATE")
         throw std::invalid_argument("unsupported WP-19B candidate optimizer-state schema");
     ParsedEnvelope result;
     result.parent_id=root.at("parent_checkpoint_id").string();
