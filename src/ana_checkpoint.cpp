@@ -555,6 +555,42 @@ DevelopmentalCheckpointResourceStats DevelopmentalCheckpointStore::resource_stat
  }
  return stats;
 }
+std::vector<std::string> DevelopmentalCheckpointStore::checkpoint_ids() const {
+ const auto directory=root_/"manifests";
+ std::error_code error;
+ if(!std::filesystem::exists(directory,error)) {
+  if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint manifest directory",directory,error);
+  return {};
+ }
+ std::vector<std::string> ids;
+ std::filesystem::directory_iterator iterator(directory,error),last;
+ if(error)throw std::filesystem::filesystem_error("cannot enumerate checkpoint manifests",directory,error);
+ for(;iterator!=last;iterator.increment(error)) {
+  if(error)throw std::filesystem::filesystem_error("checkpoint manifest enumeration failed",directory,error);
+  const auto& entry=*iterator;
+  if(entry.path().extension()!=".json")continue;
+  if(!entry.is_regular_file(error)) {
+   if(error)throw std::filesystem::filesystem_error("cannot inspect checkpoint manifest entry",entry.path(),error);
+   continue;
+  }
+  const auto id=entry.path().stem().string();
+  (void)load_manifest(id); // A corrupt manifest blocks reconciliation; it is never treated as absent.
+  ids.push_back(id);
+ }
+ std::sort(ids.begin(),ids.end());
+ return ids;
+}
+CheckpointHistoryPinReconciliation inspect_checkpoint_history_pins(
+ const DevelopmentalCheckpointStore& checkpoints,const ana::history::HistoryIndex& history_index) {
+ CheckpointHistoryPinReconciliation result;
+ const auto manifests=checkpoints.checkpoint_ids();
+ const auto pins=history_index.checkpoint_pins();
+ const std::set<std::string> manifest_ids(manifests.begin(),manifests.end());
+ for(const auto& pin:pins)if(!manifest_ids.count(pin.first))result.orphan_pin_checkpoint_ids.push_back(pin.first);
+ for(const auto& id:manifests)if(!pins.count(id))result.manifests_without_history_pins.push_back(id);
+ return result;
+}
+
 DevelopmentalCheckpointManifest DevelopmentalCheckpointStore::fork(
  const std::string& parent_id,const std::string& child_id,const std::string& child_revision) const {
  const auto parent=load_manifest(parent_id);
