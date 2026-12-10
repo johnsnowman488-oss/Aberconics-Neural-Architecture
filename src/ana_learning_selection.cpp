@@ -174,6 +174,7 @@ std::string duplicate_tuple(const ana::experience::LearnerProjection& projection
         << ",\"feedback_policy_id\":" << quote(feedback_policy)
         << ",\"selector_policy_id\":" << quote(selector_policy.policy_id)
         << ",\"selector_policy_version\":" << selector_policy.policy_version
+        << ",\"selector_policy_digest\":" << quote(selector_policy.digest())
         << ",\"adapter_fingerprint\":" << quote(binding.adapter_fingerprint)
         << ",\"prediction_adapter_id\":" << quote(binding.prediction_adapter_id)
         << ",\"prediction_adapter_version\":" << quote(binding.prediction_adapter_version)
