@@ -787,3 +787,16 @@ Required next: versioned/lossless WP-18 event and projection codecs, explicit re
 No atomic transaction spans WP-16/WP-20 or WP-18A/WP-18B journals. Orphan pins, objects and temporary files are inventoried but not automatically cleaned. A WP-18B bundle committed before review can be resumed; a WP-18A encounter interrupted before eligibility review cannot be resumed under the same identity. Resumed scheduler work writes to a fresh output directory; output-segment aggregation is not implemented. Legacy WP-18A schema-v1 resume, cross-version migration, authenticated activation governance, production-scale resource budgets and per-operation peak RSS remain unsupported. ANA-0.6 remains frozen and learning-disabled; no optimizer update, training, learning activation or production checkpoint activation occurred.
 
 **Disposition:** WP-20 developmental implementation exit is accepted within this bounded scope. WP-19B remains gated behind WP-21 curriculum/retention readiness and separate explicit authorisation. This acceptance is not a production-readiness or learning-benefit claim.
+
+
+---
+
+## 2026-12-10 — WP-21 curriculum readiness implementation (in progress)
+
+**Branch:** `ana-0.7/wp-21-curriculum-readiness`, based on merged main commit `9248bc712a8b119155a95474ab3489b688704ce2`.  
+**Protocol:** `research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md`, ANA-07-WP21-CURRICULUM-01 v0.1 (design draft).  
+**Implementation:** evaluator-side ordered curriculum manifest and fingerprint; task/world/evaluator identity validation; world-level split consistency; phase order; delayed and post-sequence revisit identity/distance checks; score summaries and descriptive retention deltas; deterministic F1/F2/F3/F4 fixture and CTest registration.  
+**Build workflow:** [WP-21 full-regression run 48545995598](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48545995598) is in progress at tested head `85e333704ce69812abb2e561d8d19fd8ed5c93b5`. Earlier failed attempts are retained: run 48544682332 exposed an invalid test placeholder; run 48545201123 exposed a malformed CMake newline; subsequent commits corrected those defects.  
+**Current disposition:** PARTIAL — no WP-21 exit claim. The F4 generator currently uses one canonical structural motif, so seed/name variation is not structural generalisation. The initial test validates manifest/metric arithmetic but does not yet run the full production ANA-0.6 runtime across the curriculum or preserve a complete per-encounter campaign. Full WP-18 experience orchestration coverage is also open.  
+**WP-19A audit:** WP-18's actual typed eligibility axes are integrity VALID/INVALID/INCOMPLETE and access ELIGIBLE/DEFERRED/EXCLUDED; REDUNDANT/AMBIGUOUS/CONTRADICTORY are not existing typed WP-18 dispositions. WP-19A v0.1 also needs an unambiguous validation-set rule separating frozen pass/fail acceptance from tuning and candidate selection. These must be resolved before WP-19B.  
+**Boundary:** no training, optimiser updates, learning activation, production checkpoint activation, external dataset adoption or scientific claim promotion. ANA-0.6 remains frozen and learning-disabled.
