@@ -338,6 +338,7 @@ GeneratedTask make_f4_structural_transfer(std::uint64_t seed, const std::string&
     const std::string manager = "transfer-manager-" + nonce;
     const std::string ev_employment = "transfer-evidence-employment-" + nonce;
     const std::string ev_affiliation = "transfer-evidence-affiliation-" + nonce;
+    const std::string ev_decoy_affiliation = "transfer-evidence-decoy-affiliation-" + nonce;
     const std::string ev_old_owner = "transfer-evidence-old-owner-" + nonce;
     const std::string ev_new_owner = "transfer-evidence-new-owner-" + nonce;
     const std::string ev_revision = "transfer-evidence-correction-" + nonce;
@@ -355,6 +356,7 @@ GeneratedTask make_f4_structural_transfer(std::uint64_t seed, const std::string&
 
     w.add_evidence(evidence(ev_employment, "person employed by subsidiary at query time"));
     w.add_evidence(evidence(ev_affiliation, "subsidiary is affiliated with parent organisation"));
+    w.add_evidence(evidence(ev_decoy_affiliation, "subsidiary has a second apparent parent affiliation"));
     w.add_evidence(evidence(ev_old_owner, "earlier project ownership assertion"));
     w.add_evidence(evidence(ev_new_owner, "corrected project ownership assertion"));
     w.add_evidence(evidence(ev_revision, "formal backdated correction of project ownership"));
@@ -365,6 +367,11 @@ GeneratedTask make_f4_structural_transfer(std::uint64_t seed, const std::string&
                 world::ValidityInterval{query_time, std::nullopt}, std::nullopt});
     w.add_fact({"transfer-affiliation-" + nonce, subsidiary, "subsidiary_of",
                 world::EntityReference{parent}, ev_affiliation, 2, 2,
+                world::ValidityInterval{2, std::nullopt}, std::nullopt});
+    // This second path is only disambiguated when revision resolution removes the
+    // former-parent ownership before the temporal/relational composition is evaluated.
+    w.add_fact({"transfer-decoy-affiliation-" + nonce, subsidiary, "subsidiary_of",
+                world::EntityReference{former_parent}, ev_decoy_affiliation, 2, 2,
                 world::ValidityInterval{2, std::nullopt}, std::nullopt});
     w.add_fact({f_old, project, "owned_by", world::EntityReference{former_parent},
                 ev_old_owner, 1, 1, world::ValidityInterval{1, std::nullopt}, std::nullopt});
