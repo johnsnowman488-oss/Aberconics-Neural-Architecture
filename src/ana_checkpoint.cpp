@@ -582,6 +582,33 @@ std::vector<std::string> DevelopmentalCheckpointStore::checkpoint_ids() const {
  std::sort(ids.begin(),ids.end());
  return ids;
 }
+namespace {
+std::vector<std::string> checkpoint_soe_tail_member_ids(
+ const DevelopmentalCheckpointStore& checkpoints,const DevelopmentalCheckpointManifest& manifest) {
+ const auto bytes=checkpoints.read_payload(manifest,"soe_tail_manifest");
+ const auto separator=bytes.find('\n');
+ if(separator==std::string::npos||bytes.find('\n',separator+1)!=std::string::npos||separator==0||separator+1>=bytes.size())
+  throw std::invalid_argument("checkpoint SOE tail section must contain one canonical tail and one receipt");
+ const auto tail=CheckpointJsonParser(bytes.substr(0,separator)).parse();
+ exact_keys(tail,{"tail_id","stream_id","first_sequence","last_sequence","members","tombstones","gaps","source_receipt_digest","digest_sha256"});
+ if(tail.at("tail_id").string().empty()||tail.at("stream_id").string().empty()||
+    tail.at("first_sequence").uint()==0||tail.at("last_sequence").uint()<tail.at("first_sequence").uint()||
+    !checkpoint_digest_shape(tail.at("source_receipt_digest").string())||
+    !checkpoint_digest_shape(tail.at("digest_sha256").string()))
+  throw std::invalid_argument("checkpoint SOE tail identity/digest is incomplete");
+ (void)CheckpointJsonParser(bytes.substr(separator+1)).parse();
+ std::vector<std::string> ids;
+ std::set<std::string> unique;
+ for(const auto& member:tail.at("members").array()) {
+  const auto id=member.at("record_id").string();
+  if(id.empty()||!unique.insert(id).second)
+   throw std::invalid_argument("checkpoint SOE tail contains an empty or duplicate member record ID");
+  ids.push_back(id);
+ }
+ std::sort(ids.begin(),ids.end());
+ return ids;
+}
+}
 CheckpointHistoryPinReconciliation inspect_checkpoint_history_pins(
  const DevelopmentalCheckpointStore& checkpoints,const ana::history::HistoryIndex& history_index) {
  CheckpointHistoryPinReconciliation result;
@@ -589,7 +616,22 @@ CheckpointHistoryPinReconciliation inspect_checkpoint_history_pins(
  const auto pins=history_index.checkpoint_pins();
  const std::set<std::string> manifest_ids(manifests.begin(),manifests.end());
  for(const auto& pin:pins)if(!manifest_ids.count(pin.first))result.orphan_pin_checkpoint_ids.push_back(pin.first);
- for(const auto& id:manifests)if(!pins.count(id))result.manifests_without_history_pins.push_back(id);
+ for(const auto& id:manifests) {
+  const auto manifest=checkpoints.load_manifest(id);
+  const auto tail_ids=checkpoint_soe_tail_member_ids(checkpoints,manifest);
+  const auto pin=pins.find(id);
+  if(pin==pins.end())result.manifests_without_history_pins.push_back(id);
+  const std::set<std::string> tail_set(tail_ids.begin(),tail_ids.end());
+  const std::set<std::string> pin_set=pin==pins.end()?std::set<std::string>{}:
+   std::set<std::string>(pin->second.begin(),pin->second.end());
+  CheckpointHistoryPinSetMismatch mismatch;mismatch.checkpoint_id=id;
+  std::set_difference(tail_set.begin(),tail_set.end(),pin_set.begin(),pin_set.end(),
+   std::back_inserter(mismatch.tail_record_ids_without_pins));
+  std::set_difference(pin_set.begin(),pin_set.end(),tail_set.begin(),tail_set.end(),
+   std::back_inserter(mismatch.pinned_record_ids_not_in_tail));
+  if(!mismatch.tail_record_ids_without_pins.empty()||!mismatch.pinned_record_ids_not_in_tail.empty())
+   result.record_set_mismatches.push_back(std::move(mismatch));
+ }
  return result;
 }
 
