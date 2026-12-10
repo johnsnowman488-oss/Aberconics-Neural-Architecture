@@ -657,3 +657,10 @@ The new/extended tests are `ANA_WP19B_Live_Development_Selector` and `ANA_WP19B_
 
 
 **WP-19B entry-gate tightening — 2026-12-10:** candidate commit and Validation now require the exact `DevelopmentLearningBatch` object used by the update; selected experience IDs and feedback IDs/digests are cross-checked. The single Validation allowance is consumed and restored as exhausted, and a second Validation/candidate child is rejected. This closes a potential API bypass in which a caller could have supplied only a non-empty batch-manifest string. Current source head `c72d99ad7e6d28223f35e78ba5368b84dc5309ba`; CI is pending and no implementation pass is claimed.
+
+
+## WP-19B implementation status reconciliation — 2026-12-10
+
+At branch head `545f2e5253b58e5aac0f4c7b0e73029cdbe6a11c`, live WP-18 selection, PredictionCommitted evaluator barrier, batch-bound candidate entry and frozen Validation receipt persistence are implemented and covered by the two WP-19B tests. The previous ledger/register statements describing these as still open are historical snapshots, superseded by this status entry.
+
+Exact-head CI is outstanding: the earlier run at `77bbaffdf3d678d63da22b6b30d97548757f2dbd` was cancelled during build, and no workflow runs are currently recorded for the latest head. Do not mark WP-19B v0.1 passed until exact-head Release build, full CTest, all applicable PR workflows, final hardening and exit review are complete.
