@@ -21,7 +21,7 @@ ANA-0.5 passed CI-01–CI-09 and was merged to `main` at [`70723a5`](https://git
 
 1. Preserve the merged ANA-0.6 implementation and complete resource evidence as the frozen learning-disabled baseline.
 2. Keep capability, prediction, learning, generalisation and efficiency claims separate from engineering/measurement results.
-3. WP-20 bounded developmental implementation exit is accepted on PR #17. WP-21 v0.3 has a scoped prototype-readiness PASS under D-0021; WP-19A v0.3 is accepted. WP-19B v0.1 remains active on draft PR #18, with live WP-18 batch selection, evaluator-barrier integration and a frozen Validation receipt still open. ANA-0.6 remains unchanged.
+3. WP-20 bounded developmental implementation exit is accepted on PR #17. WP-21 v0.3 has a scoped prototype-readiness PASS under D-0021; WP-19A v0.3 is accepted. WP-19B v0.1 is in implementation verification on draft PR #18: live WP-18 selection, prediction/evaluator barrier and a frozen Validation receipt are now implemented in tests; exact-head CI and exit review remain. ANA-0.6 remains unchanged.
 4. Keep ANA-E1, hierarchy, adaptive depth, pruning/growth and ANA-0.8 external datasets separately gated.
 
 ## ANA-0.7 current sequence
