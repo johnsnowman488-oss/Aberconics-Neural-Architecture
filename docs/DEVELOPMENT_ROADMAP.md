@@ -318,3 +318,11 @@ Fixture-level resource instrumentation records 26,021 logical payload bytes, 26,
 Validation: tested commit `06783ee099f1f07b14fec7aa1adc97e7a16f3714`, CI run [48446176299](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48446176299), C++17 Release and complete CTest **34/34 PASS**, artifact [16354077103](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48446176299/artifacts/16354077103), SHA-256 `635eceb9e543bf33f040c41f189b6ffcf974986da225e97df12a554e143920d1`.
 
 WP-20 overall exit remains open. Exact SOE-tail-to-pin set reconciliation, automatic orphan-pin recovery, WP-16/WP-20 atomicity, WP-18 writable resume/cross-journal recovery, complete production scheduler continuation, authenticated activation authority, schema/recovery hardening and production resource budgets remain exit items. WP-21 and WP-19B remain gated behind WP-20 acceptance and separate authorisation.
+
+## WP-20 experience-lineage continuation — 2026-12-10
+
+WP-20 clean-process restore now reconstructs typed WP-18A LifecycleEvent and WP-18B IntegrationEvent sequences from the exact journal bytes bound into the checkpoint. The readers verify digests, sequence continuity, encounter/stream identity, event-chain order and WP-18B commit-before-review. Verification-only journal checks remain streaming. This is read-only reconstruction; non-empty journal writer resume, mutable projection reconstruction and atomic cross-journal commits remain unsupported.
+
+Validation: tested commit `3f92f5c88d8cab2902d9d901e356a745128ffec8`, CI run [48447462406](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48447462406), C++17 Release, complete CTest **34/34 PASS**, artifact [16354622974](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48447462406/artifacts/16354622974), SHA-256 `9df7fc9bcb05a42f63a733e19452ab253f48f9e9e79b084ee48b8a05d2bea96c`.
+
+WP-20 overall exit remains open. WP-21 curriculum/retention readiness and WP-19B selective learning implementation remain gated behind WP-20 acceptance and separate explicit authorisation.
