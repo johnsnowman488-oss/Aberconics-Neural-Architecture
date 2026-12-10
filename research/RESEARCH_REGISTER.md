@@ -552,3 +552,15 @@ The accepted ANA-0.6 semantic-aware fixed-weight processor and learning-disabled
 Validation: tested commit `2a102e860457ab528a94befea6db24a48b58d146`; WP-20 CI [48449704246](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246) SUCCESS; C++17 Release; complete CTest **34/34 PASS**; artifact [16355884841](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449704246/artifacts/16355884841), SHA-256 `1c992eaf87c16607f8ffe7fbd8b6f1fa33a34c27273667b56c0f704eeadb637`.
 
 Disposition: close the bounded ANA-0.6 clean-process baseline-restore sub-gate. Do not claim cross-version migration or production-wide configuration coverage. WP-20 overall remains open on writable WP-18 journal continuation, production scheduler continuation, compatibility/recovery hardening and bounded resource/governance limitations.
+
+
+## WP-20 exit review — 2026-12-10
+
+**Status: EXIT NOT MET.** CI at head `987e7c59de12fe02ee72c2d3815a18e372ea4b01` passed all nine PR workflows, but two functional gates remain unimplemented:
+
+1. WP-18A/WP-18B writable restart continuation and mutable projection reconstruction. Both constructors reject non-empty journals; existing typed readers are read-only and do not reconstruct full mutable projections. WP-18A RECEIVED payload omits provenance fields needed for lossless replay; WP-18B bundle/review projections lack restart deserialization.
+2. Production scheduler continuation. Current checkpoint scheduler metadata is fixture-authored; no production scheduler/task-provider cursor API consumes it to dispatch the next task after restart.
+
+The WP-18 verification helpers currently buffer complete JSONL files into an `ostringstream`, so verification-only mode does not retain event vectors but is not streaming-memory verification. Prior contrary wording is withdrawn.
+
+The ANA-0.6 baseline-restore sub-gate remains closed for the exercised configuration. Keep PR #17 open and WP-19B gated. See WP-20 protocol section 20 for the full exit review and required acceptance tests.
