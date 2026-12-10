@@ -84,6 +84,7 @@ struct CapturedLearningUnit {
     std::string dataset_manifest_id;
     std::string dataset_manifest_fingerprint;
     std::string base_parameter_version;
+    std::string binding_digest;
     std::string experience_commit_digest;
     std::string feedback_event_id;
     std::string feedback_event_digest;
