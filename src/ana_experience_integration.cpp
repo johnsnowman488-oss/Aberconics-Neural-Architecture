@@ -718,6 +718,20 @@ IntegrationEvent ExperienceIntegrationLedger::review_references(const ReferenceE
     reviews_.emplace(review.bundle_id,review);
     return event;
 }
+std::optional<ExperienceReferenceBundle> ExperienceIntegrationLedger::bundle_for_experience(
+    const std::string& experience_id) const {
+    verify_journal();
+    for(const auto& item:bundles_)
+        if(item.second.experience_id==experience_id) return item.second;
+    return std::nullopt;
+}
+std::optional<ReferenceEligibilityReview> ExperienceIntegrationLedger::review_for_bundle(
+    const std::string& bundle_id) const {
+    verify_journal();
+    const auto found=reviews_.find(bundle_id);
+    if(found==reviews_.end()) return std::nullopt;
+    return found->second;
+}
 void ExperienceIntegrationLedger::verify_journal() const {
     verify_journal_file(path_);
     std::ifstream in(path_,std::ios::binary);
