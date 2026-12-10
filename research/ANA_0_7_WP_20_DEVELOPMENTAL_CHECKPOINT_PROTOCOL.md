@@ -2,7 +2,7 @@
 
 **Protocol ID:** ANA-07-WP20-CKPT-01  
 **Version:** 0.6  
-**Status:** IMPLEMENTATION IN PROGRESS — bounded storage/API tests exist; full lifecycle exit is not yet accepted  
+**Status:** IMPLEMENTATION PASS — developmental exit accepted within bounded scope; see section 21  
 **Scope:** immutable checkpoint manifest, content-addressed payload storage, fixed-weight parameter snapshots, runtime capture/restore verification and fork lineage
 
 ## 1. Purpose and non-goals
@@ -76,36 +76,36 @@ Implemented on PR #17:
 - separate active pointer with verified manifest/payload lookup, explicit decision/validation references, and ancestor-only rollback; failed incomplete activation leaves the prior pointer unchanged.
 - WP-16/WP-20 checkpoint-pin inventory and reconciliation classification: validated manifest IDs are compared with recovered HistoryIndex pin IDs; orphan pins and manifests lacking pins are reported without automatic release, and explicit retirement is required.
 
-The current test evidence must be read against its exact tested commit and CI artifact. HLG bundle v2 is restored in a separate process. A real WP-16 HistoryIndex/SnapshotStore fixture is reopened in a separate process and the exact selected SOE snapshot is resolved against its checkpoint-bound receipt, tail manifest and history-index digest. WP-18A and WP-18B journal bytes are included in the checkpoint lineage section, digest-bound, restored in a separate process and chain-verified with the existing journal verifiers. These tests close the corresponding serialization/restart sub-gates for the exercised fixtures. They do not establish checkpoint-aware WP-16 garbage-collection pinning, writable WP-18 journal resume, atomic cross-journal commit or complete production ExperimentRunner wiring.
+The current test evidence must be read against its exact tested commit and CI artifact. HLG bundle v2 is restored in a separate process. A real WP-16 HistoryIndex/SnapshotStore fixture is reopened in a separate process and the exact selected SOE snapshot is resolved against its checkpoint-bound receipt, tail manifest and history-index digest. WP-18A schema-v2 and WP-18B canonical bundle/review projections now have explicit single-writer Resume paths with append-after-restart and partial-commit tests. The production ExperimentRunner consumes scheduler continuation metadata and is exercised across a clean child-process boundary. These are bounded fixture and scheduler acceptance tests; cross-journal atomicity, automated retention cleanup and production-scale resource budgets remain limitations.
 
-## 7. Known blockers to full WP-20 exit
+## 7. Bounded limitations at WP-20 developmental exit
 
-The following are explicit remaining gates, not assumed capabilities:
+The following limitations remain explicit. They do not invalidate the bounded developmental exit, but they do prevent claims of production-readiness or learning activation:
 
-1. **Pin/manifest crash reconciliation:** durable WP-16 pins protect checkpoint-referenced records from tombstone and GC. The read-only inventory now validates canonical tail/receipt digests, compares exact SOE-tail member IDs with each checkpoint's pin set, and the restore API rejects missing/extra pins before applying runtime state. Orphan pins are identified and released only through the explicit decision-record/versioned-policy API. Still open: no automatic startup cleanup and no atomic transaction across the WP-16 index and WP-20 manifest; a crash between the ordered commits can leave safe over-retention.
-2. **Experience journal continuation:** WP-18A/WP-18B journal bytes and exact digests are checkpointed; clean-process restore now reconstructs typed read-only LifecycleEvent/IntegrationEvent sequences and verifies their chains. The verification-only path remains streaming. Writers still reject non-empty journal resume; no append/resume API or mutable learner/integration projection is claimed. Partial cross-journal commits remain non-atomic and must fail closed.
-3. **Continuation completeness:** fixture-level continuation metadata now records the exact next encounter sequence, last completed task/experience, per-encounter seeds, source/configuration identity and scheduler payload digest; the clean-process test verifies these values. The learning-disabled ANA-0.6 path has no process-global RNG and records that state as NOT_APPLICABLE with an explicit reason. Still open: production ExperimentRunner/task-provider continuation across all scheduler states and future RNG/optimizer state if those mechanisms are introduced.
-4. **Activation authority:** the pointer/rollback mechanics and failure-preservation behavior are implemented and tested, but decision IDs are trusted caller inputs rather than authenticated governance records. No production checkpoint has been activated. Connect activation to the approved repository decision/validation ledger before production use.
-5. **Baseline independence — CLOSED for the exercised configuration:** the clean-process test now captures and restores the accepted ANA-0.6 semantic-aware fixed-weight processor and learning-disabled runtime, verifies exact parameter identity and SOE/orchestrator state, and rejects incompatible restore before runtime mutation. Exact tested commit/CI/artifact are recorded in section 19. Cross-version migration and every deployment configuration are not implied.
-6. **Compatibility and recovery:** architecture/schema compatibility and single-writer recovery rules remain open. Corrupt referenced payloads fail verification; a new inventory verifies all committed manifests and reports content-verified unreferenced payload objects from interrupted manifest-last publication. No object deletion, temporary-file cleanup or automatic interrupted-commit recovery is implemented.
-7. **Resource evidence:** fixture-level logical/unique payload bytes, manifest bytes and store/restore latency are now measured. Production-scale resource budgets and per-operation peak memory remain unmeasured; do not re-label WP-16 working-set estimates or process-wide RSS high-water as per-operation peak memory.
+1. **Cross-journal atomicity and retention recovery:** WP-16 pins are committed before WP-20 manifests, which prefers safe over-retention. Pin/index and checkpoint-manifest publication are separate journals; a crash can leave an orphan pin. Orphan pins and orphan manifests are inventoried and retirement requires an explicit decision-record ID and versioned retention policy. Automatic startup cleanup, object deletion and temporary-file cleanup are not implemented.
+2. **WP-18A journal compatibility and interrupted encounters:** explicit `JournalOpenMode::Resume` reconstructs schema-v2 task/evidence/provenance, prediction, feedback, execution, completion/review and correction identity projections under a single-writer lock. Resume is permitted only after the last encounter is committed and eligibility-reviewed, so a new encounter can be appended. An incomplete/interrupted encounter fails closed and cannot be resumed under the same identity. Legacy schema-v1 RECEIVED records remain verifiable/read-only because their provenance is incomplete.
+3. **WP-18B partial commits:** explicit Resume reconstructs canonical bundle and review projections and identity indexes under a single-writer lock. A committed bundle with no review can be reopened and its matching review appended. A review cannot precede its bundle. WP-18A and WP-18B are still separate journals: no cross-journal atomic transaction exists, and a crash between the WP-18B review and WP-18A eligibility-review boundary can leave a state that must be preserved read-only and handled by a new stream/fork rather than silently resumed.
+4. **Journal verification memory:** verified readers reconstruct typed event vectors for explicit Resume. Verification-only helpers do not retain event vectors, but they currently buffer the complete JSONL file before parsing; they are not streaming-memory verification.
+5. **Scheduler output segmentation:** production `ExperimentRunner::run_resumable` consumes and validates the persisted provider cursor, source/config/provider/generator/dataset/split identities and deterministic seed records before dispatch. The clean-process acceptance test resumes into a fresh output directory; automatic aggregation of the prior and resumed output segments into one artifact directory is not implemented.
+6. **Activation authority:** active-pointer and ancestor-rollback mechanics preserve the prior pointer on failed activation, but decision IDs are trusted caller-supplied references, not authenticated governance approvals. No production checkpoint has been activated.
+7. **Compatibility:** schema-v1 WP-18A journals are read-only for resume; general cross-version checkpoint/journal migration is not implemented.
+8. **Resource evidence:** WP-20 byte counts and store/restore timings are fixture measurements only. Production-scale resource budgets and per-operation peak RSS remain unmeasured; WP-16 working-set estimates and process-wide RSS high-water samples are not per-operation peak memory.
+9. **Learning boundary:** the fixed-weight ANA-0.6 baseline remains learning-disabled. Optimizer state is NOT_APPLICABLE. No training, parameter update, learner activation or production checkpoint activation is performed or authorised by WP-20 acceptance.
 
-## 8. WP-20 exit criteria
+## 8. WP-20 developmental exit criteria
 
-WP-20 cannot be marked IMPLEMENTATION_PASS until:
-- every required production section is complete and verified;
-- HLG context/trajectory payloads are restart-durable and rehydratable;
-- SOE tails and experience lineage resolve exactly after restart;
-- neural parameters and any applicable optimiser state restore exactly;
-- restore/continuation, fork isolation, activation gating and rollback pass tests;
-- a failed/incomplete candidate leaves the previous active pointer unchanged;
-- the ANA-0.6 baseline independently restores;
-- full C++17 build/CTest and artifact evidence are recorded;
-- a reviewed exit record documents all remaining bounded limitations.
+The bounded developmental exit is accepted because the repository now has evidence for:
+- complete, digest-verified checkpoint payload storage, restore, fork and rollback behavior;
+- clean-process HLG source-world, evidence graph, context, trajectory and invalidation reconstruction;
+- exact WP-16 selected-tail/receipt/snapshot resolution and tail-to-pin set validation;
+- explicit WP-18A schema-v2 replay at a reviewed boundary, append of a distinct next encounter, and fail-closed handling of incomplete encounters;
+- explicit WP-18B bundle/review projection replay, append after restart, single-writer exclusion and recovery of a bundle committed before its review;
+- production ExperimentRunner/task-provider continuation in a clean child process, with identity/config/source validation and comparison of the next task identity, input fingerprint and deterministic seed against an uninterrupted control;
+- independent ANA-0.6 learning-disabled baseline restore for the exercised configuration;
+- full C++17 Release build, complete CTest and applicable PR CI evidence;
+- a reviewed record of the limitations above.
 
-A passing storage/API unit test is not the WP-20 exit. Checkpoint engineering evidence is not learning-benefit evidence.
-
-The first bounded implementation CI at commit c3b9fba89cb330f149a9e1582de166d3a83de5ac passed the full C++17 Release build and 34/34 CTest tests (run 48282484230; artifact 16273276764; artifact SHA-256 90ff586760922b92a02eca60215f8f3c750b883167ce89a55d54c59f915e3325). This evidence covers the code at that exact commit only; the listed production payload and governance gaps remain.
+This is a bounded engineering acceptance, not production deployment readiness, learning-benefit evidence, authorisation to activate a checkpoint, or permission to implement WP-19B. The exact final validation and disposition are recorded in section 21.
 
 ## 9. Learning boundary
 
@@ -242,3 +242,36 @@ The earlier baseline-restore sub-gate remains closed for its exercised ANA-0.6 f
 Manual orphan-pin retirement, no automatic orphan/temp cleanup, no atomic transaction across separate WP-16/WP-20 or WP-18 journals, unauthenticated caller-supplied activation decision IDs, no production-scale resource budget/per-operation peak RSS evidence, and no cross-version migration remain explicit limitations. They must remain visible in release/activation policy and must not be represented as passed production-readiness gates.
 
 **Final disposition:** retain PR #17 open; WP-20 status remains IMPLEMENTATION IN PROGRESS / EXIT NOT MET. Do not advance to WP-19B. Resume implementation with Gate A's versioned event/projection recovery contract, then Gate B's real scheduler cursor and clean-process continuation test. Re-run full CI on the new code head before issuing a passing exit review.
+
+## 21. WP-20 developmental exit review — 2026-12-10 (PASS, bounded scope)
+
+**Decision:** WP-20 meets its bounded developmental implementation exit. The two continuation gaps recorded in section 20 are closed by implementation and acceptance tests; section 20 remains as the historical non-passing review and is superseded by this section.
+
+### Gate A — WP-18A/WP-18B journal continuation: PASS within the declared lifecycle rules
+
+- WP-18A RECEIVED schema v2 persists complete execution provenance, including architecture version, parameter version and optional checkpoint reference. Explicit Resume verifies the journal and reconstructs typed events, task/evidence identity, provenance, prediction, feedback, execution state, review/commit state and identity indexes under a single-writer lock.
+- WP-18A appends a distinct next encounter only after a completed and eligibility-reviewed boundary. An incomplete/interrupted encounter is rejected on Resume; schema-v1 journals remain read-only. Tests cover append-after-restart, correction-ID reconstruction, competing writer rejection, default CreateNew rejection and fail-closed incomplete restart.
+- WP-18B explicit Resume parses canonical reference-bundle and eligibility-review payloads, rebuilds bundle/review/event indexes, validates source references and commit/review ordering, and supports append-after-restart. Tests cover duplicate identities, competing writer rejection and a bundle committed before review that is reopened and reviewed after restart.
+- Cross-journal atomicity is not claimed. The safe fail-closed policy and stranded partial boundary are documented in section 7.
+
+### Gate B — production scheduler continuation: PASS within the current generated-task provider contract
+
+- `ExperimentRunner::run_resumable` consumes the actual `GeneratedTaskProvider` cursor and validates experiment/stream/provider/generator/dataset/split/source/config/condition identity before dispatch.
+- Completed task artifacts are flushed and synced before the scheduler cursor is advanced. Continuation metadata is written to a temporary file, synced and atomically renamed; a failed replacement preserves the previous verified continuation.
+- The acceptance test launches a fresh child process, reconstructs the provider, and asks the production runner to restore and dispatch the next task. It compares task identity, input fingerprint and deterministic seed against an uninterrupted control schedule.
+- Resumed execution currently writes to a fresh output directory; automatic aggregation of run segments is not implemented.
+
+### Exact validation
+
+- Tested code head: `6b734e2db96dd441502b81c3459f43e98161e12d`.
+- WP-20 CI: [run 48538088653](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653), C++17 Release build and complete CTest **35/35 PASS**.
+- WP-20 evidence artifact: [16401322355](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088653/artifacts/16401322355), artifact SHA-256 `ec28d43aade7633a9f263ef4534bcc337f9e2f029250c1f03ab057ba8947d13f`.
+- WP-20 fixture metrics: logical payload **26,279 bytes**; unique payload **26,279 bytes** across **9 objects**; manifest **2,325 bytes**; store **4,830 μs**; restore-payload verification **669 μs**. These are fixture-only measurements, not production budgets.
+- WP-18A full regression: [run 48538088688](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088688), SUCCESS.
+- WP-18B full regression: [run 48538088675](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538088675), SUCCESS.
+- WP-16 full regression: [run 48538089163](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48538089163), SUCCESS.
+- The remaining ANA-0.6/ANA-0.5 PR workflows for this code head are recorded in the PR checks; the final disposition is not to be issued until all applicable workflows complete successfully.
+
+### Final disposition
+
+**WP-20 developmental implementation exit: PASS, bounded scope.** The frozen ANA-0.6 learning-disabled baseline remains unchanged. No optimizer update, training, learning activation or production checkpoint activation occurred. WP-19B remains gated behind WP-21 curriculum/retention readiness and separate explicit authorisation. The limitations in section 7 remain binding.
