@@ -691,3 +691,28 @@ Logical payload bytes **26,021**; unique content-addressed bytes **26,021** acro
 ### Remaining boundary
 
 Orphan review/retirement remains explicit and caller-driven; WP-16 and WP-20 still use separate journals with no atomic cross-journal transaction. WP-18 writable resume/mutable projection reconstruction, production scheduler continuation, authenticated activation authority, schema/interrupted-publication recovery hardening and production resource budgets remain open. WP-20 overall exit remains open.
+
+---
+
+## 2026-12-10 — WP-20 interrupted-publication orphan-object inventory
+
+**Branch/PR:** `ana-0.7/wp-19a-learning-entry-protocol`, PR [#17](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/17).  
+**Tested commit:** `dea95cdc4bc3d4df44a10cb6e605e4e8c01f76ff`.  
+**CI:** [WP-20 developmental checkpoint workflow](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449206506), SUCCESS.  
+**Validation:** C++17 Release configure/build; complete CTest **34/34 PASS**.  
+**Artifact:** [16354144478](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48449206506/artifacts/16354144478), SHA-256 `4682275cdf7268c2d034c0d15c449ff96a75f2b729170fb6fe67cdbd88ace42d`.
+
+### Bounded result
+
+- Added a fail-closed inventory for unreferenced content-addressed checkpoint payload objects.
+- The inventory verifies all committed manifests and their referenced payloads before scanning objects; validates object path prefixes and content SHA-256; and reports only valid unreferenced object digests.
+- The test simulates an object written before its manifest, confirms orphan classification, corrupts the object to confirm digest mismatch rejection, and restores the original bytes.
+- The inventory is read-only. It does not delete orphan objects or temporary files.
+
+### Resource evidence
+
+Logical payload bytes **26,021**; unique content-addressed bytes **26,021** across **9** objects; canonical manifest bytes **2,325**; store time **6,487 μs**; restore-payload verification time **1,103 μs**. Fixture-only measurements.
+
+### Remaining boundary
+
+Object deletion/GC, temporary-file reconciliation, automatic interrupted-publication recovery, schema compatibility hardening, writable WP-18 resume, cross-journal atomicity, production scheduler continuation, authenticated activation authority and production resource budgets remain open. WP-20 overall exit remains open.
