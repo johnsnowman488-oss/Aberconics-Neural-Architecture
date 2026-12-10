@@ -326,6 +326,72 @@ GeneratedTask make_f4_combined(std::uint64_t seed, const std::string& world_id) 
     return GeneratedTask(std::move(w), std::move(task), std::move(truth));
 }
 
+GeneratedTask make_f4_structural_transfer(std::uint64_t seed, const std::string& world_id) {
+    StableRng rng(seed);
+    const auto nonce = rng.token();
+    world::SyntheticWorld w(world_id, seed, GeneratorVersion);
+    const std::string person = "transfer-person-" + nonce;
+    const std::string subsidiary = "transfer-subsidiary-" + nonce;
+    const std::string parent = "transfer-parent-" + nonce;
+    const std::string former_parent = "transfer-former-parent-" + nonce;
+    const std::string project = "transfer-project-" + nonce;
+    const std::string manager = "transfer-manager-" + nonce;
+    const std::string ev_employment = "transfer-evidence-employment-" + nonce;
+    const std::string ev_affiliation = "transfer-evidence-affiliation-" + nonce;
+    const std::string ev_old_owner = "transfer-evidence-old-owner-" + nonce;
+    const std::string ev_new_owner = "transfer-evidence-new-owner-" + nonce;
+    const std::string ev_revision = "transfer-evidence-correction-" + nonce;
+    const std::string ev_manager = "transfer-evidence-manager-" + nonce;
+    const std::string f_old = "transfer-fact-old-owner-" + nonce;
+    const std::string f_new = "transfer-fact-new-owner-" + nonce;
+    constexpr world::LogicalTime query_time = 7;
+
+    w.add_entity({person, "person", std::nullopt});
+    w.add_entity({subsidiary, "organisation", std::nullopt});
+    w.add_entity({parent, "organisation", std::nullopt});
+    w.add_entity({former_parent, "organisation", std::nullopt});
+    w.add_entity({project, "project", std::nullopt});
+    w.add_entity({manager, "person", std::nullopt});
+
+    w.add_evidence(evidence(ev_employment, "person employed by subsidiary at query time"));
+    w.add_evidence(evidence(ev_affiliation, "subsidiary is affiliated with parent organisation"));
+    w.add_evidence(evidence(ev_old_owner, "earlier project ownership assertion"));
+    w.add_evidence(evidence(ev_new_owner, "corrected project ownership assertion"));
+    w.add_evidence(evidence(ev_revision, "formal backdated correction of project ownership"));
+    w.add_evidence(evidence(ev_manager, "project management assertion"));
+
+    w.add_fact({"transfer-employment-" + nonce, person, "employed_by",
+                world::EntityReference{subsidiary}, ev_employment, query_time, query_time,
+                world::ValidityInterval{query_time, std::nullopt}, std::nullopt});
+    w.add_fact({"transfer-affiliation-" + nonce, subsidiary, "subsidiary_of",
+                world::EntityReference{parent}, ev_affiliation, 2, 2,
+                world::ValidityInterval{2, std::nullopt}, std::nullopt});
+    w.add_fact({f_old, project, "owned_by", world::EntityReference{former_parent},
+                ev_old_owner, 1, 1, world::ValidityInterval{1, std::nullopt}, std::nullopt});
+    w.add_fact({f_new, project, "owned_by", world::EntityReference{parent},
+                ev_new_owner, 6, 9, world::ValidityInterval{6, std::nullopt}, f_old});
+    w.add_revision({"transfer-revision-" + nonce, world::RevisionTargetKind::Fact, f_old,
+                    world::RevisionOperation::Correct, 10, 6, ev_revision, f_new});
+    w.add_fact({"transfer-management-" + nonce, project, "managed_by",
+                world::EntityReference{manager}, ev_manager, query_time, query_time,
+                world::ValidityInterval{query_time, std::nullopt}, std::nullopt});
+    w.validate();
+
+    auto task = task_for(w, "task-transfer-" + nonce, TaskFamily::F4Combined,
+                         "four_hop_structural_transfer",
+                         "Which project owned by the parent of the person's employer was managed at the query time?",
+                         query_time, 4);
+    std::vector<std::string> witnesses{ev_employment, ev_affiliation, ev_new_owner,
+                                        ev_revision, ev_manager};
+    std::sort(witnesses.begin(), witnesses.end());
+    auto truth = truth_for(task, "project_entity", project, witnesses,
+                           "The held-out motif composes employment through a subsidiary-parent edge, then resolves corrected ownership before temporal filtering and management lookup.");
+    truth.required_answers.push_back({"manager_entity", manager});
+    task.validate_against(w);
+    truth.validate_against(task, w);
+    return GeneratedTask(std::move(w), std::move(task), std::move(truth));
+}
+
 F4OracleResult oracle_f4_combined(const world::SyntheticWorld& w,
                                   const std::string& person,
                                   world::LogicalTime query_time) {
@@ -399,6 +465,108 @@ F4OracleResult oracle_f4_combined(const world::SyntheticWorld& w,
     matches.erase(std::unique(matches.begin(), matches.end(), [](const Match& a, const Match& b) {
         return a.project == b.project && a.manager == b.manager;
     }), matches.end());
+    if (matches.empty()) {
+        result.status = AnswerStatus::InsufficientEvidence;
+        return result;
+    }
+    if (matches.size() > 1) {
+        result.status = AnswerStatus::Ambiguous;
+        for (const auto& match : matches) {
+            result.answers.push_back({"project_entity", match.project});
+            result.answers.push_back({"manager_entity", match.manager});
+            result.acceptable_witness_sets.push_back(match.witnesses);
+        }
+        return result;
+    }
+    result.status = AnswerStatus::Resolved;
+    result.answers = {{"project_entity", matches.front().project},
+                      {"manager_entity", matches.front().manager}};
+    result.acceptable_witness_sets.push_back(matches.front().witnesses);
+    return result;
+}
+
+F4OracleResult oracle_f4_structural_transfer(const world::SyntheticWorld& w,
+                                             const std::string& person,
+                                             world::LogicalTime query_time) {
+    // Independent reference path for a held-out four-edge motif:
+    // employment -> subsidiary_of -> owned_by -> managed_by.
+    std::vector<const world::FactRecord*> active;
+    for (const auto& fact : w.facts()) active.push_back(&fact);
+    for (const auto& revision : w.revisions()) {
+        if (revision.target_kind != world::RevisionTargetKind::Fact) continue;
+        if (revision.operation == world::RevisionOperation::Replace ||
+            revision.operation == world::RevisionOperation::Correct) {
+            active.erase(std::remove_if(active.begin(), active.end(), [&](const world::FactRecord* fact) {
+                return fact->id == revision.target_id;
+            }), active.end());
+            if (revision.replacement_id) {
+                const auto replacement = std::find_if(w.facts().begin(), w.facts().end(),
+                    [&](const world::FactRecord& fact) { return fact.id == *revision.replacement_id; });
+                if (replacement != w.facts().end()) active.push_back(&*replacement);
+            }
+        } else if (revision.operation == world::RevisionOperation::Retract) {
+            active.erase(std::remove_if(active.begin(), active.end(), [&](const world::FactRecord* fact) {
+                return fact->id == revision.target_id;
+            }), active.end());
+        } else if (revision.operation == world::RevisionOperation::Reinstate) {
+            const auto target = std::find_if(w.facts().begin(), w.facts().end(),
+                [&](const world::FactRecord& fact) { return fact.id == revision.target_id; });
+            if (target != w.facts().end() &&
+                std::find(active.begin(), active.end(), &*target) == active.end())
+                active.push_back(&*target);
+        }
+    }
+    const auto object_id = [](const world::FactRecord& fact) {
+        const auto* reference = std::get_if<world::EntityReference>(&fact.object);
+        return reference ? reference->entity_id : std::string{};
+    };
+    const auto valid = [&](const world::FactRecord& fact) {
+        return !fact.validity || fact.validity->contains(query_time);
+    };
+    struct Match { std::string project; std::string manager; std::vector<std::string> witnesses; };
+    std::vector<Match> matches;
+    for (const auto* employment : active) {
+        if (employment->subject_id != person || employment->predicate != "employed_by" ||
+            !valid(*employment)) continue;
+        const auto subsidiary = object_id(*employment);
+        if (subsidiary.empty()) continue;
+        for (const auto* affiliation : active) {
+            if (affiliation->subject_id != subsidiary || affiliation->predicate != "subsidiary_of" ||
+                !valid(*affiliation)) continue;
+            const auto parent = object_id(*affiliation);
+            if (parent.empty()) continue;
+            for (const auto* ownership : active) {
+                if (ownership->predicate != "owned_by" || object_id(*ownership) != parent ||
+                    !valid(*ownership)) continue;
+                const auto project = ownership->subject_id;
+                for (const auto* management : active) {
+                    if (management->subject_id != project || management->predicate != "managed_by" ||
+                        !valid(*management)) continue;
+                    const auto manager = object_id(*management);
+                    if (manager.empty()) continue;
+                    Match match{project, manager,
+                        {employment->evidence_id, affiliation->evidence_id,
+                         ownership->evidence_id, management->evidence_id}};
+                    for (const auto& revision : w.revisions())
+                        if (revision.target_kind == world::RevisionTargetKind::Fact &&
+                            revision.target_id == ownership->supersedes.value_or(std::string{}) &&
+                            revision.replacement_id && *revision.replacement_id == ownership->id)
+                            match.witnesses.push_back(revision.evidence_id);
+                    std::sort(match.witnesses.begin(), match.witnesses.end());
+                    match.witnesses.erase(std::unique(match.witnesses.begin(), match.witnesses.end()),
+                                          match.witnesses.end());
+                    matches.push_back(std::move(match));
+                }
+            }
+        }
+    }
+    std::sort(matches.begin(), matches.end(), [](const Match& a, const Match& b) {
+        return a.project == b.project ? a.manager < b.manager : a.project < b.project;
+    });
+    matches.erase(std::unique(matches.begin(), matches.end(), [](const Match& a, const Match& b) {
+        return a.project == b.project && a.manager == b.manager;
+    }), matches.end());
+    F4OracleResult result;
     if (matches.empty()) {
         result.status = AnswerStatus::InsufficientEvidence;
         return result;
