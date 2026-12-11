@@ -168,3 +168,21 @@ The frozen Validation contract is implemented in `ana_learning_validation.cpp`:
 The WP-19B live selector test now exercises the complete bounded path from WP-18 lifecycle records through Development batch, one update, one frozen Validation pass, candidate checkpoint persistence/restore and rollback. Candidate commit cannot be reached with a manually supplied batch digest alone: it requires the validated batch object whose canonical manifest and ordered source IDs/digests match the actual update receipt. The lower-level readout test also verifies the receipt survives checkpoint restore. These are implementation fixtures. They do not constitute a WP-22 comparison, a full multi-task developmental campaign, or a scientific learning-benefit result.
 
 Exact-head CI evidence for this tranche must be appended to the branch evidence ledger only after the new head's WP-21 workflow and all applicable PR workflows complete successfully.
+
+
+## 13. v0.1 implementation exit evidence — 2026-12-11
+
+The bounded implementation exit is recorded as PASS at reviewed code head `630bae6b6da392d88993ea3f945e4b3cc0ad4029` on PR #18. Exact-head workflow [48682440669](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669) completed all three jobs successfully:
+
+- C++17 Release all-target build and full CTest: **41/41 PASS**.
+- ASan/UBSan build and targeted WP-19B regression: **2/2 PASS**.
+- LeakSanitizer targeted WP-19B regression: **2/2 PASS**.
+- Release package/install: all installable targets built, installation completed, and WP-19B public headers, library and exported CMake targets verified.
+
+Evidence artifacts: Release/test [16472675874](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669/artifacts/16472675874), SHA-256 `e6448f2eab2ce52bf145ebda6d4e9eda9b5d6bf002b53d87cdd540add0810222`; sanitizer [16473480544](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669/artifacts/16473480544), SHA-256 `8e7aba59d5a588ffd876b261004f368fe85e507c5ef586dbf7077677732177a7`; package/install [16471793177](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669/artifacts/16471793177), SHA-256 `6f65335e9a566e577644160e0dfa106809124359edbc41db0a1d145c4268aa83`.
+
+The two WP-19B tests exercise the bounded live Development selector → prediction barrier → authorised feedback → one readout update → frozen Validation receipt → immutable candidate checkpoint/restore/rollback path. The Validation target remains evaluator-only and does not enter the readout input. Parent neural payload and ANA-0.6 parameter version remain unchanged. The candidate is never activated and HeldOut remains sealed.
+
+**Interpretation:** this is an implementation/engineering pass only. It does not establish a complete multi-task curriculum campaign, learning benefit, retention/forgetting benefit, transfer, generalisation or architecture superiority. Durable cross-process historical projection enumeration, broader adversarial leakage tests, blinded structural holdout and production resource/per-operation peak-memory evidence remain deferred. WP-22 still requires a separate frozen protocol and explicit execution authorisation.
+
+The final exit review is `research/ANA_0_7_WP_19B_EXIT_REVIEW.md`; the evidence ledger and research register carry the corresponding disposition and artifact digests. PR #18 must still pass all required pull-request checks before merge; a separate pull_request-event run was not listed while the PR remained draft.
