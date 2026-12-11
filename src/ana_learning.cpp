@@ -147,12 +147,13 @@ ParsedEnvelope parse_envelope(const std::string& json) {
     result.neural_digest=root.at("frozen_neural_payload_digest").string();
     // Re-serialize using the readout schema's canonical field order.
     const auto& readout=root.at("readout");
-    exact_keys(readout,{"schema_version","input_dim","base_parameter_version","version","labels","weights","biases"});
+    exact_keys(readout,{"schema_version","input_dim","base_parameter_version","version","update_steps_applied","labels","weights","biases"});
     std::ostringstream raw;
     raw << "{\"schema_version\":" << readout.at("schema_version").u64()
         << ",\"input_dim\":" << readout.at("input_dim").u64()
         << ",\"base_parameter_version\":" << quote(readout.at("base_parameter_version").string())
-        << ",\"version\":" << quote(readout.at("version").string()) << ",\"labels\":[";
+        << ",\"version\":" << quote(readout.at("version").string())
+        << ",\"update_steps_applied\":" << readout.at("update_steps_applied").u64() << ",\"labels\":[";
     const auto& labels=readout.at("labels");
     if(labels.type!=JsonValue::Type::Array) throw std::invalid_argument("candidate readout labels are malformed");
     for(std::size_t i=0;i<labels.array.size();++i) {
