@@ -1,6 +1,6 @@
 # ANA Research Register
 
-**Snapshot:** 2026-12-10  
+**Snapshot:** 2026-12-11  
 **Register version:** 0.6
 
 | ID | Objective | Current status | Required output | Next decision |
@@ -11,7 +11,7 @@
 | ANA-0.4 | Mathematical/numerical audit | ENGINEERING BASELINE ACCEPTED WITH OPEN RESEARCH ITEMS | Tested reference maps, scoped guardrails and open questions | Revisit when affected assumptions/components change |
 | ANA-0.5 | Integrated C++ architecture substrate | COMPLETE — merged to main at `70723a5332eae4efc3470365c16982237c5469cf` | WP-01–WP-08, CI-01–CI-09 and inspected artifacts | Preserve as learning-disabled reference |
 | ANA-0.6 | Reproducible experiment infrastructure and controlled synthetic task contracts | **COMPLETE and merged to main; bounded WP-09–WP-15 scope** | Runner, shared world/task/evidence contracts, F1–F4 generators, independent evaluator, typed artifacts/runtime restore, inspected resource evidence and CI campaigns | Preserve the merged learning-disabled baseline; keep capability claims separate |
-| ANA-0.7 | Developmental experience and selective learning | **WP-18A/WP-16/WP-17A/WP-17B/WP-18B accepted; WP-20 bounded checkpoint exit merged by PR #17; WP-21 v0.3 scoped prototype readiness accepted under D-0021; WP-19A v0.3 accepted; WP-19B readout/update/candidate-checkpoint tranche implemented on draft PR #18.** | Exact SOE historical retrieval, provenance-preserving HLG evidence/context/trajectory, append-only encounter lifecycle, reference/eligibility integration, frozen learning-entry protocol and immutable developmental checkpoints | Finish WP-19B live WP-18 eligible-batch selection and exact-head full PR validation; preserve frozen ANA-0.6 and experimental-child isolation |
+| ANA-0.7 | Developmental experience and selective learning | **WP-18A/WP-16/WP-17A/WP-17B/WP-18B accepted; WP-20 bounded checkpoint exit merged by PR #17; WP-21 v0.3 scoped prototype readiness, WP-19A v0.3 and WP-19B v0.1 bounded implementation exit accepted under D-0021.** | Exact SOE historical retrieval, provenance-preserving HLG evidence/context/trajectory, append-only encounter lifecycle, reference/eligibility integration, frozen learning-entry protocol and immutable developmental checkpoints | WP-19B implementation exit passed; preserve frozen ANA-0.6 and experimental-child isolation; WP-22 requires its own frozen protocol and execution authorisation |
 | ANA-0.8 | External data, transfer and generalisation | PLANNED — ENTRY GATED | External dataset adaptation, synthetic-to-external transfer, retention/forgetting and matched baselines | Enter only after ANA-0.7 evidence and dataset-specific licence/protocol review |
 | ANA-E1 | Structured execution/capability experiment | NOT_AUTHORISED | Frozen protocol and report | Separate authorisation and explicit approval |
 
@@ -664,3 +664,22 @@ The new/extended tests are `ANA_WP19B_Live_Development_Selector` and `ANA_WP19B_
 At branch head `545f2e5253b58e5aac0f4c7b0e73029cdbe6a11c`, live WP-18 selection, PredictionCommitted evaluator barrier, batch-bound candidate entry and frozen Validation receipt persistence are implemented and covered by the two WP-19B tests. The previous ledger/register statements describing these as still open are historical snapshots, superseded by this status entry.
 
 Exact-head CI is outstanding: the earlier run at `77bbaffdf3d678d63da22b6b30d97548757f2dbd` was cancelled during build, and no workflow runs are currently recorded for the latest head. Do not mark WP-19B v0.1 passed until exact-head Release build, full CTest, all applicable PR workflows, final hardening and exit review are complete.
+
+
+## WP-19B v0.1 bounded implementation exit — 2026-12-11
+
+**Disposition: PASS — BOUNDED IMPLEMENTATION EXIT.** This closes the implementation gate for ANA-07-WP19B-PROTOTYPE-01 v0.1. It does not establish a scientific learning benefit or authorise repeated training, candidate activation or WP-22 execution.
+
+- **Reviewed code head:** `630bae6b6da392d88993ea3f945e4b3cc0ad4029`, branch `ana-0.7/wp-21-curriculum-readiness`, draft PR #18.
+- **Exact-head CI:** WP-21 workflow [48682440669](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669), all 3 jobs SUCCESS.
+- **Release:** all C++17 Release targets built; complete CTest **41/41 PASS**. The run verified required WP-21 test registration, including the curriculum readiness, structural transfer, experience lifecycle, learning-disabled sequence and generator/oracle tests.
+- **ASan/UBSan:** all targets built with sanitizers; both WP-19B tests passed (**2/2**) under ASan/UBSan.
+- **LeakSanitizer:** both WP-19B tests passed (**2/2**) with leak detection enabled.
+- **Package/install:** all installable Release targets built, package installed, `ana_learning.hpp`, `ana_learning_selection.hpp`, `libana_learning` and exported CMake targets verified.
+- **Evidence artifacts:** Release/test [16472675874](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669/artifacts/16472675874), SHA-256 `e6448f2eab2ce52bf145ebda6d4e9eda9b5d6bf002b53d87cdd540add0810222`; sanitizer [16473480544](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669/artifacts/16473480544), SHA-256 `8e7aba59d5a588ffd876b261004f368fe85e507c5ef586dbf7077677732177a7`; package/install [16471793177](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669/artifacts/16471793177), SHA-256 `6f65335e9a566e577644160e0dfa106809124359edbc41db0a1d145c4268aa83`.
+
+**Implementation acceptance cross-check:** the two WP-19B tests exercise the live WP-18A/WP-18B Development selector, deterministic eligibility/reference/duplicate dispositions, PredictionCommitted append/flush before evaluator callback, exact feedback-event provenance, one bounded readout update, Validation partition binding and evaluator-only labels, single non-mutating Validation receipt, immutable candidate checkpoint commit/restore, exact parent neural payload/version preservation and rollback. Candidate commit requires the validated DevelopmentLearningBatch object and rejects second Validation use/second child from the same frozen parent.
+
+**Historical supersession:** earlier register/ledger statements that WP-19B live selection, evaluator barrier or frozen Validation remained open are historical snapshots superseded by this exit record. Earlier cancelled runs and pre-fix test failures remain retained as debugging history; they are not the final validation result.
+
+**Safety/claim boundary:** ANA-0.6 remains frozen, learning-disabled and byte/version unchanged. Only the isolated task-output readout updates within the authorised experimental child. The candidate is not activated; active-checkpoint pointer is unchanged; HeldOut is sealed. This pass does not show multi-task retention, forgetting, transfer, generalisation, structural learning or architecture superiority. Deferred items include durable cross-process historical projection enumeration, joined full-curriculum experience campaign, broader adversarial leakage tests, blinded structural holdout and production-scale/per-operation peak-memory evidence. WP-22 remains a separate gated experiment requiring a frozen protocol and explicit authorisation.
