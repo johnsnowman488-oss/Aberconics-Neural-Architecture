@@ -2,9 +2,9 @@
 
 **Protocol ID:** ANA-07-WP19B-PROTOTYPE-01  
 **Version:** 0.1  
-**Status:** ACCEPTED FOR SCOPED IMPLEMENTATION under D-0021  
+**Status:** BOUNDED IMPLEMENTATION EXIT PASSED under D-0021  
 **Workstream:** ANA-0.7 selective learning  
-**Branch/PR:** `ana-0.7/wp-21-curriculum-readiness`, draft PR #18  
+**Branch/PR:** `ana-0.7/wp-21-curriculum-readiness`, PR #18 (ready for review; merge pending required checks)  
 **Mode:** exploratory/diagnostic prototype; no confirmatory claim or production activation
 
 ## 1. Objective
@@ -186,3 +186,8 @@ The two WP-19B tests exercise the bounded live Development selector → predicti
 **Interpretation:** this is an implementation/engineering pass only. It does not establish a complete multi-task curriculum campaign, learning benefit, retention/forgetting benefit, transfer, generalisation or architecture superiority. Durable cross-process historical projection enumeration, broader adversarial leakage tests, blinded structural holdout and production resource/per-operation peak-memory evidence remain deferred. WP-22 still requires a separate frozen protocol and explicit execution authorisation.
 
 The final exit review is `research/ANA_0_7_WP_19B_EXIT_REVIEW.md`; the evidence ledger and research register carry the corresponding disposition and artifact digests. PR #18 must still pass all required pull-request checks before merge; a separate pull_request-event run was not listed while the PR remained draft.
+
+
+## 14. Repository integration status — 2026-12-11
+
+WP-19B v0.1 bounded implementation acceptance remains PASS as recorded in Section 13 and the exit review. PR #18 is no longer draft. Documentation has been reconciled across README, roadmap, research register, evidence ledger, protocol and exit review. The final documentation update is covered by branch workflow run [48683560971](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48683560971); Release/full CTest and package/install jobs passed, with sanitizer hardening pending at the time this note was written. Do not merge until all applicable PR checks are green and GitHub reports the PR mergeable. This repository-integration gate is distinct from the already-passed bounded implementation gate.
