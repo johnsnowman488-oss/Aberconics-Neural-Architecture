@@ -55,6 +55,7 @@ WP-18A/WP-16/WP-17A/WP-17B/WP-18B engineering exits and the bounded WP-20 checkp
 - [ANA-0.7 WP-21 synthetic developmental curriculum (v0.3 scoped prototype readiness accepted)](research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md)
 - [ANA-0.7 WP-21 exit review (PASS — scoped prototype readiness)](research/ANA_0_7_WP_21_EXIT_REVIEW.md)
 - [ANA-0.7 WP-19B bounded selective-learning prototype protocol](research/ANA_0_7_WP_19B_PROTOTYPE_PROTOCOL.md)
+- [ANA-0.7 WP-19B v0.1 exit review (PASS — bounded implementation exit)](research/ANA_0_7_WP_19B_EXIT_REVIEW.md)
 - [ANA-0.7 WP-22 controlled learning/experience comparison plan (planning outline only)](research/ANA_0_7_WP_22_CONTROLLED_COMPARISON_PLAN.md)
 - [ANA-0.7 WP-19B readout and candidate-checkpoint API](include/ana_learning.hpp)
 - [ANA-0.7 WP-20 developmental checkpoint protocol (bounded implementation exit accepted)](research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md)
