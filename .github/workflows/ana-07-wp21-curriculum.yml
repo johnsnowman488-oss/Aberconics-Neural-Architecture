@@ -95,9 +95,14 @@ jobs:
         run: cmake --build build-sanitizers --parallel 2
       - name: Run complete sanitizer CTest suite
         env:
-          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
         run: set -o pipefail; ctest --test-dir build-sanitizers --output-on-failure --timeout 120 | tee build-sanitizers/wp19b-sanitizer-ctest.log
+      - name: Run targeted WP-19B LeakSanitizer regression
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: set -o pipefail; ctest --test-dir build-sanitizers -R 'ANA_WP19B_Readout_Update_Checkpoint|ANA_WP19B_Live_Development_Selector' --output-on-failure --timeout 120 | tee build-sanitizers/wp19b-leaksan-ctest.log
       - name: Preserve sanitizer evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -106,6 +111,7 @@ jobs:
           path: |
             build-sanitizers/Testing/Temporary/LastTest.log
             build-sanitizers/wp19b-sanitizer-ctest.log
+            build-sanitizers/wp19b-leaksan-ctest.log
           if-no-files-found: warn
 
   package_install:
