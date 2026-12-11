@@ -30,7 +30,6 @@ on:
       - 'research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md'
       - 'research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md'
       - 'research/ANA_0_7_WP_19B_PROTOTYPE_PROTOCOL.md'
-      - 'research/ANA_0_7_WP_19B_EXIT_REVIEW.md'
       - '.github/workflows/ana-07-wp21-curriculum.yml'
   pull_request:
     branches: [main]
@@ -79,7 +78,7 @@ jobs:
           if-no-files-found: warn
 
   sanitizer:
-    name: ASan and UBSan full regression hardening
+    name: ASan/UBSan and LeakSanitizer WP-19B hardening
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
