@@ -30,6 +30,7 @@ on:
       - 'research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md'
       - 'research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md'
       - 'research/ANA_0_7_WP_19B_PROTOTYPE_PROTOCOL.md'
+      - 'research/ANA_0_7_WP_19B_EXIT_REVIEW.md'
       - '.github/workflows/ana-07-wp21-curriculum.yml'
   pull_request:
     branches: [main]
@@ -57,7 +58,7 @@ jobs:
       - name: Build all targets
         run: cmake --build build --parallel 2
       - name: Run complete CTest suite
-        run: set -o pipefail; ctest --test-dir build --output-on-failure | tee build/wp21-full-ctest.log
+        run: set -o pipefail; ctest --test-dir build --output-on-failure --timeout 120 | tee build/wp21-full-ctest.log
       - name: Verify WP-21 curriculum readiness test registration
         run: ctest --test-dir build -N | grep -E 'ANA_WP21_Curriculum_Readiness|ANA_WP21_Structural_Transfer|ANA_WP21_Experience_Lifecycle|ANA_WP21_LearningDisabled_Sequence|ANA_Task_Generators_Oracle|ANA_Task_F4_Combined_Oracle'
       - name: Preserve build and test evidence
@@ -96,7 +97,7 @@ jobs:
         env:
           ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
-        run: set -o pipefail; ctest --test-dir build-sanitizers --output-on-failure | tee build-sanitizers/wp19b-sanitizer-ctest.log
+        run: set -o pipefail; ctest --test-dir build-sanitizers --output-on-failure --timeout 120 | tee build-sanitizers/wp19b-sanitizer-ctest.log
       - name: Preserve sanitizer evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -125,13 +126,18 @@ jobs:
           test -s "$RUNNER_TEMP/ana-install/include/ana_learning_selection.hpp"
           test -s "$RUNNER_TEMP/ana-install/lib/cmake/ANAArchitecture/ANAArchitectureTargets.cmake"
           find "$RUNNER_TEMP/ana-install/lib" -maxdepth 2 -type f -name 'libana_learning.*' -print -quit | grep -q .
+      - name: Stage installed package evidence
+        run: |
+          mkdir -p build-install/wp19b-installed-interface
+          cp build-install/install_manifest.txt build-install/wp19b-installed-interface/
+          cp "$RUNNER_TEMP/ana-install/include/ana_learning.hpp" build-install/wp19b-installed-interface/
+          cp "$RUNNER_TEMP/ana-install/include/ana_learning_selection.hpp" build-install/wp19b-installed-interface/
+          cp "$RUNNER_TEMP/ana-install/lib/libana_learning.a" build-install/wp19b-installed-interface/
+          cp "$RUNNER_TEMP/ana-install/lib/cmake/ANAArchitecture/ANAArchitectureTargets.cmake" build-install/wp19b-installed-interface/
       - name: Preserve package/install evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ana-07-wp19b-package-install-evidence
-          path: |
-            build-install/install_manifest.txt
-            "$RUNNER_TEMP/ana-install/include/ana_learning.hpp"
-            "$RUNNER_TEMP/ana-install/include/ana_learning_selection.hpp"
+          path: build-install/wp19b-installed-interface/**
           if-no-files-found: warn
