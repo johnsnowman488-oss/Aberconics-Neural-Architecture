@@ -185,9 +185,16 @@ The two WP-19B tests exercise the bounded live Development selector → predicti
 
 **Interpretation:** this is an implementation/engineering pass only. It does not establish a complete multi-task curriculum campaign, learning benefit, retention/forgetting benefit, transfer, generalisation or architecture superiority. Durable cross-process historical projection enumeration, broader adversarial leakage tests, blinded structural holdout and production resource/per-operation peak-memory evidence remain deferred. WP-22 still requires a separate frozen protocol and explicit execution authorisation.
 
-The final exit review is `research/ANA_0_7_WP_19B_EXIT_REVIEW.md`; the evidence ledger and research register carry the corresponding disposition and artifact digests. PR #18 must still pass all required pull-request checks before merge; a separate pull_request-event run was not listed while the PR remained draft.
+The final exit review is `research/ANA_0_7_WP_19B_EXIT_REVIEW.md`; the evidence ledger and research register carry the corresponding disposition and artifact digests. PR #18 merged to `main` at `f93c2678c6158dacdd85d9424c467ee01e789a63`. All 11/11 applicable pull-request workflow runs and 17/17 individual check runs passed on merged PR head `8ba1d4043e4521aa8bdb225c5fab48e4e096a381`. The merged mainline closes WP-19B v0.1 implementation only; all scientific claim and WP-22 execution boundaries remain unchanged.
 
 
 ## 14. Repository integration status — 2026-12-11
 
 WP-19B v0.1 bounded implementation acceptance remains PASS as recorded in Section 13 and the exit review. PR #18 is no longer draft. Documentation has been reconciled across README, roadmap, research register, evidence ledger, protocol and exit review. The final documentation update is covered by branch workflow run [48683560971](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48683560971); Release/full CTest and package/install jobs passed, with sanitizer hardening pending at the time this note was written. Do not merge until all applicable PR checks are green and GitHub reports the PR mergeable. This repository-integration gate is distinct from the already-passed bounded implementation gate.
+
+
+## 14. Post-merge integration closure — 2026-12-11
+
+PR #18 is merged to `main` at `f93c2678c6158dacdd85d9424c467ee01e789a63`. All 11/11 applicable PR workflows and 17/17 check runs passed on the final PR head `8ba1d4043e4521aa8bdb225c5fab48e4e096a381`. The exact WP-19B code-head and documentation-reconciliation runs, test counts and artifact digests are recorded in `research/ANA_0_7_WP_19B_EXIT_REVIEW.md`, `research/BRANCH_EVIDENCE_LEDGER.md` and `research/RESEARCH_REGISTER.md`.
+
+This closes the v0.1 bounded implementation stage. It does not authorise repeated learning updates, candidate activation, HeldOut access, confirmatory testing or WP-22 execution. WP-22 remains a separate experiment requiring a frozen protocol and explicit execution authorisation.
