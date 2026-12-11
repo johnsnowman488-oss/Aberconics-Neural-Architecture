@@ -154,6 +154,7 @@ int main(int argc,char** argv) {
         dataset.development={{generated_a.source_world.id(),generated_a.source_world.fingerprint()},
                              {generated_b.source_world.id(),generated_b.source_world.fingerprint()},
                              {generated_c.source_world.id(),generated_c.source_world.fingerprint()}};
+        dataset.validation={{generated_validation.source_world.id(),generated_validation.source_world.fingerprint()}};
         dataset.validate();
 
         ana::curriculum::Manifest curriculum;
