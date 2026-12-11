@@ -23,8 +23,8 @@ std::string quote(const std::string& value) {
     std::ostringstream out; out << '"';
     for (unsigned char c : value) {
         switch (c) {
-        case '"': out << "\""; break;
-        case '\\': out << "\\"; break;
+        case '"': out << "\\\""; break;
+        case '\\': out << "\\\\"; break;
         case '\b': out << "\\b"; break;
         case '\f': out << "\\f"; break;
         case '\n': out << "\\n"; break;
