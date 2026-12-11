@@ -4,7 +4,7 @@
 **Disposition:** **PASS — BOUNDED IMPLEMENTATION EXIT**  
 **Protocol:** ANA-07-WP19B-PROTOTYPE-01 v0.1  
 **Decision authority:** D-0021  
-**Branch/PR:** `ana-0.7/wp-21-curriculum-readiness`, draft PR #18  
+**Branch/PR:** `ana-0.7/wp-21-curriculum-readiness`, PR [#18](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/18) — merged 2026-12-11  
 **Implementation code head:** `630bae6b6da392d88993ea3f945e4b3cc0ad4029`  
 **Base:** merged WP-20 mainline `9248bc712a8b119155a95474ab3489b688704ce2`
 
@@ -83,4 +83,14 @@ These limitations do not invalidate the bounded implementation pass. They must n
 
 **WP-19B v0.1: PASS — BOUNDED IMPLEMENTATION EXIT.**
 
-The pass closes the implementation gate authorised by D-0021. It does not authorise candidate activation, repeated training, HeldOut access or WP-22 execution. PR #18 must still satisfy its current required pull-request checks and mergeability requirements before merge. The final PR description and repository status records must agree with this review.
+The pass closes the implementation gate authorised by D-0021. It does not authorise candidate activation, repeated training, HeldOut access or WP-22 execution.
+
+## 7. Pull-request and post-merge verification
+
+- PR [#18](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/18) was merged to `main` on 2026-12-11.
+- Reviewed PR head: `8ba1d4043e4521aa8bdb225c5fab48e4e096a381`.
+- All **11/11 applicable pull-request workflow runs** completed SUCCESS; all **17/17 individual check runs** completed SUCCESS on that exact PR head.
+- The passing PR checks include ANA-0.6 final build/hardening, CI-01, CI-09, CI-11/12/13/14/15/16, WP-16, WP-18A, WP-18B, WP-20, WP-21, plus the WP-19B ASan/UBSan and LeakSanitizer hardening and Release package/install checks.
+- Merge commit: [`f93c2678c6158dacdd85d9424c467ee01e789a63`](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/commit/f93c2678c6158dacdd85d9424c467ee01e789a63). The `main` branch was verified at this commit after merge.
+
+The merged result closes WP-19B v0.1 implementation only. It does not promote scientific claims or change the separate WP-22 execution gate.
