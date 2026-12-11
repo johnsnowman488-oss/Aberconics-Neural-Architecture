@@ -41,8 +41,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ana-07-wp21-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  group: ana-07-wp21-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: false
 
 jobs:
   wp21:
