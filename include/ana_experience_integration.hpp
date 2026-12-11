@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -153,6 +154,8 @@ public:
     static void verify_journal_file(const std::filesystem::path& journal_path);
     static std::vector<IntegrationEvent> read_verified_journal(const std::filesystem::path& journal_path);
     const std::vector<IntegrationEvent>& events() const noexcept { return events_; }
+    std::optional<ExperienceReferenceBundle> bundle_for_experience(const std::string& experience_id) const;
+    std::optional<ReferenceEligibilityReview> review_for_bundle(const std::string& bundle_id) const;
 private:
     IntegrationEvent append(const std::string& event_id,
                             const std::string& event_type,

@@ -190,6 +190,26 @@ add_test(NAME ANA_Task_Generators_Oracle COMMAND ana_task_generator_tests)
 install(TARGETS ana_task_generators EXPORT ANAArchitectureTargets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 
+# ANA-0.7 WP-21: deterministic developmental curriculum manifest and retention metrics.
+add_library(ana_curriculum src/ana_curriculum.cpp)
+target_include_directories(ana_curriculum PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_curriculum PUBLIC ana_task)
+target_compile_options(ana_curriculum PRIVATE -Wall -Wextra -Wpedantic)
+install(TARGETS ana_curriculum EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+add_executable(ana_developmental_curriculum_tests tests/developmental_curriculum_tests.cpp)
+target_link_libraries(ana_developmental_curriculum_tests PRIVATE ana_curriculum ana_task_generators)
+add_test(NAME ANA_WP21_Curriculum_Readiness COMMAND ana_developmental_curriculum_tests)
+add_executable(ana_wp21_structural_transfer_tests tests/wp21_structural_transfer_tests.cpp)
+target_link_libraries(ana_wp21_structural_transfer_tests PRIVATE ana_task_generators)
+add_test(NAME ANA_WP21_Structural_Transfer COMMAND ana_wp21_structural_transfer_tests)
+add_executable(ana_wp21_learning_disabled_sequence_tests tests/wp21_learning_disabled_sequence_tests.cpp)
+target_link_libraries(ana_wp21_learning_disabled_sequence_tests PRIVATE
+  ana_checkpoint ana_task_generators ana_semantic ana_curriculum)
+add_test(NAME ANA_WP21_LearningDisabled_Sequence COMMAND ana_wp21_learning_disabled_sequence_tests)
+
 # ANA-0.6 WP-10-D: combined temporal-relational-revision F4 generator and oracle.
 add_executable(ana_task_f4_generator_tests tests/task_f4_generator_tests.cpp)
 target_link_libraries(ana_task_f4_generator_tests PRIVATE ana_task_generators)
@@ -237,6 +257,10 @@ add_executable(ana_experience_integration_tests tests/experience_integration_tes
 target_link_libraries(ana_experience_integration_tests PRIVATE
   ana_experience_integration ana_task_generators)
 add_test(NAME ANA_WP18B_Experience_Integration COMMAND ana_experience_integration_tests)
+
+add_executable(ana_wp21_experience_lifecycle_tests tests/wp21_experience_lifecycle_tests.cpp)
+target_link_libraries(ana_wp21_experience_lifecycle_tests PRIVATE ana_experience_integration ana_task_generators)
+add_test(NAME ANA_WP21_Experience_Lifecycle COMMAND ana_wp21_experience_lifecycle_tests)
 install(TARGETS ana_experience_integration EXPORT ANAArchitectureTargets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 target_include_directories(ana_protocol PUBLIC
@@ -253,6 +277,24 @@ target_link_libraries(ana_experiment_runner PUBLIC
 add_executable(ana_developmental_checkpoint_tests tests/developmental_checkpoint_tests.cpp)
 target_link_libraries(ana_developmental_checkpoint_tests PRIVATE ana_checkpoint ana_protocol ana_history ana_experience_integration ana_task_generators)
 add_test(NAME ANA_WP20_Developmental_Checkpoint_Store COMMAND ana_developmental_checkpoint_tests ${CMAKE_BINARY_DIR}/wp20-checkpoint-test)
+
+# ANA-0.7 WP-19B: bounded trainable task-output readout and isolated candidate checkpoint; C++17 regression gate; verify bounded update receipt schema, batch limits and final docs head.
+# WP-19B: isolated readout updates, live WP-18 selection and frozen Validation receipts (one pass, no parameter mutation; correctness remains diagnostic).
+add_library(ana_learning src/ana_learning.cpp src/ana_learning_selection.cpp src/ana_learning_validation.cpp)
+target_include_directories(ana_learning PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(ana_learning PUBLIC ana_checkpoint ana_neural ana_experience ana_experience_integration ana_curriculum ana_portable ana_protocol)
+target_compile_options(ana_learning PRIVATE -Wall -Wextra -Wpedantic)
+install(TARGETS ana_learning EXPORT ANAArchitectureTargets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+add_executable(ana_wp19b_readout_checkpoint_tests tests/wp19b_readout_checkpoint_tests.cpp)
+target_link_libraries(ana_wp19b_readout_checkpoint_tests PRIVATE ana_learning)
+add_test(NAME ANA_WP19B_Readout_Update_Checkpoint
+  COMMAND ana_wp19b_readout_checkpoint_tests ${CMAKE_BINARY_DIR}/wp19b-readout-checkpoint-test)
+add_executable(ana_wp19b_live_selector_tests tests/wp19b_live_selector_tests.cpp)
+target_link_libraries(ana_wp19b_live_selector_tests PRIVATE ana_learning ana_task_generators)
+add_test(NAME ANA_WP19B_Live_Development_Selector COMMAND ana_wp19b_live_selector_tests ${CMAKE_BINARY_DIR}/wp19b-live-selector-test)
 add_executable(ana_experiment_checkpoint_tests tests/experiment_checkpoint_tests.cpp)
 target_link_libraries(ana_experiment_checkpoint_tests PRIVATE ana_experiment_runner)
 add_test(NAME ANA_WP20_Production_Scheduler_Continuation

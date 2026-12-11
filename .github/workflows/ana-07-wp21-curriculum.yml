@@ -1,0 +1,148 @@
+name: ANA-0.7 WP-21 Curriculum and Retention Readiness
+
+on:
+  push:
+    branches: [ana-0.7/wp-21-curriculum-readiness]
+    paths: &wp21_paths
+      - 'CMakeLists.txt'
+      - 'include/ana_task.hpp'
+      - 'include/ana_task_generators.hpp'
+      - 'include/ana_curriculum.hpp'
+      - 'include/ana_learning.hpp'
+      - 'include/ana_learning_selection.hpp'
+      - 'src/ana_task.cpp'
+      - 'src/ana_task_generators.cpp'
+      - 'src/ana_curriculum.cpp'
+      - 'src/ana_learning.cpp'
+      - 'src/ana_learning_selection.cpp'
+      - 'src/ana_learning_validation.cpp'
+      - 'tests/task_generator_tests.cpp'
+      - 'tests/task_f4_generator_tests.cpp'
+      - 'tests/task_contract_tests.cpp'
+      - 'tests/developmental_curriculum_tests.cpp'
+      - 'tests/wp19b_readout_checkpoint_tests.cpp'
+      - 'tests/wp19b_live_selector_tests.cpp'
+      - 'tests/wp21_structural_transfer_tests.cpp'
+      - 'tests/wp21_experience_lifecycle_tests.cpp'
+      - 'tests/wp21_learning_disabled_sequence_tests.cpp'
+      - 'research/ANA_0_6_SYNTHETIC_TASK_SPEC.md'
+      - 'research/ANA_0_7_WP_19A_LEARNING_ENTRY_PROTOCOL.md'
+      - 'research/ANA_0_7_WP_20_DEVELOPMENTAL_CHECKPOINT_PROTOCOL.md'
+      - 'research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md'
+      - 'research/ANA_0_7_WP_19B_PROTOTYPE_PROTOCOL.md'
+      - '.github/workflows/ana-07-wp21-curriculum.yml'
+  pull_request:
+    branches: [main]
+    paths: *wp21_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ana-07-wp21-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  wp21:
+    name: C++17 Release build and full regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANA_GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 release build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build all targets
+        run: cmake --build build --parallel 2
+      - name: Run complete CTest suite
+        run: set -o pipefail; ctest --test-dir build --output-on-failure --timeout 120 | tee build/wp21-full-ctest.log
+      - name: Verify WP-21 curriculum readiness test registration
+        run: ctest --test-dir build -N | grep -E 'ANA_WP21_Curriculum_Readiness|ANA_WP21_Structural_Transfer|ANA_WP21_Experience_Lifecycle|ANA_WP21_LearningDisabled_Sequence|ANA_Task_Generators_Oracle|ANA_Task_F4_Combined_Oracle'
+      - name: Preserve build and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-07-wp21-curriculum-build-and-test-evidence
+          path: |
+            build/Testing/Temporary/LastTest.log
+            build/CTestTestfile.cmake
+            build/wp21-full-ctest.log
+            build/wp21_curriculum_manifest.json
+            build/wp21_learning_disabled_sequence.json
+            build/wp21_numeric_fixed_control_sequence.json
+            build/wp21_experience_lifecycle_summary.json
+            build/wp19b-live-selector-test/**
+            build/wp19b-readout-checkpoint-test/**
+          if-no-files-found: warn
+
+  sanitizer:
+    name: ASan/UBSan and LeakSanitizer WP-19B hardening
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 sanitizer build
+        run: >-
+          cmake -S . -B build-sanitizers
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_STANDARD=17
+          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      - name: Build all targets with sanitizers
+        run: cmake --build build-sanitizers --parallel 2
+      - name: Run targeted WP-19B ASan and UBSan regression
+        env:
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: set -o pipefail; ctest --test-dir build-sanitizers -R 'ANA_WP19B_Readout_Update_Checkpoint|ANA_WP19B_Live_Development_Selector' --output-on-failure --timeout 120 | tee build-sanitizers/wp19b-asan-ubsan-ctest.log
+      - name: Run targeted WP-19B LeakSanitizer regression
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: set -o pipefail; ctest --test-dir build-sanitizers -R 'ANA_WP19B_Readout_Update_Checkpoint|ANA_WP19B_Live_Development_Selector' --output-on-failure --timeout 120 | tee build-sanitizers/wp19b-leaksan-ctest.log
+      - name: Preserve sanitizer evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-07-wp19b-sanitizer-evidence
+          path: |
+            build-sanitizers/Testing/Temporary/LastTest.log
+            build-sanitizers/wp19b-asan-ubsan-ctest.log
+            build-sanitizers/wp19b-leaksan-ctest.log
+          if-no-files-found: warn
+
+  package_install:
+    name: Release package and installed interface verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 Release install
+        run: cmake -S . -B build-install -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/ana-install"
+      - name: Build all installable targets
+        run: cmake --build build-install --parallel 2
+      - name: Install package
+        run: cmake --install build-install
+      - name: Verify WP-19B installed public interface
+        run: |
+          test -s "$RUNNER_TEMP/ana-install/include/ana_learning.hpp"
+          test -s "$RUNNER_TEMP/ana-install/include/ana_learning_selection.hpp"
+          test -s "$RUNNER_TEMP/ana-install/lib/cmake/ANAArchitecture/ANAArchitectureTargets.cmake"
+          find "$RUNNER_TEMP/ana-install/lib" -maxdepth 2 -type f -name 'libana_learning.*' -print -quit | grep -q .
+      - name: Stage installed package evidence
+        run: |
+          mkdir -p build-install/wp19b-installed-interface
+          cp build-install/install_manifest.txt build-install/wp19b-installed-interface/
+          cp "$RUNNER_TEMP/ana-install/include/ana_learning.hpp" build-install/wp19b-installed-interface/
+          cp "$RUNNER_TEMP/ana-install/include/ana_learning_selection.hpp" build-install/wp19b-installed-interface/
+          cp "$RUNNER_TEMP/ana-install/lib/libana_learning.a" build-install/wp19b-installed-interface/
+          cp "$RUNNER_TEMP/ana-install/lib/cmake/ANAArchitecture/ANAArchitectureTargets.cmake" build-install/wp19b-installed-interface/
+      - name: Preserve package/install evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ana-07-wp19b-package-install-evidence
+          path: build-install/wp19b-installed-interface/**
+          if-no-files-found: warn

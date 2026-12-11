@@ -787,3 +787,158 @@ Required next: versioned/lossless WP-18 event and projection codecs, explicit re
 No atomic transaction spans WP-16/WP-20 or WP-18A/WP-18B journals. Orphan pins, objects and temporary files are inventoried but not automatically cleaned. A WP-18B bundle committed before review can be resumed; a WP-18A encounter interrupted before eligibility review cannot be resumed under the same identity. Resumed scheduler work writes to a fresh output directory; output-segment aggregation is not implemented. Legacy WP-18A schema-v1 resume, cross-version migration, authenticated activation governance, production-scale resource budgets and per-operation peak RSS remain unsupported. ANA-0.6 remains frozen and learning-disabled; no optimizer update, training, learning activation or production checkpoint activation occurred.
 
 **Disposition:** WP-20 developmental implementation exit is accepted within this bounded scope. WP-19B remains gated behind WP-21 curriculum/retention readiness and separate explicit authorisation. This acceptance is not a production-readiness or learning-benefit claim.
+
+
+---
+
+## 2026-12-10 — WP-21 curriculum readiness implementation (in progress)
+
+**Branch/PR:** `ana-0.7/wp-21-curriculum-readiness`, PR [#18](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/18) (draft), based on merged main commit `9248bc712a8b119155a95474ab3489b688704ce2`.  
+**Protocol:** `research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md`, ANA-07-WP21-CURRICULUM-01 v0.1 (design draft).  
+**Implementation:** evaluator-side ordered curriculum manifest and fingerprint; task/world/evaluator identity validation; world-level split consistency; phase order; delayed and post-sequence revisit identity/distance checks; score summaries and descriptive retention deltas; deterministic F1/F2/F3/F4 fixture; plus a seven-encounter F1/F2/F3/F4/correction/revisit execution through the accepted ANA-0.6 learning-disabled orchestrator with semantic-aware fixed weights. The runtime fixture checks exact parameter-payload/version immutability and deterministic outputs/final checkpoint across two identical runs.  
+**Initial tested code head:** `85e333704ce69812abb2e561d8d19fd8ed5c93b5`; WP-21 run [48545995598](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48545995598), SUCCESS; C++17 Release and CTest **36/36 PASS**; artifact [16405917615](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48545995598/artifacts/16405917615), SHA-256 `abf71607bfbcaf6d479002818642d5d9fbc978152883c83e3a79eb5666e4bca9`. **Expanded tested code head:** `ec3b0dab9f245b2d25a64440a1e82f64c51a0ec3`; WP-21 run [48546991606](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48546991606), SUCCESS; C++17 Release all-target build and complete CTest **37/37 PASS**, including CTest #28 curriculum manifest/metrics and #29 fixed-weight runtime sequence. Artifact [16404974623](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48546991606/artifacts/16404974623), SHA-256 `c6777658ac4b12a9e97dac4e97b912ab3af5c8a2111054356ae9364ebe92b1d1`. Later branch commits update research records only; PR-head CI remains required. Earlier failed attempts are retained: run 48544682332 exposed an invalid test placeholder; run 48545201123 exposed a malformed CMake newline; subsequent commits corrected those defects.  
+**Current disposition:** PARTIAL — no WP-21 exit claim. The F4 generator currently uses one canonical structural motif, so seed/name variation is not structural generalisation. The initial manifest/metric fixture is complemented by a bounded fixed-weight runtime sequence test. That sequence is a plumbing/stability probe, not task-level scoring or a manifest-driven per-encounter artifact campaign. Full WP-18 experience orchestration and prediction/feedback integration remain open.  
+**WP-19A audit:** WP-18's actual typed eligibility axes are integrity VALID/INVALID/INCOMPLETE and access ELIGIBLE/DEFERRED/EXCLUDED; REDUNDANT/AMBIGUOUS/CONTRADICTORY are not existing typed WP-18 dispositions. WP-19A v0.1 also needs an unambiguous validation-set rule separating frozen pass/fail acceptance from tuning and candidate selection. These must be resolved before WP-19B.  
+**Boundary:** no training, optimiser updates, learning activation, production checkpoint activation, external dataset adoption or scientific claim promotion. ANA-0.6 remains frozen and learning-disabled.
+
+
+## 2026-12-10 — WP-21 v0.2 expanded implementation and full CI evidence
+
+**Branch/PR:** `ana-0.7/wp-21-curriculum-readiness`, draft PR [#18](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/18), based on merged main commit `9248bc712a8b119155a95474ab3489b688704ce2`.  
+**Exact tested PR head:** `08c4ca147ee53bf48206b2b0cc87ec8d1226dd92`.  
+**WP-21 workflow:** [run 48554133568](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48554133568), SUCCESS; C++17 Release all-target build and complete CTest **39/39 PASS** (WP-21 tests: curriculum/metrics #28, structural transfer #29, manifest-driven fixed-weight sequence #30, WP-18A/WP-18B lifecycle #35).  
+**Full PR CI:** all **11/11 applicable workflows SUCCESS** at the same head, including ANA-0.6 final build/hardening, F1-F4 generators, oracle validation, WP-16, WP-18A, WP-18B, WP-20 and WP-21.  
+**Artifact:** [16410630037](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48554133568/artifacts/16410630037), SHA-256 `141f205b28ebeaf5a783886dc01ddef81fca8e541b7b8f80c631191e60992722`; includes full CTest/build logs and machine-readable curriculum, matched runtime and WP-18 lifecycle diagnostic artifacts.
+
+**WP-21 v0.2 implementation:** canonical DatasetManifest and world-fingerprint/split enforcement; canonical JSON curriculum manifest; five-axis task-complexity descriptor schema; exact matched-condition manifest validation; 128-seed four-hop structural-transfer F4 generator/oracle fixture with a decoy former-parent path; matched ANA-0.6 semantic-aware and numeric-only fixed-weight runtime sequences; real WP-18A/WP-18B journal lifecycle fixture covering prediction-before-feedback, authorised feedback, commit binding, reference review, incomplete deferral, unreviewed partial bundles and rejection of retroactive integration.
+
+**Current disposition:** PARTIAL — **no WP-21 READINESS_PASS and no merge approval**. The runtime probes preserve diagnostic representations and fixed-weight state; they do not produce task-level answer predictions or a complete evaluator scoring campaign. The structural motif is a deterministic synthetic fixture, not a blinded confirmatory holdout. The lifecycle fixture is separate from the manifest-driven runtime campaign; the WP-18 historical read-only learner-projection/bundle-review enumeration API remains missing. Broader adversarial leakage tests, production resource budgets and per-operation peak-memory evidence remain open.
+
+**WP-19A cross-check:** proposed v0.2/D-0020 now defines source-axis preservation, separate selector dispositions, deterministic duplicate/deferred/conflict rules, Development/Validation/HeldOut roles, exact WP-21 encounter-to-WP-18 experience binding, and the read-only historical projection API prerequisite. D-0019 remains historical acceptance of v0.1 for WP-20 engineering only. D-0020 is proposed, not accepted. No learning, optimiser update, candidate activation or confirmatory execution is authorised.
+
+
+## 2026-12-10 — WP-21 formal exit review
+
+The WP-21 v0.2 implementation has a successful exact-head C++17 Release build and CTest 39/39, with all 11 applicable PR workflows green at documentation head `9efef2663cb04f0f87f2cae14216d8e603ea9eea`. The source/test head is `08c4ca147ee53bf48206b2b0cc87ec8d1226dd92`; the later commit is documentation-only. Full evidence and artifact identities are recorded above and in the research register.
+
+**Formal disposition:** NOT PASSED / PARTIAL IMPLEMENTATION. See [WP-21 Exit Review](ANA_0_7_WP_21_EXIT_REVIEW.md). The remaining blockers are task-level PredictionData adapter and answer scoring, joined curriculum-to-experience binding, historical WP-18 read-only projections, adversarial leakage/blinded holdout controls, and production resource/peak-memory evidence. WP-19A v0.2/D-0020 remains proposed; no WP-19B training or activation authority exists.
+
+
+## 2026-12-10 — WP-21 scoped prototype exit and WP-19B authorisation
+
+**Branch/PR:** ana-0.7/wp-21-curriculum-readiness, draft PR #18, based on merged WP-20 mainline 9248bc712a8b119155a95474ab3489b688704ce2.  
+**WP-21 disposition:** PASS — SCOPED PROTOTYPE READINESS under D-0021. This supersedes the earlier strict-scope NOT PASSED review for the purpose of entering a bounded prototype; it does not erase the deferred findings or establish confirmatory readiness.  
+**Evidence:** WP-21 run [48555981817](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48555981817), C++17 Release build, CTest 39/39 and 11/11 applicable PR workflows; artifact [16409268891](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48555981817/artifacts/16409268891), SHA-256 14ebb21e4620231aaf63cfd34dcd3c536498774e3a782a784b373b2825a6e644.  
+**WP-19A:** v0.3 accepted under D-0021. It preserves v0.2's source eligibility axes, event-order checks, Development/Validation/HeldOut roles, exact duplicate semantics, conflict exclusion and provenance. The first prototype captures verified current-process encounter projections and WP-18B review associations live; durable historical enumeration is deferred.  
+**WP-19B:** ANA-07-WP19B-PROTOTYPE-01 v0.1 accepted for implementation. One deterministic Development-only batch update may train a task-output readout over the fixed ANA representation processor. Bounds: max 8 examples, one epoch, one stateless-SGD step, learning rate 0.001, gradient L2 cap 1.0, parameter-delta L2 cap 0.001. The candidate is an immutable child checkpoint/fork; it is never activated.  
+**Deferred limitations:** joined full-curriculum experience campaign, durable historical projection enumerator, broader adversarial leakage tests, blinded structural holdout and production resource/per-operation peak-memory evidence. These remain visible and block confirmatory/broader claims, not prototype entry.  
+**Boundary:** no changes to ANA-0.6 weights or parameter version; no HeldOut training, candidate activation, external dataset adoption, confirmatory campaign or claim promotion.
+
+
+## 2026-12-10 — WP-19B trainable readout and candidate-checkpoint tranche
+
+**Branch/PR:** `ana-0.7/wp-21-curriculum-readiness`, draft PR #18.  
+**Implementation:** `include/ana_learning.hpp`, `src/ana_learning.cpp`, `tests/wp19b_readout_checkpoint_tests.cpp`, CMake test target `ANA_WP19B_Readout_Update_Checkpoint`.  
+**Readout:** deterministic softmax readout over the fixed `NeuralOutput::representation`; emits WP-18A `PredictionData`, binds to the exact base parameter version and does not fabricate witness references.  
+**Update:** actual one-step stateless SGD, 2–8 Development fixture examples, learning rate 0.001, gradient L2 cap 1.0, parameter-delta L2 cap 0.001. Receipt records ordered experience IDs, feedback event IDs/digests, batch digest and before/after parameter digests.  
+**Candidate:** immutable child checkpoint with readout/update state persisted in optimizer-state payload; exact parent ID/manifest digest and frozen neural payload digest are bound. Restore verifies lineage and identical parent neural bytes/parameter version. Rollback selects the verified parent without changing active-checkpoint pointer.  
+**Validation:** WP-21 workflow [48646139930](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48646139930), exact code head `ae5f67e6bef9da1a2d3f046bc7d10608a7964f55`, C++17 Release build, **40/40 CTest passed**, including WP-19B actual-update/checkpoint test. Artifact [16456552580](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48646139930/artifacts/16456552580), SHA-256 `aecc34c89733308d38aa6f2f948b12348ca1bc830a37ac5115d37c8de1e5b1e5`. WP-21 workflow now uses `set -o pipefail` so CTest failures propagate through the log tee.  
+**Still open:** live batch selection from verified WP-18 Development projections and exact authorized feedback/eligibility/reference events; PredictionCommitted evaluator-barrier integration; one frozen Validation receipt; final exact-head full PR workflow pass. The test uses explicit provenance-bearing fixture examples; it is not an end-to-end curriculum learning campaign.  
+**Boundary:** readout only is updated in the isolated candidate. ANA-0.6 neural parameter bytes/version remain unchanged. No candidate activation, HeldOut training or retention/forgetting/transfer/generalisation claim.
+
+
+## 2026-12-10 — WP-19B tranche exact-head full regression closure
+
+**Reviewed branch head:** `79e8908c954e128a954e59120b7af6067da78efd`, draft PR #18. The code tested at `ae5f67e6bef9da1a2d3f046bc7d10608a7964f55` is unchanged; subsequent changes reconciled README, research register and roadmap status.  
+**WP-21:** run [48647142792](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48647142792), C++17 Release build, CTest **40/40 PASS**, including `ANA_WP19B_Readout_Update_Checkpoint`. Artifact [16454579383](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48647142792/artifacts/16454579383), SHA-256 `a5c2a333950566b50e96d2a7cb5df57eb8ccc5dcb916bbd3ef68601651d85041`.  
+**Full PR regression:** all **11/11 applicable workflows passed** at the reviewed head, including WP-16, WP-18A, WP-18B, WP-20, WP-21, ANA-0.6 F1-F4 generator/oracle suites, WP-11–WP-13, WP-14 and final hardening.  
+**Final hardening:** sanitizer build/tests, package build/install, installed header/library verification and dependency/environment manifest all passed.  
+**WP-19B disposition:** the trainable readout, bounded one-step update and isolated candidate-checkpoint commit/restore/rollback tranche is implementation-tested and regression-clean. Still open for WP-19B v0.1: verified live WP-18 eligible Development batch selection, evaluator-barrier integration and one frozen Validation receipt. The fixture test proves the actual parameter update and checkpoint isolation only; it does not establish an end-to-end learning campaign or retention/forgetting/transfer/generalisation benefit.  
+**Boundary:** ANA-0.6 neural parameter bytes/version unchanged; only the experimental readout changes. Candidate not activated; HeldOut remains sealed.
+
+
+## 2026-12-10 — WP-21 scoped readiness and current-head CI reconciliation
+
+**Decision/status:** D-0021 accepts WP-21 v0.3 as **PASS — SCOPED PROTOTYPE READINESS**. This is an engineering/prototype-entry disposition, not a scientific pass and not evidence of learning benefit. The earlier WP-21 PARTIAL / NOT PASSED entries above are retained as historical snapshots and are superseded for prototype-entry purposes only.
+
+**Normative records:** DECISIONS.md (D-0021); research/ANA_0_7_WP_21_SYNTHETIC_DEVELOPMENTAL_CURRICULUM_PROTOCOL.md v0.3; research/ANA_0_7_WP_21_EXIT_REVIEW.md; and the corresponding WP-21 entries already present above in this ledger and in research/RESEARCH_REGISTER.md.
+
+**Reviewed readiness evidence:** WP-21 scoped exit review reviewed head 380d30ac6ee3b8f993ea53aec827a42edd3ccd67; C++17 Release CTest **39/39 PASS** and 11/11 applicable PR workflows passed at that reviewed head; artifact [16409268891](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48555981817/artifacts/16409268891). The subsequent WP-19B readout/checkpoint test passed **40/40 CTest** at code head ae5f67e6bef9da1a2d3f046bc7d10608a7964f55 (run [48646139930](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48646139930), artifact [16456552580](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48646139930/artifacts/16456552580)).
+
+**Current PR-head revalidation:** branch ana-0.7/wp-21-curriculum-readiness, draft PR [#18](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/pull/18), head 97d8dd7d3ca2e1b5e4fb499419b669fa7f78a85f. All **11/11 applicable pull-request workflows completed SUCCESS** at this exact head. The WP-21 workflow [48647883256](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48647883256) completed SUCCESS and produced artifact [16455558687](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48647883256/artifacts/16455558687). Final ANA-0.6 hardening [48647883350](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48647883350) also completed SUCCESS, including sanitizer, package/install and licence-audit jobs.
+
+**Disposition:** WP-21 scoped readiness is recorded and the branch CI at the reviewed current head is green. WP-21 readiness execution itself remains learning-disabled. D-0021 separately authorises only the bounded WP-19B prototype; the live WP-18 eligible batch selector, evaluator barrier and frozen Validation receipt remain outstanding. No WP-22 experiment has been run or authorised.
+
+**Forward plan:** D-0022 records WP-22 planning as a controlled comparison of parameter updates disabled/enabled while separating SOE retrieval and HLG context factors, with acquisition, delayed revisit, correction, transfer, retention/forgetting and resource costs reported separately. See research/ANA_0_7_WP_22_CONTROLLED_COMPARISON_PLAN.md. This is protocol-planning scope only; WP-19B v0.1 closure, a frozen WP-22 protocol and separate execution authorisation remain prerequisites.
+
+
+## 2026-12-10 — WP-19B live selector and Validation receipt implementation submitted for CI
+
+**Status:** IMPLEMENTATION TRANCHE PRESENT — exact-head CI pending; not yet an implementation pass.
+
+The branch now includes:
+- `DevelopmentBatchSelector` capturing the current verified WP-18A learner projection and exact lifecycle event identities/digests before the next encounter, with exact WP-21 curriculum and Development split binding.
+- Exact authorised feedback-event/policy verification, prediction-before-feedback ordering, WP-18A integrity/learning source axes, WP-18B reference bundle/review checks or explicit no-reference declaration, and deterministic duplicate/disposition accounting.
+- A live test that executes the WP-18A prediction barrier (PredictionCommitted append/flush before evaluator callback), appends feedback afterwards, and constructs a Development-only batch from the verified in-process journals.
+- A frozen Validation manifest restricted to the DatasetManifest Validation partition, with evaluator targets isolated from the readout input; an inference-only Validation pass produces a receipt bound to parent/candidate, readout digest, Development batch and exact Validation manifest.
+- Candidate checkpoint schema v3 persists the Validation receipt in the immutable candidate envelope; restore verifies the receipt binding. The parent neural payload/version and active pointer remain unchanged.
+
+**Tests added/extended:** `ANA_WP19B_Live_Development_Selector` now exercises live encounter capture → Development batch → one update → one Validation receipt → immutable candidate commit/restore/rollback. `ANA_WP19B_Readout_Update_Checkpoint` also checks receipt persistence/restore.
+
+**Current head:** `c72d99ad7e6d28223f35e78ba5368b84dc5309ba`, draft PR #18. The latest source head has not yet produced a workflow-run record; exact-head CI must be triggered and reviewed before implementation acceptance. No CI pass is claimed yet.
+
+**Remaining before WP-19B v0.1 implementation exit:** resolve any exact-head build/test/CI failures; review the resulting test and artifact evidence; verify full regression and hardening at the final head; update the WP-19B exit review and PR description. No candidate activation, HeldOut access, repeated training or WP-22 experiment is authorised.
+
+
+**2026-12-10 implementation tightening:** candidate commit and Validation evaluation now require the exact `DevelopmentLearningBatch` object, not a free-form batch digest/manifest string. They cross-check canonical manifest, selected experience order, feedback event IDs/digests and DatasetManifest identity against the update receipt. The evaluator consumes a single in-memory Validation allowance, checks the frozen parent has no prior candidate child, and marks restored candidates as having exhausted the Validation allowance. The live test checks second Validation and second candidate rejection. Current source head: `c72d99ad7e6d28223f35e78ba5368b84dc5309ba`; CI evidence remains pending.
+
+
+## 2026-12-10 — WP-19B live selector and frozen Validation gate implemented; CI outstanding
+
+**Current branch head:** `545f2e5253b58e5aac0f4c7b0e73029cdbe6a11c` on `ana-0.7/wp-21-curriculum-readiness`, draft PR #18.
+
+**Implementation now present:**
+- Live in-process WP-18A/WP-18B evidence capture and deterministic Development-only batch selection, with exact source event, feedback, eligibility/reference and duplicate disposition binding.
+- PredictionCommitted is appended/flushed before the evaluator callback; feedback is appended after the barrier.
+- Candidate update/commit requires the exact validated `DevelopmentLearningBatch`, cross-checking canonical manifest, selected experience order, feedback event IDs/digests and dataset manifest identity against the update receipt. A free-form non-empty batch-manifest string is insufficient.
+- Frozen Validation manifest is bound to the DatasetManifest Validation partition. Expected labels remain evaluator-only; readout receives only the representation. Evaluation does not mutate readout parameters and consumes a single Validation allowance.
+- Candidate checkpoint stores the content-addressed Validation receipt in its immutable optimizer-state envelope. Restore verifies the receipt and restores the Validation allowance as exhausted. A second candidate child from the same frozen parent is rejected.
+- Tests: `ANA_WP19B_Live_Development_Selector` exercises the lifecycle-to-candidate path; `ANA_WP19B_Readout_Update_Checkpoint` exercises update, Validation receipt and checkpoint persistence/restore.
+
+**Validation status:** implementation has not yet passed exact-head CI. The earlier WP-21 workflow run at head `77bbaffdf3d678d63da22b6b30d97548757f2dbd` was cancelled during the build step after subsequent branch updates; no workflow runs are currently recorded for head `545f2e5253b58e5aac0f4c7b0e73029cdbe6a11c`. No CI pass is claimed.
+
+**Remaining v0.1 exit:** obtain exact-head C++17 Release all-target build, complete CTest, all 11 applicable PR workflows and final hardening evidence; inspect logs/artifacts; write and accept the WP-19B exit review. PR #18 remains draft/unmerged. ANA-0.6 is unchanged; no candidate activation, HeldOut use, repeated update or WP-22 experiment is authorised.
+
+
+## 2026-12-11 — WP-19B v0.1 bounded implementation exit and exact-head evidence
+
+**Disposition:** PASS — BOUNDED IMPLEMENTATION EXIT. The implementation and test gate for ANA-07-WP19B-PROTOTYPE-01 v0.1 is met. This is an engineering acceptance only; it is not a scientific learning-benefit result.
+
+**Reviewed code head:** `630bae6b6da392d88993ea3f945e4b3cc0ad4029` on `ana-0.7/wp-21-curriculum-readiness`, PR #18. Exact-head WP-21 workflow [48682440669](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669) completed SUCCESS across all three jobs:
+
+- **C++17 Release all-target build and complete CTest:** PASS, **41/41**. Both `ANA_WP19B_Readout_Update_Checkpoint` and `ANA_WP19B_Live_Development_Selector` passed. Required WP-21 curriculum readiness, structural transfer, experience lifecycle, learning-disabled sequence and task generator/oracle test registrations were verified.
+- **ASan/UBSan:** all targets built; the two WP-19B tests passed **2/2** with address and undefined-behavior sanitizers enabled.
+- **LeakSanitizer:** the two WP-19B tests passed **2/2** with leak detection enabled.
+- **Release package/install:** all installable targets built; package installed; WP-19B public headers, library and exported CMake targets verified.
+
+**Artifacts and digests:**
+- Release/test artifact [16472675874](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669/artifacts/16472675874), SHA-256 `e6448f2eab2ce52bf145ebda6d4e9eda9b5d6bf002b53d87cdd540add0810222`.
+- Sanitizer artifact [16473480544](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669/artifacts/16473480544), SHA-256 `8e7aba59d5a588ffd876b261004f368fe85e507c5ef586dbf7077677732177a7`.
+- Package/install artifact [16471793177](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669/artifacts/16471793177), SHA-256 `6f65335e9a566e577644160e0dfa106809124359edbc41db0a1d145c4268aa83`.
+
+**Exit criteria review:** deterministic readout and WP-18A PredictionData adapter; exact fixed-base parameter-version binding; verified live WP-18A/WP-18B Development-only selection; prediction append/flush before evaluator callback; authorised feedback/event provenance; bounded one-step SGD and gradient/delta limits; immutable parent and ANA-0.6 neural payload; child checkpoint lineage, persistence, restore and rollback; one Validation-partition-only, evaluator-only, non-mutating pass and content-addressed receipt; Release regression, sanitizer and package/install evidence are all implemented and tested. The test fixtures cover the bounded execution path; they are not a full developmental learning campaign.
+
+**Historical reconciliation:** prior entries stating that live selection, the evaluator barrier or Validation receipt remained open are historical snapshots superseded by this entry and `research/ANA_0_7_WP_19B_EXIT_REVIEW.md`. Earlier failed/cancelled CI attempts and the serializer/fixture/restore defects found during hardening are retained as history; the corrected final code head passes the evidence above.
+
+**Boundary:** ANA-0.6 representation weights, neural payload bytes and parameter version are unchanged. Only the isolated task-output readout is updated inside an experimental child checkpoint. No candidate activation or active-pointer change occurs; HeldOut remains sealed. No retention/forgetting benefit, transfer, generalisation, structural learning or architecture superiority is claimed. Deferred work remains: durable cross-process historical projection enumeration, joined full-curriculum experience campaign, broader adversarial leakage tests, blinded structural holdout, production resource budgets and per-operation peak-memory evidence. WP-22 requires a separate frozen protocol and explicit execution authorisation.
+
+**PR workflow note:** this evidence identifies the successful branch-push workflow at the exact reviewed code head. A separate `pull_request`-event workflow run was not present in the run listing while PR #18 remained draft; required PR checks must be inspected after the PR is marked ready for review and before merge.
+
+
+## 2026-12-11 — WP-19B repository integration and merge gate
+
+**Implementation disposition:** WP-19B v0.1 bounded implementation exit remains PASS at reviewed code head `630bae6b6da392d88993ea3f945e4b3cc0ad4029`, supported by workflow [48682440669](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48682440669) and the three preserved artifacts recorded above. The exact acceptance and claim boundary are in [WP-19B Exit Review](ANA_0_7_WP_19B_EXIT_REVIEW.md).
+
+**Repository integration:** PR #18 has been marked ready for review; its description and protocol status now reflect the bounded implementation PASS. README, roadmap, protocol, research register, evidence ledger and exit review are reconciled. Branch workflow [48683560971](https://github.com/johnsnowman488-oss/Aberconics-Neural-Architecture/actions/runs/48683560971) ran against the documentation-reconciled branch head: C++17 Release build/full CTest and package/install jobs completed SUCCESS; ASan/UBSan/LeakSanitizer hardening was still in progress at the time of this entry. This run is a branch-push workflow, not proof that all PR-required checks have passed.
+
+**Merge gate:** do not merge until sanitizer hardening and all applicable PR checks complete successfully, the final PR head is verified, and GitHub reports the PR mergeable. No source changes are implied by this documentation reconciliation. ANA-0.6 remains frozen; the WP-19B candidate remains unactivated; HeldOut remains sealed; WP-22 execution remains separately unauthorised.

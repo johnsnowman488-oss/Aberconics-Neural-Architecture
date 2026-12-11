@@ -765,6 +765,14 @@ LearnerProjection ExperienceLedger::learner_projection() const {
     p.execution=execution_;p.evidence_fingerprint=evidence_fingerprint_;p.evidence_policy_id=evidence_policy_id_;
     p.prediction=prediction_;p.authorised_feedback=feedback_;p.execution_status=execution_status_;return p;
 }
+LearnerProjection ExperienceLedger::committed_projection() const {
+    if(active_||!experience_committed_)
+        throw std::logic_error("committed projection is available only after the encounter is closed");
+    LearnerProjection p;p.experience_id=experience_id_;p.stream_id=stream_id_;
+    p.encounter_sequence=encounter_sequence_;p.task_instance_json=ana::portable::export_task_instance(task_);
+    p.execution=execution_;p.evidence_fingerprint=evidence_fingerprint_;p.evidence_policy_id=evidence_policy_id_;
+    p.prediction=prediction_;p.authorised_feedback=feedback_;p.execution_status=execution_status_;return p;
+}
 void ExperienceLedger::verify_journal() const {
     verify_journal_file(path_);
     std::ifstream in(path_,std::ios::binary);if(!in)throw std::runtime_error("cannot read experience journal");

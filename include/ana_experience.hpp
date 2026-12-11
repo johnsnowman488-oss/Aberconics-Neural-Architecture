@@ -165,6 +165,8 @@ public:
                            const std::string& actor_id);
 
     LearnerProjection learner_projection() const;
+    // Read-only snapshot of the just-completed encounter after eligibility review, before begin() advances the ledger.
+    LearnerProjection committed_projection() const;
     const std::vector<LifecycleEvent>& events() const noexcept { return events_; }
     void verify_journal() const;
     // Read-only integrity/sequence verification for a sealed journal after process restart.
